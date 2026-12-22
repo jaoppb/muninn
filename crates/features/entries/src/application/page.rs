@@ -104,10 +104,14 @@ impl PageQuery {
     }
 }
 
+/// The tags of one page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Items(Vec<TagProfile>);
+
 /// One page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Page {
-    items: Vec<TagProfile>,
+    items: Items,
     next: Option<TagId>,
 }
 
@@ -121,14 +125,14 @@ impl Page {
         let last = found.last().map(|tag| tag.key().tag_id());
         Self {
             next: last.filter(|_| more),
-            items: found,
+            items: Items(found),
         }
     }
 
     /// The tags, newest first.
     #[must_use]
     pub fn items(&self) -> &[TagProfile] {
-        &self.items
+        &self.items.0
     }
 
     /// Where the next page starts, when there is one.
