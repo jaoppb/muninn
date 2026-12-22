@@ -1,7 +1,9 @@
 // The languages Muninn speaks, and how one is chosen.
-const locales = ["en", "pt-BR"] as const;
+import type { Schemas } from "../api/client.ts";
 
-type Locale = (typeof locales)[number];
+type Locale = Schemas["LocaleTag"];
+
+const locales: readonly Locale[] = ["en", "pt-BR"];
 
 function isLocale(value: unknown): value is Locale {
   return locales.some((locale) => locale === value);
@@ -12,4 +14,4 @@ function browserLocale(language: string): Locale {
   return language.toLowerCase().startsWith("pt") ? "pt-BR" : "en";
 }
 
-export { browserLocale, isLocale, type Locale, locales };
+export { browserLocale, isLocale, type Locale };

@@ -21,6 +21,12 @@ No text outside `src/i18n/catalogs/`. Add each key to `en.ts` and `pt-br.ts`; `t
 
 The system theme applies. `data-theme="light"` or `data-theme="dark"` on `<html>` overrides it.
 
+## API
+
+`just api-types` writes `src/api/v1.d.ts` from `docs/openapi/v1.json`; run `just openapi` first when the routes changed. `just api-types-check`, part of `just web-check`, fails when it is stale. The generator is its own pnpm project, `tools/api-types`, because `openapi-typescript` needs the JavaScript compiler API, which TypeScript 7 lacks.
+
+`src/api/client.ts` is the only way the app calls the server. `createApi()` gives `send`, which makes one request typed by the document and never throws: a failure is `api` (status, `code`, `params`), `unreachable` or `invalid`. A `code` may be one this build does not know. After sign-in or "who am I", hand the CSRF token to `setCsrfToken`.
+
 ## Audit
 
 `just web-audit` fails on any known vulnerability. An advisory with no fix is ignored by its id under `auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`, with the reason in a comment.

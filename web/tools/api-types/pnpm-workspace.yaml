@@ -1,0 +1,8 @@
+# Its own workspace root, so pnpm does not fold it into web/.
+# Exact versions only: `pnpm add` records no range.
+savePrefix: ""
+engineStrict: true
+# openapi-typescript 7 declares TypeScript 5; the TypeScript 6 compiler API serves it too.
+peerDependencyRules:
+  allowedVersions:
+    "openapi-typescript>typescript": "6"

@@ -72,7 +72,8 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
   | `just structure-check` | The structural rules of `[architecture]` in `tools.toml` |
   | `just deny` / `deny-advisories` | `cargo-deny`: bans, licences and sources (offline) / advisories (network) |
   | `just workflows-check` | `actionlint` and `shellcheck` |
-  | `just web-check` | The web app: locked install, Biome, `tsc`, design tokens, message catalogs, Vitest and build |
+  | `just api-types` / `api-types-check` | Write `web/src/api/v1.d.ts` from `docs/openapi/v1.json` / fail when it is stale |
+  | `just web-check` | The web app: locked install, Biome, `tsc`, design tokens, API types, message catalogs, Vitest and build |
   | `just web-fmt` / `web-tokens` | Format and fix the web app / write its Tailwind theme from the token snapshot |
   | `just web-i18n-check` | The message catalogs: same keys and parameters in `en` and `pt-BR`, a message for every API error code, never-translated terms unaltered |
   | `just web-audit` | `pnpm audit`: a web dependency with a known vulnerability of any severity fails (network) |

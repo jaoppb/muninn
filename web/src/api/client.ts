@@ -1,0 +1,113 @@
+// The muninn API as the web app calls it: same-origin requests typed by the generated v1.d.ts, and
+// every way a request can fail as a value, never a throw.
+import createClient, { type Client, type Middleware } from "openapi-fetch";
+import type { components, paths } from "./v1.d.ts";
+
+type Schemas = components["schemas"];
+
+/** A code the document lists, or one a newer server added (ADR 0011). */
+type ErrorCode = Schemas["ErrorCode"] | (string & {});
+
+type Failure =
+  // The server refused the request and said why.
+  | {
+      readonly kind: "api";
+      readonly status: number;
+      readonly code: ErrorCode;
+      readonly params: Readonly<Record<string, string>>;
+    }
+  // No answer arrived.
+  | { readonly kind: "unreachable" }
+  // An answer arrived that is not the API's, such as a proxy's HTML page.
+  | { readonly kind: "invalid" };
+
+type Outcome<Data> =
+  { readonly ok: true; readonly data: Data } | { readonly ok: false; readonly failure: Failure };
+
+interface Answer<Data> {
+  readonly data?: Data;
+  readonly error?: unknown;
+  readonly response: Response;
+}
+
+interface Api {
+  /** Makes one request and settles it: `api.send((http) => http.GET("/api/v1/..."))`. */
+  send: <Data>(call: (http: Client<paths>) => Promise<Answer<Data>>) => Promise<Outcome<Data>>;
+  /** The token that sign-in and "who am I" answer with; `null` forgets it. */
+  setCsrfToken: (token: string | null) => void;
+}
+
+interface ApiOptions {
+  readonly baseUrl?: string;
+  readonly fetch?: (request: Request) => Promise<Response>;
+}
+
+const unsafeMethods: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function isTextRecord(value: unknown): value is Record<string, string> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.values(value).every((entry) => typeof entry === "string")
+  );
+}
+
+function failureOf(status: number, body: unknown): Failure {
+  if (typeof body !== "object" || body === null) {
+    return { kind: "invalid" };
+  }
+  const code: unknown = Reflect.get(body, "code");
+  const params: unknown = Reflect.get(body, "params");
+  if (typeof code !== "string" || !isTextRecord(params)) {
+    return { kind: "invalid" };
+  }
+  return { kind: "api", status, code, params };
+}
+
+async function settle<Data>(answer: Promise<Answer<Data>>): Promise<Outcome<Data>> {
+  try {
+    const { data, error, response } = await answer;
+    if (!response.ok) {
+      return { ok: false, failure: failureOf(response.status, error) };
+    }
+    // openapi-fetch leaves `data` out only for an answer without a body.
+    return { ok: true, data: data as Data };
+  } catch (thrown) {
+    // A body that is not JSON throws a SyntaxError; everything else means no answer arrived.
+    return {
+      ok: false,
+      failure: { kind: thrown instanceof SyntaxError ? "invalid" : "unreachable" },
+    };
+  }
+}
+
+function createApi({ baseUrl = location.origin, fetch }: ApiOptions = {}): Api {
+  let csrfToken: string | null = null;
+  const guard: Middleware = {
+    onRequest({ request }): void {
+      if (!unsafeMethods.has(request.method)) {
+        return;
+      }
+      // The server requires it even of a request without a body, such as sign-out.
+      request.headers.set("Content-Type", "application/json");
+      if (csrfToken !== null) {
+        request.headers.set("X-CSRF-Token", csrfToken);
+      }
+    },
+  };
+  const http = createClient<paths>({
+    baseUrl,
+    credentials: "same-origin",
+    ...(fetch === undefined ? {} : { fetch }),
+  });
+  http.use(guard);
+  return {
+    send: async (call) => await settle(call(http)),
+    setCsrfToken: (token): void => {
+      csrfToken = token;
+    },
+  };
+}
+
+export type { Api, ApiOptions, ErrorCode, Failure, Outcome, Schemas };
+export { createApi };

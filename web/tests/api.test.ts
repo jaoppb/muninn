@@ -1,0 +1,124 @@
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { createApi, type ErrorCode, type Outcome, type Schemas } from "../src/api/client.ts";
+
+const baseUrl = "https://muninn.test";
+const status = {
+  ok: 200,
+  notFound: 404,
+  conflict: 409,
+  unprocessable: 422,
+  serverError: 500,
+  badGateway: 502,
+} as const;
+
+// A server that gives every request the same answer and remembers what it was asked.
+function answering(body: string, code: number = status.ok) {
+  const requests: Request[] = [];
+  const api = createApi({
+    baseUrl,
+    fetch: (request) => {
+      requests.push(request);
+      return Promise.resolve(new Response(body, { status: code }));
+    },
+  });
+  return { api, requests };
+}
+
+const session = JSON.stringify({ user: { id: "1", email: "a@b.c", locale: "en", version: 1 } });
+const credentials = { email: "a@b.c", password: "correct horse battery" };
+
+describe("an answered request", () => {
+  it("gives the data typed by the document", async () => {
+    const { api, requests } = answering(session);
+
+    const outcome = await api.send((http) => http.GET("/api/v1/sessions/current"));
+
+    expectTypeOf(outcome).toEqualTypeOf<Outcome<Schemas["SessionResource"]>>();
+    expect(outcome).toEqual({ ok: true, data: JSON.parse(session) });
+    expect(requests[0]?.url).toBe(`${baseUrl}/api/v1/sessions/current`);
+    expect(requests[0]?.credentials).toBe("same-origin");
+  });
+
+  it("turns an API error into its status, code and parameters", async () => {
+    const { api } = answering(
+      '{"code":"invalid_email","params":{"field":"email"}}',
+      status.unprocessable,
+    );
+
+    const outcome = await api.send((http) => http.POST("/api/v1/sessions", { body: credentials }));
+
+    expect(outcome).toEqual({
+      ok: false,
+      failure: {
+        kind: "api",
+        status: status.unprocessable,
+        code: "invalid_email",
+        params: { field: "email" },
+      },
+    });
+  });
+
+  it("keeps an error code the document does not list", async () => {
+    const { api } = answering('{"code":"brand_new","params":{}}', status.conflict);
+
+    const outcome = await api.send((http) => http.GET("/api/v1/health/ready"));
+
+    expect(outcome).toMatchObject({ ok: false, failure: { code: "brand_new" } });
+    expectTypeOf<"unavailable">().toExtend<ErrorCode>();
+    expectTypeOf<Schemas["ErrorCode"]>().not.toEqualTypeOf<string>();
+  });
+});
+
+describe("a request without a usable answer", () => {
+  it.each([
+    ["an HTML error page", "<html></html>", status.badGateway],
+    ["an HTML page on success", "<html></html>", status.ok],
+    ["an error without parameters", '{"code":"not_found"}', status.notFound],
+    ["an empty error", "", status.serverError],
+  ])("is invalid for %s", async (_name, body, code) => {
+    const { api } = answering(body, code);
+
+    const outcome = await api.send((http) => http.GET("/api/v1/health/ready"));
+
+    expect(outcome).toEqual({ ok: false, failure: { kind: "invalid" } });
+  });
+
+  it("is unreachable when the server cannot be reached", async () => {
+    const api = createApi({ baseUrl, fetch: () => Promise.reject(new TypeError("offline")) });
+
+    const outcome = await api.send((http) => http.GET("/api/v1/health/live"));
+
+    expect(outcome).toEqual({ ok: false, failure: { kind: "unreachable" } });
+  });
+});
+
+describe("the CSRF token", () => {
+  it("goes with a state-changing request, which is declared JSON without a body", async () => {
+    const { api, requests } = answering(session);
+    api.setCsrfToken("token");
+
+    await api.send((http) => http.POST("/api/v1/sessions/current/sign-out"));
+
+    expect(requests[0]?.headers.get("X-CSRF-Token")).toBe("token");
+    expect(requests[0]?.headers.get("Content-Type")).toBe("application/json");
+  });
+
+  it("stays off a request that reads", async () => {
+    const { api, requests } = answering(session);
+    api.setCsrfToken("token");
+
+    await api.send((http) => http.GET("/api/v1/sessions/current"));
+
+    expect(requests[0]?.headers.has("X-CSRF-Token")).toBe(false);
+  });
+
+  it("is no longer sent once forgotten", async () => {
+    const { api, requests } = answering(session);
+    api.setCsrfToken("token");
+    api.setCsrfToken(null);
+
+    await api.send((http) => http.POST("/api/v1/sessions", { body: credentials }));
+
+    expect(requests[0]?.headers.has("X-CSRF-Token")).toBe(false);
+  });
+});
