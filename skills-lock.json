@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "skills": {
+    "impeccable": {
+      "source": "pbakaus/impeccable",
+      "version": "4.13.20",
+      "ref": "skill-v4.13.20",
+      "commit": "d2467a4db581015a38ace64c73ed188ce4e1fd00",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "computedHash": "a601777c7b6277222a2e61acbf47fbc3ec9cefe365be9636044ef35a3cfbae22",
+      "installMode": "copy",
+      "license": "Apache-2.0"
+    }
+  }
+}

@@ -1,3 +1,8 @@
 [global]
 disable = ["MD013"]
 exclude = [".agents/skills"]
+
+# The DESIGN.md format fixes its `Do:` / `Don't:` headings and bold North Star line, and its
+# frontmatter has a `title` type token.
+[per-file-ignores]
+"DESIGN.md" = ["MD025", "MD026", "MD036"]
