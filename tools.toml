@@ -98,6 +98,8 @@ items = [
         "Workspace Check & Test",
         "Changelog Entry",
         "API Compatibility",
+        "Image (x86_64)",
+        "Image (aarch64)",
     ] } } },
 ]
 
