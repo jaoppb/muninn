@@ -54,9 +54,10 @@ Rules, enforced by `arch-lint.toml` (`just arch-check`):
 
 ## Event sourcing
 
-Events are the source of truth for every aggregate (ADR 0002).
+Events are the source of truth for every aggregate (ADR 0002). [`event-store.md`](event-store.md) is the store's full contract.
 
-- **Event store.** One append-only table in SQLite: a global sequence, the stream (aggregate type and id), the version within the stream, the event type and schema version, the JSON payload, and metadata (the acting user, when it happened, when it was recorded, the request that caused it). `UNIQUE(stream, version)` gives optimistic concurrency. Triggers reject `UPDATE` and `DELETE`.
+- **Event store.** One append-only table in SQLite: a global sequence, the stream (aggregate type and id), the version within the stream, the event type and schema version, the JSON payload encrypted with a key of the stream's owner (ADR 0009), and metadata (the acting user, when it happened, when it was recorded, the request that caused it). `UNIQUE(stream, version)` gives optimistic concurrency. Triggers reject `UPDATE` and `DELETE`.
+- **Port.** Use cases load and append streams through `EventStream`, which lives in `muninn-core` because a slice's `application` may not import `muninn-shared`. The adapters are in `muninn-shared`.
 - **Aggregates.** A command loads a stream, folds its events into the aggregate, decides, and appends new events at the expected version. Aggregates are small: a bank account, a credit card, one entry, one recurrence, one user.
 - **Corrections.** Nothing is edited. Amending or voiding an entry appends `ExpenseAmended` or `ExpenseVoided`; the history view reads the stream.
 - **Read models.** Tables derived from events, updated in the same SQLite transaction as the append, so a read after a write is always consistent. Each read model records the last sequence it applied and can be dropped and rebuilt by replaying the store.
