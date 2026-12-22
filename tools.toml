@@ -97,6 +97,7 @@ items = [
     ], required_approving_review_count = 0, dismiss_stale_reviews_on_push = true }, required_status_checks = { strict = false, checks = [
         "Workspace Check & Test",
         "Changelog Entry",
+        "API Compatibility",
     ] } } },
 ]
 

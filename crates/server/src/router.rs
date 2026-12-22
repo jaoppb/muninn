@@ -7,11 +7,12 @@ use muninn_shared::store::Store;
 use muninn_shared::telemetry::trace_request;
 use tower_http::catch_panic::CatchPanicLayer;
 
-use crate::{error, health};
+use crate::{error, openapi};
 
 /// The server's HTTP surface.
 pub fn router(request_ids: RequestIdPolicy, store: Store) -> Router {
-    let routes = Router::new().nest("/api/v1", health::routes(store));
+    let (routes, _document) = openapi::api().split_for_parts();
+    let routes = routes.with_state(store);
     wrap(routes, request_ids)
 }
 

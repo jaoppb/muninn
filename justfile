@@ -24,6 +24,39 @@ fmt-check:
 lint:
     cargo clippy --workspace --all-targets --all-features -- -D warnings
 
+# Write the OpenAPI document generated from the server's routes.
+openapi: _openapi-generate
+    mkdir -p docs/openapi
+    cp target/openapi.json docs/openapi/v1.json
+
+# Fail if the committed OpenAPI document differs from the routes.
+openapi-check: _openapi-generate
+    diff -u docs/openapi/v1.json target/openapi.json || { echo "docs/openapi/v1.json is stale: run 'just openapi'" >&2; exit 1; }
+
+_openapi-generate:
+    mkdir -p target
+    cargo run --quiet -p muninn --example openapi > target/openapi.json
+
+# Fail when the OpenAPI document breaks the one at the merge base, unless labelled `api-breaking`.
+api-breaking base labels="":
+    #!/usr/bin/env bash
+    export BASE={{ quote(base) }} LABELS={{ quote(labels) }}
+    set -euo pipefail
+    document=docs/openapi/v1.json
+    merge_base="$(git merge-base "$BASE" HEAD)"
+    if [[ -z "$(git ls-tree --name-only "$merge_base" -- "$document")" ]]; then
+        echo "no $document at the merge base: nothing to compare"
+        exit 0
+    fi
+    mkdir -p target
+    git show "$merge_base:$document" > target/openapi-base.json
+    fail=(--fail-on WARN)
+    if [[ ",$LABELS," == *,api-breaking,* ]]; then
+        echo "labelled api-breaking: findings are reported and do not fail"
+        fail=()
+    fi
+    oasdiff breaking "${fail[@]}" target/openapi-base.json "$document"
+
 # Run the workspace tests with nextest.
 test:
     cargo nextest run --workspace --all-features --no-tests=pass
@@ -50,7 +83,7 @@ workflows-check:
     if compgen -G "scripts/*.sh" > /dev/null; then shellcheck scripts/*.sh; fi
 
 # Every check that needs no network.
-check-offline: fmt-check lint workflows-check deny arch-check structure-check test
+check-offline: fmt-check lint workflows-check deny arch-check structure-check openapi-check test
 
 # Every check; the ones added here need network and gh authentication.
 check: check-offline actions-check deny-advisories release-check

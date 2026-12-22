@@ -66,6 +66,8 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
   | `just fmt` / `fmt-check` | Format, or check the format of, Rust (rustfmt) and Markdown (rumdl) |
   | `just lint` | Clippy over the workspace, warnings are errors |
   | `just test` | `cargo nextest` over the workspace |
+  | `just openapi` / `openapi-check` | Write `docs/openapi/v1.json` from the routes / fail when it is stale |
+  | `just api-breaking <base> [labels]` | `oasdiff` against the document at the merge base; breaking or possibly breaking changes fail unless labelled `api-breaking` |
   | `just arch-check` | The layering rules of `arch-lint.toml` |
   | `just structure-check` | The structural rules of `[architecture]` in `tools.toml` |
   | `just deny` / `deny-advisories` | `cargo-deny`: bans, licences and sources (offline) / advisories (network) |
@@ -74,7 +76,7 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
   | `just check` | `check-offline` plus `actions-check`, `deny-advisories` and `release-check` |
   | `just issues-check` / `repo-check` | Audit the issues / the repository against `tools.toml` |
 
-- **Ruleset and audit token.** `[github.rulesets]` in `tools.toml` protects `main`: pull request, merge commit only, no deletion or force push, and the `Workspace Check & Test` and `Changelog Entry` checks, so those CI job names are frozen. The `Audit Repository Configuration` job reads the live settings and rulesets with the `REPO_AUDIT_TOKEN` secret, a fine-grained token limited to this repository with Administration: read and Metadata: read; the workflow's own token cannot see them. A pull request from a fork has no secrets and skips the audit with a notice.
+- **Ruleset and audit token.** `[github.rulesets]` in `tools.toml` protects `main`: pull request, merge commit only, no deletion or force push, and the `Workspace Check & Test`, `Changelog Entry` and `API Compatibility` checks, so those CI job names are frozen. The `Audit Repository Configuration` job reads the live settings and rulesets with the `REPO_AUDIT_TOKEN` secret, a fine-grained token limited to this repository with Administration: read and Metadata: read; the workflow's own token cannot see them. A pull request from a fork has no secrets and skips the audit with a notice.
 
 - **Repository sync.** `just repo-sync` and `just milestones-sync` write `tools.toml` to the live repository. Run them only from an up-to-date `main`, after the person asks.
 
@@ -95,6 +97,7 @@ Changing a rule means editing `arch-lint.toml` or `[architecture]` in a pull req
 - **Lints.** The policy in `Cargo.toml` (`[workspace.lints]`) and `clippy.toml` is strict: Clippy `all`, `pedantic`, `nursery` and `cargo` are denied, and `unsafe`, `unwrap`/`expect`/`panic`, indexing, `as` conversions, float and unchecked arithmetic, printing, `todo!` and `dbg!` are forbidden outside tests, as are missing docs and `unreachable_pub`. Every crate opts in with `[lints] workspace = true`.
 - **No `#[allow]`.** Do not suppress a lint or an architecture rule; fix the code.
 - **Small things.** Functions of at most 25 lines and 3 parameters; structs of at most 4 fields, no primitive fields in multi-field structs of `domain` and `application` (wrap them in value objects), no `pub` fields, no tuples in signatures; files of at most 250 lines.
+- **HTTP API.** Endpoints follow ADR 0011. Register each with `routes!`, never a bare `.route()`, so it is in the OpenAPI document, and commit the output of `just openapi` with the change.
 - **Errors.** One `thiserror` enum per layer boundary. `anyhow` is banned.
 - **Async.** `tokio`. Ports are traits with native `fn -> impl Future + Send`; `async-trait` is banned.
 - **Money.** Always the `Money` value object, never a bare integer and never a float.
