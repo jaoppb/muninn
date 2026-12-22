@@ -153,6 +153,7 @@ cd deploy && docker compose up -d
 When an upgrade changes a read model, the server refuses to start and `docker compose logs muninn` says so. Rebuild them, then start again:
 
 ```bash
+docker compose stop muninn
 docker compose run --rm muninn read-models rebuild --all
 docker compose up -d
 ```
