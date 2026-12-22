@@ -10,7 +10,8 @@ use muninn_core::event_store::{
     StreamWrite,
 };
 
-use super::append::{Batch, Target, append};
+use super::append::append;
+use super::batch::{Batch, Target};
 use super::codec::{EncodedEvent, EventCodec, RecordedEvent};
 use super::load::{Record, load};
 use super::names::{check_event_type, slice_of};

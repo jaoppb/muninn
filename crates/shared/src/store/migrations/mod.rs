@@ -37,5 +37,8 @@ impl SliceMigrations {
 /// The event store's own schema. The store always applies it first.
 pub const SHARED: SliceMigrations = SliceMigrations::new(
     "shared",
-    &[Migration::new(1, include_str!("0001_event_store.sql"))],
+    &[
+        Migration::new(1, include_str!("0001_event_store.sql")),
+        Migration::new(2, include_str!("0002_read_models.sql")),
+    ],
 );

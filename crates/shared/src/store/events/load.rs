@@ -4,7 +4,7 @@ use muninn_core::event_store::{LoadError, StreamVersion};
 use muninn_core::ids::UserId;
 use rusqlite::{Connection, params};
 
-use super::append::Target;
+use super::batch::Target;
 use super::record::EventKind;
 use super::row::{COLUMNS, SealedEvent};
 use crate::store::keys::{SecretKey, UserKeyError, Vault, find};
