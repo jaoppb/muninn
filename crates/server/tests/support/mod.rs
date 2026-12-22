@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use muninn::app::{AppState, state};
 use muninn::edge::Edge;
 use muninn::read_models::registry;
+use muninn_entries::adapters::sqlite::MIGRATIONS as ENTRIES;
 use muninn_identity::adapters::sqlite::MIGRATIONS;
 use muninn_shared::config::{Config, Registration};
 use muninn_shared::store::{Sources, Store, StoreSettings};
@@ -50,6 +51,7 @@ pub fn store() -> Result<(PathBuf, Store), Box<dyn Error>> {
 pub fn store_in(directory: &Path) -> Result<Store, Box<dyn Error>> {
     let settings = StoreSettings::new(directory.join("muninn.db"), directory.join("master.key"))
         .with_migrations(MIGRATIONS)
+        .with_migrations(ENTRIES)
         .with_read_models(registry()?);
     let runtime = tokio::runtime::Runtime::new()?;
     let opened = runtime.block_on(Store::open(settings, Sources::default()))?;

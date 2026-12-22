@@ -53,6 +53,20 @@ pub enum ErrorCode {
     TooManyRequests,
     /// The body is larger than the server reads.
     PayloadTooLarge,
+    /// The record is no longer at the `version` the request saw.
+    VersionConflict,
+    /// The record is no longer at the version of `If-Match`.
+    PreconditionFailed,
+    /// An action must say which version it saw.
+    PreconditionRequired,
+    /// The name is empty, too long or holds a control character.
+    InvalidName,
+    /// Another record of the person has this name.
+    NameTaken,
+    /// The tag is archived already.
+    TagAlreadyArchived,
+    /// The tag is not archived.
+    TagNotArchived,
 }
 
 impl ErrorCode {
@@ -71,11 +85,18 @@ impl ErrorCode {
             Self::UnsupportedMediaType => StatusCode::UNSUPPORTED_MEDIA_TYPE,
             Self::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
             Self::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::EmailTaken | Self::AlreadyExists => StatusCode::CONFLICT,
-            Self::InvalidEmail
-            | Self::PasswordTooShort
-            | Self::PasswordTooLong
-            | Self::PasswordIsEmail => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::PreconditionFailed => StatusCode::PRECONDITION_FAILED,
+            Self::PreconditionRequired => StatusCode::PRECONDITION_REQUIRED,
+            other => other.refused_record_status(),
+        }
+    }
+
+    /// A conflict with what is stored, or else a rule of the domain.
+    const fn refused_record_status(self) -> StatusCode {
+        use ErrorCode::{AlreadyExists, EmailTaken, NameTaken, VersionConflict};
+        match self {
+            EmailTaken | AlreadyExists | VersionConflict | NameTaken => StatusCode::CONFLICT,
+            _ => StatusCode::UNPROCESSABLE_ENTITY,
         }
     }
 
