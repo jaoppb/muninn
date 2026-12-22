@@ -65,7 +65,7 @@ Events are the source of truth for every aggregate (ADR 0002). [`event-store.md`
 - **Read models.** Tables derived from events, updated in the same SQLite transaction as the append, so a read after a write is always consistent. Each read model records the last sequence it applied and can be dropped and rebuilt by replaying the store.
 - **Event schema.** Domain events are plain Rust types. The slice's SQLite adapter encodes each one to a versioned JSON record; an older version is upcast on read. A stored event is never rewritten.
 - **Ownership.** Every stream belongs to exactly one user. Commands and queries carry the acting user and the application layer refuses a stream owned by someone else (ADR 0006).
-- **What is not an event.** Password hashes, session tokens and other secrets stay in ordinary tables, so they can be rotated and deleted (ADR 0005).
+- **What is not an event.** Password hashes, session tokens and other secrets stay in ordinary tables, so they can be rotated and deleted (ADR 0010).
 
 ## Money and time
 
@@ -80,8 +80,11 @@ Events are the source of truth for every aggregate (ADR 0002). [`event-store.md`
 
 ## Security
 
-- Passwords are hashed with argon2id. Sessions are server-side, carried by an `HttpOnly`, `Secure`, `SameSite=Lax` cookie; state-changing requests need a CSRF token.
-- Sign-in is rate limited and never reveals whether an email exists.
+[`threat-model.md`](threat-model.md) lists the threats and their mitigations; ADR 0010 records the authentication decisions.
+
+- Passwords are hashed with argon2id, with a pepper derived from the master key. Sessions are server-side, carried by an `HttpOnly`, `Secure`, `SameSite=Lax` cookie.
+- State-changing requests need a CSRF token and pass an `Origin` check. Sign-in and registration have no session yet, so they rely on the `Origin` check alone. No CORS headers are sent.
+- Sign-in is throttled and never reveals whether an email exists.
 - Data isolation is tested per slice: a contract test proves that one user cannot read or change another user's streams.
 
 ## Web app
