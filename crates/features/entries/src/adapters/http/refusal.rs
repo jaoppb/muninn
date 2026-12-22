@@ -4,8 +4,9 @@ use std::error::Error;
 
 use muninn_shared::http::{ErrorCode, Failure, Precondition};
 
-use crate::application::{PortError, TagRefusal, WriteError};
-use crate::domain::TagError;
+use super::HttpKind;
+use crate::application::{ItemRefusal, PortError, WriteError};
+use crate::domain::ItemError;
 
 fn port(error: &PortError) -> Failure {
     let cause = error.source().map(ToString::to_string);
@@ -17,11 +18,11 @@ fn port(error: &PortError) -> Failure {
     code.into()
 }
 
-fn state(error: TagError) -> Failure {
+fn state<K: HttpKind>(error: ItemError) -> Failure {
     let code = match error {
-        TagError::AlreadyArchived => ErrorCode::TagAlreadyArchived,
-        TagError::NotArchived => ErrorCode::TagNotArchived,
-        TagError::Uncreated | TagError::CreatedTwice => ErrorCode::InternalError,
+        ItemError::AlreadyArchived => K::ALREADY_ARCHIVED,
+        ItemError::NotArchived => K::NOT_ARCHIVED,
+        ItemError::Uncreated | ItemError::CreatedTwice => ErrorCode::InternalError,
     };
     code.into()
 }
@@ -36,19 +37,19 @@ fn write(error: &WriteError) -> Failure {
 }
 
 /// The answer to `error`.
-pub(super) fn refusal(error: &TagRefusal) -> Failure {
+pub(super) fn refusal<K: HttpKind>(error: &ItemRefusal) -> Failure {
     match error {
-        TagRefusal::Unknown => ErrorCode::NotFound.into(),
-        TagRefusal::State(error) => state(*error),
-        TagRefusal::Write(error) => write(error),
-        TagRefusal::Port(error) => port(error),
+        ItemRefusal::Unknown => ErrorCode::NotFound.into(),
+        ItemRefusal::State(error) => state::<K>(*error),
+        ItemRefusal::Write(error) => write(error),
+        ItemRefusal::Port(error) => port(error),
     }
 }
 
 /// The answer to a refused action: a stale version answers as the request stated it.
-pub(super) fn refused(error: &TagRefusal, seen: Precondition) -> Failure {
+pub(super) fn refused<K: HttpKind>(error: &ItemRefusal, seen: Precondition) -> Failure {
     match error {
-        TagRefusal::Write(WriteError::Stale) => seen.stale(),
-        other => refusal(other),
+        ItemRefusal::Write(WriteError::Stale) => seen.stale(),
+        other => refusal::<K>(other),
     }
 }

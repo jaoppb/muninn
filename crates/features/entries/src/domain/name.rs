@@ -1,5 +1,5 @@
-//! The name of something a person owns and picks from a list: a tag, and later a place or a
-//! source. It is unique per person ignoring case, accents and extra spaces.
+//! The name of something a person owns and picks from a list: a tag, a place or a source. It
+//! is unique per person and kind ignoring case, accents and extra spaces.
 
 use std::fmt;
 

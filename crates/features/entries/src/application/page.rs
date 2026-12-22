@@ -2,7 +2,7 @@
 
 use std::num::NonZeroU32;
 
-use crate::domain::{TagId, TagProfile, TagState};
+use crate::domain::{ItemKind, ItemProfile, ItemState};
 
 /// How many items a page holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,20 +32,20 @@ impl Default for PageSize {
     }
 }
 
-/// Which tags a list shows.
+/// Which items a list shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Filter {
-    /// Every tag.
+    /// Every item.
     #[default]
     All,
     /// Those in this state.
-    Only(TagState),
+    Only(ItemState),
 }
 
 impl Filter {
-    /// Whether a tag in `state` is shown.
+    /// Whether an item in `state` is shown.
     #[must_use]
-    pub fn admits(self, state: TagState) -> bool {
+    pub fn admits(self, state: ItemState) -> bool {
         match self {
             Self::All => true,
             Self::Only(wanted) => wanted == state,
@@ -54,14 +54,24 @@ impl Filter {
 }
 
 /// What a list asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct PageQuery {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PageQuery<I> {
     filter: Filter,
-    after: Option<TagId>,
+    after: Option<I>,
     size: PageSize,
 }
 
-impl PageQuery {
+impl<I> Default for PageQuery<I> {
+    fn default() -> Self {
+        Self {
+            filter: Filter::default(),
+            after: None,
+            size: PageSize::default(),
+        }
+    }
+}
+
+impl<I: Copy> PageQuery<I> {
     /// The first page of what `filter` shows.
     #[must_use]
     pub const fn new(filter: Filter, size: PageSize) -> Self {
@@ -72,22 +82,22 @@ impl PageQuery {
         }
     }
 
-    /// The page after the tag `cursor`.
+    /// The page after the item `cursor`.
     #[must_use]
-    pub const fn after(mut self, cursor: Option<TagId>) -> Self {
+    pub const fn after(mut self, cursor: Option<I>) -> Self {
         self.after = cursor;
         self
     }
 
-    /// Which tags.
+    /// Which items.
     #[must_use]
     pub const fn filter(&self) -> Filter {
         self.filter
     }
 
-    /// The last tag of the page before.
+    /// The last item of the page before.
     #[must_use]
-    pub const fn cursor(&self) -> Option<TagId> {
+    pub const fn cursor(&self) -> Option<I> {
         self.after
     }
 
@@ -104,40 +114,40 @@ impl PageQuery {
     }
 }
 
-/// The tags of one page.
+/// The items of one page.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Items(Vec<TagProfile>);
+struct Items<K: ItemKind>(Vec<ItemProfile<K>>);
 
 /// One page.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Page {
-    items: Items,
-    next: Option<TagId>,
+pub struct Page<K: ItemKind> {
+    items: Items<K>,
+    next: Option<K::ItemId>,
 }
 
-impl Page {
+impl<K: ItemKind> Page<K> {
     /// The page of `query` out of what the repository found, at most one more than it holds.
     #[must_use]
-    pub fn from_found(query: PageQuery, mut found: Vec<TagProfile>) -> Self {
+    pub fn from_found(query: PageQuery<K::ItemId>, mut found: Vec<ItemProfile<K>>) -> Self {
         let size = usize::try_from(query.size().get()).unwrap_or(usize::MAX);
         let more = found.len() > size;
         found.truncate(size);
-        let last = found.last().map(|tag| tag.key().tag_id());
+        let last = found.last().map(|item| item.key().item_id());
         Self {
             next: last.filter(|_| more),
             items: Items(found),
         }
     }
 
-    /// The tags, newest first.
+    /// The items, newest first.
     #[must_use]
-    pub fn items(&self) -> &[TagProfile] {
+    pub fn items(&self) -> &[ItemProfile<K>] {
         &self.items.0
     }
 
     /// Where the next page starts, when there is one.
     #[must_use]
-    pub const fn next(&self) -> Option<TagId> {
+    pub const fn next(&self) -> Option<K::ItemId> {
         self.next
     }
 }

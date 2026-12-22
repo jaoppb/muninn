@@ -1,29 +1,23 @@
-//! A tag as read back.
+//! An item as read back.
 
 use muninn_core::event_store::StreamVersion;
 use muninn_core::ids::UserId;
 use muninn_core::ownership::Owned;
-use muninn_core::typed_id;
 
-use super::{Name, Tag, TagState};
+use super::{Item, ItemKind, ItemState, Name, TagId, TagKind};
 
-typed_id! {
-    /// The id of a tag.
-    TagId
-}
-
-/// One tag of one person: who is asking about which.
+/// One item of one person: who is asking about which.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TagKey {
+pub struct ItemKey<K: ItemKind> {
     owner: UserId,
-    tag_id: TagId,
+    item_id: K::ItemId,
 }
 
-impl TagKey {
-    /// The tag `tag_id`, as `owner` sees it.
+impl<K: ItemKind> ItemKey<K> {
+    /// The item `item_id`, as `owner` sees it.
     #[must_use]
-    pub const fn new(owner: UserId, tag_id: TagId) -> Self {
-        Self { owner, tag_id }
+    pub const fn new(owner: UserId, item_id: K::ItemId) -> Self {
+        Self { owner, item_id }
     }
 
     /// The person.
@@ -32,44 +26,52 @@ impl TagKey {
         self.owner
     }
 
+    /// The item.
+    #[must_use]
+    pub const fn item_id(&self) -> K::ItemId {
+        self.item_id
+    }
+}
+
+impl ItemKey<TagKind> {
     /// The tag.
     #[must_use]
     pub const fn tag_id(&self) -> TagId {
-        self.tag_id
+        self.item_id
     }
 }
 
-/// A tag, whose it is and the version of its stream.
+/// An item, whose it is and the version of its stream.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TagProfile {
-    key: TagKey,
-    tag: Tag,
+pub struct ItemProfile<K: ItemKind> {
+    key: ItemKey<K>,
+    item: Item<K>,
     version: StreamVersion,
 }
 
-impl TagProfile {
-    /// The tag `key` at `version`.
+impl<K: ItemKind> ItemProfile<K> {
+    /// The item `key` at `version`.
     #[must_use]
-    pub const fn new(key: TagKey, tag: Tag, version: StreamVersion) -> Self {
-        Self { key, tag, version }
+    pub const fn new(key: ItemKey<K>, item: Item<K>, version: StreamVersion) -> Self {
+        Self { key, item, version }
     }
 
-    /// Which tag, of whom.
+    /// Which item, of whom.
     #[must_use]
-    pub const fn key(&self) -> TagKey {
+    pub const fn key(&self) -> ItemKey<K> {
         self.key
     }
 
     /// Its name.
     #[must_use]
     pub const fn name(&self) -> &Name {
-        self.tag.name()
+        self.item.name()
     }
 
     /// Whether it is archived.
     #[must_use]
-    pub const fn state(&self) -> TagState {
-        self.tag.state()
+    pub const fn state(&self) -> ItemState {
+        self.item.state()
     }
 
     /// The version of its stream.
@@ -78,14 +80,14 @@ impl TagProfile {
         self.version
     }
 
-    /// The tag itself.
+    /// The item itself.
     #[must_use]
-    pub const fn tag(&self) -> &Tag {
-        &self.tag
+    pub const fn item(&self) -> &Item<K> {
+        &self.item
     }
 }
 
-impl Owned for TagProfile {
+impl<K: ItemKind> Owned for ItemProfile<K> {
     fn owner(&self) -> UserId {
         self.key.owner()
     }

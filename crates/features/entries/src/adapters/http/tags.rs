@@ -1,92 +1,46 @@
-//! `GET /tags`, `POST /tags` and `GET /tags/{id}`.
+//! `/tags`.
 
 use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
-use axum::extract::{Path, Query, State};
+use axum::extract::{FromRef, Path, Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
+use muninn_shared::http::{Actor, ErrorBody, Failure};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
 
 use super::TagService;
-use super::extract::{Caller, key};
-use super::refusal::refusal;
-use super::wire::{CreateTagBody, ListTags, TagList, TagResource, answer, name, tag_id};
+use super::extract::{Caller, Target};
+use super::handlers::item_handlers;
+use super::serve::{self, Kinded, NewItem, Renaming, answer, read};
+use super::wire::{Listing, VersionBody, archived_flag, item_wire};
+use crate::application::Page;
+use crate::domain::{ItemProfile, ItemState, TagKind};
 
-/// The person's tags, newest first.
-#[utoipa::path(
-    get,
-    path = "/tags",
-    params(ListTags),
-    responses(
-        (status = 200, description = "One page", body = TagList),
-        (status = 400, description = "`invalid_request`", body = ErrorBody),
-        (status = 401, description = "`unauthenticated`", body = ErrorBody),
-        (status = 503, description = "`unavailable`", body = ErrorBody),
-    )
-)]
-pub(super) async fn list(
-    State(service): State<Arc<TagService>>,
-    actor: Actor,
-    asked: Result<Query<ListTags>, QueryRejection>,
-) -> Result<Json<TagList>, Failure> {
-    let Query(asked) = asked.map_err(|_| Failure::from(ErrorCode::InvalidRequest))?;
-    let page = service.list(actor.user(), asked.query()?).await;
-    let page = page.map_err(|error| refusal(&error))?;
-    Ok(Json(TagList::from(&page)))
-}
+item_wire!(
+    TagKind, CreateTagBody, RenameTagBody, TagResource, TagList, ListTags,
+    filter: "`true` for the archived tags only, `false` for the active ones only, absent for all.",
+    new: "A new tag.",
+    renamed: "Another name for a tag.",
+    one: "A tag.",
+    archived: "An archived tag stays on old entries and is not offered for new ones.",
+    page: "A page of tags, newest first.",
+);
 
-/// Create a tag.
-#[utoipa::path(
-    post,
-    path = "/tags",
-    request_body = CreateTagBody,
-    responses(
-        (status = 201, description = "The new tag", body = TagResource),
-        (status = 400, description = "`invalid_request`", body = ErrorBody),
-        (status = 401, description = "`unauthenticated`", body = ErrorBody),
-        (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
-        (status = 409, description = "`name_taken` or `already_exists`", body = ErrorBody),
-        (status = 413, description = "`payload_too_large`", body = ErrorBody),
-        (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`invalid_name`", body = ErrorBody),
-        (status = 503, description = "`unavailable`", body = ErrorBody),
-    )
-)]
-pub(super) async fn create(
-    State(service): State<Arc<TagService>>,
-    caller: Caller,
-    body: Result<Json<CreateTagBody>, JsonRejection>,
-) -> Result<impl IntoResponse, Failure> {
-    let Json(body) = body.map_err(|_| Failure::from(ErrorCode::InvalidRequest))?;
-    let tag_id = tag_id(&body.tag_id).ok_or_else(|| ErrorCode::InvalidRequest.naming("id"))?;
-    let request = caller.about(tag_id);
-    let tag = service.create(request, name(&body.name)?).await;
-    let tag = tag.map_err(|error| refusal(&error))?;
-    let location = format!("/api/v1/tags/{tag_id}");
-    let headers = AppendHeaders([(header::LOCATION, location)]);
-    Ok((StatusCode::CREATED, headers, answer(&tag)))
-}
-
-/// One tag.
-#[utoipa::path(
-    get,
-    path = "/tags/{id}",
-    params(("id" = String, Path, description = "The tag")),
-    responses(
-        (status = 200, description = "The tag", body = TagResource),
-        (status = 401, description = "`unauthenticated`", body = ErrorBody),
-        (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 503, description = "`unavailable`", body = ErrorBody),
-    )
-)]
-pub(super) async fn get(
-    State(service): State<Arc<TagService>>,
-    actor: Actor,
-    path: Result<Path<String>, PathRejection>,
-) -> Result<impl IntoResponse, Failure> {
-    let tag = service.get(key(actor, path)?).await;
-    let tag = tag.map_err(|error| refusal(&error))?;
-    Ok(answer(&tag))
-}
+item_handlers!(
+    service: TagService,
+    wire: CreateTagBody, RenameTagBody, TagResource, TagList, ListTags,
+    paths: "/tags", "/tags/{id}", "/tags/{id}/rename", "/tags/{id}/archive",
+        "/tags/{id}/unarchive",
+    operations: "list", "create", "get", "rename", "archive", "unarchive",
+    docs: "The person's tags, newest first.", "Create a tag.", "One tag.",
+        "Rename a tag, everywhere it is used.",
+        "Stop offering a tag for new entries. It stays on old ones.",
+        "Offer an archived tag again.",
+    words: "The tag", "The tag as it is now", "The new tag",
+    codes: "`tag_already_archived`", "`tag_not_archived`",
+);

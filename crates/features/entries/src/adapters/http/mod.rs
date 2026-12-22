@@ -1,33 +1,70 @@
-//! The HTTP adapter: `/tags` (ADR 0011).
+//! The HTTP adapter: `/tags`, `/places` and `/sources` (ADR 0011).
 
-mod actions;
 mod extract;
+mod handlers;
 mod refusal;
-mod tags;
+mod serve;
 mod wire;
+
+mod places;
+mod sources;
+mod tags;
 
 use std::sync::Arc;
 
 use axum::extract::FromRef;
 use utoipa_axum::router::OpenApiRouter;
-use utoipa_axum::routes;
 
-use crate::adapters::sqlite::SqliteTags;
-use crate::application::TagBook;
+use crate::adapters::sqlite::{SqliteKind, SqlitePlaces, SqliteSources, SqliteTags};
+use crate::application::ItemBook;
+use crate::domain::{PlaceKind, SourceKind, TagKind};
+use muninn_shared::http::ErrorCode;
 
 /// The tag use cases as the server runs them.
-pub type TagService = TagBook<SqliteTags>;
+pub type TagService = ItemBook<SqliteTags>;
+/// The place use cases as the server runs them.
+pub type PlaceService = ItemBook<SqlitePlaces>;
+/// The source use cases as the server runs them.
+pub type SourceService = ItemBook<SqliteSources>;
+
+/// A kind as the API serves it.
+trait HttpKind: SqliteKind {
+    /// Where its collection is, under the API root.
+    const COLLECTION: &'static str;
+    /// The code of archiving an archived item.
+    const ALREADY_ARCHIVED: ErrorCode;
+    /// The code of unarchiving an active item.
+    const NOT_ARCHIVED: ErrorCode;
+}
+
+impl HttpKind for TagKind {
+    const COLLECTION: &'static str = "tags";
+    const ALREADY_ARCHIVED: ErrorCode = ErrorCode::TagAlreadyArchived;
+    const NOT_ARCHIVED: ErrorCode = ErrorCode::TagNotArchived;
+}
+
+impl HttpKind for PlaceKind {
+    const COLLECTION: &'static str = "places";
+    const ALREADY_ARCHIVED: ErrorCode = ErrorCode::PlaceAlreadyArchived;
+    const NOT_ARCHIVED: ErrorCode = ErrorCode::PlaceNotArchived;
+}
+
+impl HttpKind for SourceKind {
+    const COLLECTION: &'static str = "sources";
+    const ALREADY_ARCHIVED: ErrorCode = ErrorCode::SourceAlreadyArchived;
+    const NOT_ARCHIVED: ErrorCode = ErrorCode::SourceNotArchived;
+}
 
 /// The routes, relative to the API root.
+#[must_use]
 pub fn routes<S>() -> OpenApiRouter<S>
 where
     S: Clone + Send + Sync + 'static,
     Arc<TagService>: FromRef<S>,
+    Arc<PlaceService>: FromRef<S>,
+    Arc<SourceService>: FromRef<S>,
 {
-    OpenApiRouter::new()
-        .routes(routes!(tags::list, tags::create))
-        .routes(routes!(tags::get))
-        .routes(routes!(actions::rename))
-        .routes(routes!(actions::archive))
-        .routes(routes!(actions::unarchive))
+    tags::routes()
+        .merge(places::routes())
+        .merge(sources::routes())
 }

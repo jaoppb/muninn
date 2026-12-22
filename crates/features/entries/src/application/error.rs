@@ -2,7 +2,7 @@
 
 use muninn_core::event_store::Cause;
 
-use crate::domain::TagError;
+use crate::domain::ItemError;
 
 /// A repository that failed.
 #[derive(Debug, thiserror::Error)]
@@ -23,29 +23,29 @@ pub struct Busy;
 /// Why a change was not stored.
 #[derive(Debug, thiserror::Error)]
 pub enum WriteError {
-    /// A new tag with an id that is used.
-    #[error("a tag with this id exists")]
+    /// A new item with an id that is used.
+    #[error("this id is used")]
     IdTaken,
-    /// Another tag of the person has the name.
-    #[error("another tag has this name")]
+    /// Another item of the kind and person has the name.
+    #[error("the name is taken")]
     NameTaken,
-    /// Someone else changed the tag first.
-    #[error("the tag changed meanwhile")]
+    /// Someone else changed the item first.
+    #[error("it changed meanwhile")]
     Stale,
     /// The store.
     #[error(transparent)]
     Port(#[from] PortError),
 }
 
-/// Why a tag use case refused.
+/// Why a use case on an item refused.
 #[derive(Debug, thiserror::Error)]
-pub enum TagRefusal {
-    /// The person has no such tag.
-    #[error("there is no such tag")]
+pub enum ItemRefusal {
+    /// The person has no such item.
+    #[error("there is no such item")]
     Unknown,
-    /// The state of the tag refuses the change.
+    /// The state of the item refuses the change.
     #[error(transparent)]
-    State(#[from] TagError),
+    State(#[from] ItemError),
     /// The change was not stored.
     #[error(transparent)]
     Write(#[from] WriteError),
