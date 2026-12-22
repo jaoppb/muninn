@@ -18,6 +18,10 @@ allow = [
     "Unicode-3.0",
 ]
 confidence-threshold = 0.9
+# Muninn's own crates are AGPL-3.0-only; skipping them keeps AGPL out of `allow`, so an AGPL
+# registry dependency is still rejected. This skips every `publish = false` crate, so review the
+# licence of any path dependency added from outside the workspace.
+private = { ignore = true }
 
 [bans]
 multiple-versions = "deny"

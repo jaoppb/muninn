@@ -58,4 +58,3 @@ The milestones on GitHub are the source of truth; this is the intent behind them
 ## Open product questions
 
 - Whether a shared account is a shared *bank account* inside personal data or a separate shared space with its own accounts, tags and reports. Decided when the shared-account issue is refined.
-- The licence. The workspace declares `Apache-2.0` as a placeholder; no `LICENSE` file exists yet.
