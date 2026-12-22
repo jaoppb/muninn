@@ -1,4 +1,4 @@
-//! Mounts the routes under `/api/v1` and wraps them with the cross-cutting layers.
+//! Mounts the routes under the API's base path and wraps them with the cross-cutting layers.
 
 use axum::Router;
 use axum::middleware::{from_fn, from_fn_with_state};

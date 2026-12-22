@@ -7,7 +7,7 @@ use axum::extract::rejection::JsonRejection;
 use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{AppendHeaders, IntoResponse, Response};
-use muninn_shared::http::{ClientAddress, ErrorBody, ErrorCode, Failure};
+use muninn_shared::http::{API_BASE, ClientAddress, ErrorBody, ErrorCode, Failure};
 
 use super::Service;
 use super::cookie;
@@ -43,7 +43,7 @@ pub(super) async fn sign_in(
     let signed_in = service.sign_in(attempt).await;
     let signed_in = signed_in.map_err(|error| refused(&error, client))?;
     let headers = AppendHeaders([
-        (header::LOCATION, "/api/v1/sessions/current".to_owned()),
+        (header::LOCATION, format!("{API_BASE}/sessions/current")),
         (header::SET_COOKIE, cookie::holding(signed_in.token())),
     ]);
     let session = SessionResource::new(signed_in.user(), signed_in.csrf());

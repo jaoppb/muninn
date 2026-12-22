@@ -4,6 +4,7 @@
 use muninn_accounts::adapters::http as accounts;
 use muninn_entries::adapters::http as entries;
 use muninn_identity::adapters::http as identity;
+use muninn_shared::http::API_BASE;
 use utoipa::OpenApi;
 use utoipa::openapi::extensions::Extensions;
 use utoipa::openapi::{RefOr, Schema};
@@ -12,7 +13,7 @@ use utoipa_axum::router::OpenApiRouter;
 use crate::app::AppState;
 use crate::health;
 
-/// What the document holds beyond the routes. The version names the `/api/v1` contract, not the
+/// What the document holds beyond the routes. The version names the API's contract, not the
 /// release, so a release does not make the committed document stale.
 #[derive(OpenApi)]
 #[openapi(info(
@@ -43,7 +44,7 @@ pub fn api() -> OpenApiRouter<AppState> {
         .merge(identity::routes())
         .merge(entries::routes())
         .merge(accounts::routes());
-    OpenApiRouter::with_openapi(Document::openapi()).nest("/api/v1", routes)
+    OpenApiRouter::with_openapi(Document::openapi()).nest(API_BASE, routes)
 }
 
 /// The `OpenAPI` document as committed in `docs/openapi/v1.json`, without the final newline.

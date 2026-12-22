@@ -28,3 +28,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - Bank accounts under `/api/v1/accounts`: open, get, list, rename, correct the opening balance and date, and archive, with a balance derived from the opening balance and, once they exist, the expenses and incomes from the opening date on. It is the new `accounts` slice (#13, #100)
 - Places and sources: create, rename, archive, unarchive, get and list under `/api/v1/places` and `/api/v1/sources`, behaving like tags and sharing their code (#79, #102)
 - A container image with a static `muninn` and the web app, built by `nix build` and checked on x86_64 and aarch64 in CI, a Compose setup with Caddy in `deploy/`, and the self-hosting guide in `docs/self-hosting.md` (#31, #107)
+
+### Changed
+
+- The API's base path is defined once in the server's code; no request or response changes (#95, #105)
