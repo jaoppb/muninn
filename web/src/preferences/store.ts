@@ -1,9 +1,11 @@
 // What a person chose about the app. The store is a port: a server adapter can replace this one
 // when the API gains a preferences endpoint.
 import { isLocale, type Locale } from "../i18n/locale.ts";
+import { isTheme, type Theme } from "../theme/theme.ts";
 
 interface Preferences {
   locale?: Locale;
+  theme?: Theme;
 }
 
 interface PreferencesStore {
@@ -13,12 +15,20 @@ interface PreferencesStore {
 
 const key = "muninn.preferences";
 
+// Each choice is read on its own: a damaged one does not discard the other.
 function parse(text: string): Preferences {
   const value: unknown = JSON.parse(text);
-  if (typeof value === "object" && value !== null && "locale" in value && isLocale(value.locale)) {
-    return { locale: value.locale };
+  if (typeof value !== "object" || value === null) {
+    return {};
   }
-  return {};
+  const preferences: Preferences = {};
+  if ("locale" in value && isLocale(value.locale)) {
+    preferences.locale = value.locale;
+  }
+  if ("theme" in value && isTheme(value.theme)) {
+    preferences.theme = value.theme;
+  }
+  return preferences;
 }
 
 // A browser may refuse storage (private mode, quota, blocked site data) or hold damaged text. The

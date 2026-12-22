@@ -30,6 +30,8 @@
           // A ternary is the plainest way to choose between two values.
           "style": { "noTernary": "off" },
           "suspicious": {
+            // Preact takes the HTML attribute names, `class` and `for`, not React's.
+            "noUnknownAttribute": "off",
             // Reporting a caught error is the error boundary's job.
             "noConsole": { "level": "error", "options": { "allow": ["error"] } }
           }
@@ -53,6 +55,13 @@
             "useComponentExportOnlyModules": "off"
           }
         }
+      }
+    },
+    {
+      // The gallery is a developer's page, never built: it renders literal sample data.
+      "includes": ["src/gallery/**"],
+      "linter": {
+        "rules": { "style": { "noJsxLiterals": "off", "noMagicNumbers": "off" } }
       }
     },
     {

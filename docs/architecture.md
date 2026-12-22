@@ -98,7 +98,8 @@ ADR [0011](adr/0011-http-api-conventions.md) is the full set of conventions ever
 - Preact, Vite, Tailwind CSS, TypeScript, Biome and Vitest, managed with pnpm, in `web/`.
 - API types are generated from the OpenAPI document into `web/src/api/v1.d.ts`; the app never hand-writes a wire type. The generator is `openapi-typescript`, in its own pnpm project (`web/tools/api-types`), and it types the error codes as a union. The client (`web/src/api/client.ts`) wraps `openapi-fetch` and returns every failure as a value.
 - Figma is the design source of truth (ADR 0008). The Figma variables and text styles are exported to `web/design/figma-tokens.json`, which generates the Tailwind theme; a check fails when the export, the generated CSS and `DESIGN.md` disagree. CI cannot read Figma, so the export is refreshed by hand (`web/README.md`).
-- The theme follows the system; `data-theme` on `<html>` overrides it. Routing is `preact-iso`, inside an error boundary. Inter is served by the app, not by a third party.
+- The components of the Figma component page live in `web/src/components/`, one folder per Atomic Design layer. They take data, links and callbacks as props and call no API; screens compose them. Behaviour is the platform's where it exists (`<select>`, `<dialog>`), with no component library.
+- The theme follows the system; a choice in the user menu is saved behind the preferences port and sets `data-theme` on `<html>`, which overrides it. Routing is `preact-iso`, inside an error boundary. Inter is served by the app, not by a third party.
 
 ## Localization
 

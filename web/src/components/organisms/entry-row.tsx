@@ -1,0 +1,66 @@
+import type { VNode } from "preact";
+import { useI18n } from "../../i18n/context.ts";
+import { formatDayMonth } from "../../i18n/date.ts";
+import { formatMoney } from "../../i18n/money.ts";
+import { TagChip } from "../atoms/tag-chip.tsx";
+import type { Action, Entry } from "../types.ts";
+import { ActionMenu } from "./action-menu.tsx";
+
+interface Props {
+  entry: Entry;
+  actions: readonly Action[];
+}
+
+function Amount({ entry }: { entry: Entry }): VNode {
+  const { locale } = useI18n();
+  const income = entry.kind === "income";
+  const tone = income ? "text-money-income" : "text-money-expense";
+  return (
+    <span
+      class={`whitespace-nowrap text-right text-amount tabular-nums md:w-35 ${entry.voided === true ? "text-text-secondary" : tone}`}
+    >
+      {`${income ? "+" : "−"} ${formatMoney(entry.amount, locale)}`}
+    </span>
+  );
+}
+
+function Main({ entry }: { entry: Entry }): VNode {
+  const { locale, t } = useI18n();
+  const voided = entry.voided === true;
+  return (
+    <div class="flex min-w-0 flex-1 flex-col items-start gap-1 md:flex-row md:items-center md:gap-2">
+      <span
+        class={`text-body-strong md:w-80 ${voided ? "text-text-secondary" : "text-text-primary"}`}
+      >
+        {entry.name}
+      </span>
+      <span class="text-label text-text-secondary md:hidden">
+        {`${formatDayMonth(entry.date, locale)} · ${entry.account}`}
+      </span>
+      <span class="flex flex-wrap gap-1">
+        {entry.tags.map((tag) => (
+          <TagChip key={tag} name={tag} />
+        ))}
+      </span>
+      {voided ? <span class="text-label text-text-secondary">{t("entry.voided")}</span> : null}
+    </div>
+  );
+}
+
+// One entry: a table row from 768px up, stacked below. Sign and colour both carry the kind.
+function EntryRow({ entry, actions }: Props): VNode {
+  const { locale } = useI18n();
+  return (
+    <li class="flex items-center gap-3 border-border-default border-b bg-bg-surface px-4 py-3">
+      <span class="hidden w-14 text-body text-text-secondary md:block">
+        {formatDayMonth(entry.date, locale)}
+      </span>
+      <Main entry={entry} />
+      <span class="hidden w-45 text-body text-text-secondary md:block">{entry.account}</span>
+      <Amount entry={entry} />
+      <ActionMenu name={entry.name} actions={actions} />
+    </li>
+  );
+}
+
+export { EntryRow };
