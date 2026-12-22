@@ -5,7 +5,7 @@ use axum::extract::Query;
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{Actor, ErrorCode, Failure, etag};
+use muninn_shared::http::{API_BASE, Actor, ErrorCode, Failure, etag};
 use serde::Serialize;
 
 use super::HttpKind;
@@ -79,7 +79,7 @@ pub(super) async fn list<K: HttpKind>(
 
 /// Where an item is.
 pub(super) fn location<K: HttpKind>(item: &ItemProfile<K>) -> String {
-    format!("/api/v1/{}/{}", K::COLLECTION, item.key().item_id())
+    format!("{API_BASE}/{}/{}", K::COLLECTION, item.key().item_id())
 }
 
 pub(super) async fn create<K: HttpKind>(

@@ -28,6 +28,8 @@ fn assert_registered(answer: &Answer) {
     assert_eq!(answer.body, ana());
     assert_eq!(header_of(answer, header::ETAG), Some("\"1\""));
     assert_eq!(header_of(answer, header::SET_COOKIE), None);
+    let location = format!("/api/v1/users/{}", HER.user_id);
+    assert_eq!(header_of(answer, header::LOCATION), Some(location.as_str()));
 }
 
 /// What signing out answers, and then asking who is signed in.
@@ -47,6 +49,8 @@ fn a_person_registers_signs_in_reads_who_they_are_and_signs_out() {
     assert_registered(&server.register(spaced).unwrap());
     let signed = server.sign_in(ANA, PASSWORD).unwrap();
     assert_eq!(signed.status, StatusCode::CREATED);
+    let location = header_of(&signed, header::LOCATION);
+    assert_eq!(location, Some("/api/v1/sessions/current"));
     let token = signed.body["csrfToken"].as_str().unwrap_or_default();
     assert_eq!(token.len(), 64);
     assert_eq!(signed.body, json!({"user": ana(), "csrfToken": token}));

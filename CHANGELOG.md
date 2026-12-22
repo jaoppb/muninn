@@ -28,3 +28,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - Bank accounts under `/api/v1/accounts`: open, get, list, rename, correct the opening balance and date, and archive, with a balance derived from the opening balance and, once they exist, the expenses and incomes from the opening date on. It is the new `accounts` slice (#13, #100)
 - Places and sources: create, rename, archive, unarchive, get and list under `/api/v1/places` and `/api/v1/sources`, behaving like tags and sharing their code (#79, #102)
 - Bank accounts in the web app: the list with balances, the first-run state that leads to the first account, and open, rename and archive in English and Brazilian Portuguese. Success toasts sit at the bottom right from 768px up (#27, #106)
+
+### Changed
+
+- The API's base path is defined once in the server's code; no request or response changes (#95, #105)
