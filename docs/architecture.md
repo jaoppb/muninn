@@ -1,0 +1,101 @@
+# Architecture
+
+Muninn is one Rust workspace (the API) and one web app. The decisions summarised here are recorded in [`docs/adr/`](adr/README.md); when they disagree, the ADR wins and this file is corrected.
+
+## Workspace layout
+
+```text
+crates/
+  core/                  muninn-core: pure value objects (Money, ids, time) and the event-sourcing contracts
+  shared/                muninn-shared: SQLite connection, event store, migration runner, config, tracing
+  features/<slice>/      one crate per feature slice
+  server/                muninn: the composition root (HTTP router, OpenAPI document, wiring)
+tests/architecture/      the arch-lint test
+web/                     the Preact app
+docs/                    architecture, ADRs, glossary, the OpenAPI document
+```
+
+A crate is created by the first issue that needs it. Only `crates/core` exists at bootstrap.
+
+Dependencies point one way: `core <- shared <- features/* <- server`.
+
+### Feature slices
+
+| Slice | Owns |
+|-------|------|
+| `identity` | Users, credentials, sessions |
+| `accounts` | Bank accounts, opening balances, transfers |
+| `cards` | Credit cards, statements, installments |
+| `entries` | Expenses, incomes and tags |
+| `recurrences` | Recurrence rules and their occurrences |
+| `reports` | Month views, reports, projections and exports (read side only) |
+
+Each slice has the same three modules:
+
+```text
+crates/features/<slice>/src/
+  domain/         aggregates, value objects, events, errors. Pure.
+  application/    one module per use case (command or query), plus the ports it needs
+  adapters/
+    sqlite/       event codec, read models, the slice's own migrations
+    memory/       in-memory fake of the same ports
+    http/         axum handlers and the wire types (serde, utoipa)
+tests/
+  contract/       one suite per port, run against both the memory and the sqlite adapter
+```
+
+Rules, enforced by `arch-lint.toml` (`just arch-check`):
+
+- `domain` imports only `muninn-core` and `std`. No IO, runtime, HTTP, SQL, serialization or logging.
+- `application` depends on `domain` and declares ports as traits. It does no IO.
+- `adapters` implement the ports.
+- A write-side slice never depends on another slice. When it needs a fact owned by another slice (does this account exist and belong to this user?), it declares a port and `crates/server` implements it over the other slice's read model.
+- `reports` is the only slice that reads other slices' events, and only through each slice's public `events` module.
+
+## Event sourcing
+
+Events are the source of truth for every aggregate (ADR 0002).
+
+- **Event store.** One append-only table in SQLite: a global sequence, the stream (aggregate type and id), the version within the stream, the event type and schema version, the JSON payload, and metadata (the acting user, when it happened, when it was recorded, the request that caused it). `UNIQUE(stream, version)` gives optimistic concurrency. Triggers reject `UPDATE` and `DELETE`.
+- **Aggregates.** A command loads a stream, folds its events into the aggregate, decides, and appends new events at the expected version. Aggregates are small: a bank account, a credit card, one entry, one recurrence, one user.
+- **Corrections.** Nothing is edited. Amending or voiding an entry appends `ExpenseAmended` or `ExpenseVoided`; the history view reads the stream.
+- **Read models.** Tables derived from events, updated in the same SQLite transaction as the append, so a read after a write is always consistent. Each read model records the last sequence it applied and can be dropped and rebuilt by replaying the store.
+- **Event schema.** Domain events are plain Rust types. The slice's SQLite adapter encodes each one to a versioned JSON record; an older version is upcast on read. A stored event is never rewritten.
+- **Ownership.** Every stream belongs to exactly one user. Commands and queries carry the acting user and the application layer refuses a stream owned by someone else (ADR 0006).
+- **What is not an event.** Password hashes, session tokens and other secrets stay in ordinary tables, so they can be rotated and deleted (ADR 0005).
+
+## Money and time
+
+- Money is an integer number of minor units (centavos) with an ISO 4217 currency. No floating point anywhere: the workspace lints forbid float arithmetic.
+- An entry has a calendar date (the day it counts for) separate from the instant it was recorded. Dates are stored without a time zone; instants are UTC.
+
+## HTTP API
+
+- `axum`, with handlers in each slice's `adapters/http`. `crates/server` mounts them under `/api/v1`.
+- The OpenAPI document is generated from code (`utoipa`), committed under `docs/openapi/`, and checked for staleness and for breaking changes in CI.
+- Errors are a stable machine-readable `code` plus parameters, never translated text. The client translates.
+
+## Security
+
+- Passwords are hashed with argon2id. Sessions are server-side, carried by an `HttpOnly`, `Secure`, `SameSite=Lax` cookie; state-changing requests need a CSRF token.
+- Sign-in is rate limited and never reveals whether an email exists.
+- Data isolation is tested per slice: a contract test proves that one user cannot read or change another user's streams.
+
+## Web app
+
+- Preact, Vite, Tailwind CSS, TypeScript, Biome and Vitest, managed with pnpm, in `web/`.
+- API types are generated from the OpenAPI document; the app never hand-writes a wire type.
+- Figma is the design source of truth (ADR 0008). Design tokens are read from the Figma variables into the Tailwind theme, and a check fails when they drift.
+
+## Localization
+
+English (`en`) and Brazilian Portuguese (`pt-BR`) are both complete at every release (ADR 0007).
+
+- Messages live in typed catalogs in the web app. A check fails when a key is missing in one language.
+- Numbers, currency and dates are formatted with the browser's `Intl` API from the person's locale, which is stored on their user and defaults to the browser's.
+- The terms listed in `docs/glossary.md` are never translated.
+- The API returns codes, not prose, so it has nothing to translate.
+
+## Persistence
+
+SQLite through `rusqlite` (bundled), in WAL mode, behind the event-store and read-model ports (ADR 0004). Each slice owns its migrations; they are append-only and recorded with a checksum, and an edited migration is refused. A spike will evaluate Turso against the same contract suites.

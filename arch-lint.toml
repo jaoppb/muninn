@@ -1,0 +1,65 @@
+preset = "recommended"
+
+# Layout: crates/core <- crates/shared <- crates/features/<slice> <- crates/server.
+# Inside a slice the layers are modules and point inward: domain <- application <- adapters.
+# docs/architecture.md explains the rules; a new slice adds its isolation rule at the bottom.
+
+[rules.no-unwrap-expect]
+allow_in_tests = true
+
+[[scopes]]
+name = "core"
+paths = ["crates/core/**"]
+
+[[scopes]]
+name = "shared"
+paths = ["crates/shared/**"]
+
+[[scopes]]
+name = "domain"
+paths = ["crates/features/*/src/domain/**"]
+
+[[scopes]]
+name = "application"
+paths = ["crates/features/*/src/application/**"]
+
+[[scopes]]
+name = "adapters"
+paths = ["crates/features/*/src/adapters/**"]
+
+[[deny-scope-dep]]
+name = "domain-is-innermost"
+from = "domain"
+to = ["application", "adapters"]
+message = "domain must not depend on application or adapters"
+severity = "error"
+
+[[deny-scope-dep]]
+name = "application-before-adapters"
+from = "application"
+to = ["adapters"]
+message = "application declares ports and must not depend on adapters"
+severity = "error"
+
+# Purity: the kernel and every slice's domain do no IO and know no runtime, transport, storage,
+# logging or wire format. Events are encoded by the slice's adapters, never by the domain.
+[[restrict-use]]
+name = "core-is-pure"
+scope = "core"
+deny = ["std::fs::**", "std::net::**", "std::process::**", "std::env::**", "tokio::**", "axum::**", "rusqlite::**", "serde::**", "serde_json::**", "tracing::**", "muninn_shared::**"]
+message = "muninn-core is pure: no IO, runtime, HTTP, SQL, serialization or logging"
+severity = "error"
+
+[[restrict-use]]
+name = "domain-is-pure"
+scope = "domain"
+deny = ["std::fs::**", "std::net::**", "std::process::**", "std::env::**", "tokio::**", "axum::**", "rusqlite::**", "serde::**", "serde_json::**", "tracing::**", "muninn_shared::**"]
+message = "a slice's domain is pure and imports only muninn-core and std"
+severity = "error"
+
+[[restrict-use]]
+name = "application-does-no-io"
+scope = "application"
+deny = ["std::fs::**", "std::net::**", "std::process::**", "std::env::**", "axum::**", "rusqlite::**", "serde_json::**", "muninn_shared::**"]
+message = "application orchestrates through ports; IO, HTTP and SQL live in adapters"
+severity = "error"

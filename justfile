@@ -1,0 +1,91 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+eager _devshell := if env("MUNINN_DEVSHELL", "") == "" { error("run just inside the flake devShell: 'nix develop -c just <recipe>', or enter it with 'nix develop' or 'direnv allow'") } else { "" }
+
+# Show the available recipes.
+default:
+    @just --list
+
+# Install the git hooks.
+setup:
+    lefthook install
+
+# Format Rust and Markdown in place.
+fmt:
+    cargo fmt --all
+    rumdl fmt .
+
+# Fail if Rust or Markdown is not formatted.
+fmt-check:
+    cargo fmt --all --check
+    rumdl check .
+
+# Lint the workspace with Clippy; warnings are errors.
+lint:
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+# Run the workspace tests with nextest.
+test:
+    cargo nextest run --workspace --all-features --no-tests=pass
+
+# Enforce the layering rules of arch-lint.toml.
+arch-check:
+    cargo test -p muninn-architecture-tests
+
+# Enforce the structural rules of [architecture] in tools.toml (struct shape, file size, no lint exceptions).
+structure-check:
+    tools architecture check
+
+# Check dependency bans, licences and sources (offline).
+deny:
+    cargo deny check bans licenses sources
+
+# Check dependencies against the RustSec advisory database (network).
+deny-advisories:
+    cargo deny check advisories
+
+# Lint the GitHub workflows and the scripts.
+workflows-check:
+    actionlint
+    if compgen -G "scripts/*.sh" > /dev/null; then shellcheck scripts/*.sh; fi
+
+# Every check that needs no network.
+check-offline: fmt-check lint workflows-check deny arch-check structure-check test
+
+# Every check; the ones added here need network and gh authentication.
+check: check-offline actions-check deny-advisories release-check
+
+# Audit the pinned `uses:` references of the workflows.
+actions-check:
+    tools actions check
+
+# Audit the live repository (settings, labels, milestones, rulesets, templates) against tools.toml.
+repo-check:
+    tools repo check
+
+# Apply tools.toml to the live repository. Run only from an up-to-date main, when the person asks.
+repo-sync:
+    tools repo sync
+
+# Audit the open issues against the workflow rules.
+issues-check:
+    tools issues check
+
+# Create, rename and close the live milestones to match tools.toml.
+milestones-sync:
+    tools repo milestones sync
+
+# Open the pull request that bumps the version and rotates the changelog.
+release-bump target *args:
+    tools release bump {{ target }} {{ args }}
+
+# Prove the [release] table of tools.toml loads.
+release-check:
+    tools release check
+
+# Fail when a pull request that touches the watched paths has no CHANGELOG.md entry.
+changelog-check base labels="":
+    #!/usr/bin/env bash
+    export BASE={{ quote(base) }} LABELS={{ quote(labels) }}
+    set -euo pipefail
+    tools changelog check --base "$BASE" --labels "$LABELS" --skip-label skip-changelog --changelog CHANGELOG.md --watch crates/ --watch web/ --watch .github/actions/ --watch .github/workflows/

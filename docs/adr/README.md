@@ -1,0 +1,16 @@
+# Architecture decision records
+
+An ADR records a decision whose reversal would cross a boundary: a crate, the event schema, the HTTP API, the security model or the toolchain. ADRs are immutable once accepted; a new one supersedes an old one, whose status line is the only thing that changes.
+
+Copy `TEMPLATE.md` to `NNNN-slug.md` with the next number.
+
+| ADR | Decision |
+|-----|----------|
+| [0001](0001-feature-sliced-workspace.md) | Feature-sliced workspace with domain-driven layers |
+| [0002](0002-event-sourcing.md) | Event sourcing as the source of truth |
+| [0003](0003-money-as-integer-minor-units.md) | Money as integer minor units with a currency |
+| [0004](0004-sqlite-through-rusqlite.md) | SQLite through rusqlite, behind ports |
+| [0005](0005-built-in-authentication.md) | Built-in authentication with server-side sessions |
+| [0006](0006-user-owned-streams.md) | Records belong to a user |
+| [0007](0007-localization.md) | Localization in the web app, codes from the API |
+| [0008](0008-figma-before-code.md) | Figma is the design source of truth, before impeccable and before code |
