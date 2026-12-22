@@ -64,8 +64,8 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
   | Recipe | Does |
   |--------|------|
   | `just fmt` / `fmt-check` | Format, or check the format of, Rust (rustfmt) and Markdown (rumdl) |
-  | `just lint` | Clippy over the workspace, warnings are errors |
-  | `just test` | `cargo nextest` over the workspace |
+  | `just lint` | Build the web app, then Clippy over the workspace, warnings are errors |
+  | `just test` | Build the web app, then `cargo nextest` over the workspace |
   | `just openapi` / `openapi-check` | Write `docs/openapi/v1.json` from the routes / fail when it is stale |
   | `just api-breaking <base> [labels]` | `oasdiff` against the document at the merge base; breaking or possibly breaking changes fail unless labelled `api-breaking` |
   | `just arch-check` | The layering rules of `arch-lint.toml` |

@@ -1,13 +1,9 @@
-//! What the server itself answers: no route, wrong method, panic.
+//! What the server itself answers: wrong method, panic.
 
 use std::any::Any;
 
 use axum::response::{IntoResponse, Response};
 use muninn_shared::http::ErrorCode;
-
-pub(super) async fn not_found() -> ErrorCode {
-    ErrorCode::NotFound
-}
 
 pub(super) async fn method_not_allowed() -> ErrorCode {
     ErrorCode::MethodNotAllowed

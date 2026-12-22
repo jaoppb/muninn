@@ -44,6 +44,17 @@ muninn users reset-password ana@example.org
 
 Both print a generated password once; a reset also ends every session of the user. Muninn has no password change yet (#55), so the person keeps that password.
 
+## Web app
+
+The server serves the web app on the same origin as the API when it is built with the feature `web`, which embeds `web/dist` in the binary:
+
+```bash
+nix develop -c just web-build
+nix develop -c cargo build --release -p muninn --features web
+```
+
+Without the feature the binary serves only the API. An upgrade of the app is a new binary.
+
 ## Development
 
 The Nix flake devShell is the only supported toolchain.

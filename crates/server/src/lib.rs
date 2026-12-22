@@ -13,3 +13,4 @@ pub mod read_models;
 pub mod router;
 pub mod serve;
 pub mod startup;
+pub mod web;
