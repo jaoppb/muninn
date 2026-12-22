@@ -43,17 +43,17 @@ colors:
   danger-subtle: "#fce5e5"
   danger-subtle-dark: "#3d1716"
   theme-light-bg: "#ffffff"
-  theme-light-bg-dark: "#f1f2f6"
+  theme-light-bg-dark: "#252a37"
   theme-light-border: "#6b7180"
-  theme-light-border-dark: "#f1f2f6"
+  theme-light-border-dark: "#252a37"
   theme-light-text: "#181c27"
-  theme-light-text-dark: "#505666"
+  theme-light-text-dark: "#c5c9d4"
   theme-dark-bg: "#f1f2f6"
-  theme-dark-bg-dark: "#ffffff"
+  theme-dark-bg-dark: "#181c27"
   theme-dark-border: "#f1f2f6"
-  theme-dark-border-dark: "#6b7180"
+  theme-dark-border-dark: "#8b91a1"
   theme-dark-text: "#505666"
-  theme-dark-text-dark: "#181c27"
+  theme-dark-text-dark: "#f8f9fb"
   overlay: "#0f121a80"
   overlay-dark: "#000000b2"
 typography:
@@ -184,9 +184,9 @@ components:
 
 # Design System: Muninn
 
-The design source of truth is [Muninn in Figma](https://www.figma.com/design/7j1ggkeZY1LmCKRiBYrmq1) (ADR 0008). This file mirrors it: when the two disagree, Figma wins and this file is regenerated with `impeccable document`, never edited by hand. [`docs/design/figma.md`](docs/design/figma.md) records the same nodes with the component list and the states of each screen.
+The design source of truth is [Muninn in Figma](https://www.figma.com/design/7j1ggkeZY1LmCKRiBYrmq1) (ADR 0008). This file mirrors it: when the two disagree, Figma wins and this file is regenerated with `impeccable document`, never edited by hand. The web app generates its Tailwind theme from the export of the Figma variables in [`web/design/figma-tokens.json`](web/design/figma-tokens.json), and `just web-check` fails when that export, the generated CSS and the frontmatter here disagree. [`docs/design/figma.md`](docs/design/figma.md) records the same nodes with the component list and the states of each screen.
 
-Colour keys are the Figma `Color` variables without the `color/` prefix and with `/` written as `-`: `<name>` is the Light mode and `<name>-dark` is the Dark mode. Spacing and radius keys are the `Size` variables `space/*` and `radius/*`. Screen copy lives in the `Strings` variables (`en`, `pt-BR`).
+Colour keys are the Figma `Color` variables without the `color/` prefix and with `/` written as `-`: `<name>` is the Light mode and `<name>-dark` is the Dark mode. A variable that aliases another resolves in the same mode. Spacing and radius keys are the `Size` variables `space/*` and `radius/*`. Screen copy lives in the `Strings` variables (`en`, `pt-BR`).
 
 ## Figma nodes
 
@@ -255,7 +255,7 @@ Cool neutral greys with one indigo accent and semantic colours for money and fee
 
 ## Typography
 
-**Display, body and label font:** Inter.
+**Display, body and label font:** Inter, falling back to `system-ui, sans-serif`. The web app serves it itself.
 
 ### Hierarchy
 
