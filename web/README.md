@@ -33,6 +33,12 @@ The export holds, from the file in `fileKey`:
 
 `pnpm dev`, then open `/gallery.html`, to see every component in every variant. The page is not part of the build. jsdom computes no layout or colour: `tests/contrast.test.ts` checks the token pairs, and focus outlines and widths are checked in the gallery.
 
+## Screens and session
+
+`src/session/` holds who is signed in: it asks the server on load, keeps the CSRF token in the API client and turns any `unauthenticated` answer into a return to sign-in. `destination.ts` decides where an address leads. `src/screens/` has the signed-out screens and the signed-in shell; a new section gets its page inside `Shell`.
+
+In development the app and the API must share one origin, and `MUNINN_PUBLIC_URL` must be the address the browser shows.
+
 ## Messages
 
 No text outside `src/i18n/catalogs/`. Add each key to `en.ts` and `pt-br.ts`; `tsc` and `just web-i18n-check` fail otherwise. Components read text with `useI18n().t` (`src/i18n/context.ts`), with `{name}` parameters and, for a `{one, other}` message, `count`. Money, numbers and dates go through `src/i18n/money.ts` and `format.ts`, never `toLocaleString`.
