@@ -8,6 +8,7 @@ import type { Section } from "../components/shared/navigation.ts";
 import { useI18n } from "../i18n/context.ts";
 import { useSession } from "../session/context.ts";
 import { sectionPaths } from "../session/destination.ts";
+import { AccountsPage } from "./accounts/accounts-page.tsx";
 
 // Adding an entry arrives with its dialog (#28).
 function addNothingYet(): void {
@@ -58,7 +59,7 @@ function Shell({ section, email }: { section: Section; email: string }): VNode {
         <UserMenuButton place="top-bar" {...menu} />
       </TopBar>
       <main class="min-h-0 flex-1 overflow-auto">
-        <h1 class="sr-only">{t(`nav.${section}`)}</h1>
+        {section === "accounts" ? <AccountsPage /> : <h1 class="sr-only">{t(`nav.${section}`)}</h1>}
       </main>
       <BottomBar {...navigation} />
     </div>
