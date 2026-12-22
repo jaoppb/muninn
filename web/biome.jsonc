@@ -42,11 +42,16 @@
       "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }
     },
     {
-      // Test components are private and render literal text on purpose.
+      // Test components are private and render literal text on purpose, and an expected value reads
+      // best where it is asserted.
       "includes": ["tests/**"],
       "linter": {
         "rules": {
-          "style": { "noJsxLiterals": "off", "useComponentExportOnlyModules": "off" }
+          "style": {
+            "noJsxLiterals": "off",
+            "noMagicNumbers": "off",
+            "useComponentExportOnlyModules": "off"
+          }
         }
       }
     },

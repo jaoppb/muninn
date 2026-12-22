@@ -13,6 +13,10 @@ The export holds, from the file in `fileKey`:
 - `size`: the `Size` collection, in pixels.
 - `text`: the local text styles: `family`, numeric `weight`, `size` and `lineHeight` in pixels, `letterSpacing` in em, and `tabular` for the `amount` styles, which Figma does not report.
 
+## Messages
+
+No text outside `src/i18n/catalogs/`. Add each key to `en.ts` and `pt-br.ts`; `tsc` and `just web-i18n-check` fail otherwise. Components read text with `useI18n().t` (`src/i18n/context.ts`), with `{name}` parameters and, for a `{one, other}` message, `count`. Money, numbers and dates go through `src/i18n/money.ts` and `format.ts`, never `toLocaleString`.
+
 ## Theme
 
 The system theme applies. `data-theme="light"` or `data-theme="dark"` on `<html>` overrides it.

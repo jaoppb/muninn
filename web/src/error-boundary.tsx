@@ -9,7 +9,7 @@ function report(error: unknown): void {
   console.error(error);
 }
 
-// The fallback has no text: the message catalogs and its Figma state panel do not exist yet.
+// The fallback has no text: its Figma state panel is not built yet.
 export function ErrorBoundary({ children }: Props): VNode {
   const [error] = useErrorBoundary(report);
   if (error !== undefined) {

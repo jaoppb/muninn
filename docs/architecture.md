@@ -104,9 +104,11 @@ ADR [0011](adr/0011-http-api-conventions.md) is the full set of conventions ever
 
 English (`en`) and Brazilian Portuguese (`pt-BR`) are both complete at every release (ADR 0007).
 
-- Messages live in typed catalogs in the web app. A check fails when a key is missing in one language.
-- Numbers, currency and dates are formatted with the browser's `Intl` API from the person's locale, which is stored on their user and defaults to the browser's.
-- The terms listed in `docs/glossary.md` are never translated.
+- Messages live in typed catalogs in the web app (`web/src/i18n/catalogs/`). `just web-i18n-check` fails when a key is missing in one language or a documented API error code has no message.
+- Numbers, currency and dates are formatted with the browser's `Intl` API from the person's locale. A choice saved on the device wins, then the locale stored on their user, then the browser's.
+- A language switch is saved in the browser behind a preferences port, until the API can store preferences.
+- Typed money is parsed strictly per locale into exact minor units (ISO 4217 digits); ambiguous text is refused.
+- The terms listed in `docs/glossary.md` are never translated, and the same check fails when a message alters one.
 - The API returns codes, not prose, so it has nothing to translate.
 
 ## Persistence
