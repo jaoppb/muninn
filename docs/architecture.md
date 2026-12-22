@@ -81,6 +81,7 @@ ADR [0011](adr/0011-http-api-conventions.md) is the full set of conventions ever
 - An action names the `version` it saw, in the body or as `If-Match`. Lists answer `{items, next}` and page by cursor.
 - JSON is camelCase. Money is `{minorUnits, currency}`, dates are `YYYY-MM-DD`, instants RFC 3339 UTC.
 - Errors are a stable machine-readable `code` plus parameters, never translated text. The client translates.
+- 401 means no live session or wrong credentials, 403 a request the server's policy refuses (ADR [0012](adr/0012-authentication-status-codes.md)).
 - The OpenAPI document is generated from the routes (`utoipa`, registered with `utoipa-axum`'s `routes!`), committed as [`openapi/v1.json`](openapi/v1.json), and checked for staleness and for breaking changes in CI.
 
 ## Security

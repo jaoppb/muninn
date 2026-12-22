@@ -17,3 +17,4 @@ Copy `TEMPLATE.md` to `NNNN-slug.md` with the next number.
 | [0009](0009-per-user-payload-encryption.md) | Event payloads encrypted per user, so deleting an account destroys a key |
 | [0010](0010-authentication-refined-by-the-threat-model.md) | Built-in authentication, refined by the threat model |
 | [0011](0011-http-api-conventions.md) | HTTP API conventions |
+| [0012](0012-authentication-status-codes.md) | Authentication status codes |

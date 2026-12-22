@@ -82,6 +82,8 @@ The SQLite adapter does each append in one `BEGIN IMMEDIATE` transaction on the 
 5. Update `read_models.last_sequence`.
 6. Commit.
 
+A slice may hand the adapter one more write, which runs after step 5 in the same transaction, for ordinary tables that must change with the events (a password hash with a registration or a reset).
+
 Any error rolls all of it back. A conflict is detected by reading the head inside the transaction, not by parsing a constraint error: the contiguity trigger fires before the `UNIQUE` constraint.
 
 ## Codec and upcasting
