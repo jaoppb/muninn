@@ -70,26 +70,40 @@ jobs:
       - name: Audit the open issues
         run: nix develop --command just issues-check
 
+  # Merge settings and rulesets are returned only to a caller with administration read, which the
+  # workflow token never has: REPO_AUDIT_TOKEN is a fine-grained token limited to this repository
+  # (Administration: read, Metadata: read). A pull request from a fork has no secrets, so the audit
+  # is skipped there with a notice instead of passing on settings it could not read.
   repo:
     name: Audit Repository Configuration
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
-      issues: read
-      pull-requests: read
       actions: write
     env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.REPO_AUDIT_TOKEN }}
     steps:
+      - name: Skip without the audit token
+        id: token
+        run: |
+          if [[ -z "${GH_TOKEN}" ]]; then
+            echo "::notice::REPO_AUDIT_TOKEN is not available (pull request from a fork): the repository audit is skipped."
+            echo "present=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "present=true" >> "${GITHUB_OUTPUT}"
+          fi
+
       - name: Checkout repository
+        if: steps.token.outputs.present == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up the flake devShell
+        if: steps.token.outputs.present == 'true'
         uses: ./.github/actions/nix-devshell
 
       - name: Audit the repository against tools.toml
+        if: steps.token.outputs.present == 'true'
         run: nix develop --command just repo-check
