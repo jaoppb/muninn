@@ -1,6 +1,6 @@
 //! What both repositories must do with one account.
 
-use muninn_accounts::application::{AccountBalance, AccountRefusal, Accounts, WriteError};
+use muninn_accounts::application::{AccountBalance, AccountRefusal, Accounts, Standing, WriteError};
 use muninn_accounts::domain::{AccountError, AccountKey, AccountState};
 
 use super::support::{
@@ -10,6 +10,10 @@ use super::support::{
 fn archived(result: &Result<AccountBalance, AccountRefusal>) -> Outcome<()> {
     let held = matches!(result, Err(AccountRefusal::State(AccountError::Archived)));
     ensure!(held, "the archived account accepted a change")
+}
+
+fn state_of(standing: Option<Standing>) -> Option<AccountState> {
+    standing.map(|found| found.state())
 }
 
 async fn an_opened_account_reads_back<R: Accounts>(book: Book<R>) -> Outcome<()> {
@@ -91,11 +95,11 @@ async fn standing_answers_whose_and_whether_open<R: Accounts>(book: Book<R>) -> 
     let opened = open(&book, user(), "Conta").await?;
     let key = opened.profile().key();
     ensure!(
-        book.standing(key).await? == Some(AccountState::Open),
+        state_of(book.standing(key).await?) == Some(AccountState::Open),
         "open"
     )?;
     book.archive(edit(&opened)).await?;
-    let state = book.standing(key).await?;
+    let state = state_of(book.standing(key).await?);
     ensure!(state == Some(AccountState::Archived), "archived")?;
     let other = AccountKey::new(user(), key.account_id());
     ensure!(book.standing(other).await?.is_none(), "another person's")

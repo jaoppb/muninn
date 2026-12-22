@@ -1,6 +1,10 @@
 //! The suite, one module per concern.
 
 mod behaviours;
+mod entry_behaviours;
+mod entry_isolation;
+mod entry_references;
+mod entry_support;
 mod isolation;
 mod kinds;
 mod lists;

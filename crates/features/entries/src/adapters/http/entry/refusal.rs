@@ -1,0 +1,52 @@
+//! From a refused use case on an entry to an error body.
+
+use muninn_shared::http::{ErrorCode, Failure, Precondition};
+
+use super::super::refusal::{port, write};
+use crate::application::{EntryRefusal, Reference, ReferenceRefusal, WriteError};
+use crate::domain::EntryError;
+
+/// The words of a kind's counterparty.
+#[derive(Clone, Copy)]
+pub(super) struct Counterparty {
+    pub(super) field: &'static str,
+    pub(super) unknown: ErrorCode,
+    pub(super) archived: ErrorCode,
+}
+
+fn reference(refusal: ReferenceRefusal, counterparty: Counterparty) -> Failure {
+    use ReferenceRefusal::{Archived, Currency, Unknown};
+    match refusal {
+        Unknown(Reference::Account) => ErrorCode::UnknownAccount.naming("accountId"),
+        Archived(Reference::Account) => ErrorCode::AccountArchived.naming("accountId"),
+        Unknown(Reference::Counterparty) => counterparty.unknown.naming(counterparty.field),
+        Archived(Reference::Counterparty) => counterparty.archived.naming(counterparty.field),
+        Unknown(Reference::Tag) => ErrorCode::UnknownTag.naming("tagIds"),
+        Archived(Reference::Tag) => ErrorCode::TagArchived.naming("tagIds"),
+        Currency => ErrorCode::CurrencyMismatch.naming("value"),
+    }
+}
+
+/// The answer to `error`.
+pub(super) fn refusal(error: &EntryRefusal, counterparty: Counterparty) -> Failure {
+    match error {
+        EntryRefusal::Unknown => ErrorCode::NotFound.into(),
+        EntryRefusal::State(EntryError::Voided) => ErrorCode::EntryVoided.into(),
+        EntryRefusal::State(_) => ErrorCode::InternalError.into(),
+        EntryRefusal::Reference(refused) => reference(*refused, counterparty),
+        EntryRefusal::Write(error) => write(error),
+        EntryRefusal::Port(error) => port(error),
+    }
+}
+
+/// The answer to a refused action: a stale version answers as the request stated it.
+pub(super) fn refused(
+    error: &EntryRefusal,
+    seen: Precondition,
+    counterparty: Counterparty,
+) -> Failure {
+    match error {
+        EntryRefusal::Write(WriteError::Stale) => seen.stale(),
+        other => refusal(other, counterparty),
+    }
+}

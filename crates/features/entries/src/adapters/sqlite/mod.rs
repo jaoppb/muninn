@@ -1,6 +1,8 @@
-//! Items on SQLite: the event codecs, the read models, their tables and the repository.
+//! Items and entries on SQLite: the event codecs, the read models, their tables and the
+//! repositories.
 
 mod codec;
+mod entry;
 mod items;
 mod kinds;
 mod read_model;
@@ -11,6 +13,10 @@ use muninn_core::event_store::Cause;
 use muninn_shared::store::Store;
 use muninn_shared::store::migrations::{Migration, SliceMigrations};
 
+pub use entry::{
+    EntriesReadModel, ExpenseCodec, ExpensesReadModel, SqliteEntries, SqliteEntryKind,
+    SqliteExpenses, SqliteFlows,
+};
 pub use kinds::{
     PlaceCodec, PlacesReadModel, SourceCodec, SourcesReadModel, SqliteKind, TagCodec, TagsReadModel,
 };
@@ -24,6 +30,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
     &[
         Migration::new(1, include_str!("0001_tags.sql")),
         Migration::new(2, include_str!("0002_places_and_sources.sql")),
+        Migration::new(3, include_str!("0003_entries.sql")),
     ],
 );
 

@@ -1,11 +1,17 @@
-//! The use cases of the named items and the ports they need.
+//! The use cases of the named items and of entries, and the ports they need.
 
 mod book;
+mod entry;
 mod error;
 mod page;
 mod ports;
 
 pub use book::{Edit, ItemBook, ItemEdit, ItemRequest, Request, TagBook};
+pub use entry::{
+    AccountFlows, AccountStanding, AccountStandings, EntryBook, EntryChange, EntryEdit,
+    EntryRefusal, EntryRepository, EntryRequest, FlowQuery, Reference, ReferenceRefusal,
+    References,
+};
 pub use error::{Busy, ItemRefusal, PortError, WriteError};
 pub use page::{Filter, Page, PageQuery, PageSize};
 pub use ports::{ItemChange, ItemRepository, Tags};
