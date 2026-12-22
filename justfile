@@ -20,8 +20,8 @@ fmt-check:
     cargo fmt --all --check
     rumdl check .
 
-# Lint the workspace with Clippy; warnings are errors.
-lint:
+# Lint the workspace with Clippy; warnings are errors. All features embed the built web app.
+lint: web-build
     cargo clippy --workspace --all-targets --all-features -- -D warnings
 
 # Write the OpenAPI document generated from the server's routes.
@@ -57,8 +57,8 @@ api-breaking base labels="":
     fi
     oasdiff breaking "${fail[@]}" target/openapi-base.json "$document"
 
-# Run the workspace tests with nextest.
-test:
+# Run the workspace tests with nextest. All features embed the built web app.
+test: web-build
     cargo nextest run --workspace --all-features --no-tests=pass
 
 # Enforce the layering rules of arch-lint.toml.

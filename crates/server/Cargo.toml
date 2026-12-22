@@ -13,6 +13,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Embeds web/dist, which `just web-build` writes, into the binary (ADR 0014).
+web = []
+
 [dependencies]
 axum.workspace = true
 clap.workspace = true
