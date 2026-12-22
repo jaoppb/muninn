@@ -39,6 +39,7 @@ A slice's `application` may not import `muninn-shared`, so the port that use cas
   - `append(stream, write)` returns the new `StreamVersion`. `write` carries the `ExpectedVersion`, which is `NoStream` or `Exact(version)` (there is no "any"), one or more events, and an `EventContext`: actor, occurred instant, correlation id, optional causation id.
 - One append writes to **one stream**, atomically, with consecutive versions.
 - **Concurrency conflict:** `AppendError::VersionConflict { expected, actual }`. The store never retries. The use case surfaces the error, and the slice's handler answers HTTP 409.
+- **Type names:** both adapters refuse, at append, a stream type that is not `<slice>.<aggregate>` in snake case, and the SQLite adapter an event type that is not `<slice>.<EventName>` with the same slice. The append fails with `Storage` and writes nothing.
 - **Ownership:** the adapter compares the stream's `owner_id` with the owner passed in. A stream owned by someone else is reported as **not found**, exactly like an absent one, on both `load` and `append`, and this is checked before the version. The application layer satisfies ADR 0006 by always passing the acting user as the owner.
 - **Errors:** one `thiserror` enum each, `LoadError::{NotFound, KeyDestroyed, Undecodable, Storage}` and `AppendError::{VersionConflict, NotFound, KeyDestroyed, Storage}`.
 
@@ -85,7 +86,7 @@ Any error rolls all of it back. A conflict is detected by reading the head insid
 
 ## Codec and upcasting
 
-- `muninn-shared` declares `EventCodec<E>`: `encode(&E)` gives the event type, the schema version and the JSON bytes; `decode(event type, schema version, JSON bytes)` gives `E`.
+- `muninn-shared` declares `EventCodec<E>`: `encode(&E)` gives the event type, the schema version and the JSON bytes, or fails when the event cannot be serialized; `decode(event type, schema version, JSON bytes)` gives `E`.
 - Each slice's `adapters/sqlite` holds **one serde wire struct per released version** of each event (`BankAccountOpenedV1`, `BankAccountOpenedV2`), separate from the pure domain type. The codec always writes the newest version. On read it picks the wire struct by `(event_type, schema_version)`, chains `From<V1> for V2` conversions up to the newest, then converts to the domain event. Stored bytes are never touched.
 - An unknown `(event_type, schema_version)` pair is a **hard error** (`Undecodable`), never skipped: it means the database is newer than the binary.
 - Every released version has a **committed JSON fixture** that must decode forever, with one test per fixture.
@@ -102,6 +103,12 @@ Any error rolls all of it back. A conflict is detected by reading the head insid
 | Enum | snake_case string |
 
 There are no floats, and unknown fields are rejected (`deny_unknown_fields`).
+
+A payload that does not decrypt for its row, or an unknown `payload_scheme`, is also `Undecodable`.
+
+## Migrations
+
+Each slice owns ordered steps, numbered from 1, and the store's own come first. `schema_migrations (slice, version, checksum, applied_at)` records each applied step with the SHA-256 of its SQL. At start all pending steps run in one transaction. An applied step that was edited, or that the binary does not know, refuses the start. No backup is taken.
 
 ## Read models
 
@@ -177,7 +184,7 @@ Not needed. Aggregates are one record each (a bank account, a credit card, one e
 
 ## SQL schema
 
-The first migration of `muninn-shared` creates everything below except `read_models`, which arrives with the read-model support.
+The first migration of `muninn-shared` creates everything below except `read_models`, which arrives with the read-model support. The migration runner creates `schema_migrations` itself.
 
 ```sql
 CREATE TABLE events (

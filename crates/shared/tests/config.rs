@@ -21,6 +21,7 @@ fn load(extra: &[(&str, &str)]) -> Loaded {
     let mut variables = HashMap::from([
         ("MUNINN_DATABASE_PATH", "muninn.db"),
         ("MUNINN_PUBLIC_URL", "https://muninn.example.org"),
+        ("MUNINN_MASTER_KEY_FILE", "master.key"),
     ]);
     variables.extend(extra.iter().copied());
     load_from(|name| variables.get(name).map(OsString::from))
@@ -36,7 +37,7 @@ fn invalid(variable: &'static str, reason: InvalidValue) -> Vec<ConfigError> {
 }
 
 #[test]
-fn only_the_database_path_and_public_url_are_required() {
+fn only_the_paths_and_public_url_are_required() {
     let config = load(&[]).unwrap().unwrap();
     assert_eq!(config.server().listen().to_string(), "127.0.0.1:8080");
     assert_eq!(config.telemetry().format(), LogFormat::Human);
@@ -50,6 +51,7 @@ fn every_missing_variable_is_reported_at_once_by_name() {
     let message = errors.to_string();
     assert!(message.contains("MUNINN_DATABASE_PATH is required"));
     assert!(message.contains("MUNINN_PUBLIC_URL is required"));
+    assert!(message.contains("MUNINN_MASTER_KEY_FILE is required"));
 }
 
 #[test]
@@ -91,9 +93,10 @@ fn a_database_path_must_be_a_file_in_an_existing_directory() {
         (".", InvalidValue::DatabaseIsDirectory),
         ("new-directory/", InvalidValue::DatabaseIsDirectory),
         (
-            "/nonexistent/muninn.db",
+            "/nonexistent/below/muninn.db",
             InvalidValue::DatabaseParentMissing,
         ),
+        ("Cargo.toml/muninn.db", InvalidValue::DatabaseParentMissing),
     ];
     for (value, reason) in cases {
         let expected = invalid("MUNINN_DATABASE_PATH", reason);
@@ -102,9 +105,21 @@ fn a_database_path_must_be_a_file_in_an_existing_directory() {
 }
 
 #[test]
+fn a_missing_last_directory_is_accepted_and_the_key_path_is_kept() {
+    let loaded = load(&[("MUNINN_DATABASE_PATH", "new-directory/muninn.db")]);
+    let config = loaded.unwrap().unwrap();
+    assert_eq!(
+        config.server().master_key(),
+        std::path::Path::new("master.key")
+    );
+    let expected = invalid("MUNINN_MASTER_KEY_FILE", InvalidValue::DatabaseIsDirectory);
+    assert_eq!(refusal("MUNINN_MASTER_KEY_FILE", "keys/"), expected);
+}
+
+#[test]
 fn every_problem_is_reported_together_with_the_filesystem_ones() {
     let loaded = load(&[
-        ("MUNINN_DATABASE_PATH", "/nonexistent/muninn.db"),
+        ("MUNINN_DATABASE_PATH", "/nonexistent/below/muninn.db"),
         ("MUNINN_LOG_FORMAT", "xml"),
     ]);
     let message = loaded.unwrap().unwrap_err().to_string();

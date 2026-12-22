@@ -18,6 +18,8 @@ pub enum ErrorCode {
     MethodNotAllowed,
     /// The server failed.
     InternalError,
+    /// The server cannot do its work right now.
+    Unavailable,
 }
 
 impl ErrorCode {
@@ -26,6 +28,7 @@ impl ErrorCode {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
             Self::InternalError => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
         }
     }
 }

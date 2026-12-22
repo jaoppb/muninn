@@ -3,9 +3,13 @@
 use std::error::Error;
 use std::io::{self, BufRead as _, BufReader, Read as _, Write as _};
 use std::net::TcpStream;
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::path::Path;
+use std::process::{Child, ChildStdout, Command, ExitStatus, Stdio};
 
 use serde_json::Value;
+
+#[cfg(test)]
+pub mod support;
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -25,10 +29,11 @@ fn muninn() -> Command {
     command
 }
 
-fn start() -> io::Result<Child> {
+fn start(directory: &Path) -> io::Result<Child> {
     muninn()
         .env("MUNINN_LISTEN_ADDR", "127.0.0.1:0")
-        .env("MUNINN_DATABASE_PATH", "muninn.db")
+        .env("MUNINN_DATABASE_PATH", directory.join("muninn.db"))
+        .env("MUNINN_MASTER_KEY_FILE", directory.join("master.key"))
         .env("MUNINN_PUBLIC_URL", "http://localhost")
         .env("MUNINN_LOG_FORMAT", "json")
         .spawn()
@@ -50,14 +55,29 @@ fn send_signal(child: &Child, signal: &str) -> io::Result<ExitStatus> {
         .status()
 }
 
+fn parsed(line: io::Result<String>) -> Outcome<Value> {
+    Ok(serde_json::from_str(&line?)?)
+}
+
+fn names_address(line: &Outcome<Value>) -> bool {
+    line.as_ref()
+        .map_or(true, |line| line.pointer("/fields/address").is_some())
+}
+
+/// The log line naming the address; the key file and its warnings are logged before it.
+fn listening_line(logs: &mut BufReader<ChildStdout>) -> Outcome<Value> {
+    let mut lines = logs.by_ref().lines().map(parsed);
+    lines
+        .find(names_address)
+        .ok_or("the server never listened")?
+}
+
 /// Starts the server, asks for its health, sends `signal` and waits for it to exit.
 fn run_until(signal: &str) -> Outcome<Run> {
-    let mut child = start()?;
+    let mut child = start(&support::directory()?)?;
     let output = child.stdout.take().ok_or("no standard output")?;
     let mut logs = BufReader::new(output);
-    let mut first = String::new();
-    logs.read_line(&mut first)?;
-    let listening: Value = serde_json::from_str(&first)?;
+    let listening = listening_line(&mut logs)?;
     let address = listening.pointer("/fields/address").and_then(Value::as_str);
     let response = get(address.ok_or("no address")?, "/api/v1/health/live")?;
     send_signal(&child, signal)?;
@@ -96,5 +116,37 @@ fn an_invalid_configuration_fails_at_start_naming_each_variable() {
     let message = String::from_utf8(output.stderr).unwrap();
     assert!(!output.status.success());
     assert!(message.contains("MUNINN_DATABASE_PATH is required"));
+    assert!(message.contains("MUNINN_MASTER_KEY_FILE is required"));
     assert!(message.contains("MUNINN_PUBLIC_URL must use https"));
+}
+
+/// Runs the binary on the database in `directory` until it exits, returning what it wrote.
+fn refused_start(directory: &Path) -> Outcome<String> {
+    let output = start(directory)?.wait_with_output()?;
+    if output.status.success() {
+        return Err("the server started".into());
+    }
+    Ok(String::from_utf8(output.stderr)?)
+}
+
+#[test]
+fn a_wrong_master_key_stops_the_start() {
+    let directory = support::directory().unwrap();
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let short = tokio::fs::write(directory.join("master.key"), [1; 31]);
+    runtime.block_on(short).unwrap();
+    let message = refused_start(&directory).unwrap();
+    assert!(message.contains("MUNINN_MASTER_KEY_FILE"), "{message}");
+    assert!(message.contains("exactly 32 bytes"), "{message}");
+}
+
+#[test]
+fn an_unknown_migration_stops_the_start() {
+    let (directory, store) = support::store().unwrap();
+    drop(store);
+    let raw = rusqlite::Connection::open(directory.join("muninn.db")).unwrap();
+    let later = "INSERT INTO schema_migrations VALUES ('shared', 99, X'00', 0)";
+    raw.execute(later, []).unwrap();
+    let message = refused_start(&directory).unwrap();
+    assert!(message.contains("unknown migration 99"), "{message}");
 }

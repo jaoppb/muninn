@@ -18,7 +18,7 @@ pub enum InvalidValue {
     #[error("must name a file, not a directory")]
     DatabaseIsDirectory,
     /// The directory that would hold the database does not exist.
-    #[error("must be inside an existing directory")]
+    #[error("must be inside an existing directory, or one whose parent exists")]
     DatabaseParentMissing,
     /// Not an origin.
     #[error("must be an origin such as https://muninn.example.org, without path or credentials")]
