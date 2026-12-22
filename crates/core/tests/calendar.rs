@@ -1,0 +1,35 @@
+//! Calendar date behaviour.
+
+use muninn_core::calendar::{CalendarDate, DateError};
+use proptest::prelude::*;
+
+proptest! {
+    #[test]
+    fn a_written_date_reads_back(year in 0_u16..=9999, month in 1_u8..=12, day in 1_u8..=28) {
+        let date = CalendarDate::new(year, month, day).unwrap();
+        prop_assert_eq!(date.to_string().parse(), Ok(date));
+    }
+}
+
+#[test]
+fn leap_days_exist_only_in_leap_years() {
+    assert!("2028-02-29".parse::<CalendarDate>().is_ok());
+    assert_eq!(
+        "2027-02-29".parse::<CalendarDate>(),
+        Err(DateError::OutOfRange)
+    );
+    assert_eq!(CalendarDate::new(10_000, 1, 1), Err(DateError::OutOfRange));
+}
+
+#[test]
+fn only_the_full_iso_form_is_read() {
+    for text in [
+        "2026-1-01",
+        "26-01-01",
+        "2026/01/01",
+        "+026-01-01",
+        "2026-01-01T",
+    ] {
+        assert_eq!(text.parse::<CalendarDate>(), Err(DateError::Malformed));
+    }
+}

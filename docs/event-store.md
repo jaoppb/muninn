@@ -32,6 +32,8 @@ The envelope is in the clear; only the payload is encrypted. **Rule for every sl
 
 A slice's `application` may not import `muninn-shared`, so the port that use cases call lives in `muninn-core`. It speaks domain events, which keeps core free of serialization and SQL.
 
+- **`Aggregate`** names its `Identity`, `Event` and `Error` types and its `STREAM_TYPE`. `apply(Option<Self>, &Event) -> Result<Self, Error>` folds one event, `None` meaning nothing happened yet. A history that cannot be folded is the aggregate's `Error`, raised in the use case and not by the store.
+- **Ids and time.** Typed ids only wrap a UUID v7. New ones come from the `IdGenerator` port and the current instant from the `Clock` port, so core reads neither the clock nor a random source.
 - **`EventStream<A: Aggregate>`**, with native `fn -> impl Future + Send` methods:
   - `load(stream)` returns the stream's domain events in order and its current `StreamVersion`. `stream` carries the owner (the acting user) and the aggregate id.
   - `append(stream, write)` returns the new `StreamVersion`. `write` carries the `ExpectedVersion`, which is `NoStream` or `Exact(version)` (there is no "any"), one or more events, and an `EventContext`: actor, occurred instant, correlation id, optional causation id.
@@ -49,10 +51,10 @@ pub trait EventStream<A: Aggregate>: Send + Sync {
     fn append(&self, stream: StreamRef<A>, write: StreamWrite<A>)
         -> impl Future<Output = Result<StreamVersion, AppendError>> + Send;
 }
-// StreamRef    { owner: UserId, id: A::Id }
+// StreamRef    { owner: UserId, identity: A::Identity }
 // StreamWrite  { expected: ExpectedVersion, events: NonEmpty<A::Event>, context: EventContext }
 // EventContext { actor: UserId, occurred_at: Instant, correlation: CorrelationId, causation: Option<EventId> }
-// LoadedStream { events: Vec<A::Event>, version: StreamVersion }
+// LoadedStream { events: NonEmpty<A::Event>, version: StreamVersion }
 ```
 
 ### Adapters
