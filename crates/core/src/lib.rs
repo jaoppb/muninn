@@ -5,5 +5,8 @@ pub mod calendar;
 pub mod event_store;
 pub mod ids;
 pub mod money;
+pub mod ownership;
+#[cfg(feature = "testing")]
+pub mod testing;
 
 pub use uuid::Uuid;

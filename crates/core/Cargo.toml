@@ -13,6 +13,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# The contract checks slices run in their tests.
+testing = []
+
 [dependencies]
 thiserror.workspace = true
 time.workspace = true
@@ -20,3 +24,7 @@ uuid.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+
+[[test]]
+name = "isolation"
+required-features = ["testing"]
