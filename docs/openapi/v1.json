@@ -101,6 +101,46 @@
               }
             }
           },
+          "403": {
+            "description": "`origin_refused`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_requests`, with `Retry-After`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "503": {
             "description": "`unavailable`",
             "content": {
@@ -177,6 +217,36 @@
               }
             }
           },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "503": {
             "description": "`unavailable`",
             "content": {
@@ -226,7 +296,7 @@
             }
           },
           "403": {
-            "description": "`registration_closed` or `invalid_setup_token`",
+            "description": "`registration_closed`, `invalid_setup_token` or `origin_refused`",
             "content": {
               "application/json": {
                 "schema": {
@@ -245,8 +315,38 @@
               }
             }
           },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`invalid_email` or a `password_*` rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_requests`, with `Retry-After`",
             "content": {
               "application/json": {
                 "schema": {
@@ -336,7 +436,12 @@
           "invalid_email",
           "password_too_short",
           "password_too_long",
-          "password_is_email"
+          "password_is_email",
+          "origin_refused",
+          "invalid_csrf_token",
+          "unsupported_media_type",
+          "too_many_requests",
+          "payload_too_large"
         ]
       },
       "Health": {
@@ -390,9 +495,14 @@
         "type": "object",
         "description": "The session of the request.",
         "required": [
-          "user"
+          "user",
+          "csrfToken"
         ],
         "properties": {
+          "csrfToken": {
+            "type": "string",
+            "description": "Sent back in the `X-CSRF-Token` header of every `POST`, `PUT`, `PATCH` and `DELETE`."
+          },
           "user": {
             "$ref": "#/components/schemas/UserResource"
           }

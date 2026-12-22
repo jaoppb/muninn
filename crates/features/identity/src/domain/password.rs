@@ -31,6 +31,12 @@ impl Proposal {
     pub const fn new(raw: String) -> Self {
         Self(raw)
     }
+
+    /// As a password given to sign in, see [`Password::submitted`].
+    #[must_use]
+    pub fn submitted(self) -> Option<Password> {
+        Password::submitted(self.0)
+    }
 }
 
 impl fmt::Debug for Proposal {

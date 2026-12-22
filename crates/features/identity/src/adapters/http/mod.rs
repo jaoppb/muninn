@@ -1,6 +1,7 @@
 //! The HTTP adapter: `/users` and `/sessions` (ADR 0011 and 0012).
 
 mod cookie;
+mod guard;
 mod refusal;
 mod sessions;
 mod users;
@@ -18,6 +19,8 @@ use crate::application::Identity;
 
 /// The use cases as the server runs them.
 pub type Service = Identity<SqliteIdentity, Argon2Hasher>;
+
+pub use guard::{admit_registration, authenticate, clearing_cookie};
 
 /// The routes, relative to the API root.
 pub fn routes<S>() -> OpenApiRouter<S>

@@ -8,10 +8,13 @@ mod register;
 mod requests;
 mod service;
 mod sign_in;
+mod throttle;
 
+pub use current::Live;
 pub use error::{Busy, IdentityError, PortError, RegisterError};
 pub use ports::{Hasher, Pepper, Secrets, Sessions, Users, Verdict};
 pub use register::{Credentials, Origin, Registration, RegistrationMode};
 pub use requests::{NewUser, PasswordChange, Rehash, Verified};
 pub use service::{Identity, Settings, Tools};
-pub use sign_in::SignedIn;
+pub use sign_in::{Attempt, SignedIn};
+pub use throttle::{Keys, Throttle};

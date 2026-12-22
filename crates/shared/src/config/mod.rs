@@ -3,6 +3,7 @@
 
 mod error;
 mod identity;
+mod proxies;
 mod server;
 mod source;
 mod telemetry;
@@ -11,6 +12,7 @@ use std::ffi::OsString;
 
 pub use error::{ConfigError, ConfigErrors, InvalidValue};
 pub use identity::{IdentityConfig, Registration};
+pub use proxies::TrustedProxies;
 pub use server::{DatabasePath, PublicUrl, ServerConfig};
 pub use telemetry::{LogFilter, LogFormat, RequestIdPolicy, TelemetryConfig};
 
@@ -30,11 +32,13 @@ impl Read {
         let server = ServerConfig::read(&mut source, database.clone());
         let telemetry = TelemetryConfig::read(&mut source);
         let identity = IdentityConfig::read(&mut source);
-        let parts = server.zip(telemetry).zip(identity);
-        let config = parts.map(|((server, telemetry), identity)| Config {
+        let proxies = TrustedProxies::read(&mut source);
+        let parts = server.zip(telemetry).zip(identity).zip(proxies);
+        let config = parts.map(|(((server, telemetry), identity), proxies)| Config {
             server,
             telemetry,
             identity,
+            proxies,
         });
         Self {
             config,
@@ -64,6 +68,7 @@ pub struct Config {
     server: ServerConfig,
     telemetry: TelemetryConfig,
     identity: IdentityConfig,
+    proxies: TrustedProxies,
 }
 
 impl Config {
@@ -98,6 +103,12 @@ impl Config {
     #[must_use]
     pub const fn identity(&self) -> &IdentityConfig {
         &self.identity
+    }
+
+    /// The reverse proxies to believe.
+    #[must_use]
+    pub const fn proxies(&self) -> &TrustedProxies {
+        &self.proxies
     }
 
     /// Settings of logging and request identification.

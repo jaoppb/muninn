@@ -35,6 +35,9 @@ pub enum InvalidValue {
     /// Unknown registration mode.
     #[error("must be `closed` or `open`")]
     Registration,
+    /// Not a list of addresses.
+    #[error("must be a comma-separated list of IP addresses or CIDR ranges")]
+    TrustedProxies,
     /// Unknown request id policy.
     #[error("must be `generate` or `accept`")]
     RequestIdPolicy,

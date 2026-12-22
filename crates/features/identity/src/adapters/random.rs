@@ -4,15 +4,21 @@ use std::fmt::Write as _;
 
 use muninn_core::event_store::Cause;
 use sha2::{Digest as _, Sha256};
+use subtle::ConstantTimeEq as _;
 
 use crate::application::{PortError, Secrets};
-use crate::domain::{Password, SessionToken, SetupToken, TokenDigest};
+use crate::domain::{CsrfToken, Password, SessionToken, SetupToken, TokenDigest};
 
-/// `N` random bytes as lowercase hexadecimal.
-fn random_hex<const N: usize>() -> Result<String, PortError> {
+fn random<const N: usize>() -> Result<[u8; N], PortError> {
     let mut bytes = [0; N];
     getrandom::fill(&mut bytes)
         .map_err(|error| PortError::Failed(Cause::from(error.to_string())))?;
+    Ok(bytes)
+}
+
+/// `N` random bytes as lowercase hexadecimal.
+fn random_hex<const N: usize>() -> Result<String, PortError> {
+    let bytes = random::<N>()?;
     Ok(bytes.iter().fold(String::new(), |mut text, byte| {
         // Writing to a `String` cannot fail.
         let _ = write!(text, "{byte:02x}");
@@ -31,6 +37,14 @@ impl Secrets for OsSecrets {
 
     fn digest(&self, secret: &str) -> TokenDigest {
         TokenDigest::new(Sha256::digest(secret.as_bytes()).into())
+    }
+
+    fn csrf_token(&self) -> Result<CsrfToken, PortError> {
+        random::<32>().map(CsrfToken::new)
+    }
+
+    fn same(&self, one: &str, other: &str) -> bool {
+        one.as_bytes().ct_eq(other.as_bytes()).into()
     }
 
     fn password(&self) -> Result<Password, PortError> {

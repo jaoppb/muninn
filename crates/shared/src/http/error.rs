@@ -3,7 +3,8 @@
 use std::collections::BTreeMap;
 
 use axum::Json;
-use axum::http::StatusCode;
+use axum::http::header::RETRY_AFTER;
+use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use utoipa::ToSchema;
@@ -42,6 +43,16 @@ pub enum ErrorCode {
     PasswordTooLong,
     /// The password is the email.
     PasswordIsEmail,
+    /// The request did not come from the app's own origin.
+    OriginRefused,
+    /// The `X-CSRF-Token` header is missing or is not the session's.
+    InvalidCsrfToken,
+    /// A state-changing request must be `application/json`.
+    UnsupportedMediaType,
+    /// Too many attempts; `Retry-After` says when to try again.
+    TooManyRequests,
+    /// The body is larger than the server reads.
+    PayloadTooLarge,
 }
 
 impl ErrorCode {
@@ -53,7 +64,13 @@ impl ErrorCode {
             Self::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
             Self::InvalidRequest => StatusCode::BAD_REQUEST,
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
-            Self::RegistrationClosed | Self::InvalidSetupToken => StatusCode::FORBIDDEN,
+            Self::RegistrationClosed
+            | Self::InvalidSetupToken
+            | Self::OriginRefused
+            | Self::InvalidCsrfToken => StatusCode::FORBIDDEN,
+            Self::UnsupportedMediaType => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Self::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
+            Self::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Self::EmailTaken | Self::AlreadyExists => StatusCode::CONFLICT,
             Self::InvalidEmail
             | Self::PasswordTooShort
@@ -69,6 +86,14 @@ impl ErrorCode {
         failure.params.insert("field", field.to_owned());
         failure
     }
+
+    /// This code, telling the client to wait `seconds` before trying again.
+    #[must_use]
+    pub fn retry_after(self, seconds: u64) -> Failure {
+        let mut failure = Failure::from(self);
+        failure.wait = Some(seconds);
+        failure
+    }
 }
 
 /// The body of every failed request.
@@ -78,6 +103,9 @@ pub struct ErrorBody {
     code: ErrorCode,
     /// Values the client needs to explain the failure, such as the field at fault.
     params: BTreeMap<&'static str, String>,
+    /// Sent as `Retry-After`.
+    #[serde(skip)]
+    wait: Option<u64>,
 }
 
 /// A refused request, ready to be answered.
@@ -88,13 +116,18 @@ impl From<ErrorCode> for ErrorBody {
         Self {
             code,
             params: BTreeMap::new(),
+            wait: None,
         }
     }
 }
 
 impl IntoResponse for ErrorBody {
     fn into_response(self) -> Response {
-        (self.code.status(), Json(self)).into_response()
+        let wait = self.wait;
+        let mut response = (self.code.status(), Json(self)).into_response();
+        let retry = wait.map(|seconds| (RETRY_AFTER, HeaderValue::from(seconds)));
+        response.headers_mut().extend(retry);
+        response
     }
 }
 

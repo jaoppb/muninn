@@ -1,27 +1,43 @@
 //! Mounts the routes under `/api/v1` and wraps them with the cross-cutting layers.
 
 use axum::Router;
-use axum::middleware::from_fn_with_state;
+use axum::middleware::{from_fn, from_fn_with_state};
 use muninn_shared::config::RequestIdPolicy;
 use muninn_shared::telemetry::trace_request;
 use tower_http::catch_panic::CatchPanicLayer;
 
 use crate::app::AppState;
+use crate::edge::Edge;
+use crate::gate::{self, Gate};
+use crate::layers::{self, REQUEST_TIMEOUT};
 use crate::{error, openapi};
 
 /// The server's HTTP surface.
-pub fn router(request_ids: RequestIdPolicy, state: AppState) -> Router {
+pub fn router(request_ids: RequestIdPolicy, edge: Edge, state: AppState) -> Router {
     let (routes, _document) = openapi::api().split_for_parts();
-    let routes = routes.with_state(state);
-    wrap(routes, request_ids)
+    let gate = Gate::new(state.shared_identity(), edge.clone());
+    let routes = guard(routes.with_state(state), gate);
+    wrap(routes, request_ids, edge)
 }
 
-/// Adds what every route gets: the error fallbacks, panic recovery and the request log. The log is
-/// outermost, so it sees the answer a panic turned into.
-pub fn wrap(routes: Router, request_ids: RequestIdPolicy) -> Router {
+/// Puts the body limit, then the gate, in front of every route. A request without a route stays
+/// a 404.
+fn guard(routes: Router, gate: Gate) -> Router {
+    routes
+        .route_layer(from_fn(layers::body_limit))
+        .route_layer(from_fn_with_state(gate, gate::check))
+}
+
+/// Adds what every response gets: the error fallbacks, the time limit, panic recovery, the
+/// security headers and the request log. The log is outermost, so it sees the answer a panic
+/// turned into.
+pub fn wrap(routes: Router, request_ids: RequestIdPolicy, edge: Edge) -> Router {
     routes
         .fallback(error::not_found)
         .method_not_allowed_fallback(error::method_not_allowed)
+        .layer(from_fn_with_state(edge.clone(), layers::client_address))
+        .layer(from_fn_with_state(REQUEST_TIMEOUT, layers::time_limit))
         .layer(CatchPanicLayer::custom(error::panicked))
+        .layer(from_fn_with_state(edge, layers::security_headers))
         .layer(from_fn_with_state(request_ids, trace_request))
 }

@@ -42,6 +42,9 @@ impl Answer {
     }
 }
 
+/// The public URL of the test servers, as a browser sends it.
+pub const ORIGIN: &str = "http://localhost";
+
 /// A request with a JSON body, or none for `Value::Null`.
 #[derive(Debug)]
 pub struct Sent {
@@ -51,6 +54,8 @@ pub struct Sent {
     pub body: Value,
     /// The `Cookie` header, empty for none.
     pub cookie: String,
+    /// The `X-CSRF-Token` header, empty for none.
+    pub csrf: String,
 }
 
 /// Sends `sent` on this thread, so a captured subscriber sees it.
@@ -63,7 +68,11 @@ pub fn send(app: &Router, sent: Sent) -> Result<Answer, Box<dyn Error>> {
     let mut request = Request::builder()
         .method(method)
         .uri(format!("/api/v1{path}"))
-        .header(header::CONTENT_TYPE, "application/json");
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::ORIGIN, ORIGIN);
+    if !sent.csrf.is_empty() {
+        request = request.header("x-csrf-token", sent.csrf);
+    }
     if !sent.cookie.is_empty() {
         request = request.header(header::COOKIE, sent.cookie);
     }

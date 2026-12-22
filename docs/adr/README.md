@@ -18,3 +18,4 @@ Copy `TEMPLATE.md` to `NNNN-slug.md` with the next number.
 | [0010](0010-authentication-refined-by-the-threat-model.md) | Built-in authentication, refined by the threat model |
 | [0011](0011-http-api-conventions.md) | HTTP API conventions |
 | [0012](0012-authentication-status-codes.md) | Authentication status codes |
+| [0013](0013-request-protection.md) | Request protection |

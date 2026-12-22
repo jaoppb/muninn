@@ -11,6 +11,7 @@ use axum::body::{Body, to_bytes};
 use axum::extract::ConnectInfo;
 use axum::http::{Request, StatusCode};
 use axum::routing::get;
+use muninn::edge::Edge;
 use muninn::router::{router, wrap};
 use muninn_shared::config::{Config, Registration, RequestIdPolicy};
 use muninn_shared::telemetry::{log_panics_by_location, subscriber};
@@ -20,6 +21,8 @@ use tracing::subscriber::DefaultGuard;
 
 #[cfg(test)]
 pub mod support;
+
+use support::server::{ANA, ANA_ID, with_ana};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -87,7 +90,9 @@ async fn send(app: Router, request: Request<Body>) -> Outcome<Answer> {
 /// Runs on this thread, so the captured subscriber sees the request. `#[tokio::test]` expands to
 /// lint exceptions the workspace forbids.
 fn answer(app: Router, request: Request<Body>) -> Outcome<Answer> {
-    let runtime = tokio::runtime::Builder::new_current_thread().build()?;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()?;
     runtime.block_on(send(app, request))
 }
 
@@ -96,9 +101,13 @@ fn request(method: &str, uri: &str) -> Outcome<Request<Body>> {
     Ok(builder.body(Body::empty())?)
 }
 
+fn edge() -> Outcome<Edge> {
+    support::edge("http://localhost", &[])
+}
+
 fn app() -> Outcome<Router> {
     let state = support::app_in(&support::directory()?, Registration::Closed)?;
-    Ok(router(RequestIdPolicy::Generate, state))
+    Ok(router(RequestIdPolicy::Generate, edge()?, state))
 }
 
 #[test]
@@ -117,7 +126,7 @@ fn ready_answers_unavailable_when_the_database_cannot_be_queried() {
     let raw = rusqlite::Connection::open(directory.join("muninn.db")).unwrap();
     raw.execute_batch("DROP TABLE schema_migrations;").unwrap();
     let (log, _guard) = capture().unwrap();
-    let app = router(RequestIdPolicy::Generate, state);
+    let app = router(RequestIdPolicy::Generate, edge().unwrap(), state);
     let answered = answer(app, request("GET", "/api/v1/health/ready").unwrap()).unwrap();
     assert_eq!(answered.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(answered.body, json!({"code": "unavailable", "params": {}}));
@@ -151,7 +160,7 @@ fn a_panicking_handler_answers_internal_error_and_is_logged_as_500() {
     let (log, _guard) = capture().unwrap();
     log_panics_by_location();
     let routes = Router::new().route("/boom", get(explode));
-    let app = wrap(routes, RequestIdPolicy::Generate);
+    let app = wrap(routes, RequestIdPolicy::Generate, edge().unwrap());
     let answered = answer(app, request("GET", "/boom").unwrap()).unwrap();
     assert_eq!(answered.status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(
@@ -208,7 +217,7 @@ fn answered_id(policy: RequestIdPolicy, sent: &str) -> Outcome<String> {
     let mut asked = request("GET", "/api/v1/health/live")?;
     asked.headers_mut().insert("x-request-id", sent.parse()?);
     let state = support::app_in(&support::directory()?, Registration::Closed)?;
-    Ok(answer(router(policy, state), asked)?.request_id)
+    Ok(answer(router(policy, edge()?, state), asked)?.request_id)
 }
 
 #[test]
@@ -223,4 +232,19 @@ fn the_server_makes_its_own_request_id_unless_told_to_accept() {
 fn an_accepted_request_id_must_be_a_uuid() {
     let answered = answered_id(RequestIdPolicy::Accept, "not-a-uuid").unwrap();
     assert_eq!(answered.len(), 36);
+}
+
+#[test]
+fn an_authenticated_request_logs_the_user_id_and_a_refusal_the_client_address() {
+    let (server, cookie) = with_ana().unwrap();
+    let (log, _guard) = capture().unwrap();
+    server
+        .with_cookie("GET /sessions/current", &cookie)
+        .unwrap();
+    server.sign_in(ANA, "not her password").unwrap();
+    let text = log.text();
+    assert!(text.contains(&format!(r#""user_id":"{ANA_ID}""#)), "{text}");
+    assert!(text.contains(r#""message":"sign-in failed""#), "{text}");
+    assert!(text.contains(r#""client_ip":"0.0.0.0""#), "{text}");
+    assert!(!text.contains(ANA) && !text.contains("not her password"));
 }

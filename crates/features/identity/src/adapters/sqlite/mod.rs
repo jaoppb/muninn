@@ -17,7 +17,10 @@ use crate::application::{Busy, PortError};
 /// The slice's tables.
 pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
     "identity",
-    &[Migration::new(1, include_str!("0001_identity.sql"))],
+    &[
+        Migration::new(1, include_str!("0001_identity.sql")),
+        Migration::new(2, include_str!("0002_session_csrf.sql")),
+    ],
 );
 
 /// Users and sessions in the database of the event store.

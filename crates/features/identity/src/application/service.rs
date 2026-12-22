@@ -11,6 +11,7 @@ use tokio::sync::Mutex;
 use super::error::PortError;
 use super::ports::{Hasher, Secrets};
 use super::register::RegistrationMode;
+use super::throttle::Throttle;
 use crate::domain::{PasswordHash, SetupToken};
 
 /// Time, ids and randomness.
@@ -71,6 +72,7 @@ impl Tools {
 pub(super) struct Gate {
     mode: RegistrationMode,
     setup: Mutex<Option<SetupToken>>,
+    throttle: Throttle,
 }
 
 impl Gate {
@@ -80,6 +82,10 @@ impl Gate {
 
     pub(super) const fn setup(&self) -> &Mutex<Option<SetupToken>> {
         &self.setup
+    }
+
+    pub(super) const fn throttle(&self) -> &Throttle {
+        &self.throttle
     }
 }
 
@@ -141,6 +147,7 @@ impl<R, H: Hasher> Identity<R, H> {
             gate: Gate {
                 mode,
                 setup: Mutex::new(None),
+                throttle: Throttle::default(),
             },
         })
     }

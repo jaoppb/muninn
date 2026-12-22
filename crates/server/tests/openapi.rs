@@ -21,7 +21,11 @@ fn generated() -> Outcome<Value> {
 
 fn status_of(path: &str) -> Outcome<StatusCode> {
     let state = support::app_in(&support::directory()?, Registration::Closed)?;
-    let app = router(RequestIdPolicy::Generate, state);
+    let app = router(
+        RequestIdPolicy::Generate,
+        support::edge("http://localhost", &[])?,
+        state,
+    );
     let request = Request::builder().uri(path).body(Body::empty())?;
     let runtime = tokio::runtime::Runtime::new()?;
     Ok(runtime.block_on(app.oneshot(request))?.status())
@@ -57,32 +61,20 @@ fn readiness_documents_the_error_body_of_its_503() {
     );
 }
 
+/// Every error code, in the order the document lists them.
+const CODES: &str = "not_found method_not_allowed internal_error unavailable invalid_request
+    invalid_credentials unauthenticated registration_closed invalid_setup_token email_taken
+    already_exists invalid_email password_too_short password_too_long password_is_email
+    origin_refused invalid_csrf_token unsupported_media_type too_many_requests payload_too_large";
+
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {
     let document = generated().unwrap();
     let code = &document["components"]["schemas"]["ErrorCode"];
     assert_eq!(code["type"], "string");
     assert_eq!(code.get("enum"), None);
-    assert_eq!(
-        code["x-extensible-enum"],
-        json!([
-            "not_found",
-            "method_not_allowed",
-            "internal_error",
-            "unavailable",
-            "invalid_request",
-            "invalid_credentials",
-            "unauthenticated",
-            "registration_closed",
-            "invalid_setup_token",
-            "email_taken",
-            "already_exists",
-            "invalid_email",
-            "password_too_short",
-            "password_too_long",
-            "password_is_email"
-        ])
-    );
+    let listed: Vec<_> = CODES.split_whitespace().collect();
+    assert_eq!(code["x-extensible-enum"], json!(listed));
 }
 
 #[test]

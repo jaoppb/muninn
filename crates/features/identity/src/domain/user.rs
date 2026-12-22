@@ -2,6 +2,7 @@
 
 use muninn_core::event_store::{Aggregate, StreamVersion};
 use muninn_core::ids::UserId;
+use muninn_core::ownership::Owned;
 
 use super::{Email, Locale};
 
@@ -116,5 +117,12 @@ impl UserProfile {
     #[must_use]
     pub const fn version(&self) -> StreamVersion {
         self.version
+    }
+}
+
+/// A profile belongs to the user it describes.
+impl Owned for UserProfile {
+    fn owner(&self) -> UserId {
+        self.user_id()
     }
 }
