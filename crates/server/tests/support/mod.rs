@@ -3,12 +3,14 @@
 use std::error::Error;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use muninn::app::{AppState, state};
+use muninn::app::{AppState, state, state_with_clock};
 use muninn::edge::Edge;
 use muninn::read_models::registry;
 use muninn_accounts::adapters::sqlite::MIGRATIONS as ACCOUNTS;
+use muninn_core::calendar::Clock;
 use muninn_entries::adapters::sqlite::MIGRATIONS as ENTRIES;
 use muninn_identity::adapters::sqlite::MIGRATIONS;
 use muninn_shared::config::{Config, Registration};
@@ -71,6 +73,21 @@ pub fn app_in(directory: &Path, registration: Registration) -> Result<AppState, 
     let store = store_in(directory)?;
     let runtime = tokio::runtime::Runtime::new()?;
     Ok(runtime.block_on(state(store, registration))?)
+}
+
+/// [`app_in`], reading the time from `clock`.
+///
+/// # Errors
+///
+/// When it cannot be wired.
+pub fn app_at(
+    directory: &Path,
+    registration: Registration,
+    clock: Arc<dyn Clock>,
+) -> Result<AppState, Box<dyn Error>> {
+    let store = store_in(directory)?;
+    let runtime = tokio::runtime::Runtime::new()?;
+    Ok(runtime.block_on(state_with_clock(store, registration, clock))?)
 }
 
 /// What the server is configured with, reached at `url` and with these variables besides.
