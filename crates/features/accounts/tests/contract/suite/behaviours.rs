@@ -1,6 +1,8 @@
 //! What both repositories must do with one account.
 
-use muninn_accounts::application::{AccountBalance, AccountRefusal, Accounts, Standing, WriteError};
+use muninn_accounts::application::{
+    AccountBalance, AccountRefusal, Accounts, Standing, WriteError,
+};
 use muninn_accounts::domain::{AccountError, AccountKey, AccountState};
 
 use super::support::{

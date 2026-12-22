@@ -7,9 +7,7 @@ use muninn_core::ids::UserId;
 
 use super::{AccountStanding, AccountStandings, Reference, ReferenceRefusal};
 use crate::application::{EntryRefusal, ItemRepository};
-use crate::domain::{
-    CounterpartyId, EntryDetails, EntryKind, ItemKind, ItemState, TagId, TagKind,
-};
+use crate::domain::{CounterpartyId, EntryDetails, EntryKind, ItemKind, ItemState, TagId, TagKind};
 
 /// Where the references of entries are looked up.
 pub struct References<P, T, A> {

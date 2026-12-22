@@ -1,6 +1,7 @@
 //! Both expense repositories with what they point at.
 
 use std::collections::HashMap;
+use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use muninn_core::calendar::Instant;
@@ -34,20 +35,20 @@ type Owned = (UserId, AccountId);
 pub(super) struct Accounts(Arc<Mutex<HashMap<Owned, AccountStanding>>>);
 
 impl Accounts {
-    pub(super) fn set(&self, owner: UserId, account: AccountId, standing: AccountStanding) {
+    pub(super) fn set(&self, person: Person, standing: AccountStanding) {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.insert((owner, account), standing);
+        all.insert((person.owner, person.account), standing);
     }
 }
 
 impl AccountStandings for Accounts {
-    async fn standing(
+    fn standing(
         &self,
         owner: UserId,
         account: AccountId,
-    ) -> Result<Option<AccountStanding>, PortError> {
+    ) -> impl Future<Output = Result<Option<AccountStanding>, PortError>> + Send {
         let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        Ok(all.get(&(owner, account)).copied())
+        ready(Ok(all.get(&(owner, account)).copied()))
     }
 }
 
@@ -155,15 +156,15 @@ where
     }
 
     pub(super) async fn person_of(&self, owner: UserId) -> Outcome<Person> {
-        let account: AccountId = UuidV7Ids.generate();
-        self.accounts
-            .set(owner, account, AccountStanding::open(Currency::BRL));
-        Ok(Person {
+        let person = Person {
             owner,
-            account,
+            account: UuidV7Ids.generate(),
             place: self.place(owner).await?,
             tag: self.tag(owner).await?,
-        })
+        };
+        self.accounts
+            .set(person, AccountStanding::open(Currency::BRL));
+        Ok(person)
     }
 
     pub(super) async fn place(&self, owner: UserId) -> Outcome<PlaceId> {
@@ -209,7 +210,11 @@ pub(super) fn missing() -> EntryId {
 }
 
 /// An expense of `minor_units` BRL on `date`, with the person's account, place and tag.
-pub(super) fn spent(person: Person, minor_units: i64, date: &str) -> Outcome<EntryDetails<ExpenseKind>> {
+pub(super) fn spent(
+    person: Person,
+    minor_units: i64,
+    date: &str,
+) -> Outcome<EntryDetails<ExpenseKind>> {
     let amount = Amount::new(Money::new(minor_units, Currency::BRL))?;
     let posting = Posting::new(amount, date.parse()?, person.account);
     let description = Description::new(person.place).tagged(TagSet::new([person.tag])?);

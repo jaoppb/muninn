@@ -1,49 +1,54 @@
 //! What an expense may point at, on both repositories.
 
+use muninn_core::event_store::StreamVersion;
+use muninn_core::ids::IdGenerator as _;
+use muninn_core::ids::UserId;
 use muninn_core::money::Currency;
 use muninn_entries::application::{
-    AccountFlows, AccountStanding, EntryRefusal, EntryRepository, ItemEdit, ItemRepository,
-    ItemRequest, Reference, ReferenceRefusal,
+    AccountFlows, AccountStanding, EntryRefusal, EntryRepository, ItemBook, ItemEdit,
+    ItemRepository, ItemRequest, Reference, ReferenceRefusal,
 };
-use muninn_entries::domain::{
-    EntryProfile, ExpenseKind, ItemKey, PlaceId, PlaceKind, TagId, TagKind,
-};
+use muninn_entries::domain::{EntryProfile, ExpenseKind, ItemKey, ItemKind, PlaceKind, TagKind};
 use muninn_shared::ids::UuidV7Ids;
-use muninn_core::ids::IdGenerator as _;
-use muninn_core::event_store::StreamVersion;
 
 use super::entry_behaviours::{edit, entry_contract};
 use super::entry_support::{Person, World, memory, spent, sqlite};
 use super::support::{Outcome, ensure, run};
 
 fn refused(
-    result: Result<EntryProfile<ExpenseKind>, EntryRefusal>,
+    result: &Result<EntryProfile<ExpenseKind>, EntryRefusal>,
     wanted: ReferenceRefusal,
 ) -> Outcome<()> {
-    let held = matches!(result, Err(EntryRefusal::Reference(refusal)) if refusal == wanted);
+    let held = matches!(result, Err(EntryRefusal::Reference(refusal)) if *refusal == wanted);
     ensure!(held, "the reference was not refused")
 }
 
-async fn archive_place<R, P, T, F>(world: &World<R, P, T, F>, person: Person) -> Outcome<()>
-where
-    P: ItemRepository<Kind = PlaceKind>,
-{
-    let key = ItemKey::new(person.owner, person.place);
-    let request = ItemRequest::new(key, UuidV7Ids.generate());
+async fn archive<R: ItemRepository>(
+    items: &ItemBook<R>,
+    owner: UserId,
+    item_id: <R::Kind as ItemKind>::ItemId,
+) -> Outcome<()> {
+    let request = ItemRequest::new(ItemKey::new(owner, item_id), UuidV7Ids.generate());
     let edit = ItemEdit::new(request, StreamVersion::FIRST);
-    world.places.archive(edit).await?;
+    items.archive(edit).await?;
     Ok(())
 }
 
-async fn archive_tag<R, P, T, F>(world: &World<R, P, T, F>, person: Person) -> Outcome<()>
-where
-    T: ItemRepository<Kind = TagKind>,
-{
-    let key = ItemKey::new(person.owner, person.tag);
-    let request = ItemRequest::new(key, UuidV7Ids.generate());
-    let edit = ItemEdit::new(request, StreamVersion::FIRST);
-    world.tags.archive(edit).await?;
-    Ok(())
+/// `ana` pointing at what is `bia`'s, or nobody's.
+fn strangers(ana: Person, bia: Person) -> [(Person, Reference); 5] {
+    let account = Person {
+        account: bia.account,
+        ..ana
+    };
+    let place = |place| Person { place, ..ana };
+    let tag = |tag| Person { tag, ..ana };
+    [
+        (account, Reference::Account),
+        (place(bia.place), Reference::Counterparty),
+        (tag(bia.tag), Reference::Tag),
+        (place(UuidV7Ids.generate()), Reference::Counterparty),
+        (tag(UuidV7Ids.generate()), Reference::Tag),
+    ]
 }
 
 async fn another_persons_records_read_as_missing<R, P, T, F>(
@@ -57,16 +62,12 @@ where
 {
     let ana = world.person().await?;
     let bia = world.person().await?;
-    let cases = [
-        (Person { account: bia.account, ..ana }, Reference::Account),
-        (Person { place: bia.place, ..ana }, Reference::Counterparty),
-        (Person { tag: bia.tag, ..ana }, Reference::Tag),
-        (Person { place: PlaceId::from(UuidV7Ids.next_uuid()), ..ana }, Reference::Counterparty),
-        (Person { tag: TagId::from(UuidV7Ids.next_uuid()), ..ana }, Reference::Tag),
-    ];
+    let cases = strangers(ana, bia);
     for (person, reference) in cases {
-        let result = world.register(person, spent(person, 1, "2026-02-01")?).await;
-        refused(result, ReferenceRefusal::Unknown(reference))?;
+        let result = world
+            .register(person, spent(person, 1, "2026-02-01")?)
+            .await;
+        refused(&result, ReferenceRefusal::Unknown(reference))?;
     }
     Ok(())
 }
@@ -83,18 +84,20 @@ where
     let ana = world.person().await?;
     let tagged = world.person().await?;
     let closed = world.person().await?;
-    archive_place(&world, ana).await?;
-    archive_tag(&world, tagged).await?;
+    archive(&world.places, ana.owner, ana.place).await?;
+    archive(&world.tags, tagged.owner, tagged.tag).await?;
     let standing = AccountStanding::open(Currency::BRL).archived();
-    world.accounts.set(closed.owner, closed.account, standing);
+    world.accounts.set(closed, standing);
     let cases = [
         (ana, Reference::Counterparty),
         (tagged, Reference::Tag),
         (closed, Reference::Account),
     ];
     for (person, reference) in cases {
-        let result = world.register(person, spent(person, 1, "2026-02-01")?).await;
-        refused(result, ReferenceRefusal::Archived(reference))?;
+        let result = world
+            .register(person, spent(person, 1, "2026-02-01")?)
+            .await;
+        refused(&result, ReferenceRefusal::Archived(reference))?;
     }
     Ok(())
 }
@@ -110,10 +113,10 @@ where
 {
     let ana = world.person().await?;
     let first = world.register(ana, spent(ana, 10, "2026-02-01")?).await?;
-    archive_place(&world, ana).await?;
-    archive_tag(&world, ana).await?;
+    archive(&world.places, ana.owner, ana.place).await?;
+    archive(&world.tags, ana.owner, ana.tag).await?;
     let standing = AccountStanding::open(Currency::BRL).archived();
-    world.accounts.set(ana.owner, ana.account, standing);
+    world.accounts.set(ana, standing);
     let changed = spent(ana, 20, "2026-02-01")?;
     let amended = world.expenses.amend(edit(&first), changed).await?;
     world.expenses.void(edit(&amended)).await?;
@@ -135,12 +138,12 @@ where
         place: world.place(ana.owner).await?,
         ..ana
     };
-    archive_place(&world, other).await?;
+    archive(&world.places, other.owner, other.place).await?;
     let result = world
         .expenses
         .amend(edit(&first), spent(other, 10, "2026-02-01")?)
         .await;
-    refused(result, ReferenceRefusal::Archived(Reference::Counterparty))
+    refused(&result, ReferenceRefusal::Archived(Reference::Counterparty))
 }
 
 async fn the_value_is_in_the_accounts_currency<R, P, T, F>(world: World<R, P, T, F>) -> Outcome<()>
@@ -152,9 +155,9 @@ where
 {
     let ana = world.person().await?;
     let dollars = AccountStanding::open("USD".parse()?);
-    world.accounts.set(ana.owner, ana.account, dollars);
+    world.accounts.set(ana, dollars);
     let result = world.register(ana, spent(ana, 10, "2026-02-01")?).await;
-    refused(result, ReferenceRefusal::Currency)
+    refused(&result, ReferenceRefusal::Currency)
 }
 
 entry_contract!(

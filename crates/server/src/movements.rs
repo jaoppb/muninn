@@ -9,8 +9,7 @@ use muninn_core::Uuid;
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
 use muninn_entries::application::{
-    AccountFlows, AccountStanding, AccountStandings, Busy, FlowQuery,
-    PortError as EntriesPortError,
+    AccountFlows, AccountStanding, AccountStandings, Busy, FlowQuery, PortError as EntriesPortError,
 };
 use muninn_entries::domain::AccountId;
 

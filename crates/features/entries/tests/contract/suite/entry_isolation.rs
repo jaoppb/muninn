@@ -1,6 +1,6 @@
 //! The isolation contract of `muninn-core` on expenses, and what only SQLite can show.
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use muninn_core::event_store::{Cause, EventStream as _, StreamRef, StreamVersion};
 use muninn_core::ids::UserId;
@@ -15,9 +15,7 @@ use muninn_entries::domain::{
 use muninn_shared::store::read_models::Selection;
 
 use super::entry_behaviours::edit;
-use super::entry_support::{
-    World, memory, missing, request, spent, sqlite, sqlite_over, store,
-};
+use super::entry_support::{World, memory, missing, request, spent, sqlite, sqlite_over, store};
 use super::support::{run, user};
 
 /// Expenses as the contract sees them. There is no list yet (#17), so what a person is shown is
@@ -28,6 +26,10 @@ struct Expenses<R, P, T, F> {
 }
 
 impl<R, P, T, F> Expenses<R, P, T, F> {
+    fn made(&self) -> MutexGuard<'_, Vec<EntryId>> {
+        self.made.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn new(world: World<R, P, T, F>) -> Self {
         Self {
             world,
@@ -51,8 +53,7 @@ where
         let details = spent(person, 1, "2026-02-01")?;
         let entry = self.world.register(person, details).await?;
         let entry_id = entry.key().entry_id();
-        let mut made = self.made.lock().unwrap_or_else(PoisonError::into_inner);
-        made.push(entry_id);
+        self.made().push(entry_id);
         Ok(entry_id)
     }
 
@@ -73,14 +74,28 @@ where
     }
 
     async fn list(&self, actor: UserId) -> Result<Vec<EntryId>, Cause> {
-        let made = self.made.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        let mut shown = Vec::new();
-        for entry_id in made {
-            let found = self.world.expenses.get(EntryKey::new(actor, entry_id)).await;
-            shown.extend(found.ok().map(|_| entry_id));
-        }
-        Ok(shown)
+        let made = self.made().clone();
+        Ok(readable(&self.world, actor, made).await)
     }
+}
+
+async fn readable<R, P, T, F>(
+    world: &World<R, P, T, F>,
+    actor: UserId,
+    made: Vec<EntryId>,
+) -> Vec<EntryId>
+where
+    R: EntryRepository<Kind = ExpenseKind>,
+    P: ItemRepository<Kind = PlaceKind>,
+    T: ItemRepository<Kind = TagKind>,
+    F: AccountFlows,
+{
+    let mut shown = Vec::new();
+    for entry_id in made {
+        let found = world.expenses.get(EntryKey::new(actor, entry_id)).await;
+        shown.extend(found.ok().map(|_| entry_id));
+    }
+    shown
 }
 
 fn answer(

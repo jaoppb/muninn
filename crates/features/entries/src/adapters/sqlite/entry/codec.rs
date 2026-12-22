@@ -46,7 +46,11 @@ impl From<&EntryDetails<ExpenseKind>> for ExpenseV1 {
             account_id: posting.account().to_string(),
             place_id: description.counterparty().to_string(),
             note: description.note().map(|note| note.as_str().to_owned()),
-            tag_ids: description.tags().iter().map(|tag| tag.to_string()).collect(),
+            tag_ids: description
+                .tags()
+                .iter()
+                .map(|tag| tag.to_string())
+                .collect(),
         }
     }
 }
@@ -63,9 +67,7 @@ impl TryFrom<ExpenseV1> for EntryDetails<ExpenseKind> {
         let tags = tags.collect::<Result<Vec<_>, _>>()?;
         let tags = TagSet::new(tags.into_iter().map(TagId::from))?;
         let place = PlaceId::from(Uuid::parse_str(&record.place_id)?);
-        let description = Description::new(place)
-            .noted(note.flatten())
-            .tagged(tags);
+        let description = Description::new(place).noted(note.flatten()).tagged(tags);
         Ok(Self::new(posting, description))
     }
 }

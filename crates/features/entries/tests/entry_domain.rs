@@ -8,11 +8,12 @@ use muninn_entries::domain::{
     ExpenseKind, InvalidNote, Note, PlaceId, Posting, TagId, TagSet, TooManyTags,
 };
 
-fn details(minor_units: i64) -> EntryDetails<ExpenseKind> {
-    let amount = Amount::new(Money::new(minor_units, Currency::BRL)).unwrap();
+fn details(minor_units: i64) -> Option<EntryDetails<ExpenseKind>> {
+    let amount = Amount::new(Money::new(minor_units, Currency::BRL)).ok()?;
     let account = AccountId::from(Uuid::from_u128(1));
-    let posting = Posting::new(amount, "2026-02-03".parse().unwrap(), account);
-    EntryDetails::new(posting, Description::new(PlaceId::from(Uuid::from_u128(2))))
+    let posting = Posting::new(amount, "2026-02-03".parse().ok()?, account);
+    let description = Description::new(PlaceId::from(Uuid::from_u128(2)));
+    Some(EntryDetails::new(posting, description))
 }
 
 fn tags(count: u128) -> Result<TagSet, TooManyTags> {
@@ -51,30 +52,30 @@ fn an_entry_has_at_most_20_tags_and_each_once() {
 
 #[test]
 fn amending_to_the_same_values_is_no_event() {
-    let entry = Entry::new(details(100));
-    assert_eq!(entry.amend(details(100)), Ok(None));
-    let changed = entry.amend(details(200)).unwrap();
-    assert_eq!(changed, Some(EntryEvent::Amended(details(200))));
+    let entry = Entry::new(details(100).unwrap());
+    assert_eq!(entry.amend(details(100).unwrap()), Ok(None));
+    let changed = entry.amend(details(200).unwrap()).unwrap();
+    assert_eq!(changed, Some(EntryEvent::Amended(details(200).unwrap())));
 }
 
 #[test]
 fn a_history_folds_to_the_last_values_and_the_state() {
     let events = [
-        EntryEvent::Registered(details(100)),
-        EntryEvent::Amended(details(200)),
+        EntryEvent::Registered(details(100).unwrap()),
+        EntryEvent::Amended(details(200).unwrap()),
         EntryEvent::Voided,
     ];
     let entry = Entry::fold(&events).unwrap().unwrap();
     assert_eq!(entry.state(), EntryState::Voided);
-    assert_eq!(entry.details(), &details(200));
+    assert_eq!(entry.details(), &details(200).unwrap());
 }
 
 #[test]
 fn a_voided_entry_takes_no_change() {
-    let voided = Entry::new(details(100))
+    let voided = Entry::new(details(100).unwrap())
         .after(&EntryEvent::Voided)
         .unwrap();
-    assert_eq!(voided.amend(details(200)), Err(EntryError::Voided));
+    assert_eq!(voided.amend(details(200).unwrap()), Err(EntryError::Voided));
     assert_eq!(voided.void(), Err(EntryError::Voided));
 }
 

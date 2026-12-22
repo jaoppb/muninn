@@ -160,7 +160,11 @@ impl From<&EntryProfile<ExpenseKind>> for ExpenseResource {
             description: DescriptionFields {
                 place_id: description.counterparty().to_string(),
                 note: description.note().map(|note| note.as_str().to_owned()),
-                tag_ids: description.tags().iter().map(|tag| tag.to_string()).collect(),
+                tag_ids: description
+                    .tags()
+                    .iter()
+                    .map(|tag| tag.to_string())
+                    .collect(),
             },
             standing: StandingFields {
                 state: found.entry().state(),
@@ -193,7 +197,10 @@ impl Sent {
         let place: PlaceId = id_of(&self.place_id, "placeId")?;
         let note = self.note.as_deref().map(Note::parse).transpose();
         let note = note.map_err(|_| ErrorCode::InvalidNote.naming("note"))?;
-        let tags = self.tag_ids.iter().map(|text| id_of::<TagId>(text, "tagIds"));
+        let tags = self
+            .tag_ids
+            .iter()
+            .map(|text| id_of::<TagId>(text, "tagIds"));
         let tags = TagSet::new(tags.collect::<Result<Vec<_>, _>>()?);
         let tags = tags.map_err(|_| ErrorCode::TooManyTags.naming("tagIds"))?;
         Ok(Description::new(place).noted(note.flatten()).tagged(tags))

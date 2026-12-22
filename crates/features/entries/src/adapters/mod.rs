@@ -3,7 +3,7 @@
 pub mod http;
 pub mod memory;
 pub mod memory_entries;
-mod standings;
 pub mod sqlite;
+mod standings;
 
 pub use standings::AnyStandings;

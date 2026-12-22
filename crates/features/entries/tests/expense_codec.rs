@@ -14,32 +14,34 @@ fn decoded(event_type: &str, json: &[u8]) -> Option<EntryEvent<ExpenseKind>> {
     ExpenseCodec.decode(record).ok()
 }
 
-fn id<T: From<Uuid>>(last: &str) -> T {
+type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
+
+fn typed<T: From<Uuid>>(last: &str) -> Outcome<T> {
     let text = format!("0198c0de-0000-7000-8000-0000000000{last}");
-    T::from(Uuid::parse_str(&text).unwrap())
+    Ok(T::from(Uuid::parse_str(&text)?))
 }
 
-fn details(minor_units: i64, date: &str) -> EntryDetails<ExpenseKind> {
-    let money = Money::new(minor_units, Currency::BRL);
-    let amount = Amount::new(money).unwrap();
-    let account: AccountId = id("a1");
-    let posting = Posting::new(amount, date.parse().unwrap(), account);
-    EntryDetails::new(posting, Description::new(id::<PlaceId>("b1")))
+fn details(minor_units: i64, date: &str) -> Outcome<EntryDetails<ExpenseKind>> {
+    let amount = Amount::new(Money::new(minor_units, Currency::BRL))?;
+    let account: AccountId = typed("a1")?;
+    let posting = Posting::new(amount, date.parse()?, account);
+    let description = Description::new(typed::<PlaceId>("b1")?);
+    Ok(EntryDetails::new(posting, description))
 }
 
-fn full() -> EntryDetails<ExpenseKind> {
-    let plain = details(4590, "2026-02-03");
-    let tags = TagSet::new([id::<TagId>("c1")]).unwrap();
-    let described = Description::new(id::<PlaceId>("b1"))
-        .noted(Note::parse("Feira\nda semana").unwrap())
+fn full() -> Outcome<EntryDetails<ExpenseKind>> {
+    let plain = details(4590, "2026-02-03")?;
+    let tags = TagSet::new([typed::<TagId>("c1")?])?;
+    let described = Description::new(typed::<PlaceId>("b1")?)
+        .noted(Note::parse("Feira\nda semana")?)
         .tagged(tags);
-    EntryDetails::new(*plain.posting(), described)
+    Ok(EntryDetails::new(*plain.posting(), described))
 }
 
 #[test]
 fn expense_registered_v1_decodes() {
     let fixture = include_bytes!("fixtures/entries.ExpenseRegistered.v1.json");
-    let expected = EntryEvent::Registered(full());
+    let expected = EntryEvent::Registered(full().unwrap());
     assert_eq!(
         decoded("entries.ExpenseRegistered", fixture),
         Some(expected)
@@ -50,7 +52,7 @@ fn expense_registered_v1_decodes() {
 fn expense_amended_and_voided_v1_decode() {
     let amended = include_bytes!("fixtures/entries.ExpenseAmended.v1.json");
     let voided = include_bytes!("fixtures/entries.ExpenseVoided.v1.json");
-    let expected = EntryEvent::Amended(details(100, "2026-02-04"));
+    let expected = EntryEvent::Amended(details(100, "2026-02-04").unwrap());
     assert_eq!(decoded("entries.ExpenseAmended", amended), Some(expected));
     assert_eq!(
         decoded("entries.ExpenseVoided", voided),

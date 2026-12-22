@@ -96,10 +96,10 @@ fn amendment(minor_units: i64, version: u64) -> Value {
     with(body, "version", json!(version))
 }
 
-fn resource(minor_units: i64, date: &str, version: u64, voided: bool) -> Value {
+fn resource(minor_units: i64, date: &str, version: u64) -> Value {
     json!({"id": EXPENSE, "value": {"minorUnits": minor_units, "currency": "BRL"}, "date": date,
         "accountId": ACCOUNT, "placeId": PLACE, "tagIds": [TAG], "note": "pão",
-        "voided": voided, "version": version})
+        "voided": false, "version": version})
 }
 
 #[test]
@@ -108,27 +108,30 @@ fn the_balance_follows_register_amend_and_void() {
     let her = signed(&server, HER).unwrap();
     her.furnished().unwrap();
     let path = format!("/expenses/{EXPENSE}");
-    let made = her
-        .post("/expenses", expense(2_500, "2026-02-02"))
-        .unwrap();
+    let made = her.post("/expenses", expense(2_500, "2026-02-02")).unwrap();
     assert_eq!(made.status, StatusCode::CREATED);
-    assert_eq!(made.body, resource(2_500, "2026-02-02", 1, false));
+    assert_eq!(made.body, resource(2_500, "2026-02-02", 1));
     assert_eq!(her.balance().unwrap(), json!(7_500));
     let amended = her
         .post(&format!("{path}/amend"), amendment(4_000, 1))
         .unwrap();
-    assert_eq!(amended.body, resource(4_000, "2026-02-03", 2, false));
+    assert_eq!(amended.body, resource(4_000, "2026-02-03", 2));
     assert_eq!(her.balance().unwrap(), json!(6_000));
     let same = her
         .post(&format!("{path}/amend"), amendment(4_000, 2))
         .unwrap();
-    assert_eq!(same.body, resource(4_000, "2026-02-03", 2, false));
-    let voided = her
-        .post(&format!("{path}/void"), json!({"version": 2}))
-        .unwrap();
-    assert_eq!(voided.body, resource(4_000, "2026-02-03", 3, true));
-    assert_eq!(her.balance().unwrap(), json!(10_000));
-    assert_eq!(her.get(&path).unwrap().body, voided.body);
+    assert_eq!(same.body, resource(4_000, "2026-02-03", 2));
+    voided_restores(&her, &path).unwrap();
+}
+
+/// Voiding at version 2 gives the money back, and the expense stays readable.
+fn voided_restores(her: &Signed<'_>, path: &str) -> Outcome<()> {
+    let voided = her.post(&format!("{path}/void"), json!({"version": 2}))?;
+    let expected = with(resource(4_000, "2026-02-03", 3), "voided", json!(true));
+    assert_eq!(voided.body, expected);
+    assert_eq!(her.balance()?, json!(10_000));
+    assert_eq!(her.get(path)?.body, voided.body);
+    Ok(())
 }
 
 #[test]
@@ -217,9 +220,7 @@ fn another_persons_expense_is_not_found() {
     let path = format!("/expenses/{EXPENSE}");
     let read = him.get(&path).unwrap();
     refused(&read, StatusCode::NOT_FOUND, "not_found");
-    let amended = him
-        .post(&format!("{path}/amend"), amendment(2, 1))
-        .unwrap();
+    let amended = him.post(&format!("{path}/amend"), amendment(2, 1)).unwrap();
     refused(&amended, StatusCode::NOT_FOUND, "not_found");
     let voided = him
         .post(&format!("{path}/void"), json!({"version": 1}))

@@ -16,7 +16,22 @@ pub(super) fn edit(entry: &EntryProfile<ExpenseKind>) -> EntryEdit {
     EntryEdit::new(request(key.owner(), key.entry_id()), entry.version())
 }
 
-async fn the_sum_follows_every_change<R, P, T, F>(world: World<R, P, T, F>) -> Outcome<()>
+async fn moved_is<R, P, T, F>(
+    world: &World<R, P, T, F>,
+    person: Person,
+    expected: i64,
+) -> Outcome<()>
+where
+    R: EntryRepository<Kind = ExpenseKind>,
+    P: ItemRepository<Kind = PlaceKind>,
+    T: ItemRepository<Kind = TagKind>,
+    F: AccountFlows,
+{
+    let moved = world.moved(person).await?;
+    ensure!(moved == expected, "the sum is off")
+}
+
+async fn the_sum_counts_from_the_date_asked<R, P, T, F>(world: World<R, P, T, F>) -> Outcome<()>
 where
     R: EntryRepository<Kind = ExpenseKind>,
     P: ItemRepository<Kind = PlaceKind>,
@@ -24,15 +39,30 @@ where
     F: AccountFlows,
 {
     let ana = world.person().await?;
-    let first = world.register(ana, spent(ana, 1_000, "2026-02-01")?).await?;
+    world
+        .register(ana, spent(ana, 1_000, "2026-02-01")?)
+        .await?;
     world.register(ana, spent(ana, 500, "2099-01-01")?).await?;
     world.register(ana, spent(ana, 70, "2025-12-31")?).await?;
-    ensure!(world.moved(ana).await? == -1_500, "registered")?;
+    moved_is(&world, ana, -1_500).await
+}
+
+async fn the_sum_follows_amend_and_void<R, P, T, F>(world: World<R, P, T, F>) -> Outcome<()>
+where
+    R: EntryRepository<Kind = ExpenseKind>,
+    P: ItemRepository<Kind = PlaceKind>,
+    T: ItemRepository<Kind = TagKind>,
+    F: AccountFlows,
+{
+    let ana = world.person().await?;
+    let first = world
+        .register(ana, spent(ana, 1_000, "2026-02-01")?)
+        .await?;
     let amended = spent(ana, 300, "2026-02-01")?;
     let amended = world.expenses.amend(edit(&first), amended).await?;
-    ensure!(world.moved(ana).await? == -800, "amended")?;
+    moved_is(&world, ana, -300).await?;
     world.expenses.void(edit(&amended)).await?;
-    ensure!(world.moved(ana).await? == -500, "voided")
+    moved_is(&world, ana, 0).await
 }
 
 async fn a_voided_expense_is_read_and_takes_no_change<R, P, T, F>(
@@ -45,20 +75,28 @@ where
     F: AccountFlows,
 {
     let ana = world.person().await?;
-    let first = world.register(ana, spent(ana, 1_000, "2026-02-01")?).await?;
+    let first = world
+        .register(ana, spent(ana, 1_000, "2026-02-01")?)
+        .await?;
     let voided = world.expenses.void(edit(&first)).await?;
     ensure!(voided.entry().state() == EntryState::Voided, "not voided")?;
-    ensure!(world.expenses.get(first.key()).await? == voided, "not stored")?;
+    ensure!(
+        world.expenses.get(first.key()).await? == voided,
+        "not stored"
+    )?;
     let again = world.expenses.void(edit(&voided)).await;
     let amended = world
         .expenses
         .amend(edit(&voided), spent(ana, 5, "2026-02-01")?)
         .await;
-    for refused in [again, amended] {
-        let held = matches!(refused, Err(EntryRefusal::State(EntryError::Voided)));
-        ensure!(held, "a voided expense changed")?;
-    }
-    Ok(())
+    ensure!(
+        is_voided(&again) && is_voided(&amended),
+        "a voided expense changed"
+    )
+}
+
+fn is_voided(result: &Result<EntryProfile<ExpenseKind>, EntryRefusal>) -> bool {
+    matches!(result, Err(EntryRefusal::State(EntryError::Voided)))
 }
 
 async fn the_same_values_record_nothing_and_old_versions_are_refused<R, P, T, F>(
@@ -74,7 +112,10 @@ where
     let details = spent(ana, 1_000, "2026-02-01")?;
     let first = world.register(ana, details.clone()).await?;
     let same = world.expenses.amend(edit(&first), details).await?;
-    ensure!(same.version() == StreamVersion::FIRST, "an event was recorded")?;
+    ensure!(
+        same.version() == StreamVersion::FIRST,
+        "an event was recorded"
+    )?;
     let changed = spent(ana, 2, "2026-02-01")?;
     world.expenses.amend(edit(&first), changed).await?;
     let stale = world.expenses.void(edit(&first)).await;
@@ -124,7 +165,8 @@ macro_rules! entry_contract {
 pub(super) use entry_contract;
 
 entry_contract!(
-    the_sum_follows_every_change
+    the_sum_counts_from_the_date_asked
+    the_sum_follows_amend_and_void
     a_voided_expense_is_read_and_takes_no_change
     the_same_values_record_nothing_and_old_versions_are_refused
     an_id_is_used_once

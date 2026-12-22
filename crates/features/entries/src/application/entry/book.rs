@@ -11,9 +11,7 @@ use muninn_core::ownership::owned_by;
 use super::references::Proposed;
 use super::{AccountStandings, EntryChange, EntryRefusal, EntryRepository, References};
 use crate::application::{ItemRepository, PortError, WriteError};
-use crate::domain::{
-    Entry, EntryDetails, EntryEvent, EntryKey, EntryKind, EntryProfile, TagKind,
-};
+use crate::domain::{Entry, EntryDetails, EntryEvent, EntryKey, EntryKind, EntryProfile, TagKind};
 
 /// The acting person, the entry they name and the request that asks.
 #[derive(Debug, Clone, Copy)]
