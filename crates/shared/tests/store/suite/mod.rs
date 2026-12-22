@@ -1,6 +1,9 @@
 mod contract;
 mod encryption;
+mod models;
 mod names;
+mod read_models;
+mod rebuild;
 mod sources;
 mod startup;
 mod support;

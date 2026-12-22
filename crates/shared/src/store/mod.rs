@@ -4,6 +4,7 @@
 pub mod events;
 mod keys;
 pub mod migrations;
+pub mod read_models;
 mod sources;
 mod sqlite;
 mod warnings;
@@ -28,6 +29,7 @@ pub use warnings::FileWarning;
 use events::{EventCodec, EventLog, SqliteEventStream};
 use keys::{KeyFile, SecretKey, Vault, derive, destroy, unlock};
 use migrations::{MigrationError, SHARED, SliceMigrations, migrate};
+use read_models::ReadModels;
 use sqlite::{Database, prepare};
 
 /// Why the store cannot be opened. The server must not start.
@@ -61,6 +63,7 @@ pub struct StoreSettings {
     database: PathBuf,
     master_key: PathBuf,
     migrations: Vec<SliceMigrations>,
+    read_models: ReadModels,
 }
 
 impl StoreSettings {
@@ -71,6 +74,7 @@ impl StoreSettings {
             database: database.into(),
             master_key: master_key.into(),
             migrations: vec![SHARED],
+            read_models: ReadModels::default(),
         }
     }
 
@@ -78,6 +82,13 @@ impl StoreSettings {
     #[must_use]
     pub fn with_migrations(mut self, slice: SliceMigrations) -> Self {
         self.migrations.push(slice);
+        self
+    }
+
+    /// The read models every append applies. `docs/event-store.md`, Read models.
+    #[must_use]
+    pub fn with_read_models(mut self, read_models: ReadModels) -> Self {
+        self.read_models = read_models;
         self
     }
 }
@@ -121,6 +132,7 @@ pub struct Store {
     database: Database,
     master: SecretKey,
     sources: Sources,
+    read_models: ReadModels,
 }
 
 impl Store {
@@ -139,6 +151,7 @@ impl Store {
             database,
             master,
             sources,
+            read_models: settings.read_models,
         };
         Ok(Opened { store, warnings })
     }
@@ -208,5 +221,9 @@ impl Store {
 
     const fn sources(&self) -> &Sources {
         &self.sources
+    }
+
+    const fn read_models(&self) -> &ReadModels {
+        &self.read_models
     }
 }

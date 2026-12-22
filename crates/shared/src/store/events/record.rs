@@ -161,6 +161,12 @@ impl Envelope {
         }
     }
 
+    /// The same envelope at the sequence the database gave it, which the binding leaves out.
+    pub(super) const fn sequenced(mut self, sequence: u64) -> Self {
+        self.header.sequence = sequence;
+        self
+    }
+
     /// The store-wide position and identity.
     #[must_use]
     pub const fn header(&self) -> &EventHeader {

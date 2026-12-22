@@ -28,10 +28,17 @@ fn storage(error: impl Into<Cause>) -> LogError {
     LogError::Storage(error.into())
 }
 
+/// The events to read: up to `limit` above the sequence `after`.
 #[derive(Clone, Copy)]
-struct Range {
+pub(in crate::store) struct Range {
     after: u64,
     limit: NonZeroU32,
+}
+
+impl Range {
+    pub(in crate::store) const fn new(after: u64, limit: NonZeroU32) -> Self {
+        Self { after, limit }
+    }
 }
 
 /// The key of each owner seen, `None` once destroyed.
@@ -58,13 +65,13 @@ impl EventLog {
     ) -> Result<Vec<StoredEvent>, LogError> {
         let master = self.0.master().clone();
         let database = self.0.database();
-        let range = Range { after, limit };
+        let range = Range::new(after, limit);
         let read = database.call(move |connection| read(connection, &master, range));
         read.await.map_err(storage)?
     }
 }
 
-fn read(
+pub(in crate::store) fn read(
     connection: &Connection,
     master: &SecretKey,
     range: Range,
