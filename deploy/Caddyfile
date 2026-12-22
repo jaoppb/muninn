@@ -1,0 +1,4 @@
+{$MUNINN_DOMAIN} {
+	encode
+	reverse_proxy muninn:8080
+}

@@ -1,0 +1,59 @@
+# Muninn behind Caddy, which gets the TLS certificate (docs/self-hosting.md). Set MUNINN_DOMAIN in
+# a `.env` file beside this one.
+name: muninn
+
+x-logging: &logging
+  driver: journald
+
+services:
+  muninn:
+    image: muninn:latest
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # The server gives requests in flight 10 seconds to finish.
+    stop_grace_period: 20s
+    environment:
+      MUNINN_PUBLIC_URL: "https://${MUNINN_DOMAIN:?set MUNINN_DOMAIN in deploy/.env}"
+      # Caddy's fixed address below, the only peer whose X-Forwarded-For is believed.
+      MUNINN_TRUSTED_PROXIES: "172.30.80.2"
+      MUNINN_REGISTRATION: "${MUNINN_REGISTRATION:-closed}"
+    volumes:
+      - data:/var/lib/muninn/data
+      - key:/var/lib/muninn/key
+    networks:
+      proxy:
+        ipv4_address: 172.30.80.3
+    logging: *logging
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      MUNINN_DOMAIN: "${MUNINN_DOMAIN}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      proxy:
+        ipv4_address: 172.30.80.2
+    logging: *logging
+
+volumes:
+  data:
+  key:
+  caddy-data:
+  caddy-config:
+
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: 172.30.80.0/24

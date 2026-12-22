@@ -20,14 +20,33 @@
         inherit system;
         overlays = [ rust-overlay.overlays.default ];
       };
+      rustFor = pkgs: pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
     in
     {
+      # `nix build` makes the container image (docs/self-hosting.md), `docker load < result`.
+      packages = forAllSystems (system:
+        let
+          pkgs = pkgsFor system;
+          web = pkgs.callPackage ./nix/web.nix { };
+          muninn = pkgs.callPackage ./nix/server.nix {
+            inherit web;
+            rustToolchain = (rustFor pkgs.pkgsBuildHost).override {
+              targets = [ pkgs.pkgsStatic.stdenv.hostPlatform.rust.rustcTarget ];
+            };
+          };
+          image = pkgs.callPackage ./nix/image.nix { inherit muninn; };
+        in
+        {
+          inherit web muninn image;
+          default = image;
+        });
+
       # The only supported toolchain: pinned by flake.lock and rust-toolchain.toml. The justfile
       # refuses to run outside it (MUNINN_DEVSHELL).
       devShells = forAllSystems (system:
         let
           pkgs = pkgsFor system;
-          rustToolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
+          rustToolchain = rustFor pkgs;
         in
         {
           default = pkgs.mkShell {

@@ -46,6 +46,37 @@ jobs:
       - name: Run workspace checks, lints, and tests
         run: nix develop --command just check
 
+  # `nix build` compiles from scratch, so the job saves no Nix store cache: the store holds build
+  # outputs. Its names are required status checks.
+  image:
+    name: Image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the flake devShell
+        uses: ./.github/actions/nix-devshell
+        with:
+          save-cache: 'false'
+
+      - name: Build the image and check that it runs
+        run: nix develop --command just image-smoke
+
   issues:
     name: Audit Issue Workflow Rules
     runs-on: ubuntu-latest
