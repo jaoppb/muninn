@@ -89,7 +89,7 @@ check-offline: fmt-check lint workflows-check deny arch-check structure-check op
 check: check-offline actions-check deny-advisories web-audit release-check
 
 # Lint, types, design tokens, tests and build of the web app. Needs network only to fill the pnpm store.
-web-check: web-install web-lint web-types web-tokens-check web-test web-build
+web-check: web-install web-lint web-types web-tokens-check api-types-check web-test web-build
 
 # Install the web dependencies exactly as locked.
 [working-directory('web')]
@@ -131,10 +131,32 @@ web-test: web-install
 web-build: web-install
     pnpm exec vite build
 
+# Install the API type generator, a pnpm project of its own, exactly as locked.
+[working-directory('web/tools/api-types')]
+api-types-install:
+    pnpm install --frozen-lockfile --prefer-offline
+
+# Write web/src/api/v1.d.ts, the TypeScript types of the API, from docs/openapi/v1.json.
+[working-directory('web/tools/api-types')]
+api-types: api-types-install
+    node generate.ts ../../../docs/openapi/v1.json ../../src/api/v1.d.ts
+
+# Fail when web/src/api/v1.d.ts is not what `just api-types` writes; also type-checks the generator.
+[working-directory('web/tools/api-types')]
+api-types-check: api-types-install
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pnpm exec tsc6 --noEmit --project .
+    out="$(mktemp)"
+    trap 'rm -f "$out"' EXIT
+    node generate.ts ../../../docs/openapi/v1.json "$out"
+    diff -u ../../src/api/v1.d.ts "$out" || { echo "web/src/api/v1.d.ts is stale: run 'just api-types'" >&2; exit 1; }
+
 # Fail on a web dependency with a known vulnerability of any severity (network).
 [working-directory('web')]
 web-audit:
     pnpm audit
+    pnpm --dir tools/api-types audit
 
 # Audit the pinned `uses:` references of the workflows.
 actions-check:

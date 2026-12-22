@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "root": ".." },
-  "files": { "includes": ["**", "!pnpm-lock.yaml", "!src/styles/tokens.css"] },
+  "files": { "includes": ["**", "!pnpm-lock.yaml", "!src/styles/tokens.css", "!src/api/v1.d.ts"] },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "css": { "parser": { "tailwindDirectives": true } },
   // Strict: every rule of every group. Turn a rule off here, with its reason; never suppress inline.
@@ -38,7 +38,7 @@
     },
     {
       // Code that runs in Node, never in the browser.
-      "includes": ["scripts/**", "tests/**"],
+      "includes": ["scripts/**", "tests/**", "tools/**"],
       "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }
     },
     {

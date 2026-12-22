@@ -1,0 +1,15 @@
+{
+  "name": "muninn-api-types",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "Generates web/src/api/v1.d.ts (just api-types). Its own project because openapi-typescript needs the JavaScript compiler API, which TypeScript 7 (web/) lacks.",
+  "engines": {
+    "node": "^24.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "openapi-typescript": "7.13.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  }
+}
