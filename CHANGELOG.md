@@ -30,4 +30,4 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Changed
 
-- The API's base path is defined once in the server's code; no request or response changes (#95)
+- The API's base path is defined once in the server's code; no request or response changes (#95, #105)
