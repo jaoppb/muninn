@@ -1,5 +1,6 @@
 //! Every slice's read models, in one registry.
 
+use muninn_accounts::adapters::sqlite::AccountsReadModel;
 use muninn_entries::adapters::sqlite::TagsReadModel;
 use muninn_identity::adapters::sqlite::UsersReadModel;
 use muninn_shared::store::read_models::{DuplicateName, ReadModels};
@@ -12,5 +13,6 @@ use muninn_shared::store::read_models::{DuplicateName, ReadModels};
 pub fn registry() -> Result<ReadModels, DuplicateName> {
     ReadModels::default()
         .with(UsersReadModel)?
-        .with(TagsReadModel)
+        .with(TagsReadModel)?
+        .with(AccountsReadModel)
 }

@@ -7,6 +7,7 @@ pub mod error;
 pub mod gate;
 pub mod health;
 pub mod layers;
+pub mod movements;
 pub mod openapi;
 pub mod operator;
 pub mod read_models;
