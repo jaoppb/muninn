@@ -89,7 +89,7 @@ check-offline: fmt-check lint workflows-check deny arch-check structure-check op
 check: check-offline actions-check deny-advisories web-audit release-check
 
 # Lint, types, design tokens, tests and build of the web app. Needs network only to fill the pnpm store.
-web-check: web-install web-lint web-types web-tokens-check web-test web-build
+web-check: web-install web-lint web-types web-tokens-check web-i18n-check web-test web-build
 
 # Install the web dependencies exactly as locked.
 [working-directory('web')]
@@ -120,6 +120,11 @@ web-tokens: web-install
 [working-directory('web')]
 web-tokens-check: web-install
     node scripts/tokens/cli.ts check
+
+# Fail when a catalog misses a key or an API error code, or alters a never-translated term.
+[working-directory('web')]
+web-i18n-check: web-install
+    node scripts/i18n/cli.ts
 
 # Run the web tests with Vitest.
 [working-directory('web')]
