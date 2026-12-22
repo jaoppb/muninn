@@ -1877,6 +1877,26 @@
           }
         }
       },
+      "AccountLabels": {
+        "type": "object",
+        "description": "Which account it is.",
+        "required": [
+          "id",
+          "name",
+          "institution"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "institution": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "AccountList": {
         "type": "object",
         "description": "A page of accounts, newest first.",
@@ -1901,15 +1921,36 @@
         }
       },
       "AccountResource": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AccountLabels"
+          },
+          {
+            "$ref": "#/components/schemas/AccountStanding"
+          },
+          {
+            "type": "object",
+            "required": [
+              "opening",
+              "balance"
+            ],
+            "properties": {
+              "balance": {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "The opening balance and every entry from the opening date on."
+              },
+              "opening": {
+                "$ref": "#/components/schemas/OpeningBalance"
+              }
+            }
+          }
+        ],
+        "description": "A bank account."
+      },
+      "AccountStanding": {
         "type": "object",
-        "description": "A bank account.",
+        "description": "Where the account stands.",
         "required": [
-          "id",
-          "name",
-          "institution",
-          "openingBalance",
-          "openingDate",
-          "balance",
           "archived",
           "version"
         ],
@@ -1917,25 +1958,6 @@
           "archived": {
             "type": "boolean",
             "description": "An archived account keeps its history and takes no new entries."
-          },
-          "balance": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "The opening balance and every entry from the opening date on."
-          },
-          "id": {
-            "type": "string"
-          },
-          "institution": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "openingBalance": {
-            "$ref": "#/components/schemas/MoneyAmount"
-          },
-          "openingDate": {
-            "type": "string"
           },
           "version": {
             "type": "integer",
@@ -1964,17 +1986,12 @@
         "type": "object",
         "description": "The opening balance and date the account should have had.",
         "required": [
-          "openingBalance",
-          "openingDate"
+          "opening"
         ],
         "properties": {
-          "openingBalance": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "In the account's currency."
-          },
-          "openingDate": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`."
+          "opening": {
+            "$ref": "#/components/schemas/OpeningBalance",
+            "description": "The opening it should have had."
           },
           "version": {
             "type": [
@@ -2136,8 +2153,7 @@
           "id",
           "name",
           "institution",
-          "openingBalance",
-          "openingDate"
+          "opening"
         ],
         "properties": {
           "id": {
@@ -2152,11 +2168,45 @@
             "type": "string",
             "description": "1 to 100 characters."
           },
-          "openingBalance": {
-            "$ref": "#/components/schemas/MoneyInput",
-            "description": "What the account held on the opening date."
+          "opening": {
+            "$ref": "#/components/schemas/OpeningInput",
+            "description": "What the account held, and since when."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OpeningBalance": {
+        "type": "object",
+        "description": "An opening balance and its date.",
+        "required": [
+          "balance",
+          "date"
+        ],
+        "properties": {
+          "balance": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "In the account's currency."
           },
-          "openingDate": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OpeningInput": {
+        "type": "object",
+        "description": "The opening of a new account.",
+        "required": [
+          "balance",
+          "date"
+        ],
+        "properties": {
+          "balance": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "What it held on that date."
+          },
+          "date": {
             "type": "string",
             "description": "`YYYY-MM-DD`. Entries from this day on change the balance."
           }

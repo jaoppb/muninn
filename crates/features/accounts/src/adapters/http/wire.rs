@@ -25,12 +25,28 @@ pub(super) struct OpenAccountBody {
     name: String,
     /// The bank or wallet, 1 to 100 characters.
     institution: String,
-    /// What the account held on the opening date.
-    #[serde(rename = "openingBalance")]
-    opening_balance: MoneyInput,
+    /// What the account held, and since when.
+    opening: OpeningInput,
+}
+
+/// The opening of a new account.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct OpeningInput {
+    /// What it held on that date.
+    balance: MoneyInput,
     /// `YYYY-MM-DD`. Entries from this day on change the balance.
-    #[serde(rename = "openingDate")]
-    opening_date: String,
+    date: String,
+}
+
+/// An opening balance and its date.
+#[derive(Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct OpeningBalance {
+    /// In the account's currency.
+    balance: MoneyAmount,
+    /// `YYYY-MM-DD`.
+    date: String,
 }
 
 /// Another name for an account.
@@ -47,12 +63,8 @@ pub(super) struct RenameAccountBody {
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct CorrectOpeningBody {
-    /// In the account's currency.
-    #[serde(rename = "openingBalance")]
-    opening_balance: MoneyAmount,
-    /// `YYYY-MM-DD`.
-    #[serde(rename = "openingDate")]
-    opening_date: String,
+    /// The opening it should have had.
+    opening: OpeningBalance,
     /// The version the request saw, unless sent as `If-Match`.
     pub(super) version: Option<u64>,
 }
@@ -79,19 +91,18 @@ mod archived_flag {
     }
 }
 
-/// A bank account.
+/// Which account it is.
 #[derive(Serialize, ToSchema)]
-pub(super) struct AccountResource {
+pub(super) struct AccountLabels {
     #[serde(rename = "id")]
     account_id: String,
     name: String,
     institution: String,
-    #[serde(rename = "openingBalance")]
-    opening_balance: MoneyAmount,
-    #[serde(rename = "openingDate")]
-    opening_date: String,
-    /// The opening balance and every entry from the opening date on.
-    balance: MoneyAmount,
+}
+
+/// Where the account stands.
+#[derive(Serialize, ToSchema)]
+pub(super) struct AccountStanding {
     /// An archived account keeps its history and takes no new entries.
     #[serde(rename = "archived", serialize_with = "archived_flag::serialize")]
     #[schema(value_type = bool)]
@@ -99,19 +110,37 @@ pub(super) struct AccountResource {
     version: u64,
 }
 
+/// A bank account.
+#[derive(Serialize, ToSchema)]
+pub(super) struct AccountResource {
+    #[serde(flatten)]
+    labels: AccountLabels,
+    opening: OpeningBalance,
+    /// The opening balance and every entry from the opening date on.
+    balance: MoneyAmount,
+    #[serde(flatten)]
+    standing: AccountStanding,
+}
+
 impl From<&AccountBalance> for AccountResource {
     fn from(found: &AccountBalance) -> Self {
         let profile = found.profile();
         let details = profile.account().details();
         Self {
-            account_id: profile.key().account_id().to_string(),
-            name: details.name().as_str().to_owned(),
-            institution: details.institution().as_str().to_owned(),
-            opening_balance: details.opening().balance().into(),
-            opening_date: details.opening().date().to_string(),
+            labels: AccountLabels {
+                account_id: profile.key().account_id().to_string(),
+                name: details.name().as_str().to_owned(),
+                institution: details.institution().as_str().to_owned(),
+            },
+            opening: OpeningBalance {
+                balance: details.opening().balance().into(),
+                date: details.opening().date().to_string(),
+            },
             balance: found.balance().into(),
-            state: profile.account().state(),
-            version: profile.version().get().get(),
+            standing: AccountStanding {
+                state: profile.account().state(),
+                version: profile.version().get().get(),
+            },
         }
     }
 }
@@ -174,9 +203,9 @@ pub(super) fn name(text: &str) -> Result<AccountName, Failure> {
 
 /// The opening of `balance`, read from the request, on the day in `date`.
 fn opening<E>(balance: Result<Money, E>, date: &str) -> Result<Opening, Failure> {
-    let balance = balance.map_err(|_| ErrorCode::UnknownCurrency.naming("openingBalance"))?;
+    let balance = balance.map_err(|_| ErrorCode::UnknownCurrency.naming("opening.balance"))?;
     let date = date.parse();
-    let date = date.map_err(|_| ErrorCode::InvalidRequest.naming("openingDate"))?;
+    let date = date.map_err(|_| ErrorCode::InvalidRequest.naming("opening.date"))?;
     Ok(Opening::new(balance, date))
 }
 
@@ -185,8 +214,8 @@ impl OpenAccountBody {
     pub(super) fn details(&self) -> Result<AccountDetails, Failure> {
         let institution = Institution::parse(&self.institution)
             .map_err(|_| ErrorCode::InvalidName.naming("institution"))?;
-        let balance = Money::try_from(&self.opening_balance);
-        let opening = opening(balance, &self.opening_date)?;
+        let balance = Money::try_from(&self.opening.balance);
+        let opening = opening(balance, &self.opening.date)?;
         Ok(AccountDetails::new(name(&self.name)?, institution, opening))
     }
 }
@@ -194,7 +223,8 @@ impl OpenAccountBody {
 impl CorrectOpeningBody {
     /// The new opening.
     pub(super) fn opening(&self) -> Result<Opening, Failure> {
-        opening(Money::try_from(&self.opening_balance), &self.opening_date)
+        let balance = Money::try_from(&self.opening.balance);
+        opening(balance, &self.opening.date)
     }
 }
 

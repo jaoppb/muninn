@@ -5,69 +5,17 @@ use std::sync::Arc;
 
 use muninn_core::calendar::Clock;
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
-use muninn_core::ids::{CorrelationId, UserId};
-use muninn_core::money::Money;
+use muninn_core::ids::UserId;
 use muninn_core::ownership::owned_by;
 
 use super::{
-    AccountChange, AccountRefusal, Accounts, MovementWindow, Movements, Page, PageQuery, PortError,
-    WriteError,
+    AccountBalance, AccountChange, AccountRefusal, Accounts, Edit, MovementWindow, Movements, Page,
+    PageQuery, PortError, Request, WriteError,
 };
 use crate::domain::{
     AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile, AccountState,
     BankAccount, Opening,
 };
-
-/// The acting person, the account they name and the request that asks.
-#[derive(Debug, Clone, Copy)]
-pub struct Request {
-    key: AccountKey,
-    correlation: CorrelationId,
-}
-
-impl Request {
-    /// The request `correlation` about `key`, whose owner is the acting user.
-    #[must_use]
-    pub const fn new(key: AccountKey, correlation: CorrelationId) -> Self {
-        Self { key, correlation }
-    }
-}
-
-/// A change to an account the person saw at a version.
-#[derive(Debug, Clone, Copy)]
-pub struct Edit {
-    request: Request,
-    seen: StreamVersion,
-}
-
-impl Edit {
-    /// A change to what was seen at `seen`.
-    #[must_use]
-    pub const fn new(request: Request, seen: StreamVersion) -> Self {
-        Self { request, seen }
-    }
-}
-
-/// An account with its derived balance.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AccountBalance {
-    profile: AccountProfile,
-    balance: Money,
-}
-
-impl AccountBalance {
-    /// The account.
-    #[must_use]
-    pub const fn profile(&self) -> &AccountProfile {
-        &self.profile
-    }
-
-    /// The opening balance and every movement since its date.
-    #[must_use]
-    pub const fn balance(&self) -> Money {
-        self.balance
-    }
-}
 
 /// An account still at the version the person saw, and the request changing it.
 struct Current {
@@ -151,12 +99,12 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
         request: Request,
         details: AccountDetails,
     ) -> Result<AccountBalance, AccountRefusal> {
-        let taken = self.accounts.by_id(request.key.account_id()).await?;
+        let taken = self.accounts.by_id(request.key().account_id()).await?;
         taken.is_none().then_some(()).ok_or(WriteError::IdTaken)?;
         let event = AccountEvent::Opened(details.clone());
         self.accounts.write(self.change(request, event)).await?;
         let account = BankAccount::new(details);
-        let profile = AccountProfile::new(request.key, account, StreamVersion::FIRST);
+        let profile = AccountProfile::new(request.key(), account, StreamVersion::FIRST);
         self.balanced(profile).await
     }
 
@@ -213,24 +161,24 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
         let moved = self.movements.net(window).await?;
         let balance = opening.balance().checked_add(moved);
         let balance = balance.map_err(|error| PortError::Failed(error.into()))?;
-        Ok(AccountBalance { profile, balance })
+        Ok(AccountBalance::new(profile, balance))
     }
 
     /// The account, if it is still at the version the person saw.
     async fn current(&self, edit: Edit) -> Result<Current, AccountRefusal> {
-        let profile = self.profile(edit.request.key).await?;
-        let unchanged = profile.version() == edit.seen;
+        let profile = self.profile(edit.request().key()).await?;
+        let unchanged = profile.version() == edit.seen();
         unchanged.then_some(()).ok_or(WriteError::Stale)?;
         Ok(Current {
             profile,
-            request: edit.request,
+            request: edit.request(),
         })
     }
 
     fn change(&self, request: Request, event: AccountEvent) -> AccountChange {
-        let actor = request.key.owner();
-        let context = EventContext::new(actor, self.clock.now(), request.correlation);
-        AccountChange::new(request.key, event, context)
+        let actor = request.key().owner();
+        let context = EventContext::new(actor, self.clock.now(), request.correlation());
+        AccountChange::new(request.key(), event, context)
     }
 
     /// Stores the event, if there is one, and answers the account after it.

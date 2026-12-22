@@ -65,8 +65,7 @@ fn opening(account_id: &str) -> Value {
         "id": account_id,
         "name": " Conta ",
         "institution": "Inter",
-        "openingBalance": {"minorUnits": -2500},
-        "openingDate": "2026-01-31",
+        "opening": {"balance": {"minorUnits": -2500}, "date": "2026-01-31"},
     })
 }
 
@@ -82,14 +81,17 @@ fn with(mut value: Value, field: &str, replacement: Value) -> Value {
     value
 }
 
+fn opened(balance: &Value) -> Value {
+    json!({"balance": balance, "date": "2026-01-31"})
+}
+
 /// The first account as a resource, still open.
 fn resource(version: u64, name: &str, balance: i64) -> Value {
     json!({
         "id": FIRST,
         "name": name,
         "institution": "Inter",
-        "openingBalance": brl(balance),
-        "openingDate": "2026-01-31",
+        "opening": opened(&brl(balance)),
         "balance": brl(balance),
         "archived": false,
         "version": version,
@@ -106,7 +108,7 @@ fn header<'answer>(answer: &'answer Answer, name: &str) -> Option<&'answer str> 
 fn renamed_corrected_and_archived(ana: &Signed<'_>) -> Outcome<[Value; 3]> {
     let body = json!({"name": "Nova", "version": 1});
     let renamed = ana.act(&format!("{FIRST}/rename"), body)?;
-    let body = json!({"openingBalance": brl(900), "openingDate": "2026-01-31", "version": 2});
+    let body = json!({"opening": opened(&brl(900)), "version": 2});
     let corrected = ana.act(&format!("{FIRST}/correct-opening"), body)?;
     let archived = ana.act(&format!("{FIRST}/archive"), json!({"version": 3}))?;
     Ok([renamed.body, corrected.body, archived.body])
@@ -161,7 +163,7 @@ fn refused_openings(ana: &Signed<'_>) -> Outcome<Refusals> {
     let unknown = json!({"minorUnits": 1, "currency": "ZZZ"});
     let blank = opening_with("name", json!("  "));
     let nowhere = opening_with("institution", json!(""));
-    let currency = opening_with("openingBalance", unknown);
+    let currency = opening_with("opening", opened(&unknown));
     Ok(vec![
         (ana.open(opening(FIRST))?, 409, "already_exists"),
         (ana.open(blank)?, 422, "invalid_name"),
@@ -171,7 +173,9 @@ fn refused_openings(ana: &Signed<'_>) -> Outcome<Refusals> {
 }
 
 fn unreadable_openings(ana: &Signed<'_>) -> Outcome<Refusals> {
-    let date = opening_with("openingDate", json!("31/01/2026"));
+    let balance = json!({"minorUnits": 1});
+    let date = json!({"balance": balance, "date": "31/01/2026"});
+    let date = opening_with("opening", date);
     let bad_id = opening_with("id", json!("conta"));
     let extra = opening_with("balance", json!(1));
     Ok(vec![
@@ -186,7 +190,7 @@ fn refused_actions(ana: &Signed<'_>) -> Outcome<Refusals> {
     let correct = format!("{FIRST}/correct-opening");
     let archive = format!("{FIRST}/archive");
     let dollars = json!({"minorUnits": 1, "currency": "USD"});
-    let body = json!({"openingBalance": dollars, "openingDate": "2026-01-31", "version": 1});
+    let body = json!({"opening": opened(&dollars), "version": 1});
     let mismatch = ana.act(&correct, body)?;
     let stale = ana.act(&archive, json!({"version": 9}))?;
     let unversioned = ana.act(&archive, json!({}))?;

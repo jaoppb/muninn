@@ -72,10 +72,14 @@ impl PageQuery {
     }
 }
 
+/// The items of one page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Items<T>(Vec<T>);
+
 /// One page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Page<T> {
-    items: Vec<T>,
+    items: Items<T>,
     next: Option<BankAccountId>,
 }
 
@@ -83,13 +87,16 @@ impl<T> Page<T> {
     /// A page of `items`, followed by the page after `next`.
     #[must_use]
     pub const fn new(items: Vec<T>, next: Option<BankAccountId>) -> Self {
-        Self { items, next }
+        Self {
+            items: Items(items),
+            next,
+        }
     }
 
     /// The items, newest first.
     #[must_use]
     pub fn items(&self) -> &[T] {
-        &self.items
+        &self.items.0
     }
 
     /// Where the next page starts, when there is one.

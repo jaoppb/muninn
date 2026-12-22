@@ -308,6 +308,12 @@ export interface components {
             /** @description 12 to 128 characters, different from the email. */
             password: string;
         };
+        /** @description Which account it is. */
+        AccountLabels: {
+            id: string;
+            institution: string;
+            name: string;
+        };
         /** @description A page of accounts, newest first. */
         AccountList: {
             items: components["schemas"]["AccountResource"][];
@@ -315,16 +321,15 @@ export interface components {
             next: string | null;
         };
         /** @description A bank account. */
-        AccountResource: {
-            /** @description An archived account keeps its history and takes no new entries. */
-            archived: boolean;
+        AccountResource: components["schemas"]["AccountLabels"] & components["schemas"]["AccountStanding"] & {
             /** @description The opening balance and every entry from the opening date on. */
             balance: components["schemas"]["MoneyAmount"];
-            id: string;
-            institution: string;
-            name: string;
-            openingBalance: components["schemas"]["MoneyAmount"];
-            openingDate: string;
+            opening: components["schemas"]["OpeningBalance"];
+        };
+        /** @description Where the account stands. */
+        AccountStanding: {
+            /** @description An archived account keeps its history and takes no new entries. */
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -338,10 +343,8 @@ export interface components {
         };
         /** @description The opening balance and date the account should have had. */
         CorrectOpeningBody: {
-            /** @description In the account's currency. */
-            openingBalance: components["schemas"]["MoneyAmount"];
-            /** @description `YYYY-MM-DD`. */
-            openingDate: string;
+            /** @description The opening it should have had. */
+            opening: components["schemas"]["OpeningBalance"];
             /**
              * Format: int64
              * @description The version the request saw, unless sent as `If-Match`.
@@ -403,10 +406,22 @@ export interface components {
             institution: string;
             /** @description 1 to 100 characters. */
             name: string;
-            /** @description What the account held on the opening date. */
-            openingBalance: components["schemas"]["MoneyInput"];
+            /** @description What the account held, and since when. */
+            opening: components["schemas"]["OpeningInput"];
+        };
+        /** @description An opening balance and its date. */
+        OpeningBalance: {
+            /** @description In the account's currency. */
+            balance: components["schemas"]["MoneyAmount"];
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+        };
+        /** @description The opening of a new account. */
+        OpeningInput: {
+            /** @description What it held on that date. */
+            balance: components["schemas"]["MoneyInput"];
             /** @description `YYYY-MM-DD`. Entries from this day on change the balance. */
-            openingDate: string;
+            date: string;
         };
         /** @description A new user. The JSON is flat; unknown fields are refused. */
         RegisterBody: components["schemas"]["AccountBody"] & {

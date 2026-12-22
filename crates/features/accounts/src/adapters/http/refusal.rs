@@ -20,7 +20,7 @@ fn port(error: &PortError) -> Failure {
 fn state(error: AccountError) -> Failure {
     match error {
         AccountError::Archived => ErrorCode::AccountArchived.into(),
-        AccountError::CurrencyMismatch => ErrorCode::CurrencyMismatch.naming("openingBalance"),
+        AccountError::CurrencyMismatch => ErrorCode::CurrencyMismatch.naming("opening.balance"),
         AccountError::Unopened | AccountError::OpenedTwice => ErrorCode::InternalError.into(),
     }
 }

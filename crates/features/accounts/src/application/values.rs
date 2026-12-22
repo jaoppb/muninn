@@ -1,0 +1,86 @@
+//! What a use case is asked with and answers.
+
+use muninn_core::event_store::StreamVersion;
+use muninn_core::ids::CorrelationId;
+use muninn_core::money::Money;
+
+use crate::domain::{AccountKey, AccountProfile};
+
+/// The acting person, the account they name and the request that asks.
+#[derive(Debug, Clone, Copy)]
+pub struct Request {
+    key: AccountKey,
+    correlation: CorrelationId,
+}
+
+impl Request {
+    /// The request `correlation` about `key`, whose owner is the acting user.
+    #[must_use]
+    pub const fn new(key: AccountKey, correlation: CorrelationId) -> Self {
+        Self { key, correlation }
+    }
+
+    /// Which account, of whom.
+    #[must_use]
+    pub const fn key(&self) -> AccountKey {
+        self.key
+    }
+
+    /// The request that asks.
+    #[must_use]
+    pub const fn correlation(&self) -> CorrelationId {
+        self.correlation
+    }
+}
+
+/// A change to an account the person saw at a version.
+#[derive(Debug, Clone, Copy)]
+pub struct Edit {
+    request: Request,
+    seen: StreamVersion,
+}
+
+impl Edit {
+    /// A change to what was seen at `seen`.
+    #[must_use]
+    pub const fn new(request: Request, seen: StreamVersion) -> Self {
+        Self { request, seen }
+    }
+
+    /// The request that changes it.
+    #[must_use]
+    pub const fn request(&self) -> Request {
+        self.request
+    }
+
+    /// The version the person saw.
+    #[must_use]
+    pub const fn seen(&self) -> StreamVersion {
+        self.seen
+    }
+}
+
+/// An account with its derived balance.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccountBalance {
+    profile: AccountProfile,
+    balance: Money,
+}
+
+impl AccountBalance {
+    pub(super) const fn new(profile: AccountProfile, balance: Money) -> Self {
+        Self { profile, balance }
+    }
+
+    /// The account.
+    #[must_use]
+    pub const fn profile(&self) -> &AccountProfile {
+        &self.profile
+    }
+
+    /// The opening balance and every movement since its date.
+    #[must_use]
+    pub const fn balance(&self) -> Money {
+        self.balance
+    }
+}
