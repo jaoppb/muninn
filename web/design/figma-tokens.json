@@ -1,0 +1,213 @@
+{
+  "fileKey": "7j1ggkeZY1LmCKRiBYrmq1",
+  "primitives": {
+    "white": "#ffffff",
+    "gray/50": "#f8f9fb",
+    "gray/100": "#f1f2f6",
+    "gray/200": "#e2e4eb",
+    "gray/300": "#c5c9d4",
+    "gray/400": "#8b91a1",
+    "gray/500": "#6b7180",
+    "gray/600": "#505666",
+    "gray/700": "#383e4d",
+    "gray/800": "#252a37",
+    "gray/900": "#181c27",
+    "gray/950": "#0f121a",
+    "indigo/50": "#eef0ff",
+    "indigo/200": "#c7ccfb",
+    "indigo/300": "#a9b0f8",
+    "indigo/600": "#3b3699",
+    "indigo/700": "#2e2a7e",
+    "indigo/900": "#232160",
+    "indigo/950": "#1c1b45",
+    "green/100": "#def4e5",
+    "green/400": "#5cd68a",
+    "green/700": "#17713b",
+    "green/950": "#10321f",
+    "red/100": "#fce5e5",
+    "red/400": "#f58a8a",
+    "red/700": "#b3261e",
+    "red/950": "#3d1716"
+  },
+  "color": {
+    "color/bg/page": {
+      "light": "gray/50",
+      "dark": "gray/950"
+    },
+    "color/bg/surface": {
+      "light": "white",
+      "dark": "gray/900"
+    },
+    "color/bg/subtle": {
+      "light": "gray/100",
+      "dark": "gray/800"
+    },
+    "color/bg/inverse": {
+      "light": "gray/900",
+      "dark": "gray/100"
+    },
+    "color/text/primary": {
+      "light": "gray/900",
+      "dark": "gray/50"
+    },
+    "color/text/secondary": {
+      "light": "gray/600",
+      "dark": "gray/300"
+    },
+    "color/text/inverse": {
+      "light": "white",
+      "dark": "gray/900"
+    },
+    "color/border/default": {
+      "light": "gray/200",
+      "dark": "gray/800"
+    },
+    "color/border/control": {
+      "light": "gray/500",
+      "dark": "gray/400"
+    },
+    "color/accent/solid": {
+      "light": "indigo/600",
+      "dark": "indigo/300"
+    },
+    "color/accent/hover": {
+      "light": "indigo/700",
+      "dark": "indigo/200"
+    },
+    "color/accent/on": {
+      "light": "white",
+      "dark": "gray/950"
+    },
+    "color/accent/text": {
+      "light": "indigo/700",
+      "dark": "indigo/300"
+    },
+    "color/accent/subtle": {
+      "light": "indigo/50",
+      "dark": "indigo/950"
+    },
+    "color/money/income": {
+      "light": "green/700",
+      "dark": "green/400"
+    },
+    "color/money/expense": {
+      "light": "red/700",
+      "dark": "red/400"
+    },
+    "color/success/subtle": {
+      "light": "green/100",
+      "dark": "green/950"
+    },
+    "color/danger/solid": {
+      "light": "red/700",
+      "dark": "red/400"
+    },
+    "color/danger/on": {
+      "light": "white",
+      "dark": "gray/950"
+    },
+    "color/danger/subtle": {
+      "light": "red/100",
+      "dark": "red/950"
+    },
+    "theme/light/bg": {
+      "light": "color/bg/surface",
+      "dark": "color/bg/subtle"
+    },
+    "theme/light/border": {
+      "light": "color/border/control",
+      "dark": "color/bg/subtle"
+    },
+    "theme/light/text": {
+      "light": "color/text/primary",
+      "dark": "color/text/secondary"
+    },
+    "theme/dark/bg": {
+      "light": "color/bg/subtle",
+      "dark": "color/bg/surface"
+    },
+    "theme/dark/border": {
+      "light": "color/bg/subtle",
+      "dark": "color/border/control"
+    },
+    "theme/dark/text": {
+      "light": "color/text/secondary",
+      "dark": "color/text/primary"
+    },
+    "color/overlay": {
+      "light": "#0f121a80",
+      "dark": "#000000b2"
+    }
+  },
+  "size": {
+    "space/1": 4,
+    "space/2": 8,
+    "space/3": 12,
+    "space/4": 16,
+    "space/6": 24,
+    "space/8": 32,
+    "space/12": 48,
+    "radius/sm": 6,
+    "radius/md": 8,
+    "radius/lg": 12,
+    "radius/full": 999
+  },
+  "text": {
+    "display": {
+      "family": "Inter",
+      "weight": 600,
+      "size": 32,
+      "lineHeight": 40,
+      "letterSpacing": 0,
+      "tabular": false
+    },
+    "title": {
+      "family": "Inter",
+      "weight": 600,
+      "size": 20,
+      "lineHeight": 28,
+      "letterSpacing": 0,
+      "tabular": false
+    },
+    "body": {
+      "family": "Inter",
+      "weight": 400,
+      "size": 14,
+      "lineHeight": 20,
+      "letterSpacing": 0,
+      "tabular": false
+    },
+    "body-strong": {
+      "family": "Inter",
+      "weight": 500,
+      "size": 14,
+      "lineHeight": 20,
+      "letterSpacing": 0,
+      "tabular": false
+    },
+    "label": {
+      "family": "Inter",
+      "weight": 500,
+      "size": 12,
+      "lineHeight": 16,
+      "letterSpacing": 0,
+      "tabular": false
+    },
+    "amount": {
+      "family": "Inter",
+      "weight": 500,
+      "size": 14,
+      "lineHeight": 20,
+      "letterSpacing": 0,
+      "tabular": true
+    },
+    "amount-large": {
+      "family": "Inter",
+      "weight": 600,
+      "size": 28,
+      "lineHeight": 36,
+      "letterSpacing": 0,
+      "tabular": true
+    }
+  }
+}

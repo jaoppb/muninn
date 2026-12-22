@@ -40,7 +40,7 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
 ## 2. Branches, commits and pull requests
 
 - Branch: `<type>/<issue>` (`feat/7`, `docs/3`).
-- Commit and pull request title: `type: subject (#issue)`, where `type` is one of the `type:` labels. No scopes.
+- Commit and pull request title: `type: subject (#issue)`, where `type` is one of the `type:` labels. No scopes. The one exception is a Dependabot pull request (`.github/dependabot.yml`), whose title and commits name no issue.
 - Close with `Closes #issue` in the pull request body and the branch's final commit; use `Refs #issue` on intermediate commits.
 - Fill in `.github/pull_request_template.md`.
 - Merge method: **merge commit only**. Squash and rebase are disabled and merged branches are deleted (`tools.toml` `[github.repository.settings]`). Rebase your own branch on `origin/main` before the pull request, never rewrite it afterwards.
@@ -49,15 +49,15 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
 
 ## 3. Developer setup and Git hooks
 
-- **Nix devShell (mandatory).** The `flake.nix` devShell, pinned by `flake.lock` and `rust-toolchain.toml`, is the only supported toolchain. Enter it with `nix develop` (or `direnv allow`), or run one recipe with `nix develop -c just <recipe>`. The justfile's `_devshell` guard makes every recipe fail outside it; only `just --list` works anywhere.
+- **Nix devShell (mandatory).** The `flake.nix` devShell (Rust, Node and pnpm), pinned by `flake.lock` and `rust-toolchain.toml`, is the only supported toolchain. Enter it with `nix develop` (or `direnv allow`), or run one recipe with `nix develop -c just <recipe>`. The justfile's `_devshell` guard makes every recipe fail outside it; only `just --list` works anywhere.
 
 - **just is the only entry point.** Hooks and CI call `just` recipes. Do not duplicate check logic in a workflow or a hook: add a recipe and call it.
 
 - **Setup.** `just setup` installs the Lefthook hooks.
 
-- **`pre-commit`**: `just fmt-check` and `just lint`.
+- **`pre-commit`**: `just fmt-check`, `just lint` and, for changes under `web/`, `just web-lint`.
 
-- **`pre-push`**: `just check-offline`, `just actions-check`, `just deny-advisories` and `just repo-check`. All but the first need network; `actions-check` and `repo-check` also need `gh` authentication. Offline, skip only those: `LEFTHOOK_EXCLUDE=actions-check,deny-advisories,repo-check git push`.
+- **`pre-push`**: `just check-offline`, `just actions-check`, `just deny-advisories`, `just web-audit` and `just repo-check`. All but the first need network; `actions-check` and `repo-check` also need `gh` authentication. Offline, skip only those: `LEFTHOOK_EXCLUDE=actions-check,deny-advisories,web-audit,repo-check git push`. The first `just web-check` needs network to fill the pnpm store.
 
 - **Recipes.**
 
@@ -72,8 +72,11 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
   | `just structure-check` | The structural rules of `[architecture]` in `tools.toml` |
   | `just deny` / `deny-advisories` | `cargo-deny`: bans, licences and sources (offline) / advisories (network) |
   | `just workflows-check` | `actionlint` and `shellcheck` |
-  | `just check-offline` | All of the above |
-  | `just check` | `check-offline` plus `actions-check`, `deny-advisories` and `release-check` |
+  | `just web-check` | The web app: locked install, Biome, `tsc`, design tokens, Vitest and build |
+  | `just web-fmt` / `web-tokens` | Format and fix the web app / write its Tailwind theme from the token snapshot |
+  | `just web-audit` | `pnpm audit`: a web dependency with a known vulnerability of any severity fails (network) |
+  | `just check-offline` | All of the above except `web-audit` |
+  | `just check` | `check-offline` plus `actions-check`, `deny-advisories`, `web-audit` and `release-check` |
   | `just issues-check` / `repo-check` | Audit the issues / the repository against `tools.toml` |
 
 - **Ruleset and audit token.** `[github.rulesets]` in `tools.toml` protects `main`: pull request, merge commit only, no deletion or force push, and the `Workspace Check & Test`, `Changelog Entry` and `API Compatibility` checks, so those CI job names are frozen. The `Audit Repository Configuration` job reads the live settings and rulesets with the `REPO_AUDIT_TOKEN` secret, a fine-grained token limited to this repository with Administration: read and Metadata: read; the workflow's own token cannot see them. A pull request from a fork has no secrets and skips the audit with a notice.
@@ -106,6 +109,7 @@ Changing a rule means editing `arch-lint.toml` or `[architecture]` in a pull req
 - **Dependencies.** `[workspace.dependencies]` only, exact `=x.y.z` pins, `default-features = false` with the features named. `deny.toml` gains a licence or a `skip` only in the pull request that needs it, with the reason. A pull request lists each new crate and why.
 - **Tests.** `just test`. Test names are behaviour sentences. In-memory fakes, no mocking crates; one contract suite per port, run against the fake and the real adapter. A bug fix starts with a failing test.
 - **Language.** Code, comments, commits and documentation are in English and use the words of `docs/glossary.md`. The never-translated terms keep their spelling everywhere.
+- **Web.** TypeScript in `web/`. Biome runs every rule group; a rule is turned off in `web/biome.jsonc` with its reason, never suppressed inline. Dependencies use exact versions and the pnpm lockfile is committed. Colours, type, radii and spacing come from the generated theme (`web/README.md`).
 - **Localization.** No user-facing text outside the web app's message catalogs. Every key exists in `en` and `pt-BR` in the pull request that adds it.
 - **Design.** No screen is built without an approved Figma frame (ADR 0008).
 - **impeccable.** Use the vendored skill (`.agents/skills/impeccable`, linked from `.claude/skills`) when designing, building or reviewing UI: Figma frames or `web/`. Figma wins and impeccable never overrides an approved frame. `DESIGN.md` mirrors Figma and is regenerated with `impeccable document`, never edited by hand. Do not edit or update the vendored copy in place: upgrading is a fresh copy of an upstream release tag (plus its `LICENSE` and `NOTICE.md`) and an update of `skills-lock.json`, whose `computedHash` is the SHA-256 of every file's relative path and bytes, in path order.

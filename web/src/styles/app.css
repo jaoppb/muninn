@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "./tokens.css";
+
+@layer base {
+  body {
+    @apply min-h-screen bg-bg-page font-sans text-body text-text-primary;
+  }
+}

@@ -43,6 +43,8 @@
               pkgs.actionlint
               pkgs.shellcheck
               pkgs.oasdiff
+              pkgs.nodejs_24
+              pkgs.pnpm
               tools.packages.${system}.default
             ];
             MUNINN_DEVSHELL = "1";

@@ -83,10 +83,58 @@ workflows-check:
     if compgen -G "scripts/*.sh" > /dev/null; then shellcheck scripts/*.sh; fi
 
 # Every check that needs no network.
-check-offline: fmt-check lint workflows-check deny arch-check structure-check openapi-check test
+check-offline: fmt-check lint workflows-check deny arch-check structure-check openapi-check test web-check
 
 # Every check; the ones added here need network and gh authentication.
-check: check-offline actions-check deny-advisories release-check
+check: check-offline actions-check deny-advisories web-audit release-check
+
+# Lint, types, design tokens, tests and build of the web app. Needs network only to fill the pnpm store.
+web-check: web-install web-lint web-types web-tokens-check web-test web-build
+
+# Install the web dependencies exactly as locked.
+[working-directory('web')]
+web-install:
+    pnpm install --frozen-lockfile --prefer-offline
+
+# Lint the web app and check its format with Biome; warnings are errors.
+[working-directory('web')]
+web-lint: web-install
+    pnpm exec biome ci --error-on-warnings .
+
+# Format the web app and apply Biome's safe fixes.
+[working-directory('web')]
+web-fmt: web-install
+    pnpm exec biome check --write .
+
+# Type-check the web app.
+[working-directory('web')]
+web-types: web-install
+    pnpm exec tsc --noEmit
+
+# Write the Tailwind theme from web/design/figma-tokens.json.
+[working-directory('web')]
+web-tokens: web-install
+    node scripts/tokens/cli.ts write
+
+# Fail when the token snapshot, the generated CSS and DESIGN.md disagree.
+[working-directory('web')]
+web-tokens-check: web-install
+    node scripts/tokens/cli.ts check
+
+# Run the web tests with Vitest.
+[working-directory('web')]
+web-test: web-install
+    pnpm exec vitest run
+
+# Build the web app into web/dist.
+[working-directory('web')]
+web-build: web-install
+    pnpm exec vite build
+
+# Fail on a web dependency with a known vulnerability of any severity (network).
+[working-directory('web')]
+web-audit:
+    pnpm audit
 
 # Audit the pinned `uses:` references of the workflows.
 actions-check:

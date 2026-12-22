@@ -1,0 +1,41 @@
+# Scheduled dependency updates (threat model, section 12). The pull requests carry
+# `skip-changelog`, and their titles name no issue (AGENTS.md section 2).
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    labels:
+      - skip-changelog
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    labels:
+      - skip-changelog
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    labels:
+      - skip-changelog
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
