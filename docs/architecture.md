@@ -89,7 +89,9 @@ ADR [0011](adr/0011-http-api-conventions.md) is the full set of conventions ever
 [`threat-model.md`](threat-model.md) lists the threats and their mitigations; ADR 0010 records the authentication decisions.
 
 - Passwords are hashed with argon2id, with a pepper derived from the master key. Sessions are server-side, carried by an `HttpOnly`, `Secure`, `SameSite=Lax` cookie.
+- A route is closed unless listed as public: a middleware of `crates/server` authenticates and handlers take the `Actor` extractor (ADR [0013](adr/0013-request-protection.md)).
 - State-changing requests need a CSRF token and pass an `Origin` check. Sign-in and registration have no session yet, so they rely on the `Origin` check alone. No CORS headers are sent.
+- Ownership goes through `muninn_core::ownership`, and each slice runs `muninn_core::testing::isolation` (the `testing` feature) against its adapters.
 - Sign-in is throttled and never reveals whether an email exists.
 - Data isolation is tested per slice: a contract test proves that one user cannot read or change another user's streams.
 

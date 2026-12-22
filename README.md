@@ -21,6 +21,7 @@ The server reads its settings from the environment and names every invalid one b
 | `MUNINN_MASTER_KEY_FILE` | required | A file of exactly 32 random bytes. Created for a new database when missing; keep it apart from the database |
 | `MUNINN_PUBLIC_URL` | required | The origin people use, such as `https://muninn.example.org`; `http` only for localhost or a loopback address |
 | `MUNINN_REGISTRATION` | `closed` | `closed` or `open`: whether people other than the first may register |
+| `MUNINN_TRUSTED_PROXIES` | none | Comma-separated IP addresses or CIDR ranges of the reverse proxies whose `X-Forwarded-For` is believed |
 | `MUNINN_LISTEN_ADDR` | `127.0.0.1:8080` | IP address and port |
 | `MUNINN_LOG_FORMAT` | `human` | `human` or `json` |
 | `MUNINN_LOG` | `info` | A `tracing` filter, such as `info,muninn=debug` |
