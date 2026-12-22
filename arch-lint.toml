@@ -119,3 +119,14 @@ scope = "entries"
 deny = ["muninn_identity::**", "muninn_accounts::**", "muninn_cards::**", "muninn_recurrences::**", "muninn_reports::**"]
 message = "a slice never depends on another slice; declare a port and implement it in crates/server"
 severity = "error"
+
+[[scopes]]
+name = "accounts"
+paths = ["crates/features/accounts/**"]
+
+[[restrict-use]]
+name = "accounts-is-isolated"
+scope = "accounts"
+deny = ["muninn_identity::**", "muninn_cards::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
+message = "a slice never depends on another slice; declare a port and implement it in crates/server"
+severity = "error"

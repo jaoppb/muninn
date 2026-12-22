@@ -67,6 +67,12 @@ pub enum ErrorCode {
     TagAlreadyArchived,
     /// The tag is not archived.
     TagNotArchived,
+    /// The bank account is archived and takes no change.
+    AccountArchived,
+    /// Not an ISO 4217 currency code.
+    UnknownCurrency,
+    /// The amount is not in the currency of the record.
+    CurrencyMismatch,
 }
 
 impl ErrorCode {

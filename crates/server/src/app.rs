@@ -3,6 +3,10 @@
 use std::sync::Arc;
 
 use axum::extract::FromRef;
+use muninn_accounts::adapters::AnyMovements;
+use muninn_accounts::adapters::http::AccountService;
+use muninn_accounts::adapters::sqlite::SqliteAccounts;
+use muninn_accounts::application::AccountBook;
 use muninn_entries::adapters::http::TagService;
 use muninn_entries::adapters::sqlite::SqliteTags;
 use muninn_entries::application::TagBook;
@@ -16,6 +20,8 @@ use muninn_shared::clock::SystemClock;
 use muninn_shared::config::Registration;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::{PASSWORD_PEPPER, Store, Subkey};
+
+use crate::movements::NoMovements;
 
 /// The password pepper port over the store's subkey (ADR 0010).
 struct StorePepper(Subkey);
@@ -32,6 +38,7 @@ pub struct AppState {
     store: Store,
     identity: Arc<Service>,
     tags: Arc<TagService>,
+    accounts: Arc<AccountService>,
 }
 
 impl AppState {
@@ -64,6 +71,18 @@ impl FromRef<AppState> for Arc<TagService> {
     }
 }
 
+impl FromRef<AppState> for Arc<AccountService> {
+    fn from_ref(state: &AppState) -> Self {
+        Self::clone(&state.accounts)
+    }
+}
+
+fn accounts(store: Store) -> Arc<AccountService> {
+    let movements = AnyMovements::new(NoMovements);
+    let accounts = SqliteAccounts::new(store);
+    Arc::new(AccountBook::new(accounts, movements, Arc::new(SystemClock)))
+}
+
 const fn mode(registration: Registration) -> RegistrationMode {
     match registration {
         Registration::Closed => RegistrationMode::Closed,
@@ -93,6 +112,7 @@ pub async fn state(store: Store, registration: Registration) -> Result<AppState,
     Ok(AppState {
         tags: Arc::new(tags),
         identity: Arc::new(identity.await?),
+        accounts: accounts(store.clone()),
         store,
     })
 }

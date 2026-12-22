@@ -1,0 +1,120 @@
+//! `accounts.bank_accounts`: one row per account, from the account's own events.
+
+use muninn_core::event_store::Cause;
+use muninn_shared::store::events::{
+    EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
+};
+use muninn_shared::store::read_models::ReadModel;
+use rusqlite::{Transaction, params};
+
+use super::codec::{ARCHIVED, AccountCodec, CORRECTED, OPENED, RENAMED};
+use crate::domain::{AccountDetails, AccountEvent, AccountName, Opening};
+
+/// The read model of bank accounts.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct AccountsReadModel;
+
+fn decoded(event: &StoredEvent) -> Result<AccountEvent, Cause> {
+    let kind = event.envelope().kind();
+    let StoredPayload::Json(json) = event.payload() else {
+        return Err("the record of the account is gone".into());
+    };
+    let record = RecordedEvent::new(kind.event_type(), kind.schema_version(), json);
+    AccountCodec.decode(record)
+}
+
+fn insert(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    details: &AccountDetails,
+) -> Result<(), Cause> {
+    let opening = details.opening();
+    let row = params![
+        stream.stream_id().to_string(),
+        stream.owner().to_string(),
+        details.name().as_str(),
+        details.institution().as_str(),
+        opening.balance().minor_units(),
+        opening.balance().currency().code(),
+        opening.date().to_string(),
+        i64::try_from(stream.version().get().get())?,
+    ];
+    let query = "INSERT INTO accounts_bank_accounts (account_id, owner_id, name, institution,
+                 opening_minor_units, currency, opening_date, archived, version)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8)";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
+fn rename(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    name: &AccountName,
+) -> Result<(), Cause> {
+    let row = params![
+        name.as_str(),
+        i64::try_from(stream.version().get().get())?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE accounts_bank_accounts SET name = ?1, version = ?2 WHERE account_id = ?3";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
+fn correct(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    opening: Opening,
+) -> Result<(), Cause> {
+    let row = params![
+        opening.balance().minor_units(),
+        opening.date().to_string(),
+        i64::try_from(stream.version().get().get())?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE accounts_bank_accounts
+                 SET opening_minor_units = ?1, opening_date = ?2, version = ?3
+                 WHERE account_id = ?4";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
+fn archive(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(), Cause> {
+    let row = params![
+        i64::try_from(stream.version().get().get())?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE accounts_bank_accounts SET archived = 1, version = ?1
+                 WHERE account_id = ?2";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
+impl ReadModel for AccountsReadModel {
+    fn name(&self) -> &'static str {
+        "accounts.bank_accounts"
+    }
+
+    fn revision(&self) -> u32 {
+        1
+    }
+
+    fn event_types(&self) -> &'static [&'static str] {
+        &[OPENED, RENAMED, CORRECTED, ARCHIVED]
+    }
+
+    fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
+        let stream = event.envelope().stream();
+        match decoded(event)? {
+            AccountEvent::Opened(details) => insert(transaction, stream, &details),
+            AccountEvent::Renamed(name) => rename(transaction, stream, &name),
+            AccountEvent::OpeningCorrected(opening) => correct(transaction, stream, opening),
+            AccountEvent::Archived => archive(transaction, stream),
+        }
+    }
+
+    fn reset(&self, transaction: &Transaction<'_>) -> Result<(), Cause> {
+        transaction.execute("DELETE FROM accounts_bank_accounts", [])?;
+        Ok(())
+    }
+}

@@ -31,28 +31,35 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
     Ok(runtime.block_on(app.oneshot(request))?.status())
 }
 
+/// Every path of the API.
+const PATHS: [&str; 17] = [
+    "/api/v1/accounts",
+    "/api/v1/accounts/{id}",
+    "/api/v1/accounts/{id}/archive",
+    "/api/v1/accounts/{id}/correct-opening",
+    "/api/v1/accounts/{id}/rename",
+    "/api/v1/health/live",
+    "/api/v1/health/ready",
+    "/api/v1/registration",
+    "/api/v1/sessions",
+    "/api/v1/sessions/current",
+    "/api/v1/sessions/current/sign-out",
+    "/api/v1/tags",
+    "/api/v1/tags/{id}",
+    "/api/v1/tags/{id}/archive",
+    "/api/v1/tags/{id}/rename",
+    "/api/v1/tags/{id}/unarchive",
+    "/api/v1/users",
+];
+
 #[test]
 fn the_document_lists_every_route_the_server_answers() {
     let document = generated().unwrap();
     let paths = document["paths"].as_object().unwrap();
     let mut listed: Vec<_> = paths.keys().map(String::as_str).collect();
     listed.sort_unstable();
-    let expected = [
-        "/api/v1/health/live",
-        "/api/v1/health/ready",
-        "/api/v1/registration",
-        "/api/v1/sessions",
-        "/api/v1/sessions/current",
-        "/api/v1/sessions/current/sign-out",
-        "/api/v1/tags",
-        "/api/v1/tags/{id}",
-        "/api/v1/tags/{id}/archive",
-        "/api/v1/tags/{id}/rename",
-        "/api/v1/tags/{id}/unarchive",
-        "/api/v1/users",
-    ];
-    assert_eq!(listed, expected);
-    for path in &listed[..2] {
+    assert_eq!(listed, PATHS);
+    for path in listed.iter().filter(|path| path.contains("/health/")) {
         assert_eq!(status_of(path).unwrap(), StatusCode::OK, "{path}");
     }
 }
@@ -73,7 +80,7 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     already_exists invalid_email password_too_short password_too_long password_is_email
     origin_refused invalid_csrf_token unsupported_media_type too_many_requests payload_too_large
     version_conflict precondition_failed precondition_required invalid_name name_taken
-    tag_already_archived tag_not_archived";
+    tag_already_archived tag_not_archived account_archived unknown_currency currency_mismatch";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {

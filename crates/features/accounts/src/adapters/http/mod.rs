@@ -1,0 +1,34 @@
+//! The HTTP adapter: `/accounts` (ADR 0011).
+
+mod accounts;
+mod actions;
+mod extract;
+mod refusal;
+mod wire;
+
+use std::sync::Arc;
+
+use axum::extract::FromRef;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+
+use crate::adapters::AnyMovements;
+use crate::adapters::sqlite::SqliteAccounts;
+use crate::application::AccountBook;
+
+/// The account use cases as the server runs them.
+pub type AccountService = AccountBook<SqliteAccounts, AnyMovements>;
+
+/// The routes, relative to the API root.
+pub fn routes<S>() -> OpenApiRouter<S>
+where
+    S: Clone + Send + Sync + 'static,
+    Arc<AccountService>: FromRef<S>,
+{
+    OpenApiRouter::new()
+        .routes(routes!(accounts::list, accounts::open))
+        .routes(routes!(accounts::get))
+        .routes(routes!(actions::rename))
+        .routes(routes!(actions::correct_opening))
+        .routes(routes!(actions::archive))
+}
