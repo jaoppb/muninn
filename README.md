@@ -11,6 +11,21 @@ Muninn is a Rust API (domain-driven, feature-sliced, event-sourced on SQLite) wi
 - [Figma file](https://www.figma.com/design/7j1ggkeZY1LmCKRiBYrmq1): the design source of truth (cover only for now).
 - [`AGENTS.md`](AGENTS.md): the rulebook for contributors, human or agent.
 
+## Configuration
+
+The server reads its settings from the environment and names every invalid one before it refuses to start.
+
+| Variable | Default | Value |
+|----------|---------|-------|
+| `MUNINN_DATABASE_PATH` | required | The database file, inside an existing directory |
+| `MUNINN_PUBLIC_URL` | required | The origin people use, such as `https://muninn.example.org`; `http` only for localhost or a loopback address |
+| `MUNINN_LISTEN_ADDR` | `127.0.0.1:8080` | IP address and port |
+| `MUNINN_LOG_FORMAT` | `human` | `human` or `json` |
+| `MUNINN_LOG` | `info` | A `tracing` filter, such as `info,muninn=debug` |
+| `MUNINN_REQUEST_ID` | `generate` | `generate` a new request id, or `accept` a UUID sent in `x-request-id` |
+
+Health is at `/api/v1/health/live` and `/api/v1/health/ready`.
+
 ## Development
 
 The Nix flake devShell is the only supported toolchain.

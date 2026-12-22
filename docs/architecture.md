@@ -17,6 +17,8 @@ docs/                    architecture, ADRs, glossary, the OpenAPI document
 
 A crate is created by the first issue that needs it. Only `crates/core` exists at bootstrap.
 
+The server reads its configuration from the environment and refuses to start when any variable is invalid; `README.md` lists them.
+
 Dependencies point one way: `core <- shared <- features/* <- server`.
 
 ### Feature slices
