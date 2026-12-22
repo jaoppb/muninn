@@ -1,0 +1,37 @@
+# cargo-deny policy: `just deny` (no advisory fetch, part of `just check-offline`) and
+# `just deny-advisories` (network). AGENTS.md section 5 explains each rule.
+
+[graph]
+all-features = true
+
+[advisories]
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Grown one licence at a time, by the pull request that adds the dependency needing it.
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    { crate = "anyhow", reason = "one thiserror enum per layer boundary instead" },
+    { crate = "async-trait", reason = "ports use native `fn -> impl Future + Send`" },
+    { crate = "openssl-sys", reason = "rustls only" },
+]
+skip = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

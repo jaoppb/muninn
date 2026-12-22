@@ -1,0 +1,110 @@
+# Muninn agent rules
+
+Muninn is a personal finance tracker: a Rust API (domain-driven, feature-sliced, event-sourced on SQLite) and a Preact web app. This file is the canonical rulebook for humans and agents. `CLAUDE.md` is a symlink to it, so every harness reads the same rules.
+
+Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built, `docs/adr/` for why, and `docs/glossary.md` for the words to use.
+
+## 1. Issue workflow
+
+- **Hierarchy.** Standalone issues under release milestones. Native GitHub sub-issues may break a task into steps.
+- **MVP driven.** A milestone is a usable release. An issue delivers the simplest version that works end to end; refinements are later issues, not scope added to the current one.
+- **Milestones.** Every open issue belongs to a milestone declared in `tools.toml` `[github.milestones]`, the single source of truth. Docs and templates do not list milestones.
+- **Labels.** `tools.toml` `[github.labels]` is the single source of truth, and `[github.issue_templates]` maps each template in `.github/ISSUE_TEMPLATE/` to its label and title prefix. `just repo-check` fails when the templates or the list below drift from `tools.toml`. Every issue carries exactly one `type:` label and at least one `area:` label. `security` and `accessibility` mark issues that need that review. `skip-changelog` and `api-breaking` are pull request labels, never issue labels.
+<!-- labels:start -->
+- `type:feat`
+- `type:fix`
+- `type:chore`
+- `type:docs`
+- `type:refactor`
+- `type:spike`
+- `area:platform`
+- `area:identity`
+- `area:accounts`
+- `area:cards`
+- `area:entries`
+- `area:recurrences`
+- `area:reports`
+- `area:web`
+- `area:design`
+- `area:i18n`
+- `area:tooling`
+- `area:docs`
+- `security`
+- `accessibility`
+- `skip-changelog`
+- `api-breaking`
+<!-- labels:end -->
+- **Creation and triage.** File issues from the matching template (it applies the `type:` label and title prefix), set the `area:` label(s), assign the milestone, and link dependencies with native GitHub blocked-by links (also listed in the template's `Dependencies` field). An issue never blocks an issue of an earlier release.
+- **Body.** `### Description`, `### Dependencies` and `### Definition of Done`, the last one as observable, checkable outcomes.
+
+## 2. Branches, commits and pull requests
+
+- Branch: `<type>/<issue>` (`feat/7`, `docs/3`).
+- Commit and pull request title: `type: subject (#issue)`, where `type` is one of the `type:` labels. No scopes.
+- Close with `Closes #issue` in the pull request body and the branch's final commit; use `Refs #issue` on intermediate commits.
+- Fill in `.github/pull_request_template.md`.
+- Merge method: **merge commit only**. Squash and rebase are disabled and merged branches are deleted (`tools.toml` `[github.repository.settings]`). Rebase your own branch on `origin/main` before the pull request, never rewrite it afterwards.
+- **Changelog.** `CHANGELOG.md` (Keep a Changelog, `Unreleased` on top) is the single place for what changed per release. A pull request that touches `crates/`, `web/`, `.github/actions/` or `.github/workflows/` adds one `Unreleased` bullet ending `(#issue, #PR)`, or carries the `skip-changelog` label; `just changelog-check` fails otherwise.
+- **Releases.** `just release-bump <minor|patch|rc|final|X.Y.Z> --issue <n>` opens the pull request that bumps `[workspace.package].version` and rotates the changelog.
+
+## 3. Developer setup and Git hooks
+
+- **Nix devShell (mandatory).** The `flake.nix` devShell, pinned by `flake.lock` and `rust-toolchain.toml`, is the only supported toolchain. Enter it with `nix develop` (or `direnv allow`), or run one recipe with `nix develop -c just <recipe>`. The justfile's `_devshell` guard makes every recipe fail outside it; only `just --list` works anywhere.
+
+- **just is the only entry point.** Hooks and CI call `just` recipes. Do not duplicate check logic in a workflow or a hook: add a recipe and call it.
+
+- **Setup.** `just setup` installs the Lefthook hooks.
+
+- **`pre-commit`**: `just fmt-check` and `just lint`.
+
+- **`pre-push`**: `just check-offline`, `just actions-check`, `just deny-advisories` and `just repo-check`. All but the first need network; `actions-check` and `repo-check` also need `gh` authentication. Offline, skip only those: `LEFTHOOK_EXCLUDE=actions-check,deny-advisories,repo-check git push`.
+
+- **Recipes.**
+
+  | Recipe | Does |
+  |--------|------|
+  | `just fmt` / `fmt-check` | Format, or check the format of, Rust (rustfmt) and Markdown (rumdl) |
+  | `just lint` | Clippy over the workspace, warnings are errors |
+  | `just test` | `cargo nextest` over the workspace |
+  | `just arch-check` | The layering rules of `arch-lint.toml` |
+  | `just structure-check` | The structural rules of `[architecture]` in `tools.toml` |
+  | `just deny` / `deny-advisories` | `cargo-deny`: bans, licences and sources (offline) / advisories (network) |
+  | `just workflows-check` | `actionlint` and `shellcheck` |
+  | `just check-offline` | All of the above |
+  | `just check` | `check-offline` plus `actions-check`, `deny-advisories` and `release-check` |
+  | `just issues-check` / `repo-check` | Audit the issues / the repository against `tools.toml` |
+
+- **Repository sync.** `just repo-sync` and `just milestones-sync` write `tools.toml` to the live repository. Run them only from an up-to-date `main`, after the person asks.
+
+## 4. Architecture
+
+`docs/architecture.md` is the reference. The rules that are enforced:
+
+- Dependencies point one way: `core <- shared <- features/* <- server`.
+- Inside a slice: `domain <- application <- adapters`. `domain` is pure (no IO, runtime, HTTP, SQL, serialization, logging). `application` declares ports and does no IO. `adapters` implement them.
+- A write-side slice never depends on another slice. A cross-slice need is a port declared by the consumer and implemented in `crates/server`.
+- Events are the source of truth. No use case updates a read model except by applying an event, and no code updates or deletes a stored event.
+- A crate is created by the first issue that needs it, and adds its scope and isolation rule to `arch-lint.toml` and its layer paths to `tools.toml` in the same pull request.
+
+Changing a rule means editing `arch-lint.toml` or `[architecture]` in a pull request that explains why, with an ADR when the reversal would cross a boundary.
+
+## 5. Code and test conventions
+
+- **Lints.** The policy in `Cargo.toml` (`[workspace.lints]`) and `clippy.toml` is strict: Clippy `all`, `pedantic`, `nursery` and `cargo` are denied, and `unsafe`, `unwrap`/`expect`/`panic`, indexing, `as` conversions, float and unchecked arithmetic, printing, `todo!` and `dbg!` are forbidden outside tests, as are missing docs and `unreachable_pub`. Every crate opts in with `[lints] workspace = true`.
+- **No `#[allow]`.** Do not suppress a lint or an architecture rule; fix the code.
+- **Small things.** Functions of at most 25 lines and 3 parameters; structs of at most 4 fields, no primitive fields in multi-field structs of `domain` and `application` (wrap them in value objects), no `pub` fields, no tuples in signatures; files of at most 250 lines.
+- **Errors.** One `thiserror` enum per layer boundary. `anyhow` is banned.
+- **Async.** `tokio`. Ports are traits with native `fn -> impl Future + Send`; `async-trait` is banned.
+- **Money.** Always the `Money` value object, never a bare integer and never a float.
+- **Events.** Named in the past tense in the domain language (`ExpenseRegistered`). A released event is never changed: add a new version and an upcaster.
+- **Ownership.** Every command and query takes the acting user, and every slice has a contract test proving one user cannot read or change another's data.
+- **Dependencies.** `[workspace.dependencies]` only, exact `=x.y.z` pins, `default-features = false` with the features named. `deny.toml` gains a licence or a `skip` only in the pull request that needs it, with the reason. A pull request lists each new crate and why.
+- **Tests.** `just test`. Test names are behaviour sentences. In-memory fakes, no mocking crates; one contract suite per port, run against the fake and the real adapter. A bug fix starts with a failing test.
+- **Language.** Code, comments, commits and documentation are in English and use the words of `docs/glossary.md`. The never-translated terms keep their spelling everywhere.
+- **Localization.** No user-facing text outside the web app's message catalogs. Every key exists in `en` and `pt-BR` in the pull request that adds it.
+- **Design.** No screen is built without an approved Figma frame (ADR 0008).
+- **Formatting.** `rustfmt.toml` and `.rumdl.toml` are authoritative; run `just fmt`.
+
+## 6. Repository memory
+
+`.ai-memory.toml` opts this repository into ai-memory. Durable project rules belong in this file; decisions belong in `docs/adr/`.
