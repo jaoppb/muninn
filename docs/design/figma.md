@@ -1,0 +1,254 @@
+# Muninn Figma file
+
+The design source of truth for the v0.1.0 screens (ADR 0008): [Muninn in Figma](https://www.figma.com/design/7j1ggkeZY1LmCKRiBYrmq1). When this page and Figma disagree, Figma wins.
+
+To open a node, add `?node-id=` to the file link with the colon replaced by a hyphen (`16:14` becomes `16-14`).
+
+## Language and theme
+
+There is one frame per screen state and width. `en` / `pt-BR` and light / dark are variable modes: switch the `Strings` or `Color` collection mode on a page or on any frame.
+
+## Pages
+
+| Page | Node |
+|------|------|
+| Cover | `0:1` |
+| Foundations | `7:70` |
+| **Components** | `7:71` |
+| Access | `7:72` |
+| Bank accounts | `7:73` |
+| Add entry | `7:74` |
+| Entries | `7:75` |
+| Month | `7:76` |
+
+## Foundations
+
+| Collection | Modes | Holds |
+|------------|-------|-------|
+| `Primitives` | one | raw colours |
+| `Color` | Light, Dark | semantic colours, aliased to primitives |
+| `Size` | one | spacing and radius |
+| `Strings` | en, pt-BR | screen copy, and the language highlight of the user menu |
+
+Type is Inter: `display`, `title`, `body`, `body-strong`, `label`, `amount`, `amount-large`. The `amount` styles are meant to use tabular figures.
+
+## Components
+
+Grouped on the Components page in one section per Atomic Design layer: Atoms `13:89`, Molecules `13:90`, Organisms `13:91`.
+
+| Component | Node |
+|-----------|------|
+| Button | `7:171` |
+| Icon button | `23:100` |
+| Checkbox | `30:168` |
+| Tag chip | `7:312` |
+| Skeleton row | `7:779` |
+| Skeleton card | `26:116` |
+| Field | `7:197` |
+| Money input | `7:228` |
+| Select | `7:264` |
+| Date picker field | `7:300` |
+| Segmented toggle | `7:325` |
+| Stat card | `7:564` |
+| Breakdown row | `35:1590` |
+| Account card | `23:182` |
+| Month switcher | `7:578` |
+| Top bar | `7:699` |
+| Toast | `7:756` |
+| Alert | `15:150` |
+| Tag picker | `7:462` |
+| Calendar | `7:423` |
+| Entity picker | `31:161` |
+| Table header | `30:154` |
+| Entry row | `7:534` |
+| Sidebar | `7:645` |
+| Bottom bar | `7:694` |
+| User menu | `7:720` |
+| Dialog | `7:745` |
+| Dialog header | `22:132` |
+| Dialog actions | `22:136` |
+| Action menu | `22:127` |
+| State panel | `7:773` |
+
+## States per screen
+
+States are drawn where they can happen.
+
+| Screen | States |
+|--------|--------|
+| Sign up | setup token, setup token wrong, default, submitting, field errors, throttled, server error, registration closed |
+| Sign in | default, submitting, field errors, wrong credentials, throttled, server error, session ended |
+| Sign out | menu open, signing out, failed, signed out |
+| Accounts list | default, loading, empty, error, card menu, archived card menu, opened toast |
+| Open account | pristine, submitting, field errors, server error |
+| Rename account | pristine, submitting, field error, server error |
+| Archive account | confirm, submitting, server error |
+| Add expense | pristine, filled, place create, tag create, date picker, loading, submitting, field errors, server error, saved and add another, no account |
+| Add income | pristine, filled, source create, field errors, saved and add another |
+| Entries list | default, loading, empty, no matches, error, showing voided, row menu, amended toast, voided toast |
+| Filters | narrow sheet |
+| Amend entry | prefilled, submitting, field errors, server error |
+| Void entry | confirm, submitting, server error |
+| Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error |
+
+The language switch is the user menu (signed in, see Sign out, menu open) and the link under the card on the signed-out screens.
+
+## Screen frames
+
+### Access (page `7:72`)
+
+#### Sign up frames (section `16:13`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| setup token | `16:14` | `16:37` |
+| setup token wrong | `16:80` | `16:103` |
+| default | `16:146` | `16:164` |
+| submitting | `16:236` | `16:257` |
+| field errors | `16:295` | `16:313` |
+| throttled | `16:349` | `16:372` |
+| server error | `16:414` | `16:436` |
+| registration closed | `16:478` | `16:486` |
+
+#### Sign in frames (section `16:508`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `16:509` | `16:527` |
+| submitting | `16:599` | `16:619` |
+| field errors | `16:657` | `16:675` |
+| wrong credentials | `16:711` | `16:733` |
+| throttled | `16:775` | `16:797` |
+| server error | `16:839` | `16:861` |
+| session ended | `16:903` | `16:926` |
+
+#### Sign out frames (section `16:968`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| menu open | `16:969` | `16:1036` |
+| signing out | `16:1155` | `16:1218` |
+| failed | `16:1297` | `16:1361` |
+| signed out | `16:1443` | `16:1465` |
+
+### Bank accounts (page `7:73`)
+
+#### Accounts list frames (section `24:1406`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `24:1407` | `24:1477` |
+| loading | `24:1549` | `24:1590` |
+| empty | `24:1629` | `24:1661` |
+| error | `24:1691` | `24:1723` |
+| card menu | `24:1753` | `24:1824` |
+| archived card menu | `24:1901` | `24:1972` |
+| opened toast | `24:2049` | `24:2120` |
+
+#### Open account frames (section `24:2197`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| pristine | `24:2198` | `24:2306` |
+| submitting | `24:2350` | `24:2461` |
+| field errors | `24:2508` | `24:2616` |
+| server error | `24:2660` | `24:2772` |
+
+#### Rename account frames (section `24:2820`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| pristine | `24:2821` | `24:2904` |
+| submitting | `24:2923` | `24:3009` |
+| field error | `24:3031` | `24:3114` |
+| server error | `24:3133` | `24:3220` |
+
+#### Archive account frames (section `24:3243`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| confirm | `24:3244` | `24:3324` |
+| submitting | `24:3340` | `24:3422` |
+| server error | `24:3440` | `24:3524` |
+
+### Add entry (page `7:74`)
+
+#### Add expense frames (section `29:29`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| pristine | `29:30` | `29:148` |
+| filled | `29:203` | `29:328` |
+| place create | `31:2131` | `31:2154` |
+| tag create | `29:392` | `29:524` |
+| date picker | `29:595` | `29:815` |
+| loading | `29:2546` | `29:2660` |
+| submitting | `29:1102` | `29:1223` |
+| field errors | `29:1289` | `29:1396` |
+| server error | `29:1450` | `29:1571` |
+| saved and add another | `29:1639` | `29:1751` |
+| no account | `29:1810` | `29:1878` |
+
+#### Add income frames (section `29:1894`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| pristine | `29:1895` | `29:2001` |
+| filled | `29:2055` | `29:2161` |
+| source create | `31:2463` | `31:2486` |
+| field errors | `29:2215` | `29:2321` |
+| saved and add another | `29:2375` | `29:2486` |
+
+### Entries (page `7:75`)
+
+#### Entries list frames (section `33:2`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `33:3` | `33:135` |
+| loading | `33:234` | `33:335` |
+| empty | `33:395` | `33:466` |
+| no matches | `33:504` | `33:573` |
+| error | `33:611` | `33:682` |
+| showing voided | `33:720` | `33:858` |
+| row menu | `33:961` | `33:1085` |
+| amended toast | `33:1176` | `33:1301` |
+| voided toast | `33:1392` | `33:1531` |
+
+#### Filters frames (section `33:1636`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| narrow sheet | n/a | `33:1637` |
+
+#### Amend entry frames (section `33:1682`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| prefilled | `33:1683` | `33:1874` |
+| submitting | `33:1935` | `33:2120` |
+| field errors | `33:2184` | `33:2363` |
+| server error | `33:2424` | `33:2607` |
+
+#### Void entry frames (section `33:2672`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| confirm | `33:2673` | `33:2806` |
+| submitting | `33:2822` | `33:2958` |
+| server error | `33:2976` | `33:3113` |
+
+### Month (page `7:76`)
+
+#### Month frames (section `35:155`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `35:156` | `35:267` |
+| income by tag | `35:399` | `35:486` |
+| previous month | `35:594` | `35:705` |
+| two currencies | `35:837` | `35:963` |
+| loading | `35:1110` | `35:1197` |
+| empty month | `35:1261` | `35:1300` |
+| no account yet | `35:1342` | `35:1381` |
+| error | `35:1423` | `35:1462` |
