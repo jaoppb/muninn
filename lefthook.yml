@@ -8,6 +8,9 @@ pre-commit:
     - name: lint
       glob: "*.{rs,toml,lock}"
       run: just lint
+    - name: web-lint
+      glob: "web/**"
+      run: just web-lint
 
 pre-push:
   jobs:
@@ -17,5 +20,7 @@ pre-push:
       run: just actions-check
     - name: deny-advisories
       run: just deny-advisories
+    - name: web-audit
+      run: just web-audit
     - name: repo-check
       run: just repo-check

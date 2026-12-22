@@ -1,0 +1,59 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "root": ".." },
+  "files": { "includes": ["**", "!pnpm-lock.yaml", "!src/styles/tokens.css"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "css": { "parser": { "tailwindDirectives": true } },
+  // Strict: every rule of every group. Turn a rule off here, with its reason; never suppress inline.
+  "linter": {
+    "rules": {
+      "a11y": "error",
+      "complexity": "error",
+      "correctness": "error",
+      "performance": "error",
+      "security": "error",
+      "style": "error",
+      "suspicious": "error"
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            // Rules of frameworks this app does not use.
+            "noReactNativeRawText": "off",
+            "noSolidDestructuredProps": "off",
+            "useQwikValidLexicalScope": "off"
+          },
+          // A ternary is the plainest way to choose between two values.
+          "style": { "noTernary": "off" },
+          "suspicious": {
+            // Reporting a caught error is the error boundary's job.
+            "noConsole": { "level": "error", "options": { "allow": ["error"] } }
+          }
+        }
+      }
+    },
+    {
+      // Code that runs in Node, never in the browser.
+      "includes": ["scripts/**", "tests/**"],
+      "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }
+    },
+    {
+      // Test components are private and render literal text on purpose.
+      "includes": ["tests/**"],
+      "linter": {
+        "rules": {
+          "style": { "noJsxLiterals": "off", "useComponentExportOnlyModules": "off" }
+        }
+      }
+    },
+    {
+      // Vite loads its configuration from the default export.
+      "includes": ["vite.config.ts"],
+      "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    }
+  ]
+}

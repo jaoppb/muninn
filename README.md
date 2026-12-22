@@ -41,6 +41,8 @@ just setup         # install the git hooks
 just check         # every check CI runs
 ```
 
+The web app lives in `web/`; see [`web/README.md`](web/README.md).
+
 The roadmap lives in the [milestones](https://github.com/jaoppb/muninn/milestones).
 
 ## Licence

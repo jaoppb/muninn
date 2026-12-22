@@ -1,0 +1,3 @@
+# Exact versions only: `pnpm add` records no range.
+savePrefix: ""
+engineStrict: true
