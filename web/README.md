@@ -13,13 +13,23 @@ The export holds, from the file in `fileKey`:
 - `size`: the `Size` collection, in pixels.
 - `text`: the local text styles: `family`, numeric `weight`, `size` and `lineHeight` in pixels, `letterSpacing` in em, and `tabular` for the `amount` styles, which Figma does not report.
 
+## Components
+
+`src/components/{atoms,molecules,organisms}` mirrors the Figma component page; `shared/` holds behaviour used by several (the combobox, popup dismissal, typed text). Data types callers pass are in `components/types.ts`.
+
+- Fixed text of a component comes from the catalogs; anything a screen decides (labels of fields, titles, messages) is a prop.
+- Narrow and wide layouts switch at 768px (`md:`), with no prop.
+- Pickers get the choosable items as props and only offer what they are given: pass the active ones.
+
+`pnpm dev`, then open `/gallery.html`, to see every component in every variant. The page is not part of the build. jsdom computes no layout or colour: `tests/contrast.test.ts` checks the token pairs, and focus outlines and widths are checked in the gallery.
+
 ## Messages
 
 No text outside `src/i18n/catalogs/`. Add each key to `en.ts` and `pt-br.ts`; `tsc` and `just web-i18n-check` fail otherwise. Components read text with `useI18n().t` (`src/i18n/context.ts`), with `{name}` parameters and, for a `{one, other}` message, `count`. Money, numbers and dates go through `src/i18n/money.ts` and `format.ts`, never `toLocaleString`.
 
 ## Theme
 
-The system theme applies. `data-theme="light"` or `data-theme="dark"` on `<html>` overrides it.
+The system theme applies. `data-theme="light"` or `data-theme="dark"` on `<html>` overrides it; `ThemeProvider` (`src/theme/`) sets it from the saved choice.
 
 ## API
 
