@@ -44,6 +44,11 @@ fn the_document_lists_every_route_the_server_answers() {
         "/api/v1/sessions",
         "/api/v1/sessions/current",
         "/api/v1/sessions/current/sign-out",
+        "/api/v1/tags",
+        "/api/v1/tags/{id}",
+        "/api/v1/tags/{id}/archive",
+        "/api/v1/tags/{id}/rename",
+        "/api/v1/tags/{id}/unarchive",
         "/api/v1/users",
     ];
     assert_eq!(listed, expected);
@@ -66,7 +71,9 @@ fn readiness_documents_the_error_body_of_its_503() {
 const CODES: &str = "not_found method_not_allowed internal_error unavailable invalid_request
     invalid_credentials unauthenticated registration_closed invalid_setup_token email_taken
     already_exists invalid_email password_too_short password_too_long password_is_email
-    origin_refused invalid_csrf_token unsupported_media_type too_many_requests payload_too_large";
+    origin_refused invalid_csrf_token unsupported_media_type too_many_requests payload_too_large
+    version_conflict precondition_failed precondition_required invalid_name name_taken
+    tag_already_archived tag_not_archived";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {

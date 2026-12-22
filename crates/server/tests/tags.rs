@@ -1,0 +1,226 @@
+//! Tags through the API, on SQLite.
+
+use std::error::Error;
+
+use axum::http::{Method, StatusCode};
+use muninn_shared::config::Registration;
+use serde_json::{Value, json};
+
+#[cfg(test)]
+pub mod support;
+
+use support::http::{Answer, ORIGIN, Sent, send};
+use support::raw::{Raw, answer, raw};
+use support::server::{HER, HIM, PASSWORD, Person, Server, refused, server};
+
+type Outcome<T> = Result<T, Box<dyn Error>>;
+
+const CASA: &str = "0198c0de-0000-7000-8000-0000000000a1";
+const LAZER: &str = "0198c0de-0000-7000-8000-0000000000a2";
+
+/// A signed-in person.
+struct Signed<'server> {
+    server: &'server Server,
+    cookie: String,
+    csrf: String,
+}
+
+fn signed(server: &Server, person: Person) -> Outcome<Signed<'_>> {
+    server.register(person)?;
+    let cookie = server.sign_in(person.email, PASSWORD)?.cookie();
+    let csrf = server.csrf(&cookie)?;
+    Ok(Signed {
+        server,
+        cookie,
+        csrf,
+    })
+}
+
+impl Signed<'_> {
+    /// Sends `line`, which may be built by the test.
+    fn ask(&self, line: String, body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: line.leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send(&self.server.app, sent)
+    }
+
+    fn get(&self, path: &str) -> Outcome<Answer> {
+        self.ask(format!("GET /tags{path}"), Value::Null)
+    }
+
+    fn create(&self, tag_id: &str, name: &str) -> Outcome<Answer> {
+        let body = json!({"id": tag_id, "name": name});
+        self.ask("POST /tags".to_owned(), body)
+    }
+
+    fn act(&self, path: &str, body: Value) -> Outcome<Answer> {
+        self.ask(format!("POST /tags/{path}"), body)
+    }
+
+    fn archive_if_match(&self, tag: &str, version: &str) -> Outcome<support::raw::Answer> {
+        let path = format!("/api/v1/tags/{tag}/archive").leak();
+        let headers = [
+            ("origin", ORIGIN),
+            ("content-type", "application/json"),
+            ("cookie", self.cookie.as_str()),
+            ("x-csrf-token", self.csrf.as_str()),
+            ("if-match", version),
+        ];
+        let request = Raw {
+            body: "{}".to_owned(),
+            ..raw(Method::POST, path, &headers)
+        };
+        answer(&self.server.app, request)
+    }
+}
+
+/// Casa as a resource, at `version`.
+fn resource(version: u64, name: &str, state: &str) -> Value {
+    let archived = state == "archived";
+    json!({"id": CASA, "name": name, "archived": archived, "version": version})
+}
+
+fn renamed_and_archived(ana: &Signed<'_>) -> Outcome<[Value; 4]> {
+    let body = json!({"name": "Lar", "version": 1});
+    let renamed = ana.act(&format!("{CASA}/rename"), body)?;
+    let version = json!({"version": 2});
+    let archived = ana.act(&format!("{CASA}/archive"), version)?;
+    let listed = ana.get("?archived=true")?;
+    let active = ana.get("?archived=false")?;
+    Ok([renamed.body, archived.body, listed.body, active.body])
+}
+
+fn renamed_then_archived() -> [Value; 4] {
+    let archived = resource(3, "Lar", "archived");
+    let listed = json!({"items": [archived], "next": null});
+    let renamed = resource(2, "Lar", "active");
+    let empty = json!({"items": [], "next": null});
+    [renamed, archived, listed, empty]
+}
+
+#[test]
+fn a_person_creates_renames_archives_unarchives_and_lists_their_tags() {
+    let server = server(Registration::Closed).unwrap();
+    let ana = signed(&server, HER).unwrap();
+    let created = ana.create(CASA, " Casa ").unwrap();
+    assert_eq!(created.status, StatusCode::CREATED);
+    assert_eq!(created.body, resource(1, "Casa", "active"));
+    assert_eq!(created.headers["etag"], "\"1\"");
+    assert_eq!(created.headers["location"], format!("/api/v1/tags/{CASA}"));
+    let answers = renamed_and_archived(&ana).unwrap();
+    assert_eq!(answers, renamed_then_archived());
+    let version = json!({"version": 3});
+    let back = ana.act(&format!("{CASA}/unarchive"), version).unwrap();
+    assert_eq!(back.status, StatusCode::OK);
+    assert_eq!(ana.get(&format!("/{CASA}")).unwrap().body, back.body);
+}
+
+#[test]
+fn a_list_pages_by_cursor() {
+    let server = server(Registration::Closed).unwrap();
+    let ana = signed(&server, HER).unwrap();
+    ana.create(CASA, "Casa").unwrap();
+    ana.create(LAZER, "Lazer").unwrap();
+    let first = ana.get("?limit=1").unwrap();
+    assert_eq!(first.body["items"][0]["name"], "Lazer");
+    assert_eq!(first.body["next"], LAZER);
+    let rest = ana.get(&format!("?limit=1&cursor={LAZER}")).unwrap();
+    assert_eq!(rest.body["items"][0]["name"], "Casa");
+    assert_eq!(rest.body["next"], Value::Null);
+}
+
+type Refusals = Vec<(Answer, u16, &'static str)>;
+
+/// Creations and actions an owner of Casa gets refused, with the status and code of each.
+fn refused_writes(ana: &Signed<'_>) -> Outcome<Refusals> {
+    let rename = format!("{CASA}/rename");
+    let archive = format!("{CASA}/archive");
+    let unarchive = format!("{CASA}/unarchive");
+    let version = json!({"version": 1});
+    let stale = json!({"version": 9});
+    let blank = json!({"name": "", "version": 1});
+    let unknown = json!({"nome": "x", "version": 1});
+    Ok(vec![
+        (ana.create(LAZER, "CÁSA")?, 409, "name_taken"),
+        (ana.create(CASA, "Outra")?, 409, "already_exists"),
+        (ana.create(LAZER, "  ")?, 422, "invalid_name"),
+        (ana.create("casa", "Outra")?, 400, "invalid_request"),
+        (ana.act(&unarchive, version)?, 422, "tag_not_archived"),
+        (ana.act(&archive, json!({}))?, 428, "precondition_required"),
+        (ana.act(&archive, stale)?, 409, "version_conflict"),
+        (ana.act(&rename, blank)?, 422, "invalid_name"),
+        (ana.act(&rename, unknown)?, 400, "invalid_request"),
+    ])
+}
+
+fn refused_reads(ana: &Signed<'_>) -> Outcome<Refusals> {
+    Ok(vec![
+        (ana.get("?limit=0")?, 400, "invalid_request"),
+        (ana.get("?limit=101")?, 400, "invalid_request"),
+        (ana.get("?cursor=x")?, 400, "invalid_request"),
+        (ana.get("?sort=name")?, 400, "invalid_request"),
+        (ana.get("/not-an-id")?, 404, "not_found"),
+    ])
+}
+
+#[test]
+fn a_refused_request_answers_a_stable_code() {
+    let server = server(Registration::Closed).unwrap();
+    let ana = signed(&server, HER).unwrap();
+    ana.create(CASA, "Casa").unwrap();
+    let writes = refused_writes(&ana).unwrap();
+    let reads = refused_reads(&ana).unwrap();
+    for (answer, status, code) in writes.into_iter().chain(reads) {
+        refused(&answer, StatusCode::from_u16(status).unwrap(), code);
+    }
+}
+
+#[test]
+fn a_version_may_be_stated_as_if_match() {
+    let server = server(Registration::Closed).unwrap();
+    let ana = signed(&server, HER).unwrap();
+    ana.create(CASA, "Casa").unwrap();
+    let stale = ana.archive_if_match(CASA, "\"2\"").unwrap();
+    assert_eq!(stale.status, StatusCode::PRECONDITION_FAILED);
+    assert_eq!(stale.code(), "precondition_failed");
+    let done = ana.archive_if_match(CASA, "\"1\"").unwrap();
+    assert_eq!(done.status, StatusCode::OK);
+    assert_eq!(done.header("etag"), "\"2\"");
+}
+
+/// What Bia gets for every request about the tag `tag_id`.
+fn answers_about(bia: &Signed<'_>, tag_id: &str) -> Outcome<Vec<(StatusCode, Value)>> {
+    let version = json!({"version": 1});
+    let answers = [
+        bia.get(&format!("/{tag_id}"))?,
+        bia.act(
+            &format!("{tag_id}/rename"),
+            json!({"name": "x", "version": 1}),
+        )?,
+        bia.act(&format!("{tag_id}/archive"), version.clone())?,
+        bia.act(&format!("{tag_id}/unarchive"), version)?,
+    ];
+    let seen = answers
+        .into_iter()
+        .map(|answer| (answer.status, answer.body));
+    Ok(seen.collect())
+}
+
+#[test]
+fn another_person_cannot_see_or_change_a_tag() {
+    let server = server(Registration::Open).unwrap();
+    let ana = signed(&server, HER).unwrap();
+    let bia = signed(&server, HIM).unwrap();
+    let casa = ana.create(CASA, "Casa").unwrap();
+    let theirs = answers_about(&bia, CASA).unwrap();
+    assert_eq!(theirs, answers_about(&bia, LAZER).unwrap());
+    assert_eq!(theirs[0].0, StatusCode::NOT_FOUND);
+    assert_eq!(bia.get("").unwrap().body["items"], json!([]));
+    assert_eq!(ana.get(&format!("/{CASA}")).unwrap().body, casa.body);
+    let same_name = bia.create(LAZER, "Casa").unwrap();
+    assert_eq!(same_name.status, StatusCode::CREATED);
+}
