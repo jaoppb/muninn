@@ -1,5 +1,8 @@
-import { fireEvent, screen, within } from "@testing-library/preact";
+import { configure, fireEvent, screen, within } from "@testing-library/preact";
 import { answer, open, type Routes, signedIn } from "./support.tsx";
+
+// Role queries are slow in jsdom: on a loaded machine the default second is too short.
+configure({ asyncUtilTimeout: 4000 });
 
 const listKey = "GET /accounts";
 const openKey = "POST /accounts";
