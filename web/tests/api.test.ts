@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { createApi, type ErrorCode, type Outcome, type Schemas } from "../src/api/client.ts";
 
-const baseUrl = "https://muninn.test";
+const origin = "https://muninn.test";
 const status = {
   ok: 200,
   notFound: 404,
@@ -15,7 +15,7 @@ const status = {
 function answering(body: string, code: number = status.ok) {
   const requests: Request[] = [];
   const api = createApi({
-    baseUrl,
+    origin,
     fetch: (request) => {
       requests.push(request);
       return Promise.resolve(new Response(body, { status: code }));
@@ -34,12 +34,25 @@ describe("an answered request", () => {
   it("gives the data typed by the document", async () => {
     const { api, requests } = answering(session);
 
-    const outcome = await api.send((http) => http.GET("/api/v1/sessions/current"));
+    const outcome = await api.send((http) => http.GET("/sessions/current"));
 
     expectTypeOf(outcome).toEqualTypeOf<Outcome<Schemas["SessionResource"]>>();
     expect(outcome).toEqual({ ok: true, data: JSON.parse(session) });
-    expect(requests[0]?.url).toBe(`${baseUrl}/api/v1/sessions/current`);
+    expect(requests[0]?.url).toBe(`${origin}/api/v1/sessions/current`);
     expect(requests[0]?.credentials).toBe("same-origin");
+  });
+
+  it("sends a path with a parameter below the API base", async () => {
+    const { api, requests } = answering(session);
+
+    await api.send((http) =>
+      http.POST("/accounts/{id}/archive", {
+        params: { path: { id: "7" } },
+        body: { version: 1 },
+      }),
+    );
+
+    expect(requests[0]?.url).toBe(`${origin}/api/v1/accounts/7/archive`);
   });
 
   it("turns an API error into its status, code and parameters", async () => {
@@ -48,7 +61,7 @@ describe("an answered request", () => {
       status.unprocessable,
     );
 
-    const outcome = await api.send((http) => http.POST("/api/v1/sessions", { body: credentials }));
+    const outcome = await api.send((http) => http.POST("/sessions", { body: credentials }));
 
     expect(outcome).toEqual({
       ok: false,
@@ -64,7 +77,7 @@ describe("an answered request", () => {
   it("keeps an error code the document does not list", async () => {
     const { api } = answering('{"code":"brand_new","params":{}}', status.conflict);
 
-    const outcome = await api.send((http) => http.GET("/api/v1/health/ready"));
+    const outcome = await api.send((http) => http.GET("/health/ready"));
 
     expect(outcome).toMatchObject({ ok: false, failure: { code: "brand_new" } });
     expectTypeOf<"unavailable">().toExtend<ErrorCode>();
@@ -81,15 +94,15 @@ describe("a request without a usable answer", () => {
   ])("is invalid for %s", async (_name, body, code) => {
     const { api } = answering(body, code);
 
-    const outcome = await api.send((http) => http.GET("/api/v1/health/ready"));
+    const outcome = await api.send((http) => http.GET("/health/ready"));
 
     expect(outcome).toEqual({ ok: false, failure: { kind: "invalid" } });
   });
 
   it("is unreachable when the server cannot be reached", async () => {
-    const api = createApi({ baseUrl, fetch: () => Promise.reject(new TypeError("offline")) });
+    const api = createApi({ origin, fetch: () => Promise.reject(new TypeError("offline")) });
 
-    const outcome = await api.send((http) => http.GET("/api/v1/health/live"));
+    const outcome = await api.send((http) => http.GET("/health/live"));
 
     expect(outcome).toEqual({ ok: false, failure: { kind: "unreachable" } });
   });
@@ -100,7 +113,7 @@ describe("the CSRF token", () => {
     const { api, requests } = answering(session);
     api.setCsrfToken("token");
 
-    await api.send((http) => http.POST("/api/v1/sessions/current/sign-out"));
+    await api.send((http) => http.POST("/sessions/current/sign-out"));
 
     expect(requests[0]?.headers.get("X-CSRF-Token")).toBe("token");
     expect(requests[0]?.headers.get("Content-Type")).toBe("application/json");
@@ -111,7 +124,7 @@ describe("the CSRF token", () => {
     api.setCsrfToken("token");
 
     // The API has no such route yet, so the client is called past its types.
-    await api.send((http) => http.request(method as never, "/api/v1/sessions/current" as never));
+    await api.send((http) => http.request(method as never, "/sessions/current" as never));
 
     expect(requests[0]?.method).toBe(method);
     expect(requests[0]?.headers.get("X-CSRF-Token")).toBe("token");
@@ -122,7 +135,7 @@ describe("the CSRF token", () => {
     const { api, requests } = answering(session);
     api.setCsrfToken("token");
 
-    await api.send((http) => http.GET("/api/v1/sessions/current"));
+    await api.send((http) => http.GET("/sessions/current"));
 
     expect(requests[0]?.headers.has("X-CSRF-Token")).toBe(false);
   });
@@ -132,7 +145,7 @@ describe("the CSRF token", () => {
     api.setCsrfToken("token");
     api.setCsrfToken(null);
 
-    await api.send((http) => http.POST("/api/v1/sessions", { body: credentials }));
+    await api.send((http) => http.POST("/sessions", { body: credentials }));
 
     expect(requests[0]?.headers.has("X-CSRF-Token")).toBe(false);
   });
@@ -141,7 +154,7 @@ describe("the CSRF token", () => {
 describe("a refusal the app acts on", () => {
   it("carries the seconds a throttled request has to wait", async () => {
     const api = createApi({
-      baseUrl,
+      origin,
       fetch: () =>
         Promise.resolve(
           new Response('{"code":"too_many_requests","params":{}}', {
@@ -151,7 +164,7 @@ describe("a refusal the app acts on", () => {
         ),
     });
 
-    const outcome = await api.send((http) => http.GET("/api/v1/sessions/current"));
+    const outcome = await api.send((http) => http.GET("/sessions/current"));
 
     expect(outcome).toMatchObject({ ok: false, failure: { retryAfter: 30 } });
   });
@@ -163,7 +176,7 @@ describe("a refusal the app acts on", () => {
       lost += 1;
     });
 
-    await api.send((http) => http.GET("/api/v1/sessions/current"));
+    await api.send((http) => http.GET("/sessions/current"));
 
     expect(lost).toBe(1);
   });

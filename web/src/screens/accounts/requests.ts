@@ -9,7 +9,7 @@ const pageSize = 100;
 // Every account, newest first: the list is shown whole, so each page asks for the next.
 async function listAccounts(api: Api, cursor?: string): Promise<Outcome<Account[]>> {
   const query = { limit: pageSize, ...(cursor === undefined ? {} : { cursor }) };
-  const page = await api.send((http) => http.GET("/api/v1/accounts", { params: { query } }));
+  const page = await api.send((http) => http.GET("/accounts", { params: { query } }));
   if (!page.ok) {
     return page;
   }
@@ -22,13 +22,13 @@ async function listAccounts(api: Api, cursor?: string): Promise<Outcome<Account[
 }
 
 function openAccount(api: Api, body: NewAccount): Promise<Outcome<Account>> {
-  return api.send((http) => http.POST("/api/v1/accounts", { body }));
+  return api.send((http) => http.POST("/accounts", { body }));
 }
 
 function renameAccount(api: Api, account: Account, name: string): Promise<Outcome<Account>> {
   const { id, version } = account;
   return api.send((http) =>
-    http.POST("/api/v1/accounts/{id}/rename", {
+    http.POST("/accounts/{id}/rename", {
       params: { path: { id } },
       body: { name, version },
     }),
@@ -38,7 +38,7 @@ function renameAccount(api: Api, account: Account, name: string): Promise<Outcom
 function archiveAccount(api: Api, account: Account): Promise<Outcome<Account>> {
   const { id, version } = account;
   return api.send((http) =>
-    http.POST("/api/v1/accounts/{id}/archive", { params: { path: { id } }, body: { version } }),
+    http.POST("/accounts/{id}/archive", { params: { path: { id } }, body: { version } }),
   );
 }
 

@@ -1,6 +1,7 @@
 // The muninn API as the web app calls it: same-origin requests typed by the generated v1.d.ts, and
 // every way a request can fail as a value, never a throw.
 import createClient, { type Client, type Middleware } from "openapi-fetch";
+import { apiBase } from "./server.ts";
 import type { components, paths } from "./v1.d.ts";
 
 type Schemas = components["schemas"];
@@ -33,7 +34,7 @@ interface Answer<Data> {
 }
 
 interface Api {
-  /** Makes one request and settles it: `api.send((http) => http.GET("/api/v1/..."))`. */
+  /** Makes one request and settles it: `api.send((http) => http.GET("/..."))`, a path below the API base. */
   send: <Data>(call: (http: Client<paths>) => Promise<Answer<Data>>) => Promise<Outcome<Data>>;
   /** The token that sign-in and "who am I" answer with; `null` forgets it. */
   setCsrfToken: (token: string | null) => void;
@@ -42,7 +43,8 @@ interface Api {
 }
 
 interface ApiOptions {
-  readonly baseUrl?: string;
+  /** Where the server is; the API base is appended to it. */
+  readonly origin?: string;
   readonly fetch?: (request: Request) => Promise<Response>;
 }
 
@@ -94,7 +96,7 @@ function isSessionLost(failure: Failure): boolean {
   return failure.kind === "api" && failure.code === "unauthenticated";
 }
 
-function createApi({ baseUrl = location.origin, fetch }: ApiOptions = {}): Api {
+function createApi({ origin = location.origin, fetch }: ApiOptions = {}): Api {
   let csrfToken: string | null = null;
   let sessionLost = (): void => undefined;
   const guard: Middleware = {
@@ -110,7 +112,7 @@ function createApi({ baseUrl = location.origin, fetch }: ApiOptions = {}): Api {
     },
   };
   const http = createClient<paths>({
-    baseUrl,
+    baseUrl: `${origin}${apiBase}`,
     credentials: "same-origin",
     ...(fetch === undefined ? {} : { fetch }),
   });

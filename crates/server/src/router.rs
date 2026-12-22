@@ -3,6 +3,7 @@
 use axum::Router;
 use axum::middleware::{from_fn, from_fn_with_state};
 use muninn_shared::config::RequestIdPolicy;
+use muninn_shared::http::API_BASE;
 use muninn_shared::telemetry::trace_request;
 use tower_http::catch_panic::CatchPanicLayer;
 
@@ -17,7 +18,8 @@ use crate::{error, openapi};
 pub fn router(request_ids: RequestIdPolicy, edge: Edge, state: AppState) -> Router {
     let (routes, _document) = openapi::api().split_for_parts();
     let gate = Gate::new(state.shared_identity(), edge.clone());
-    let routes = guard(routes.with_state(state), gate);
+    let api = Router::new().nest(API_BASE, routes.with_state(state));
+    let routes = guard(api, gate);
     wrap(web::beside(routes, WebApp::embedded()), request_ids, edge)
 }
 

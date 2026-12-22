@@ -84,7 +84,7 @@ ADR [0011](adr/0011-http-api-conventions.md) is the full set of conventions ever
 - JSON is camelCase. Money is `{minorUnits, currency}`, dates are `YYYY-MM-DD`, instants RFC 3339 UTC.
 - Errors are a stable machine-readable `code` plus parameters, never translated text. The client translates.
 - 401 means no live session or wrong credentials, 403 a request the server's policy refuses (ADR [0012](adr/0012-authentication-status-codes.md)).
-- The OpenAPI document is generated from the routes (`utoipa`, registered with `utoipa-axum`'s `routes!`), committed as [`openapi/v1.json`](openapi/v1.json), and checked for staleness and for breaking changes in CI.
+- The OpenAPI document is generated from the routes (`utoipa`, registered with `utoipa-axum`'s `routes!`), committed as [`openapi/v1.json`](openapi/v1.json), and checked for staleness and for breaking changes in CI. Its paths are relative to its one `servers` entry, `/api/v1`.
 
 ## Security
 
@@ -101,7 +101,7 @@ ADR [0011](adr/0011-http-api-conventions.md) is the full set of conventions ever
 
 - Preact, Vite, Tailwind CSS, TypeScript, Biome and Vitest, managed with pnpm, in `web/`.
 - The app renders in the browser and is embedded in the server, which serves it beside the API on one origin, with a strict content security policy (ADR [0014](adr/0014-client-rendered-app-served-by-the-server.md)).
-- API types are generated from the OpenAPI document into `web/src/api/v1.d.ts`; the app never hand-writes a wire type. The generator is `openapi-typescript`, in its own pnpm project (`web/tools/api-types`), and it types the error codes as a union. The client (`web/src/api/client.ts`) wraps `openapi-fetch` and returns every failure as a value.
+- API types are generated from the OpenAPI document into `web/src/api/v1.d.ts`; the app never hand-writes a wire type. The generator is `openapi-typescript`, in its own pnpm project (`web/tools/api-types`), and it types the error codes as a union. The same run writes the API base of the `servers` entry to `web/src/api/server.ts`. The client (`web/src/api/client.ts`) wraps `openapi-fetch` and returns every failure as a value.
 - Figma is the design source of truth (ADR 0008). The Figma variables and text styles are exported to `web/design/figma-tokens.json`, which generates the Tailwind theme; a check fails when the export, the generated CSS and `DESIGN.md` disagree. CI cannot read Figma, so the export is refreshed by hand (`web/README.md`).
 - The components of the Figma component page live in `web/src/components/`, one folder per Atomic Design layer. They take data, links and callbacks as props and call no API; screens compose them. Behaviour is the platform's where it exists (`<select>`, `<dialog>`), with no component library.
 - The theme follows the system; a choice in the user menu is saved behind the preferences port and sets `data-theme` on `<html>`, which overrides it. Routing is `preact-iso`, inside an error boundary. Inter is served by the app, not by a third party.

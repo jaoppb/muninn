@@ -7,6 +7,7 @@ use axum::http::{Request, StatusCode};
 use muninn::openapi::document;
 use muninn::router::router;
 use muninn_shared::config::{Registration, RequestIdPolicy};
+use muninn_shared::http::API_BASE;
 use serde_json::{Value, json};
 use tower::ServiceExt as _;
 
@@ -31,35 +32,35 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
     Ok(runtime.block_on(app.oneshot(request))?.status())
 }
 
-/// Every path of the API.
+/// Every path of the API, relative to the base the `servers` entry states.
 const PATHS: [&str; 27] = [
-    "/api/v1/accounts",
-    "/api/v1/accounts/{id}",
-    "/api/v1/accounts/{id}/archive",
-    "/api/v1/accounts/{id}/correct-opening",
-    "/api/v1/accounts/{id}/rename",
-    "/api/v1/health/live",
-    "/api/v1/health/ready",
-    "/api/v1/places",
-    "/api/v1/places/{id}",
-    "/api/v1/places/{id}/archive",
-    "/api/v1/places/{id}/rename",
-    "/api/v1/places/{id}/unarchive",
-    "/api/v1/registration",
-    "/api/v1/sessions",
-    "/api/v1/sessions/current",
-    "/api/v1/sessions/current/sign-out",
-    "/api/v1/sources",
-    "/api/v1/sources/{id}",
-    "/api/v1/sources/{id}/archive",
-    "/api/v1/sources/{id}/rename",
-    "/api/v1/sources/{id}/unarchive",
-    "/api/v1/tags",
-    "/api/v1/tags/{id}",
-    "/api/v1/tags/{id}/archive",
-    "/api/v1/tags/{id}/rename",
-    "/api/v1/tags/{id}/unarchive",
-    "/api/v1/users",
+    "/accounts",
+    "/accounts/{id}",
+    "/accounts/{id}/archive",
+    "/accounts/{id}/correct-opening",
+    "/accounts/{id}/rename",
+    "/health/live",
+    "/health/ready",
+    "/places",
+    "/places/{id}",
+    "/places/{id}/archive",
+    "/places/{id}/rename",
+    "/places/{id}/unarchive",
+    "/registration",
+    "/sessions",
+    "/sessions/current",
+    "/sessions/current/sign-out",
+    "/sources",
+    "/sources/{id}",
+    "/sources/{id}/archive",
+    "/sources/{id}/rename",
+    "/sources/{id}/unarchive",
+    "/tags",
+    "/tags/{id}",
+    "/tags/{id}/archive",
+    "/tags/{id}/rename",
+    "/tags/{id}/unarchive",
+    "/users",
 ];
 
 #[test]
@@ -70,14 +71,23 @@ fn the_document_lists_every_route_the_server_answers() {
     listed.sort_unstable();
     assert_eq!(listed, PATHS);
     for path in listed.iter().filter(|path| path.contains("/health/")) {
-        assert_eq!(status_of(path).unwrap(), StatusCode::OK, "{path}");
+        let served = format!("{API_BASE}{path}");
+        assert_eq!(status_of(&served).unwrap(), StatusCode::OK, "{served}");
     }
+}
+
+#[test]
+fn the_base_of_the_api_is_stated_once_in_the_servers_entry() {
+    assert_eq!(
+        generated().unwrap()["servers"],
+        json!([{ "url": "/api/v1" }])
+    );
 }
 
 #[test]
 fn readiness_documents_the_error_body_of_its_503() {
     let document = generated().unwrap();
-    let responses = &document["paths"]["/api/v1/health/ready"]["get"]["responses"];
+    let responses = &document["paths"]["/health/ready"]["get"]["responses"];
     assert_eq!(
         responses["503"]["content"]["application/json"]["schema"]["$ref"],
         "#/components/schemas/ErrorBody"

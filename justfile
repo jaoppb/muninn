@@ -141,21 +141,23 @@ web-build: web-install
 api-types-install:
     pnpm install --frozen-lockfile --prefer-offline
 
-# Write web/src/api/v1.d.ts, the TypeScript types of the API, from docs/openapi/v1.json.
+# Write web/src/api/v1.d.ts (the API types) and server.ts (its base) from docs/openapi/v1.json.
 [working-directory('web/tools/api-types')]
 api-types: api-types-install
-    node generate.ts ../../../docs/openapi/v1.json ../../src/api/v1.d.ts
+    node generate.ts ../../../docs/openapi/v1.json ../../src/api/v1.d.ts ../../src/api/server.ts
 
-# Fail when web/src/api/v1.d.ts is not what `just api-types` writes; also type-checks the generator.
+# Fail when web/src/api/v1.d.ts or server.ts is not what `just api-types` writes; also type-checks the generator.
 [working-directory('web/tools/api-types')]
 api-types-check: api-types-install
     #!/usr/bin/env bash
     set -euo pipefail
     pnpm exec tsc6 --noEmit --project .
-    out="$(mktemp)"
-    trap 'rm -f "$out"' EXIT
-    node generate.ts ../../../docs/openapi/v1.json "$out"
-    diff -u ../../src/api/v1.d.ts "$out" || { echo "web/src/api/v1.d.ts is stale: run 'just api-types'" >&2; exit 1; }
+    out="$(mktemp -d)"
+    trap 'rm -rf "$out"' EXIT
+    node generate.ts ../../../docs/openapi/v1.json "$out/v1.d.ts" "$out/server.ts"
+    for file in v1.d.ts server.ts; do
+        diff -u "../../src/api/$file" "$out/$file" || { echo "web/src/api/$file is stale: run 'just api-types'" >&2; exit 1; }
+    done
 
 # Fail on a web dependency with a known vulnerability of any severity (network).
 [working-directory('web')]

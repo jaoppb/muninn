@@ -21,12 +21,26 @@ function extensibleEnum(schema: SchemaObject): ts.TypeNode | undefined {
   );
 }
 
-const [, , input, output] = process.argv;
-if (input === undefined || output === undefined) {
-  process.stderr.write("usage: generate.ts <openapi.json> <output.d.ts>\n");
+// openapi-typescript drops `servers`, and the web app is built without the document beside it.
+function serverModule(url: string): string {
+  return `// Written by \`just api-types\` from the servers entry of docs/openapi/v1.json; do not edit.
+const apiBase = ${JSON.stringify(url)};
+
+export { apiBase };
+`;
+}
+
+const [, , input, output, server] = process.argv;
+if (input === undefined || output === undefined || server === undefined) {
+  process.stderr.write("usage: generate.ts <openapi.json> <output.d.ts> <server.ts>\n");
   process.exitCode = 2;
 } else {
   const document = JSON.parse(await readFile(input, "utf8"));
+  const url: unknown = document.servers?.[0]?.url;
+  if (typeof url !== "string") {
+    throw new Error(`${input} has no servers entry`);
+  }
   const nodes = await openapiTypescript(document, { transform: extensibleEnum });
   await writeFile(output, `${COMMENT_HEADER}${astToString(nodes)}`);
+  await writeFile(server, serverModule(url));
 }
