@@ -80,10 +80,12 @@ fn a_throttled_email_is_refused_with_the_right_password() {
     for _ in 0..5 {
         server.sign_in(ANA, "not her password").unwrap();
     }
-    clock.set(Instant::from_unix_millis(1_000));
-    let answered = server.sign_in(ANA, PASSWORD).unwrap();
-    assert_eq!(answered.status, StatusCode::TOO_MANY_REQUESTS);
-    assert_eq!(answered.headers.get("retry-after").unwrap(), "60");
+    for (millis, wait) in [(0, "60"), (1_000, "59")] {
+        clock.set(Instant::from_unix_millis(millis));
+        let answered = server.sign_in(ANA, PASSWORD).unwrap();
+        assert_eq!(answered.status, StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(answered.headers.get("retry-after").unwrap(), wait);
+    }
 }
 
 #[test]
@@ -94,10 +96,12 @@ fn the_sixth_registration_from_an_address_is_throttled() {
         let answered = server.post("POST /users", json!({})).unwrap();
         assert_eq!(answered.status, StatusCode::BAD_REQUEST);
     }
-    clock.set(Instant::from_unix_millis(1_000));
-    let answered = server.register(HER).unwrap();
-    assert_eq!(answered.status, StatusCode::TOO_MANY_REQUESTS);
-    assert_eq!(answered.headers.get("retry-after").unwrap(), "3600");
+    for (millis, wait) in [(0, "3600"), (1_000, "3599")] {
+        clock.set(Instant::from_unix_millis(millis));
+        let answered = server.register(HER).unwrap();
+        assert_eq!(answered.status, StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(answered.headers.get("retry-after").unwrap(), wait);
+    }
 }
 
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; \
