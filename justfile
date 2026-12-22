@@ -80,7 +80,7 @@ deny-advisories:
 # Lint the GitHub workflows and the scripts.
 workflows-check:
     actionlint
-    if compgen -G "scripts/*.sh" > /dev/null; then shellcheck scripts/*.sh; fi
+    shellcheck scripts/*.sh
 
 # Every check that needs no network.
 check-offline: fmt-check lint workflows-check deny arch-check structure-check openapi-check test web-check
@@ -162,6 +162,18 @@ api-types-check: api-types-install
 web-audit:
     pnpm audit
     pnpm --dir tools/api-types audit
+
+# Build the container image into ./result (needs network for what the Nix store lacks).
+image:
+    nix build --print-build-logs || { echo "if the failure is a hash mismatch of the web dependencies, run 'just pnpm-hash' and commit nix/pnpm-deps.json" >&2; exit 1; }
+
+# Build the image and check that it runs (needs Docker).
+image-smoke: image
+    scripts/image-smoke.sh result
+
+# Record the hash of the web dependencies in nix/pnpm-deps.json, after web/pnpm-lock.yaml changes.
+pnpm-hash:
+    scripts/pnpm-hash.sh
 
 # Audit the pinned `uses:` references of the workflows.
 actions-check:

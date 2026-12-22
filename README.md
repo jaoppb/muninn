@@ -11,6 +11,10 @@ Muninn is a Rust API (domain-driven, feature-sliced, event-sourced on SQLite) wi
 - [Figma file](https://www.figma.com/design/7j1ggkeZY1LmCKRiBYrmq1): the design source of truth (cover only for now).
 - [`AGENTS.md`](AGENTS.md): the rulebook for contributors, human or agent.
 
+## Self-hosting
+
+[`docs/self-hosting.md`](docs/self-hosting.md) builds the container image and runs it behind a reverse proxy with TLS, with backups, upgrades and what an operator must know about security.
+
 ## Configuration
 
 The server reads its settings from the environment and names every invalid one before it refuses to start.

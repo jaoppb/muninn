@@ -79,9 +79,13 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
   | `just web-audit` | `pnpm audit`: a web dependency with a known vulnerability of any severity fails (network) |
   | `just check-offline` | All of the above except `web-audit` |
   | `just check` | `check-offline` plus `actions-check`, `deny-advisories`, `web-audit` and `release-check` |
+  | `just image` / `image-smoke` | Build the container image into `./result` / also load it into Docker and check that it runs |
+  | `just pnpm-hash` | Record the hash of the web dependencies in `nix/pnpm-deps.json` (network) |
   | `just issues-check` / `repo-check` | Audit the issues / the repository against `tools.toml` |
 
-- **Ruleset and audit token.** `[github.rulesets]` in `tools.toml` protects `main`: pull request, merge commit only, no deletion or force push, and the `Workspace Check & Test`, `Changelog Entry` and `API Compatibility` checks, so those CI job names are frozen. The `Audit Repository Configuration` job reads the live settings and rulesets with the `REPO_AUDIT_TOKEN` secret, a fine-grained token limited to this repository with Administration: read and Metadata: read; the workflow's own token cannot see them. A pull request from a fork has no secrets and skips the audit with a notice.
+- **Container image.** `nix build` builds it (`docs/self-hosting.md`, `flake.nix`, `nix/`). It fetches the web dependencies against a fixed hash, so **every change of `web/pnpm-lock.yaml` updates that hash**: run `just pnpm-hash` and commit `nix/pnpm-deps.json` with the lockfile. Otherwise the `Image` checks fail and name the recipe. A Dependabot pull request for the web app gets it as a follow-up commit on its branch (`chore: update the web dependencies hash`).
+
+- **Ruleset and audit token.** `[github.rulesets]` in `tools.toml` protects `main`: pull request, merge commit only, no deletion or force push, and the `Workspace Check & Test`, `Changelog Entry`, `API Compatibility`, `Image (x86_64)` and `Image (aarch64)` checks, so those CI job names are frozen. The `Audit Repository Configuration` job reads the live settings and rulesets with the `REPO_AUDIT_TOKEN` secret, a fine-grained token limited to this repository with Administration: read and Metadata: read; the workflow's own token cannot see them. A pull request from a fork has no secrets and skips the audit with a notice.
 
 - **Repository sync.** `just repo-sync` and `just milestones-sync` write `tools.toml` to the live repository. Run them only from an up-to-date `main`, after the person asks.
 
