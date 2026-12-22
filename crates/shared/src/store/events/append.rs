@@ -26,27 +26,44 @@ fn storage(error: impl Into<Cause>) -> AppendError {
     AppendError::Storage(error.into())
 }
 
+/// A write that commits or rolls back with the events.
+pub(super) type Also = Box<dyn FnOnce(&Transaction<'_>) -> Result<(), Cause> + Send>;
+
+/// The events of one append and what commits with them.
+pub(super) struct Work {
+    batch: Batch,
+    also: Also,
+}
+
+impl Work {
+    pub(super) const fn new(batch: Batch, also: Also) -> Self {
+        Self { batch, also }
+    }
+}
+
 pub(super) fn append(
     connection: &mut Connection,
     store: &Store,
-    batch: &Batch,
+    work: Work,
 ) -> Result<StreamVersion, AppendError> {
+    let Work { batch, also } = work;
     let transaction = connection
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(storage)?;
-    let position = position(&transaction, batch)?;
+    let position = position(&transaction, &batch)?;
     let key = user_key(&transaction, store, batch.target().owner())?;
     let writer = Writer {
         transaction: &transaction,
         store,
         key,
         stamp: Stamp {
-            batch,
+            batch: &batch,
             recorded_at: store.sources().clock().now(),
         },
     };
     let written = writer.insert_all(position)?;
     apply_appended(&transaction, store.read_models(), written.events()).map_err(storage)?;
+    also(&transaction).map_err(storage)?;
     let version = written.version();
     transaction.commit().map_err(storage)?;
     Ok(version)

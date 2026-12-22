@@ -1,3 +1,4 @@
+mod accompanied;
 mod contract;
 mod encryption;
 mod models;

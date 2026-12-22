@@ -192,6 +192,21 @@ impl Store {
         destroyed.map_err(|error| StoreError(error.into()))
     }
 
+    /// Runs `job` on the connection off the async threads, for a slice's own tables. Events are
+    /// written only through [`Store::events`].
+    ///
+    /// # Errors
+    ///
+    /// When `job` or the database fails.
+    pub async fn call<T: Send + 'static>(
+        &self,
+        job: impl FnOnce(&mut Connection) -> rusqlite::Result<T> + Send + 'static,
+    ) -> Result<T, StoreError> {
+        let done = self.database.call(job).await;
+        let done = done.map_err(|error| StoreError(error.into()))?;
+        done.map_err(|error| StoreError(error.into()))
+    }
+
     /// Whether the database answers a query.
     ///
     /// # Errors

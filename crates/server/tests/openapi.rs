@@ -6,7 +6,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use muninn::openapi::document;
 use muninn::router::router;
-use muninn_shared::config::RequestIdPolicy;
+use muninn_shared::config::{Registration, RequestIdPolicy};
 use serde_json::{Value, json};
 use tower::ServiceExt as _;
 
@@ -20,20 +20,29 @@ fn generated() -> Outcome<Value> {
 }
 
 fn status_of(path: &str) -> Outcome<StatusCode> {
-    let app = router(RequestIdPolicy::Generate, support::store()?.1);
+    let state = support::app_in(&support::directory()?, Registration::Closed)?;
+    let app = router(RequestIdPolicy::Generate, state);
     let request = Request::builder().uri(path).body(Body::empty())?;
     let runtime = tokio::runtime::Runtime::new()?;
     Ok(runtime.block_on(app.oneshot(request))?.status())
 }
 
 #[test]
-fn the_document_lists_the_health_routes_the_server_answers() {
+fn the_document_lists_every_route_the_server_answers() {
     let document = generated().unwrap();
     let paths = document["paths"].as_object().unwrap();
     let mut listed: Vec<_> = paths.keys().map(String::as_str).collect();
     listed.sort_unstable();
-    assert_eq!(listed, ["/api/v1/health/live", "/api/v1/health/ready"]);
-    for path in listed {
+    let expected = [
+        "/api/v1/health/live",
+        "/api/v1/health/ready",
+        "/api/v1/sessions",
+        "/api/v1/sessions/current",
+        "/api/v1/sessions/current/sign-out",
+        "/api/v1/users",
+    ];
+    assert_eq!(listed, expected);
+    for path in &listed[..2] {
         assert_eq!(status_of(path).unwrap(), StatusCode::OK, "{path}");
     }
 }
@@ -60,7 +69,18 @@ fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {
             "not_found",
             "method_not_allowed",
             "internal_error",
-            "unavailable"
+            "unavailable",
+            "invalid_request",
+            "invalid_credentials",
+            "unauthenticated",
+            "registration_closed",
+            "invalid_setup_token",
+            "email_taken",
+            "already_exists",
+            "invalid_email",
+            "password_too_short",
+            "password_too_long",
+            "password_is_email"
         ])
     );
 }

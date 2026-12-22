@@ -12,7 +12,7 @@ use axum::extract::ConnectInfo;
 use axum::http::{Request, StatusCode};
 use axum::routing::get;
 use muninn::router::{router, wrap};
-use muninn_shared::config::{Config, RequestIdPolicy};
+use muninn_shared::config::{Config, Registration, RequestIdPolicy};
 use muninn_shared::telemetry::{log_panics_by_location, subscriber};
 use serde_json::{Value, json};
 use tower::ServiceExt as _;
@@ -97,7 +97,8 @@ fn request(method: &str, uri: &str) -> Outcome<Request<Body>> {
 }
 
 fn app() -> Outcome<Router> {
-    Ok(router(RequestIdPolicy::Generate, support::store()?.1))
+    let state = support::app_in(&support::directory()?, Registration::Closed)?;
+    Ok(router(RequestIdPolicy::Generate, state))
 }
 
 #[test]
@@ -111,11 +112,12 @@ fn health_endpoints_answer_ok_without_version_information() {
 
 #[test]
 fn ready_answers_unavailable_when_the_database_cannot_be_queried() {
-    let (directory, store) = support::store().unwrap();
+    let directory = support::directory().unwrap();
+    let state = support::app_in(&directory, Registration::Closed).unwrap();
     let raw = rusqlite::Connection::open(directory.join("muninn.db")).unwrap();
     raw.execute_batch("DROP TABLE schema_migrations;").unwrap();
     let (log, _guard) = capture().unwrap();
-    let app = router(RequestIdPolicy::Generate, store);
+    let app = router(RequestIdPolicy::Generate, state);
     let answered = answer(app, request("GET", "/api/v1/health/ready").unwrap()).unwrap();
     assert_eq!(answered.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(answered.body, json!({"code": "unavailable", "params": {}}));
@@ -205,7 +207,8 @@ fn an_unmatched_path_and_an_invented_method_are_not_logged_as_sent() {
 fn answered_id(policy: RequestIdPolicy, sent: &str) -> Outcome<String> {
     let mut asked = request("GET", "/api/v1/health/live")?;
     asked.headers_mut().insert("x-request-id", sent.parse()?);
-    Ok(answer(router(policy, support::store()?.1), asked)?.request_id)
+    let state = support::app_in(&support::directory()?, Registration::Closed)?;
+    Ok(answer(router(policy, state), asked)?.request_id)
 }
 
 #[test]

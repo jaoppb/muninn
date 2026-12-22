@@ -2,6 +2,7 @@
 //! reports every problem at once.
 
 mod error;
+mod identity;
 mod server;
 mod source;
 mod telemetry;
@@ -9,6 +10,7 @@ mod telemetry;
 use std::ffi::OsString;
 
 pub use error::{ConfigError, ConfigErrors, InvalidValue};
+pub use identity::{IdentityConfig, Registration};
 pub use server::{DatabasePath, PublicUrl, ServerConfig};
 pub use telemetry::{LogFilter, LogFormat, RequestIdPolicy, TelemetryConfig};
 
@@ -27,9 +29,13 @@ impl Read {
         let database = source.required("MUNINN_DATABASE_PATH", DatabasePath::parse);
         let server = ServerConfig::read(&mut source, database.clone());
         let telemetry = TelemetryConfig::read(&mut source);
-        let config = server
-            .zip(telemetry)
-            .map(|(server, telemetry)| Config { server, telemetry });
+        let identity = IdentityConfig::read(&mut source);
+        let parts = server.zip(telemetry).zip(identity);
+        let config = parts.map(|((server, telemetry), identity)| Config {
+            server,
+            telemetry,
+            identity,
+        });
         Self {
             config,
             database,
@@ -57,6 +63,7 @@ impl Read {
 pub struct Config {
     server: ServerConfig,
     telemetry: TelemetryConfig,
+    identity: IdentityConfig,
 }
 
 impl Config {
@@ -85,6 +92,12 @@ impl Config {
     #[must_use]
     pub const fn server(&self) -> &ServerConfig {
         &self.server
+    }
+
+    /// Settings of users and sign-in.
+    #[must_use]
+    pub const fn identity(&self) -> &IdentityConfig {
+        &self.identity
     }
 
     /// Settings of logging and request identification.

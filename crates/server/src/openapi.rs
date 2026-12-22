@@ -1,12 +1,13 @@
 //! The HTTP API as served and as documented: one router yields both, so a route registered with
 //! `routes!` cannot be missing from the document. `just openapi` commits it (ADR 0011).
 
-use muninn_shared::store::Store;
+use muninn_identity::adapters::http as identity;
 use utoipa::OpenApi;
 use utoipa::openapi::extensions::Extensions;
 use utoipa::openapi::{RefOr, Schema};
 use utoipa_axum::router::OpenApiRouter;
 
+use crate::app::AppState;
 use crate::health;
 
 /// What the document holds beyond the routes. The version names the `/api/v1` contract, not the
@@ -35,8 +36,9 @@ fn open_error_codes(openapi: &mut utoipa::openapi::OpenApi) {
 
 /// Every route of the API under its root, still waiting for its state.
 #[must_use]
-pub fn api() -> OpenApiRouter<Store> {
-    OpenApiRouter::with_openapi(Document::openapi()).nest("/api/v1", health::routes())
+pub fn api() -> OpenApiRouter<AppState> {
+    let routes = health::routes().merge(identity::routes());
+    OpenApiRouter::with_openapi(Document::openapi()).nest("/api/v1", routes)
 }
 
 /// The `OpenAPI` document as committed in `docs/openapi/v1.json`, without the final newline.

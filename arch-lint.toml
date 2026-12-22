@@ -95,3 +95,16 @@ scope = "adapters"
 deny = ["muninn::**"]
 message = "crates/server is the composition root: nothing below it depends on it"
 severity = "error"
+
+# Slice isolation: a slice never depends on another slice. A cross-slice need is a port declared by
+# the consumer and implemented in crates/server.
+[[scopes]]
+name = "identity"
+paths = ["crates/features/identity/**"]
+
+[[restrict-use]]
+name = "identity-is-isolated"
+scope = "identity"
+deny = ["muninn_accounts::**", "muninn_cards::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
+message = "a slice never depends on another slice; declare a port and implement it in crates/server"
+severity = "error"

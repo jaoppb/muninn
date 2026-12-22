@@ -20,6 +20,7 @@ The server reads its settings from the environment and names every invalid one b
 | `MUNINN_DATABASE_PATH` | required | The database file. A missing last directory is created, inside one that exists |
 | `MUNINN_MASTER_KEY_FILE` | required | A file of exactly 32 random bytes. Created for a new database when missing; keep it apart from the database |
 | `MUNINN_PUBLIC_URL` | required | The origin people use, such as `https://muninn.example.org`; `http` only for localhost or a loopback address |
+| `MUNINN_REGISTRATION` | `closed` | `closed` or `open`: whether people other than the first may register |
 | `MUNINN_LISTEN_ADDR` | `127.0.0.1:8080` | IP address and port |
 | `MUNINN_LOG_FORMAT` | `human` | `human` or `json` |
 | `MUNINN_LOG` | `info` | A `tracing` filter, such as `info,muninn=debug` |
@@ -30,6 +31,17 @@ At start the server opens the database, applies pending migrations and checks th
 Read models are tables derived from the events. When an upgrade changes one, the server refuses to start and names the command: stop the server, then run `muninn read-models rebuild <name>` or `muninn read-models rebuild --all` with the same environment.
 
 Health is at `/api/v1/health/live` and `/api/v1/health/ready`; `ready` answers 503 when the database does not.
+
+## Users
+
+While no user exists, the server prints a setup token on standard error at each start; the first registration needs it, in either registration mode. The operator can also manage users on the server's host, with the same environment and with the server running or not:
+
+```bash
+muninn users create ana@example.org --locale pt-BR
+muninn users reset-password ana@example.org
+```
+
+Both print a generated password once; a reset also ends every session of the user. Muninn has no password change yet (#55), so the person keeps that password.
 
 ## Development
 

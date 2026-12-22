@@ -19,7 +19,7 @@ pub(in crate::store) use log::{Range, read};
 pub use memory::MemoryEventStream;
 pub use names::NameError;
 pub use record::{Envelope, EventHeader, EventKind, StoredEvent, StoredPayload, StreamPosition};
-pub use sqlite::SqliteEventStream;
+pub use sqlite::{Accompanied, SqliteEventStream};
 
 /// The position of a stream's head if `expected` holds, 0 for a stream yet to exist.
 fn position_for(

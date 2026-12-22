@@ -4,11 +4,14 @@ use std::error::Error;
 use std::io::{self, Write as _};
 use std::process::ExitCode;
 
-use muninn::cli::{self, Invocation};
+use muninn::app::{AppState, state};
+use muninn::cli::{self, Invocation, UserCommand};
+use muninn::operator::{OperatorError, run_user_command};
 use muninn::read_models::registry;
 use muninn::router::router;
 use muninn::serve::{DRAIN_LIMIT, Shutdown, serve, termination};
 use muninn::startup::{StartupError, rebuild, store_to_serve};
+use muninn_identity::application::PortError;
 use muninn_shared::config::{Config, ConfigErrors};
 use muninn_shared::store::read_models::Selection;
 use muninn_shared::telemetry;
@@ -23,6 +26,10 @@ enum StartError {
     Telemetry(String),
     #[error(transparent)]
     Store(#[from] StartupError),
+    #[error("cannot set up identity")]
+    Identity(#[from] PortError),
+    #[error(transparent)]
+    Operator(#[from] OperatorError),
     #[error("cannot listen on MUNINN_LISTEN_ADDR: {0}")]
     Listen(io::Error),
     #[error("server failed: {0}")]
@@ -69,24 +76,46 @@ async fn run(invocation: Invocation) -> Result<(), StartError> {
     match invocation {
         Invocation::Serve => listen(&config).await,
         Invocation::Rebuild(selection) => replay(&config, &selection).await,
+        Invocation::User(command) => manage(&config, &command).await,
     }
 }
 
 async fn replay(config: &Config, selection: &Selection) -> Result<(), StartError> {
-    let rebuilt = rebuild(config.server(), registry(), selection).await?;
+    let read_models = registry().map_err(StartupError::from)?;
+    let rebuilt = rebuild(config.server(), read_models, selection).await?;
     let names = rebuilt.names().join(", ");
     tracing::info!(read_models = %names, events = rebuilt.replayed(), "rebuilt");
     Ok(())
 }
 
+/// The generated password goes to standard output, once, and never through the log.
+async fn manage(config: &Config, command: &UserCommand) -> Result<(), StartError> {
+    let password = run_user_command(config, command).await?;
+    writeln!(io::stdout(), "password: {}", password.expose())?;
+    Ok(())
+}
+
+/// While no user exists, prints the token the first registration needs: on standard error only,
+/// never through the log.
+async fn announce_setup_token(app: &AppState) -> Result<(), StartError> {
+    if let Some(token) = app.identity().issue_setup_token().await? {
+        let notice = "setup token, needed to register the first user";
+        writeln!(io::stderr(), "{notice}: {}", token.expose())?;
+    }
+    Ok(())
+}
+
 async fn listen(config: &Config) -> Result<(), StartError> {
-    let store = store_to_serve(config.server(), registry()).await?;
+    let read_models = registry().map_err(StartupError::from)?;
+    let store = store_to_serve(config.server(), read_models).await?;
+    let app = state(store, config.identity().registration()).await?;
     let listener = TcpListener::bind(config.server().listen())
         .await
         .map_err(StartError::Listen)?;
     let shutdown = termination()?;
+    announce_setup_token(&app).await?;
     tracing::info!(address = %listener.local_addr()?, "listening");
-    let router = router(config.telemetry().request_ids(), store);
+    let router = router(config.telemetry().request_ids(), app);
     serve(listener, router, Shutdown::new(shutdown, DRAIN_LIMIT)).await?;
     tracing::info!("stopped");
     Ok(())

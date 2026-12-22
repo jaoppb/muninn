@@ -8,6 +8,7 @@ use axum::extract::{ConnectInfo, MatchedPath, Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method};
 use axum::middleware::Next;
 use axum::response::Response;
+use muninn_core::ids::CorrelationId;
 use tracing::Instrument as _;
 use uuid::Uuid;
 
@@ -20,10 +21,14 @@ pub const REQUEST_ID_HEADER: &str = "x-request-id";
 /// in [`REQUEST_ID_HEADER`].
 pub async fn trace_request(
     State(policy): State<RequestIdPolicy>,
-    request: Request,
+    mut request: Request,
     next: Next,
 ) -> Response {
     let request_id = request_id(policy, request.headers());
+    // Handlers record it as the correlation id of the events the request leads to.
+    request
+        .extensions_mut()
+        .insert(CorrelationId::from(request_id));
     // An `error` span stays enabled at every level, so each line of a request keeps its id.
     let span = tracing::error_span!("request", request_id = %request_id);
     let mut response = run_logged(request, next).instrument(span).await;

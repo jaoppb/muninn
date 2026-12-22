@@ -1,0 +1,144 @@
+//! Register, sign in and sign out through the API, on SQLite and real argon2id.
+
+use std::error::Error;
+
+use axum::http::{StatusCode, header};
+use muninn_shared::config::Registration;
+use serde_json::json;
+
+#[cfg(test)]
+pub mod support;
+
+use support::http::Answer;
+use support::server::{ANA, HER, HIM, PASSWORD, Person, Server, ana, refused, server, with_ana};
+
+type Outcome<T> = Result<T, Box<dyn Error>>;
+
+fn header_of(answer: &Answer, name: header::HeaderName) -> Option<&str> {
+    answer
+        .headers
+        .get(name)
+        .and_then(|value| value.to_str().ok())
+}
+
+fn assert_registered(answer: &Answer) {
+    assert_eq!(answer.status, StatusCode::CREATED);
+    assert_eq!(answer.body, ana());
+    assert_eq!(header_of(answer, header::ETAG), Some("\"1\""));
+    assert_eq!(header_of(answer, header::SET_COOKIE), None);
+}
+
+/// What signing out answers, and then asking who is signed in.
+fn signed_out(server: &Server, cookie: &str) -> Outcome<(Answer, Answer)> {
+    let out = server.with_cookie("POST /sessions/current/sign-out", cookie)?;
+    let after = server.with_cookie("GET /sessions/current", cookie)?;
+    Ok((out, after))
+}
+
+#[test]
+fn a_person_registers_signs_in_reads_who_they_are_and_signs_out() {
+    let server = server(Registration::Closed).unwrap();
+    let spaced = Person {
+        email: " Ana@Example.org ",
+        ..HER
+    };
+    assert_registered(&server.register(spaced).unwrap());
+    let signed = server.sign_in(ANA, PASSWORD).unwrap();
+    assert_eq!(signed.status, StatusCode::CREATED);
+    assert_eq!(signed.body, json!({"user": ana()}));
+    let current = server.with_cookie("GET /sessions/current", &signed.cookie());
+    assert_eq!(current.unwrap().body, json!({"user": ana()}));
+    let (out, after) = signed_out(&server, &signed.cookie()).unwrap();
+    assert_eq!(out.status, StatusCode::OK);
+    assert_eq!(out.cookie(), "__Host-muninn_session=");
+    refused(&after, StatusCode::UNAUTHORIZED, "unauthenticated");
+}
+
+#[test]
+fn the_cookie_is_host_only_secure_and_hidden_from_scripts() {
+    let (server, first) = with_ana().unwrap();
+    let signed = server.sign_in(ANA, PASSWORD).unwrap();
+    let cookie = header_of(&signed, header::SET_COOKIE).unwrap();
+    let (pair, attributes) = cookie.split_once("; ").unwrap();
+    assert_eq!(
+        attributes,
+        "HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=7776000"
+    );
+    let (name, token) = pair.split_once('=').unwrap();
+    assert_eq!((name, token.len()), ("__Host-muninn_session", 64));
+    assert_ne!(pair, first);
+}
+
+#[test]
+fn an_unknown_email_and_a_wrong_password_get_the_same_answer() {
+    let (server, _) = with_ana().unwrap();
+    let wrong = server.sign_in(ANA, "not her password").unwrap();
+    let unknown = server
+        .sign_in("nobody@example.org", "not her password")
+        .unwrap();
+    refused(&wrong, StatusCode::UNAUTHORIZED, "invalid_credentials");
+    assert_eq!((wrong.status, wrong.body), (unknown.status, unknown.body));
+}
+
+#[test]
+fn the_first_registration_is_refused_without_the_setup_token() {
+    let mut server = server(Registration::Open).unwrap();
+    let token = server.setup.take();
+    let missing = server.register(HER).unwrap();
+    refused(&missing, StatusCode::FORBIDDEN, "invalid_setup_token");
+    server.setup = token;
+    let accepted = server.register(HER).unwrap();
+    assert_eq!(accepted.status, StatusCode::CREATED);
+}
+
+#[test]
+fn closed_registration_refuses_once_a_user_exists() {
+    let (server, _) = with_ana().unwrap();
+    let second = server.register(HIM).unwrap();
+    refused(&second, StatusCode::FORBIDDEN, "registration_closed");
+}
+
+/// Registrations an open server with Ana refuses, with the status and code of each.
+fn refused_registrations() -> [(Person, u16, &'static str); 6] {
+    let weak = |password| Person { password, ..HIM };
+    let taken_email = Person { email: ANA, ..HIM };
+    let no_address = Person {
+        email: "bia",
+        ..HIM
+    };
+    let not_v7 = Person {
+        user_id: "0198c0de-0000-4000-8000-000000000002",
+        ..HIM
+    };
+    [
+        (HER, 409, "already_exists"),
+        (taken_email, 409, "email_taken"),
+        (no_address, 422, "invalid_email"),
+        (weak("short"), 422, "password_too_short"),
+        (weak("bia@example.org"), 422, "password_is_email"),
+        (not_v7, 400, "invalid_request"),
+    ]
+}
+
+#[test]
+fn open_registration_names_what_is_taken_or_wrong() {
+    let mut server = server(Registration::Open).unwrap();
+    server.register(HER).unwrap();
+    server.setup = None;
+    for (person, status, code) in refused_registrations() {
+        let answer = server.register(person).unwrap();
+        refused(&answer, StatusCode::from_u16(status).unwrap(), code);
+    }
+}
+
+#[test]
+fn a_body_that_cannot_be_read_is_an_invalid_request() {
+    let server = server(Registration::Open).unwrap();
+    for body in [
+        json!("{"),
+        json!({"email": ANA, "password": PASSWORD, "admin": true}),
+    ] {
+        let answer = server.post("POST /sessions", body).unwrap();
+        refused(&answer, StatusCode::BAD_REQUEST, "invalid_request");
+    }
+}
