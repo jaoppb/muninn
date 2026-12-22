@@ -40,6 +40,19 @@ function formatMoney(money: Money, locale: Locale): string {
   return formatter(locale, money.currency).format(decimalText(money));
 }
 
+// The amount as typed in a field: no symbol and no grouping surprises.
+function formatAmount(money: Money, locale: Locale): string {
+  return formatter(locale, money.currency)
+    .formatToParts(decimalText(money))
+    .filter((part) => part.type !== "currency" && part.type !== "literal")
+    .map((part) => part.value)
+    .join("");
+}
+
+function currencySymbol(locale: Locale, currency: string): string {
+  return separators(locale, currency).symbol;
+}
+
 function separators(locale: Locale, currency: string): Separators {
   const parts = formatter(locale, currency).formatToParts(sample);
   const part = (type: Intl.NumberFormatPartTypes): string =>
@@ -80,4 +93,4 @@ function parseMoney(text: string, locale: Locale, currency: string): Money | und
   return minorUnits === undefined ? undefined : { minorUnits, currency };
 }
 
-export { formatMoney, type Money, parseMoney };
+export { currencySymbol, formatAmount, formatMoney, type Money, parseMoney };

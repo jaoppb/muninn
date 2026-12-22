@@ -1,0 +1,101 @@
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
+import { AccountCard } from "../components/molecules/account-card.tsx";
+import { BreakdownRow } from "../components/molecules/breakdown-row.tsx";
+import { MonthSwitcher } from "../components/molecules/month-switcher.tsx";
+import { StatCard } from "../components/molecules/stat-card.tsx";
+import { TopBar } from "../components/molecules/top-bar.tsx";
+import { BottomBar } from "../components/organisms/bottom-bar.tsx";
+import { EntryRow } from "../components/organisms/entry-row.tsx";
+import { Sidebar } from "../components/organisms/sidebar.tsx";
+import { TableHeader } from "../components/organisms/table-header.tsx";
+import { UserMenu, UserMenuButton } from "../components/organisms/user-menu.tsx";
+import type { Entry } from "../components/types.ts";
+
+const nothing = (): undefined => undefined;
+const email = "ana@example.com";
+const actions = [
+  { label: "Rename", onSelect: nothing },
+  { label: "Archive", onSelect: nothing },
+];
+const hrefs = { month: "#month", entries: "#entries", accounts: "#accounts" };
+const brl = (minorUnits: number) => ({ minorUnits, currency: "BRL" });
+const expense: Entry = {
+  kind: "expense",
+  date: "2026-12-22",
+  name: "Pão de Açúcar",
+  account: "Nubank",
+  tags: ["mercado"],
+  amount: brl(18_240),
+};
+const entries: Entry[] = [
+  expense,
+  { ...expense, kind: "income", name: "Empresa Ltda", amount: brl(850_000) },
+  { ...expense, date: "2026-12-20", voided: true },
+];
+const shares = [1, 0.75, 0.5, 0.25, 0.12];
+
+function Data(): VNode {
+  return (
+    <>
+      <div class="grid items-start gap-4 md:grid-cols-3">
+        <StatCard kind="income" amount={brl(850_000)} href="#income" />
+        <StatCard kind="expenses" amount={brl(513_290)} href="#expenses" />
+        <StatCard kind="balance" amount={brl(336_710)} />
+        <AccountCard
+          name="Conta corrente"
+          institution="Nubank"
+          balance={brl(421_075)}
+          actions={actions}
+        />
+        <AccountCard
+          name="Poupança"
+          institution="Nubank"
+          balance={brl(421_075)}
+          actions={actions}
+          archived={true}
+        />
+      </div>
+      <div class="max-w-105">
+        {shares.map((share) => (
+          <BreakdownRow
+            key={share}
+            label="mercado"
+            amount={brl(124_030)}
+            share={share}
+            href="#tag"
+          />
+        ))}
+      </div>
+      <div>
+        <TableHeader />
+        <ul>
+          {entries.map((entry) => (
+            <EntryRow key={`${entry.name}-${entry.date}`} entry={entry} actions={actions} />
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+function Navigation(): VNode {
+  const [month, setMonth] = useState("2026-12");
+  return (
+    <>
+      <TopBar title="Month">
+        <UserMenuButton place="top-bar" email={email} onSignOut={nothing} />
+      </TopBar>
+      <BottomBar current="month" hrefs={hrefs} onAdd={nothing} />
+      <div class="hidden h-100 md:flex">
+        <Sidebar current="entries" hrefs={hrefs} onAdd={nothing}>
+          <UserMenuButton place="sidebar" email={email} onSignOut={nothing} />
+        </Sidebar>
+      </div>
+      <UserMenu email={email} onSignOut={nothing} signOutFailed={true} />
+      <MonthSwitcher month={month} onChange={setMonth} />
+    </>
+  );
+}
+
+export { Data, Navigation };
