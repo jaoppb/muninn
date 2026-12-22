@@ -58,7 +58,7 @@ function ToastRegion({ children }: { children?: ComponentChildren }): VNode {
     <section
       aria-label={t("common.notifications")}
       aria-live="polite"
-      class="pointer-events-none fixed inset-x-4 bottom-20 z-20 flex flex-col items-center gap-2 md:bottom-4"
+      class="pointer-events-none fixed inset-x-4 bottom-20 z-20 flex flex-col items-center gap-2 md:right-8 md:bottom-8 md:items-end"
     >
       {children}
     </section>

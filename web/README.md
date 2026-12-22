@@ -35,7 +35,7 @@ The export holds, from the file in `fileKey`:
 
 ## Screens and session
 
-`src/session/` holds who is signed in: it asks the server on load, keeps the CSRF token in the API client and turns any `unauthenticated` answer into a return to sign-in. `destination.ts` decides where an address leads. `src/screens/` has the signed-out screens and the signed-in shell; a new section gets its page inside `Shell`.
+`src/session/` holds who is signed in: it asks the server on load, keeps the CSRF token in the API client and turns any `unauthenticated` answer into a return to sign-in. `destination.ts` decides where an address leads. `src/screens/` has the signed-out screens and the signed-in shell; a new section gets its page inside `Shell` (the bank accounts page is `screens/accounts/`). Screens call the server with `useApi()` (`src/api/context.ts`), the client that holds the session's CSRF token.
 
 In development the app and the API must share one origin, and `MUNINN_PUBLIC_URL` must be the address the browser shows.
 
