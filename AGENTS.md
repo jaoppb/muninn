@@ -108,6 +108,7 @@ Changing a rule means editing `arch-lint.toml` or `[architecture]` in a pull req
 - **Language.** Code, comments, commits and documentation are in English and use the words of `docs/glossary.md`. The never-translated terms keep their spelling everywhere.
 - **Localization.** No user-facing text outside the web app's message catalogs. Every key exists in `en` and `pt-BR` in the pull request that adds it.
 - **Design.** No screen is built without an approved Figma frame (ADR 0008).
+- **impeccable.** Use the vendored skill (`.agents/skills/impeccable`, linked from `.claude/skills`) when designing, building or reviewing UI: Figma frames or `web/`. Figma wins and impeccable never overrides an approved frame. `DESIGN.md` mirrors Figma and is regenerated with `impeccable document`, never edited by hand. Do not edit or update the vendored copy in place: upgrading is a fresh copy of an upstream release tag (plus its `LICENSE` and `NOTICE.md`) and an update of `skills-lock.json`, whose `computedHash` is the SHA-256 of every file's relative path and bytes, in path order.
 - **Formatting.** `rustfmt.toml` and `.rumdl.toml` are authoritative; run `just fmt`.
 
 ## 6. Repository memory
