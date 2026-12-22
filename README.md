@@ -22,3 +22,7 @@ just check         # every check CI runs
 ```
 
 The roadmap lives in the [milestones](https://github.com/jaoppb/muninn/milestones).
+
+## Licence
+
+Copyright (C) 2026 jaoppb. Muninn is licensed under the GNU Affero General Public License, version 3 only (`AGPL-3.0-only`): see [`LICENSE`](LICENSE).

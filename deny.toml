@@ -18,6 +18,9 @@ allow = [
     "Unicode-3.0",
 ]
 confidence-threshold = 0.9
+# Muninn's own unpublished crates are AGPL-3.0-only; skipping them keeps AGPL out of `allow`,
+# so a third-party AGPL dependency is still rejected.
+private = { ignore = true }
 
 [bans]
 multiple-versions = "deny"

@@ -10,3 +10,4 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 - Repository bootstrap: Nix flake devShell, justfile, Lefthook, strict lints, cargo-deny, arch-lint, `tools.toml`, CI workflows, the rulebook and the founding docs and ADRs (#1, #66)
 - The `main` ruleset in `tools.toml`, and a repository audit in CI that reads the live settings with `REPO_AUDIT_TOKEN` (#2, #67)
+- Muninn is licensed under `AGPL-3.0-only`, with the text in `LICENSE` (#3)
