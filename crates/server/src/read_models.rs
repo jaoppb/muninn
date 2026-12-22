@@ -1,9 +1,13 @@
 //! Every slice's read models, in one registry.
 
-use muninn_shared::store::read_models::ReadModels;
+use muninn_identity::adapters::sqlite::UsersReadModel;
+use muninn_shared::store::read_models::{DuplicateName, ReadModels};
 
-/// The read models of this server. No slice has one yet.
-#[must_use]
-pub fn registry() -> ReadModels {
-    ReadModels::default()
+/// The read models of this server.
+///
+/// # Errors
+///
+/// When two share a name.
+pub fn registry() -> Result<ReadModels, DuplicateName> {
+    ReadModels::default().with(UsersReadModel)
 }

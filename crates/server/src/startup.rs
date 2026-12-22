@@ -3,8 +3,11 @@
 
 use std::io;
 
+use muninn_identity::adapters::sqlite::MIGRATIONS as IDENTITY;
 use muninn_shared::config::ServerConfig;
-use muninn_shared::store::read_models::{ReadModelError, ReadModels, Rebuilt, Selection};
+use muninn_shared::store::read_models::{
+    DuplicateName, ReadModelError, ReadModels, Rebuilt, Selection,
+};
 use muninn_shared::store::{OpenError, Sources, Store, StoreSettings};
 
 /// Why the store cannot be used.
@@ -16,6 +19,9 @@ pub enum StartupError {
     /// The read models cannot be checked or rebuilt.
     #[error("cannot update the read models")]
     ReadModels(#[from] ReadModelError),
+    /// The read models cannot be registered.
+    #[error(transparent)]
+    Registry(#[from] DuplicateName),
     /// Some read models are behind the events.
     #[error("read models are behind: {names}; stop the server and run `{command}`")]
     Behind {
@@ -24,7 +30,8 @@ pub enum StartupError {
         /// What rebuilds them.
         command: String,
     },
-    /// A rebuild never creates a database: a wrong path would rebuild an empty one.
+    /// Neither a rebuild nor an operator command creates a database: a wrong path would act on
+    /// an empty one.
     #[error("there is no database at MUNINN_DATABASE_PATH")]
     NoDatabase,
     /// The database path cannot be inspected.
@@ -35,6 +42,7 @@ pub enum StartupError {
 /// Opens the database and says what is wrong with its files.
 async fn open(server: &ServerConfig, read_models: ReadModels) -> Result<Store, OpenError> {
     let settings = StoreSettings::new(server.database().as_path(), server.master_key())
+        .with_migrations(IDENTITY)
         .with_read_models(read_models);
     let opened = Store::open(settings, Sources::default()).await?;
     for warning in opened.warnings() {
@@ -65,6 +73,24 @@ pub async fn store_to_serve(
     })
 }
 
+async fn existing(server: &ServerConfig) -> Result<(), StartupError> {
+    let found = tokio::fs::try_exists(server.database().as_path()).await?;
+    found.then_some(()).ok_or(StartupError::NoDatabase)
+}
+
+/// The store of a database that already exists, as ready as for serving.
+///
+/// # Errors
+///
+/// When there is no database, and as [`store_to_serve`].
+pub async fn store_of_existing(
+    server: &ServerConfig,
+    read_models: ReadModels,
+) -> Result<Store, StartupError> {
+    existing(server).await?;
+    store_to_serve(server, read_models).await
+}
+
 /// Rebuilds the selected read models of an existing database.
 ///
 /// # Errors
@@ -75,9 +101,7 @@ pub async fn rebuild(
     read_models: ReadModels,
     selection: &Selection,
 ) -> Result<Rebuilt, StartupError> {
-    if !tokio::fs::try_exists(server.database().as_path()).await? {
-        return Err(StartupError::NoDatabase);
-    }
+    existing(server).await?;
     let store = open(server, read_models).await?;
     Ok(store.rebuild(selection).await?)
 }

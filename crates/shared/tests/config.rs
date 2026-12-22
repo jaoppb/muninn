@@ -6,7 +6,7 @@ use std::io;
 use std::os::unix::ffi::OsStringExt as _;
 
 use muninn_shared::config::{
-    Config, ConfigError, ConfigErrors, InvalidValue, LogFormat, RequestIdPolicy,
+    Config, ConfigError, ConfigErrors, InvalidValue, LogFormat, Registration, RequestIdPolicy,
 };
 
 type Loaded = io::Result<Result<Config, ConfigErrors>>;
@@ -178,4 +178,16 @@ fn a_value_that_is_not_unicode_is_refused() {
         reason: InvalidValue::NotUnicode,
     };
     assert_eq!(errors.errors().first(), Some(&first));
+}
+
+#[test]
+fn registration_is_closed_unless_set_to_open() {
+    let closed = load(&[]).unwrap().unwrap();
+    assert_eq!(closed.identity().registration(), Registration::Closed);
+    let open = load(&[("MUNINN_REGISTRATION", "open")]).unwrap().unwrap();
+    assert_eq!(open.identity().registration(), Registration::Open);
+    assert_eq!(
+        refusal("MUNINN_REGISTRATION", "yes"),
+        invalid("MUNINN_REGISTRATION", InvalidValue::Registration)
+    );
 }

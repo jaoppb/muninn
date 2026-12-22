@@ -32,6 +32,9 @@ pub enum InvalidValue {
     /// Not a tracing filter directive.
     #[error("must be a filter such as `info` or `info,muninn=debug`")]
     LogFilter,
+    /// Unknown registration mode.
+    #[error("must be `closed` or `open`")]
+    Registration,
     /// Unknown request id policy.
     #[error("must be `generate` or `accept`")]
     RequestIdPolicy,

@@ -10,13 +10,14 @@ use muninn_core::event_store::{
     StreamWrite,
 };
 
-use super::append::append;
+use super::append::{Also, Work, append};
 use super::batch::{Batch, Target};
 use super::codec::{EncodedEvent, EventCodec, RecordedEvent};
 use super::load::{Record, load};
 use super::names::{check_event_type, slice_of};
 use super::non_empty;
 use crate::store::Store;
+use rusqlite::Transaction;
 
 /// The streams of one aggregate in the database. Payloads are encrypted with the owner's key.
 pub struct SqliteEventStream<A, C> {
@@ -82,6 +83,56 @@ impl<A: Aggregate, C: EventCodec<A::Event>> SqliteEventStream<A, C> {
     }
 }
 
+/// A write and what commits with it, for the ordinary tables that must change with the events.
+pub struct Accompanied<A: Aggregate> {
+    write: StreamWrite<A>,
+    also: Also,
+}
+
+impl<A: Aggregate> fmt::Debug for Accompanied<A> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("Accompanied")
+            .finish_non_exhaustive()
+    }
+}
+
+impl<A: Aggregate> Accompanied<A> {
+    /// `write`, and `also` run in its transaction. `also` failing rolls the append back.
+    pub fn new(
+        write: StreamWrite<A>,
+        also: impl FnOnce(&Transaction<'_>) -> Result<(), Cause> + Send + 'static,
+    ) -> Self {
+        Self {
+            write,
+            also: Box::new(also),
+        }
+    }
+}
+
+impl<A: Aggregate, C: EventCodec<A::Event>> SqliteEventStream<A, C> {
+    /// Appends like [`EventStream::append`], in one transaction with the accompanying write.
+    ///
+    /// # Errors
+    ///
+    /// As [`EventStream::append`]; the accompanying write failing is [`AppendError::Storage`].
+    pub async fn append_with(
+        &self,
+        stream: StreamRef<A>,
+        accompanied: Accompanied<A>,
+    ) -> Result<StreamVersion, AppendError> {
+        let Accompanied { write, also } = accompanied;
+        let batch = self.batch(stream, &write).map_err(AppendError::Storage)?;
+        let work = Work::new(batch, also);
+        let store = self.store.clone();
+        self.store
+            .database()
+            .call(move |connection| append(connection, &store, work))
+            .await
+            .map_err(|error| AppendError::Storage(error.into()))?
+    }
+}
+
 impl<A: Aggregate, C: EventCodec<A::Event>> EventStream<A> for SqliteEventStream<A, C> {
     async fn load(&self, stream: StreamRef<A>) -> Result<LoadedStream<A>, LoadError> {
         let target = Self::target(stream);
@@ -103,12 +154,7 @@ impl<A: Aggregate, C: EventCodec<A::Event>> EventStream<A> for SqliteEventStream
         stream: StreamRef<A>,
         write: StreamWrite<A>,
     ) -> Result<StreamVersion, AppendError> {
-        let batch = self.batch(stream, &write).map_err(AppendError::Storage)?;
-        let store = self.store.clone();
-        self.store
-            .database()
-            .call(move |connection| append(connection, &store, &batch))
+        self.append_with(stream, Accompanied::new(write, |_| Ok(())))
             .await
-            .map_err(|error| AppendError::Storage(error.into()))?
     }
 }

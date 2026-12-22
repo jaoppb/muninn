@@ -173,3 +173,34 @@ fn a_rebuild_exits_once_done_and_fails_without_a_database() {
     assert!(!missing.status.success());
     assert!(message.contains("MUNINN_DATABASE_PATH"), "{message}");
 }
+
+/// Starts the server in `directory`, stops it, and returns its standard output and error.
+fn printed_by_a_start(directory: &Path) -> Outcome<(String, String)> {
+    let mut child = start(directory)?;
+    let output = child.stdout.take().ok_or("no standard output")?;
+    let mut logs = BufReader::new(output);
+    listening_line(&mut logs)?;
+    send_signal(&child, "-TERM")?;
+    let mut rest = String::new();
+    logs.read_to_string(&mut rest)?;
+    let mut errors = String::new();
+    let stderr = child.stderr.take().ok_or("no standard error")?;
+    BufReader::new(stderr).read_to_string(&mut errors)?;
+    child.wait()?;
+    Ok((rest, errors))
+}
+
+#[test]
+fn a_server_without_users_prints_a_fresh_setup_token_on_standard_error_only() {
+    let directory = support::directory().unwrap();
+    let token_of = || {
+        let (logs, errors) = printed_by_a_start(&directory).unwrap();
+        let line = errors.lines().find(|line| line.contains("setup token"));
+        let token = line.and_then(|line| line.rsplit(' ').next()).unwrap();
+        assert!(!logs.contains(token), "{logs}");
+        token.to_owned()
+    };
+    let (first, second) = (token_of(), token_of());
+    assert_eq!(first.len(), 64);
+    assert_ne!(first, second);
+}

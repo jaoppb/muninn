@@ -55,10 +55,245 @@
           }
         }
       }
+    },
+    "/api/v1/sessions": {
+      "post": {
+        "summary": "Sign in.",
+        "operationId": "sign_in",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "A new session, carried by the cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/current": {
+      "get": {
+        "summary": "Who is signed in.",
+        "operationId": "current",
+        "responses": {
+          "200": {
+            "description": "The live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/current/sign-out": {
+      "post": {
+        "summary": "Sign out: the session is deleted on the server and the cookie cleared.",
+        "operationId": "sign_out",
+        "responses": {
+          "200": {
+            "description": "The session that ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "post": {
+        "summary": "Register a user. It does not sign them in.",
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The user exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`registration_closed` or `invalid_setup_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`email_taken` or `already_exists`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_email` or a `password_*` rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountBody": {
+        "type": "object",
+        "description": "The new user's id, sign-in name and password.",
+        "required": [
+          "id",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The sign-in name."
+          },
+          "id": {
+            "type": "string",
+            "description": "A UUID v7 the client chose."
+          },
+          "password": {
+            "type": "string",
+            "description": "12 to 128 characters, different from the email."
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "The body of every failed request.",
@@ -90,7 +325,18 @@
           "not_found",
           "method_not_allowed",
           "internal_error",
-          "unavailable"
+          "unavailable",
+          "invalid_request",
+          "invalid_credentials",
+          "unauthenticated",
+          "registration_closed",
+          "invalid_setup_token",
+          "email_taken",
+          "already_exists",
+          "invalid_email",
+          "password_too_short",
+          "password_too_long",
+          "password_is_email"
         ]
       },
       "Health": {
@@ -102,6 +348,98 @@
         "properties": {
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "LocaleTag": {
+        "type": "string",
+        "description": "The person's language.",
+        "enum": [
+          "en",
+          "pt-BR"
+        ]
+      },
+      "RegisterBody": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AccountBody"
+          },
+          {
+            "type": "object",
+            "required": [
+              "locale"
+            ],
+            "properties": {
+              "locale": {
+                "$ref": "#/components/schemas/LocaleTag",
+                "description": "The person's language."
+              },
+              "setupToken": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Needed only while no user exists."
+              }
+            }
+          }
+        ],
+        "description": "A new user. The JSON is flat; unknown fields are refused."
+      },
+      "SessionResource": {
+        "type": "object",
+        "description": "The session of the request.",
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserResource"
+          }
+        }
+      },
+      "SignInBody": {
+        "type": "object",
+        "description": "Who is signing in.",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The sign-in name."
+          },
+          "password": {
+            "type": "string",
+            "description": "The password."
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserResource": {
+        "type": "object",
+        "description": "A user.",
+        "required": [
+          "id",
+          "email",
+          "locale",
+          "version"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/LocaleTag"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           }
         }
       }

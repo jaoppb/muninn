@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/core",
+    "crates/features/identity",
     "crates/server",
     "crates/shared",
     "tests/architecture",
@@ -20,12 +21,14 @@ publish = false
 
 [workspace.dependencies]
 arch-lint = "=0.13.1"
+argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "password-hash"] }
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "matched-path", "tokio"] }
 chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc"] }
 clap = { version = "=4.6.10", default-features = false, features = ["error-context", "help", "std", "usage"] }
 getrandom = { version = "=0.4.4", default-features = false, features = ["std"] }
 hkdf = { version = "=0.13.0", default-features = false }
 muninn-core = { path = "crates/core" }
+muninn-identity = { path = "crates/features/identity" }
 muninn-shared = { path = "crates/shared" }
 proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
 rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
@@ -82,3 +85,10 @@ min_ident_chars = "forbid"
 self_named_module_files = "forbid"
 needless_pass_by_value = "forbid"
 ref_option = "forbid"
+
+# argon2id at 64 MiB takes seconds per hash unoptimised.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

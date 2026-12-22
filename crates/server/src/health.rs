@@ -3,14 +3,13 @@
 use std::error::Error;
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{FromRef, State};
+use muninn_shared::http::{ErrorBody, ErrorCode};
 use muninn_shared::store::Store;
 use serde::Serialize;
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
-
-use crate::error::{ErrorBody, ErrorCode};
 
 /// The answer of a passing health check.
 #[derive(Serialize, ToSchema)]
@@ -46,7 +45,11 @@ fn unavailable(error: &dyn Error) -> ErrorCode {
 }
 
 /// The health routes, relative to the API root.
-pub fn routes() -> OpenApiRouter<Store> {
+pub fn routes<S>() -> OpenApiRouter<S>
+where
+    S: Clone + Send + Sync + 'static,
+    Store: FromRef<S>,
+{
     OpenApiRouter::new()
         .routes(routes!(live))
         .routes(routes!(ready))
