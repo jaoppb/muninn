@@ -3,6 +3,7 @@
 
 use std::io;
 
+use muninn_entries::adapters::sqlite::MIGRATIONS as ENTRIES;
 use muninn_identity::adapters::sqlite::MIGRATIONS as IDENTITY;
 use muninn_shared::config::ServerConfig;
 use muninn_shared::store::read_models::{
@@ -43,6 +44,7 @@ pub enum StartupError {
 async fn open(server: &ServerConfig, read_models: ReadModels) -> Result<Store, OpenError> {
     let settings = StoreSettings::new(server.database().as_path(), server.master_key())
         .with_migrations(IDENTITY)
+        .with_migrations(ENTRIES)
         .with_read_models(read_models);
     let opened = Store::open(settings, Sources::default()).await?;
     for warning in opened.warnings() {

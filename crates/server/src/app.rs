@@ -3,6 +3,9 @@
 use std::sync::Arc;
 
 use axum::extract::FromRef;
+use muninn_entries::adapters::http::TagService;
+use muninn_entries::adapters::sqlite::SqliteTags;
+use muninn_entries::application::TagBook;
 use muninn_identity::adapters::http::Service;
 use muninn_identity::adapters::sqlite::SqliteIdentity;
 use muninn_identity::adapters::{Argon2Hasher, OsSecrets};
@@ -28,6 +31,7 @@ impl Pepper for StorePepper {
 pub struct AppState {
     store: Store,
     identity: Arc<Service>,
+    tags: Arc<TagService>,
 }
 
 impl AppState {
@@ -51,6 +55,12 @@ impl FromRef<AppState> for Store {
 impl FromRef<AppState> for Arc<Service> {
     fn from_ref(state: &AppState) -> Self {
         Self::clone(&state.identity)
+    }
+}
+
+impl FromRef<AppState> for Arc<TagService> {
+    fn from_ref(state: &AppState) -> Self {
+        Self::clone(&state.tags)
     }
 }
 
@@ -79,7 +89,9 @@ pub async fn state(store: Store, registration: Registration) -> Result<AppState,
         Argon2Hasher::new(StorePepper(pepper)),
         Settings::new(tools, mode(registration)),
     );
+    let tags = TagBook::new(SqliteTags::new(store.clone()), Arc::new(SystemClock));
     Ok(AppState {
+        tags: Arc::new(tags),
         identity: Arc::new(identity.await?),
         store,
     })
