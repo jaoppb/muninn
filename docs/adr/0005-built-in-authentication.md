@@ -1,6 +1,6 @@
 # 0005. Built-in authentication with server-side sessions
 
-- Status: Accepted
+- Status: Superseded by [0010](0010-authentication-refined-by-the-threat-model.md)
 - Date: 2026-12-22
 
 ## Context

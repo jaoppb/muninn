@@ -154,6 +154,8 @@ One random 256-bit key per user, used for every payload of the streams that user
 
 **Losing the master key file loses every event.** Back it up, apart from the database.
 
+The master key also roots other server-side keys (ADR 0010). A subkey is derived from it with HKDF-SHA-256 and a fixed label per purpose, and only the subkey leaves the store's key handling; a slice never receives the master key. The first subkey is the password pepper, label `muninn-password-pepper-v1`, used by the `identity` slice. Losing the master key file therefore also invalidates every password hash; an operator password reset repairs that.
+
 ### Destroying a key
 
 `UPDATE user_keys SET wrapped_key = NULL, destroyed_at = <now>`. The row stays as a **tombstone**. Triggers forbid deleting a key row, reviving a destroyed one and replacing a key. Connections run with `PRAGMA secure_delete = ON`, and a destruction is followed by `PRAGMA wal_checkpoint(TRUNCATE)`, so the wrapped key does not linger in free pages or in the write-ahead log.
