@@ -42,6 +42,7 @@
               pkgs.jq
               pkgs.actionlint
               pkgs.shellcheck
+              pkgs.oasdiff
               tools.packages.${system}.default
             ];
             MUNINN_DEVSHELL = "1";

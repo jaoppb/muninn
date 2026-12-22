@@ -1,0 +1,110 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Muninn API",
+    "description": "The HTTP API of Muninn.",
+    "license": {
+      "name": "AGPL-3.0-only",
+      "identifier": "AGPL-3.0-only"
+    },
+    "version": "1"
+  },
+  "paths": {
+    "/api/v1/health/live": {
+      "get": {
+        "summary": "The process is serving.",
+        "operationId": "live",
+        "responses": {
+          "200": {
+            "description": "The process is serving",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "summary": "The server can do its work: the database answers.",
+        "operationId": "ready",
+        "responses": {
+          "200": {
+            "description": "The server can do its work",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database does not answer: `unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "description": "The body of every failed request.",
+        "required": [
+          "code",
+          "params"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode",
+            "description": "Why the request failed."
+          },
+          "params": {
+            "type": "object",
+            "description": "Values the client needs to explain the failure, such as the field at fault.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "The machine-readable reason of a failed request.",
+        "x-extensible-enum": [
+          "not_found",
+          "method_not_allowed",
+          "internal_error",
+          "unavailable"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "description": "The answer of a passing health check.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

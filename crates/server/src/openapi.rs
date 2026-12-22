@@ -1,0 +1,51 @@
+//! The HTTP API as served and as documented: one router yields both, so a route registered with
+//! `routes!` cannot be missing from the document. `just openapi` commits it (ADR 0011).
+
+use muninn_shared::store::Store;
+use utoipa::OpenApi;
+use utoipa::openapi::extensions::Extensions;
+use utoipa::openapi::{RefOr, Schema};
+use utoipa_axum::router::OpenApiRouter;
+
+use crate::health;
+
+/// What the document holds beyond the routes. The version names the `/api/v1` contract, not the
+/// release, so a release does not make the committed document stale.
+#[derive(OpenApi)]
+#[openapi(info(
+    title = "Muninn API",
+    version = "1",
+    description = "The HTTP API of Muninn."
+))]
+struct Document;
+
+/// Lists the error codes as `x-extensible-enum` instead of `enum`: a new code is not a breaking
+/// change, and a client has to handle one it does not know.
+fn open_error_codes(openapi: &mut utoipa::openapi::OpenApi) {
+    let components = openapi.components.as_mut();
+    let schema = components.and_then(|all| all.schemas.get_mut("ErrorCode"));
+    let Some(RefOr::T(Schema::Object(code))) = schema else {
+        return;
+    };
+    if let Some(codes) = code.enum_values.take() {
+        let extension = Extensions::builder().add("x-extensible-enum", codes);
+        code.extensions = Some(extension.build());
+    }
+}
+
+/// Every route of the API under its root, still waiting for its state.
+#[must_use]
+pub fn api() -> OpenApiRouter<Store> {
+    OpenApiRouter::with_openapi(Document::openapi()).nest("/api/v1", health::routes())
+}
+
+/// The `OpenAPI` document as committed in `docs/openapi/v1.json`, without the final newline.
+///
+/// # Errors
+///
+/// When the document cannot be written as JSON.
+pub fn document() -> Result<String, impl std::error::Error> {
+    let mut openapi = api().into_openapi();
+    open_error_codes(&mut openapi);
+    openapi.to_pretty_json()
+}

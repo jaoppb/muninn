@@ -7,9 +7,10 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
+use utoipa::ToSchema;
 
 /// The machine-readable reason of a failed request.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ErrorCode {
     /// No route matches the path.
@@ -33,9 +34,12 @@ impl ErrorCode {
     }
 }
 
-#[derive(Serialize)]
-struct ErrorBody {
+/// The body of every failed request.
+#[derive(Serialize, ToSchema)]
+pub(super) struct ErrorBody {
+    /// Why the request failed.
     code: ErrorCode,
+    /// Values the client needs to explain the failure, such as the field at fault.
     params: BTreeMap<&'static str, String>,
 }
 
