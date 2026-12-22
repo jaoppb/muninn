@@ -74,9 +74,14 @@ Events are the source of truth for every aggregate (ADR 0002). [`event-store.md`
 
 ## HTTP API
 
+ADR [0011](adr/0011-http-api-conventions.md) is the full set of conventions every slice follows.
+
 - `axum`, with handlers in each slice's `adapters/http`. `crates/server` mounts them under `/api/v1`.
-- The OpenAPI document is generated from code (`utoipa`), committed under `docs/openapi/`, and checked for staleness and for breaking changes in CI.
+- Reads and creation are REST resources at flat URLs; each change is an action, `POST /{collection}/{id}/{verb}`. A creation sends its own UUID v7 `id`.
+- An action names the `version` it saw, in the body or as `If-Match`. Lists answer `{items, next}` and page by cursor.
+- JSON is camelCase. Money is `{minorUnits, currency}`, dates are `YYYY-MM-DD`, instants RFC 3339 UTC.
 - Errors are a stable machine-readable `code` plus parameters, never translated text. The client translates.
+- The OpenAPI document is generated from the routes (`utoipa`, registered with `utoipa-axum`'s `routes!`), committed as [`openapi/v1.json`](openapi/v1.json), and checked for staleness and for breaking changes in CI.
 
 ## Security
 
