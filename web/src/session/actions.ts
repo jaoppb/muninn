@@ -1,5 +1,5 @@
 // The use cases of the session, over the API and the state that holds it.
-import type { Api, Failure } from "../api/client.ts";
+import type { Api, Failure, Schemas } from "../api/client.ts";
 import type { Credentials, NewUser, Sessions } from "./context.ts";
 import type { RegistrationStatus, Session } from "./session.ts";
 
@@ -14,14 +14,24 @@ function hasCode(failure: Failure, code: string): boolean {
   return failure.kind === "api" && failure.code === code;
 }
 
+// A session means a user exists, so what was read about signing up is out of date.
+function enter(
+  api: Api,
+  { setSession, setRegistration }: State,
+  { user, csrfToken }: Schemas["SessionResource"],
+): void {
+  api.setCsrfToken(csrfToken);
+  setRegistration(undefined);
+  setSession({ status: "signedIn", user });
+}
+
 // Reads who is signed in and keeps the CSRF token of the answer.
-async function current(api: Api, { setSession }: State): Promise<Failure | undefined> {
+async function current(api: Api, state: State): Promise<Failure | undefined> {
   const outcome = await api.send((http) => http.GET("/api/v1/sessions/current"));
   if (!outcome.ok) {
     return outcome.failure;
   }
-  api.setCsrfToken(outcome.data.csrfToken);
-  setSession({ status: "signedIn", user: outcome.data.user });
+  enter(api, state, outcome.data);
   return undefined;
 }
 
@@ -48,8 +58,7 @@ async function signIn(api: Api, state: State, body: Credentials): Promise<Failur
   if (!outcome.ok) {
     return outcome.failure;
   }
-  api.setCsrfToken(outcome.data.csrfToken);
-  state.setSession({ status: "signedIn", user: outcome.data.user });
+  enter(api, state, outcome.data);
   return undefined;
 }
 

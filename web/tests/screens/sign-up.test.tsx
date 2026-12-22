@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/preact";
+import { fireEvent, screen, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
 import {
@@ -13,6 +13,7 @@ import {
 } from "./support.tsx";
 
 const unprocessable = 422;
+const menuButton = /User menu|ana@example/u;
 const uuidV7 = /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u;
 
 beforeEach(() => {
@@ -50,6 +51,22 @@ describe("setting up a new server", () => {
     expect(body).toMatchObject({ setupToken: "the-token", locale: "en" });
     expect(body.id).toMatch(uuidV7);
     expect(sent("POST /sessions")).toHaveLength(1);
+  });
+
+  it("does not ask for setup again after the first person signs out", async () => {
+    const routes = accepted("setup");
+    routes["POST /sessions/current/sign-out"] = answer(session);
+    open("/sign-up", routes);
+    await screen.findByLabelText("Setup token");
+    fill("Setup token", "the-token");
+    await submit();
+    await screen.findByRole("heading", { name: "Month" });
+
+    const [menu] = screen.getAllByRole("button", { name: menuButton });
+    fireEvent.click(menu as HTMLElement);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByRole("heading", { name: "Sign in to Muninn" })).toBeTruthy();
   });
 
   it("marks a wrong token on its field", async () => {
