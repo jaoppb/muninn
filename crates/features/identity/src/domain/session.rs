@@ -4,6 +4,9 @@ use std::fmt;
 
 use muninn_core::calendar::Instant;
 use muninn_core::ids::UserId;
+use muninn_core::ownership::Owned;
+
+use super::CsrfToken;
 
 const DAY: i64 = 24 * 60 * 60 * 1000;
 
@@ -88,11 +91,27 @@ impl fmt::Debug for TokenDigest {
     }
 }
 
+/// What recognises a session: the digest of the cookie's token, and the CSRF token its
+/// state-changing requests repeat.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SessionKeys {
+    digest: TokenDigest,
+    csrf: CsrfToken,
+}
+
+impl SessionKeys {
+    /// These two.
+    #[must_use]
+    pub const fn new(digest: TokenDigest, csrf: CsrfToken) -> Self {
+        Self { digest, csrf }
+    }
+}
+
 /// One sign-in of one user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Session {
     user: UserId,
-    digest: TokenDigest,
+    keys: SessionKeys,
     opened: Instant,
     seen: Instant,
 }
@@ -100,10 +119,10 @@ pub struct Session {
 impl Session {
     /// A session opened now.
     #[must_use]
-    pub const fn open(user: UserId, digest: TokenDigest, now: Instant) -> Self {
+    pub const fn open(user: UserId, keys: SessionKeys, now: Instant) -> Self {
         Self {
             user,
-            digest,
+            keys,
             opened: now,
             seen: now,
         }
@@ -133,7 +152,13 @@ impl Session {
     /// The digest of its token.
     #[must_use]
     pub const fn digest(&self) -> TokenDigest {
-        self.digest
+        self.keys.digest
+    }
+
+    /// The token its state-changing requests carry.
+    #[must_use]
+    pub const fn csrf(&self) -> CsrfToken {
+        self.keys.csrf
     }
 
     /// When the person signed in.
@@ -146,5 +171,11 @@ impl Session {
     #[must_use]
     pub const fn seen(&self) -> Instant {
         self.seen
+    }
+}
+
+impl Owned for Session {
+    fn owner(&self) -> UserId {
+        self.user
     }
 }

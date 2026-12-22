@@ -30,7 +30,8 @@ pub async fn trace_request(
         .extensions_mut()
         .insert(CorrelationId::from(request_id));
     // An `error` span stays enabled at every level, so each line of a request keeps its id.
-    let span = tracing::error_span!("request", request_id = %request_id);
+    let span =
+        tracing::error_span!("request", request_id = %request_id, user_id = tracing::field::Empty);
     let mut response = run_logged(request, next).instrument(span).await;
     if let Ok(value) = HeaderValue::from_str(&request_id.to_string()) {
         response.headers_mut().insert(REQUEST_ID_HEADER, value);

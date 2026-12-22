@@ -2,7 +2,7 @@
 
 use muninn_core::event_store::Cause;
 
-use crate::domain::{InvalidEmail, WeakPassword};
+use crate::domain::{InvalidEmail, Wait, WeakPassword};
 
 /// A repository or hasher that failed.
 #[derive(Debug, thiserror::Error)]
@@ -55,6 +55,9 @@ pub enum IdentityError {
     /// Unknown email or wrong password; which one is never said.
     #[error("the email and password do not match a user")]
     InvalidCredentials,
+    /// Too many attempts.
+    #[error("too many attempts")]
+    Throttled(Wait),
     /// No live session.
     #[error("there is no live session")]
     Unauthenticated,

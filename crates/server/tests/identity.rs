@@ -10,7 +10,9 @@ use serde_json::json;
 pub mod support;
 
 use support::http::Answer;
-use support::server::{ANA, HER, HIM, PASSWORD, Person, Server, ana, refused, server, with_ana};
+use support::server::{
+    ANA, HER, HIM, PASSWORD, Person, Server, ana, refused, server, server_in, with_ana,
+};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -45,9 +47,11 @@ fn a_person_registers_signs_in_reads_who_they_are_and_signs_out() {
     assert_registered(&server.register(spaced).unwrap());
     let signed = server.sign_in(ANA, PASSWORD).unwrap();
     assert_eq!(signed.status, StatusCode::CREATED);
-    assert_eq!(signed.body, json!({"user": ana()}));
+    let token = signed.body["csrfToken"].as_str().unwrap_or_default();
+    assert_eq!(token.len(), 64);
+    assert_eq!(signed.body, json!({"user": ana(), "csrfToken": token}));
     let current = server.with_cookie("GET /sessions/current", &signed.cookie());
-    assert_eq!(current.unwrap().body, json!({"user": ana()}));
+    assert_eq!(current.unwrap().body, signed.body);
     let (out, after) = signed_out(&server, &signed.cookie()).unwrap();
     assert_eq!(out.status, StatusCode::OK);
     assert_eq!(out.cookie(), "__Host-muninn_session=");
@@ -122,10 +126,11 @@ fn refused_registrations() -> [(Person, u16, &'static str); 6] {
 
 #[test]
 fn open_registration_names_what_is_taken_or_wrong() {
-    let mut server = server(Registration::Open).unwrap();
-    server.register(HER).unwrap();
-    server.setup = None;
+    let first = server(Registration::Open).unwrap();
+    first.register(HER).unwrap();
     for (person, status, code) in refused_registrations() {
+        // A restart each time: one address may only try to register five times an hour.
+        let server = server_in(first.directory.clone(), Registration::Open).unwrap();
         let answer = server.register(person).unwrap();
         refused(&answer, StatusCode::from_u16(status).unwrap(), code);
     }
@@ -141,4 +146,21 @@ fn a_body_that_cannot_be_read_is_an_invalid_request() {
         let answer = server.post("POST /sessions", body).unwrap();
         refused(&answer, StatusCode::BAD_REQUEST, "invalid_request");
     }
+}
+
+const BEFORE_CSRF: &str =
+    include_str!("../../features/identity/src/adapters/sqlite/0001_identity.sql");
+const WITH_CSRF: &str =
+    include_str!("../../features/identity/src/adapters/sqlite/0002_session_csrf.sql");
+
+#[test]
+fn sessions_opened_before_csrf_protection_end_at_the_upgrade() {
+    let database = rusqlite::Connection::open_in_memory().unwrap();
+    database.execute_batch(BEFORE_CSRF).unwrap();
+    let old = "INSERT INTO identity_sessions VALUES (zeroblob(32), 'ana', 1, 1)";
+    database.execute(old, []).unwrap();
+    database.execute_batch(WITH_CSRF).unwrap();
+    let count = "SELECT count(*) FROM identity_sessions";
+    let left: i64 = database.query_row(count, [], |row| row.get(0)).unwrap();
+    assert_eq!(left, 0);
 }

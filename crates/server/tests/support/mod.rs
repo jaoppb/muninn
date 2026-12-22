@@ -1,13 +1,15 @@
 //! A database in a directory of its own.
 
 use std::error::Error;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use muninn::app::{AppState, state};
+use muninn::edge::Edge;
 use muninn::read_models::registry;
 use muninn_identity::adapters::sqlite::MIGRATIONS;
-use muninn_shared::config::Registration;
+use muninn_shared::config::{Config, Registration};
 use muninn_shared::store::{Sources, Store, StoreSettings};
 
 /// A new directory under Cargo's scratch space, unique to this process and call.
@@ -67,8 +69,32 @@ pub fn app_in(directory: &Path, registration: Registration) -> Result<AppState, 
     Ok(runtime.block_on(state(store, registration))?)
 }
 
+/// What the server is configured with, reached at `url` and with these variables besides.
+///
+/// # Errors
+///
+/// When the configuration is refused.
+pub fn edge(url: &str, others: &[(&str, &str)]) -> Result<Edge, Box<dyn Error>> {
+    let lookup = |name: &str| -> Option<OsString> {
+        let fixed = [
+            ("MUNINN_DATABASE_PATH", "muninn.db"),
+            ("MUNINN_MASTER_KEY_FILE", "master.key"),
+            ("MUNINN_PUBLIC_URL", url),
+        ];
+        let mut all = others.iter().copied().chain(fixed);
+        let found = all.find(|(variable, _)| *variable == name);
+        found.map(|(_, value)| value.into())
+    };
+    let runtime = tokio::runtime::Runtime::new()?;
+    let config = runtime.block_on(Config::from_lookup(lookup))?;
+    Ok(Edge::new(&config))
+}
+
 /// Requests to the router.
 pub mod http;
 
 /// A wired server.
 pub mod server;
+
+/// Requests header by header.
+pub mod raw;

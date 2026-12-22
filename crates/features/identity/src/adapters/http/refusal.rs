@@ -2,7 +2,7 @@
 
 use std::error::Error;
 
-use muninn_shared::http::{ErrorCode, Failure};
+use muninn_shared::http::{ClientAddress, ErrorCode, Failure};
 
 use crate::application::{IdentityError, PortError, RegisterError};
 use crate::domain::WeakPassword;
@@ -43,9 +43,23 @@ pub(super) fn refusal(error: &IdentityError) -> Failure {
         IdentityError::InvalidSetupToken => ErrorCode::InvalidSetupToken.naming("setupToken"),
         IdentityError::Register(error) => registration(error),
         IdentityError::InvalidCredentials => ErrorCode::InvalidCredentials.into(),
+        IdentityError::Throttled(wait) => ErrorCode::TooManyRequests.retry_after(wait.seconds()),
         IdentityError::Unauthenticated | IdentityError::UnknownUser => {
             ErrorCode::Unauthenticated.into()
         }
         IdentityError::Port(error) => port(error),
     }
+}
+
+/// As [`refusal`], logging a failed or throttled attempt with where it came from, and never who it
+/// was for.
+pub(super) fn refused(error: &IdentityError, client: ClientAddress) -> Failure {
+    let event = match error {
+        IdentityError::InvalidCredentials => Some("sign-in failed"),
+        IdentityError::Throttled(_) => Some("attempt throttled"),
+        _ => None,
+    };
+    let client_ip = client.address();
+    event.inspect(|event| tracing::warn!(client_ip = %client_ip, "{event}"));
+    refusal(error)
 }

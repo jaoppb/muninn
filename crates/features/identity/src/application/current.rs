@@ -5,19 +5,48 @@ use super::ports::{Sessions, Users};
 use super::service::Identity;
 use crate::domain::{Session, SessionToken, UserProfile};
 
+/// A live session and whose it is.
+#[derive(Debug, Clone)]
+pub struct Live {
+    session: Session,
+    user: UserProfile,
+}
+
+impl Live {
+    /// The session.
+    #[must_use]
+    pub const fn session(&self) -> &Session {
+        &self.session
+    }
+
+    /// Its user.
+    #[must_use]
+    pub const fn user(&self) -> &UserProfile {
+        &self.user
+    }
+}
+
 impl<R: Users + Sessions, H: Send + Sync> Identity<R, H> {
-    /// The user of a live session, which counts as a use of it.
+    /// Whether `presented` is the CSRF token of the session.
+    #[must_use]
+    pub fn csrf_matches(&self, live: &Live, presented: &str) -> bool {
+        let expected = live.session.csrf().expose();
+        self.tools().secrets().same(&expected, presented)
+    }
+
+    /// The live session of a token, which counts as a use of it.
     ///
     /// # Errors
     ///
     /// [`IdentityError::Unauthenticated`] for an unknown or expired token.
-    pub async fn current(&self, token: &SessionToken) -> Result<UserProfile, IdentityError> {
+    pub async fn current(&self, token: &SessionToken) -> Result<Live, IdentityError> {
         let digest = self.tools().secrets().digest(token.expose());
         let session = self.repository().find(digest).await?;
         let session = session.ok_or(IdentityError::Unauthenticated)?;
         self.used(session).await?;
         let user = self.repository().by_id(session.user()).await?;
-        user.ok_or(IdentityError::Unauthenticated)
+        let user = user.ok_or(IdentityError::Unauthenticated)?;
+        Ok(Live { session, user })
     }
 
     /// Counts a use of a live session and deletes an expired one.
@@ -40,9 +69,8 @@ impl<R: Users + Sessions, H: Send + Sync> Identity<R, H> {
     ///
     /// As [`Identity::current`].
     pub async fn sign_out(&self, token: &SessionToken) -> Result<UserProfile, IdentityError> {
-        let user = self.current(token).await?;
-        let digest = self.tools().secrets().digest(token.expose());
-        self.repository().end(digest).await?;
-        Ok(user)
+        let live = self.current(token).await?;
+        self.repository().end(live.session.digest()).await?;
+        Ok(live.user)
     }
 }

@@ -9,7 +9,7 @@ use muninn::router::router;
 use muninn_shared::config::{Registration, RequestIdPolicy};
 use serde_json::{Value, json};
 
-use super::http::{Answer, Sent, send};
+use super::http::{Answer, ORIGIN, Sent, send};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -63,6 +63,16 @@ pub fn body_of(person: Person, token: Option<&String>) -> Value {
     body
 }
 
+/// A request without a body that holds a cookie.
+fn holding(line: &'static str, cookie: &str) -> Sent {
+    Sent {
+        line,
+        body: Value::Null,
+        cookie: cookie.to_owned(),
+        csrf: String::new(),
+    }
+}
+
 /// A router over its own database.
 #[derive(Debug)]
 pub struct Server {
@@ -85,7 +95,7 @@ pub fn server_in(directory: PathBuf, registration: Registration) -> Outcome<Serv
     let setup = runtime.block_on(state.identity().issue_setup_token())?;
     Ok(Server {
         directory,
-        app: router(RequestIdPolicy::Generate, state),
+        app: router(RequestIdPolicy::Generate, super::edge(ORIGIN, &[])?, state),
         setup: setup.map(|token| token.expose().to_owned()),
     })
 }
@@ -106,21 +116,36 @@ impl Server {
     ///
     /// When the server cannot be built or asked.
     pub fn post(&self, line: &'static str, body: Value) -> Outcome<Answer> {
-        let cookie = String::new();
-        send(&self.app, Sent { line, body, cookie })
+        let sent = Sent {
+            line,
+            body,
+            cookie: String::new(),
+            csrf: String::new(),
+        };
+        send(&self.app, sent)
     }
 
-    /// Sends a request holding a cookie.
+    /// The CSRF token of a session, empty when it is not live.
+    ///
+    /// # Errors
+    ///
+    /// When the server cannot be built or asked.
+    pub fn csrf(&self, cookie: &str) -> Outcome<String> {
+        let asked = holding("GET /sessions/current", cookie);
+        let current = send(&self.app, asked)?;
+        let token = current.body.get("csrfToken").and_then(Value::as_str);
+        Ok(token.unwrap_or_default().to_owned())
+    }
+
+    /// Sends a request holding a cookie, with the session's CSRF token when it is a `POST`.
     ///
     /// # Errors
     ///
     /// When the server cannot be built or asked.
     pub fn with_cookie(&self, line: &'static str, cookie: &str) -> Outcome<Answer> {
-        let sent = Sent {
-            line,
-            body: Value::Null,
-            cookie: cookie.to_owned(),
-        };
+        let mut sent = holding(line, cookie);
+        let token = line.starts_with("POST").then(|| self.csrf(cookie));
+        sent.csrf = token.transpose()?.unwrap_or_default();
         send(&self.app, sent)
     }
 

@@ -44,9 +44,12 @@ fn registration(body: RegisterBody, correlation: CorrelationId) -> Result<Regist
     responses(
         (status = 201, description = "The user exists", body = UserResource),
         (status = 400, description = "`invalid_request`", body = ErrorBody),
-        (status = 403, description = "`registration_closed` or `invalid_setup_token`", body = ErrorBody),
+        (status = 403, description = "`registration_closed`, `invalid_setup_token` or `origin_refused`", body = ErrorBody),
         (status = 409, description = "`email_taken` or `already_exists`", body = ErrorBody),
+        (status = 413, description = "`payload_too_large`", body = ErrorBody),
+        (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
         (status = 422, description = "`invalid_email` or a `password_*` rule", body = ErrorBody),
+        (status = 429, description = "`too_many_requests`, with `Retry-After`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )
 )]

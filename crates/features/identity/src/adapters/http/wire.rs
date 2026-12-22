@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use utoipa::ToSchema;
 
-use crate::domain::{Locale, UserProfile};
+use crate::domain::{CsrfToken, Locale, UserProfile};
 
 /// The person's language.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
@@ -123,10 +123,16 @@ impl From<&UserProfile> for UserResource {
 #[derive(Serialize, ToSchema)]
 pub(super) struct SessionResource {
     user: UserResource,
+    /// Sent back in the `X-CSRF-Token` header of every `POST`, `PUT`, `PATCH` and `DELETE`.
+    #[serde(rename = "csrfToken")]
+    csrf_token: String,
 }
 
-impl From<&UserProfile> for SessionResource {
-    fn from(user: &UserProfile) -> Self {
-        Self { user: user.into() }
+impl SessionResource {
+    pub(super) fn new(user: &UserProfile, csrf: CsrfToken) -> Self {
+        Self {
+            user: user.into(),
+            csrf_token: csrf.expose(),
+        }
     }
 }

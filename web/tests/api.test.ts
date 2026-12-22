@@ -24,7 +24,10 @@ function answering(body: string, code: number = status.ok) {
   return { api, requests };
 }
 
-const session = JSON.stringify({ user: { id: "1", email: "a@b.c", locale: "en", version: 1 } });
+const session = JSON.stringify({
+  user: { id: "1", email: "a@b.c", locale: "en", version: 1 },
+  csrfToken: "token",
+});
 const credentials = { email: "a@b.c", password: "correct horse battery" };
 
 describe("an answered request", () => {
@@ -99,6 +102,18 @@ describe("the CSRF token", () => {
 
     await api.send((http) => http.POST("/api/v1/sessions/current/sign-out"));
 
+    expect(requests[0]?.headers.get("X-CSRF-Token")).toBe("token");
+    expect(requests[0]?.headers.get("Content-Type")).toBe("application/json");
+  });
+
+  it.each(["PUT", "PATCH", "DELETE"])("goes with a %s without a body too", async (method) => {
+    const { api, requests } = answering(session);
+    api.setCsrfToken("token");
+
+    // The API has no such route yet, so the client is called past its types.
+    await api.send((http) => http.request(method as never, "/api/v1/sessions/current" as never));
+
+    expect(requests[0]?.method).toBe(method);
     expect(requests[0]?.headers.get("X-CSRF-Token")).toBe("token");
     expect(requests[0]?.headers.get("Content-Type")).toBe("application/json");
   });

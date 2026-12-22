@@ -36,6 +36,10 @@ impl AppState {
     pub fn identity(&self) -> &Service {
         &self.identity
     }
+
+    pub(crate) fn shared_identity(&self) -> Arc<Service> {
+        Arc::clone(&self.identity)
+    }
 }
 
 impl FromRef<AppState> for Store {

@@ -4,8 +4,8 @@ use std::sync::atomic::Ordering;
 
 use muninn_core::calendar::Instant;
 use muninn_identity::adapters::memory::MemoryIdentity;
-use muninn_identity::application::{RegistrationMode, Users};
-use muninn_identity::domain::{Locale, Registered, SessionToken, SetupToken};
+use muninn_identity::application::{Attempt, RegistrationMode, Users};
+use muninn_identity::domain::{ClientKey, Locale, Proposal, Registered, SessionToken, SetupToken};
 
 use super::support::{DAY, Outcome, PASSWORD, World, email, new_user, registration, run, world};
 
@@ -33,7 +33,9 @@ fn signed_in() -> Outcome<(Fake, SessionToken)> {
 }
 
 fn token_for(fake: &Fake, address: &str, password: &str) -> Outcome<SessionToken> {
-    let signed = run(fake.identity.sign_in(address, password.to_owned()))??;
+    let proposal = Proposal::new(password.to_owned());
+    let attempt = Attempt::new(address.to_owned(), proposal, ClientKey::new([1; 16]));
+    let signed = run(fake.identity.sign_in(attempt))??;
     Ok(signed.token().clone())
 }
 
@@ -52,8 +54,8 @@ fn is_live(fake: &Fake, token: &SessionToken) -> bool {
 
 /// The email the token's session belongs to.
 fn owner(fake: &Fake, token: &SessionToken) -> Outcome<String> {
-    let user = run(fake.identity.current(token))??;
-    Ok(user.registered().email().as_str().to_owned())
+    let live = run(fake.identity.current(token))??;
+    Ok(live.user().registered().email().as_str().to_owned())
 }
 
 fn register(fake: &Fake, address: &str, token: Option<SetupToken>) -> Outcome<()> {

@@ -7,11 +7,12 @@ use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
 use super::{SqliteIdentity, invalid, store_error};
 use crate::application::{PortError, Sessions, Verified};
-use crate::domain::{Session, TokenDigest};
+use crate::domain::{CsrfToken, Session, SessionKeys, TokenDigest};
 
 /// Inserts only while the checked hash is still the user's.
-const OPEN: &str = "INSERT INTO identity_sessions (token_hash, user_id, opened_at, seen_at)
-    SELECT ?1, ?2, ?3, ?4 WHERE EXISTS
+const OPEN: &str = "INSERT INTO identity_sessions
+    (token_hash, user_id, opened_at, seen_at, csrf_token)
+    SELECT ?1, ?2, ?3, ?4, ?6 WHERE EXISTS
     (SELECT 1 FROM identity_credentials WHERE user_id = ?2 AND hash = ?5)";
 
 fn session(digest: TokenDigest, row: &Row<'_>) -> rusqlite::Result<Session> {
@@ -19,24 +20,28 @@ fn session(digest: TokenDigest, row: &Row<'_>) -> rusqlite::Result<Session> {
     let user = user.map_err(|error| invalid(0, error))?;
     let opened = Instant::from_unix_millis(row.get(1)?);
     let seen = Instant::from_unix_millis(row.get(2)?);
-    Ok(Session::open(UserId::from(user), digest, opened).seen_at(seen))
+    let keys = SessionKeys::new(digest, CsrfToken::new(row.get(3)?));
+    Ok(Session::open(UserId::from(user), keys, opened).seen_at(seen))
 }
 
 fn insert(connection: &Connection, verified: &Verified) -> rusqlite::Result<usize> {
     let session = verified.session();
     let digest = session.digest();
+    let csrf = session.csrf();
     let row = params![
         digest.bytes(),
         session.user().to_string(),
         session.opened().unix_millis(),
         session.seen().unix_millis(),
         verified.hash().phc(),
+        csrf.bytes(),
     ];
     connection.execute(OPEN, row)
 }
 
 fn select(connection: &Connection, digest: TokenDigest) -> rusqlite::Result<Option<Session>> {
-    let query = "SELECT user_id, opened_at, seen_at FROM identity_sessions WHERE token_hash = ?1";
+    let query = "SELECT user_id, opened_at, seen_at, csrf_token
+        FROM identity_sessions WHERE token_hash = ?1";
     let read = |row: &Row<'_>| session(digest, row);
     connection
         .query_row(query, [digest.bytes()], read)

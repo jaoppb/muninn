@@ -7,10 +7,16 @@ use muninn_identity::adapters::memory::MemoryIdentity;
 use muninn_identity::application::{
     NewUser, PasswordChange, RegisterError, Rehash, Sessions, Users, Verified,
 };
-use muninn_identity::domain::{PasswordHash, Session, TokenDigest, UserProfile};
+use muninn_identity::domain::{
+    CsrfToken, PasswordHash, Session, SessionKeys, TokenDigest, UserProfile,
+};
 use muninn_shared::ids::UuidV7Ids;
 
 use super::support::{Outcome, email, hash, new_user, run, sqlite};
+
+fn keys(digest: TokenDigest) -> SessionKeys {
+    SessionKeys::new(digest, CsrfToken::new([7; 32]))
+}
 
 fn correlation() -> CorrelationId {
     UuidV7Ids.generate()
@@ -30,7 +36,7 @@ async fn signed_in<R: Sessions>(
     byte: u8,
 ) -> Outcome<TokenDigest> {
     let digest = TokenDigest::new([byte; 32]);
-    let session = Session::open(user.user_id(), digest, Instant::from_unix_millis(10));
+    let session = Session::open(user.user_id(), keys(digest), Instant::from_unix_millis(10));
     let stored = hash(user.registered().email().as_str());
     let opened = repository.open(Verified::new(session, stored)).await?;
     opened.then_some(digest).ok_or_else(|| "not opened".into())
@@ -99,7 +105,8 @@ async fn kept<R: Users + Sessions>(
     user: &UserProfile,
     digest: TokenDigest,
 ) -> Outcome<()> {
-    assert!(repository.find(digest).await?.is_some());
+    let found = repository.find(digest).await?.ok_or("gone")?;
+    assert_eq!(found.csrf(), CsrfToken::new([7; 32]));
     untouched(repository, user).await
 }
 
@@ -131,7 +138,7 @@ async fn a_session_needs_the_hash_the_password_was_checked_against<R: Users + Se
 ) -> Outcome<()> {
     let ana = registered(&repository, "ana@example.org").await?;
     let digest = TokenDigest::new([9; 32]);
-    let session = Session::open(ana.user_id(), digest, Instant::from_unix_millis(10));
+    let session = Session::open(ana.user_id(), keys(digest), Instant::from_unix_millis(10));
     let stale = Verified::new(session, hash("replaced"));
     assert!(!repository.open(stale).await?);
     assert_eq!(repository.find(digest).await?, None);

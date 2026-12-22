@@ -1,17 +1,54 @@
 //! Signing in: one answer for an unknown email and a wrong password, at the same cost.
 
+use std::fmt;
+
 use muninn_core::ids::UserId;
 
 use super::error::{IdentityError, PortError};
 use super::ports::{Hasher, Sessions, Users, Verdict};
 use super::requests::{Rehash, Verified};
 use super::service::Identity;
-use crate::domain::{Email, Password, PasswordHash, Session, SessionToken, UserProfile};
+use super::throttle::Keys;
+use crate::domain::{
+    ClientKey, CsrfToken, Email, Password, PasswordHash, Proposal, Session, SessionKeys,
+    SessionToken, UserProfile,
+};
+
+/// A sign-in as submitted, and where it came from.
+#[derive(Debug, Clone)]
+pub struct Attempt {
+    email: Proposed,
+    password: Proposal,
+    client: ClientKey,
+}
+
+/// An email as typed, which may be no address at all.
+#[derive(Clone)]
+struct Proposed(String);
+
+impl fmt::Debug for Proposed {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("Proposed(redacted)")
+    }
+}
+
+impl Attempt {
+    /// `email` and `password` as sent by `client`.
+    #[must_use]
+    pub const fn new(email: String, password: Proposal, client: ClientKey) -> Self {
+        Self {
+            email: Proposed(email),
+            password,
+            client,
+        }
+    }
+}
 
 /// A new session and its user.
 #[derive(Debug, Clone)]
 pub struct SignedIn {
     token: SessionToken,
+    csrf: CsrfToken,
     user: UserProfile,
 }
 
@@ -20,6 +57,12 @@ impl SignedIn {
     #[must_use]
     pub const fn token(&self) -> &SessionToken {
         &self.token
+    }
+
+    /// The token state-changing requests carry.
+    #[must_use]
+    pub const fn csrf(&self) -> CsrfToken {
+        self.csrf
     }
 
     /// Who signed in.
@@ -42,15 +85,42 @@ struct Candidate {
 }
 
 impl<R: Users + Sessions, H: Hasher> Identity<R, H> {
-    /// Opens a new session.
+    /// Opens a new session, unless the client or the email has failed too often.
     ///
     /// # Errors
     ///
-    /// [`IdentityError::InvalidCredentials`] for an unknown email and for a wrong password.
-    pub async fn sign_in(&self, email: &str, password: String) -> Result<SignedIn, IdentityError> {
-        let password = Password::submitted(password);
+    /// [`IdentityError::InvalidCredentials`] for an unknown email and for a wrong password, and
+    /// [`IdentityError::Throttled`] whether or not the email exists.
+    pub async fn sign_in(&self, attempt: Attempt) -> Result<SignedIn, IdentityError> {
+        let keys = self.keys(&attempt);
+        let now = self.tools().clock().now();
+        let throttle = self.gate().throttle();
+        throttle
+            .admit_sign_in(keys, now)
+            .map_err(IdentityError::Throttled)?;
+        let signed_in = self.judge(attempt).await;
+        match &signed_in {
+            Ok(_) => throttle.succeeded(keys),
+            Err(IdentityError::InvalidCredentials) => (),
+            Err(_) => throttle.unjudged(keys),
+        }
+        signed_in
+    }
+
+    /// The email is counted in its normal form, or as typed when it is not an address.
+    fn keys(&self, attempt: &Attempt) -> Keys {
+        let typed = &attempt.email.0;
+        let normal = Email::parse(typed).map_or_else(
+            |_| typed.trim().to_lowercase(),
+            |email| email.as_str().to_owned(),
+        );
+        Keys::new(attempt.client, self.tools().secrets().digest(&normal))
+    }
+
+    async fn judge(&self, attempt: Attempt) -> Result<SignedIn, IdentityError> {
+        let password = attempt.password.submitted();
         let password = password.ok_or(IdentityError::InvalidCredentials)?;
-        let candidate = self.candidate(email).await?;
+        let candidate = self.candidate(&attempt.email.0).await?;
         let verdict = self
             .passwords()
             .hasher()
@@ -102,10 +172,12 @@ impl<R: Users + Sessions, H: Hasher> Identity<R, H> {
     ) -> Result<SignedIn, IdentityError> {
         let token = self.tools().secrets().session_token()?;
         let digest = self.tools().secrets().digest(token.expose());
-        let session = Session::open(user.user_id(), digest, self.tools().clock().now());
+        let csrf = self.tools().secrets().csrf_token()?;
+        let keys = SessionKeys::new(digest, csrf);
+        let session = Session::open(user.user_id(), keys, self.tools().clock().now());
         let opened = self.repository().open(Verified::new(session, hash)).await?;
         opened
-            .then_some(SignedIn { token, user })
+            .then_some(SignedIn { token, csrf, user })
             .ok_or(IdentityError::InvalidCredentials)
     }
 }

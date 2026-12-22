@@ -6,7 +6,9 @@ use super::error::{IdentityError, PortError, RegisterError};
 use super::ports::{Hasher, Users};
 use super::requests::NewUser;
 use super::service::Identity;
-use crate::domain::{Email, Locale, Password, Proposal, Registered, SetupToken, UserProfile};
+use crate::domain::{
+    ClientKey, Email, Locale, Password, Proposal, Registered, SetupToken, UserProfile,
+};
 
 /// Whether people other than the first may register themselves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,6 +98,17 @@ impl<R: Users, H: Hasher> Identity<R, H> {
         let token = self.tools().secrets().setup_token()?;
         *self.gate().setup().lock().await = Some(token.clone());
         Ok(token)
+    }
+
+    /// Counts a registration attempt against the client's limit.
+    ///
+    /// # Errors
+    ///
+    /// [`IdentityError::Throttled`] when the client is over it.
+    pub fn admit_registration(&self, client: ClientKey) -> Result<(), IdentityError> {
+        let now = self.tools().clock().now();
+        let admitted = self.gate().throttle().admit_registration(client, now);
+        admitted.map_err(IdentityError::Throttled)
     }
 
     /// Registers a user.

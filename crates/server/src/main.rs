@@ -6,6 +6,7 @@ use std::process::ExitCode;
 
 use muninn::app::{AppState, state};
 use muninn::cli::{self, Invocation, UserCommand};
+use muninn::edge::Edge;
 use muninn::operator::{OperatorError, run_user_command};
 use muninn::read_models::registry;
 use muninn::router::router;
@@ -115,7 +116,7 @@ async fn listen(config: &Config) -> Result<(), StartError> {
     let shutdown = termination()?;
     announce_setup_token(&app).await?;
     tracing::info!(address = %listener.local_addr()?, "listening");
-    let router = router(config.telemetry().request_ids(), app);
+    let router = router(config.telemetry().request_ids(), Edge::new(config), app);
     serve(listener, router, Shutdown::new(shutdown, DRAIN_LIMIT)).await?;
     tracing::info!("stopped");
     Ok(())
