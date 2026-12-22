@@ -1,6 +1,7 @@
 import type { ComponentChildren, VNode } from "preact";
 import { LocationProvider } from "preact-iso";
 import { type Api, createApi } from "./api/client.ts";
+import { ApiContext } from "./api/context.ts";
 import { ErrorBoundary } from "./error-boundary.tsx";
 import { LocaleProvider } from "./i18n/provider.tsx";
 import { browserStore } from "./preferences/store.ts";
@@ -27,13 +28,15 @@ function App({ api = server }: { api?: Api }): VNode {
   return (
     <ErrorBoundary>
       <ThemeProvider store={preferences}>
-        <SessionProvider api={api}>
-          <UserLocale>
-            <LocationProvider>
-              <Screens />
-            </LocationProvider>
-          </UserLocale>
-        </SessionProvider>
+        <ApiContext.Provider value={api}>
+          <SessionProvider api={api}>
+            <UserLocale>
+              <LocationProvider>
+                <Screens />
+              </LocationProvider>
+            </UserLocale>
+          </SessionProvider>
+        </ApiContext.Provider>
       </ThemeProvider>
     </ErrorBoundary>
   );

@@ -21,7 +21,7 @@ function AccountCard({ name, institution, balance, archived = false, actions }: 
     <article class={`${card} flex flex-col gap-1 ${archived ? "bg-bg-subtle" : "bg-bg-surface"}`}>
       <div class="flex items-center">
         <h3 class={`min-w-0 flex-1 text-body-strong ${tone}`}>{name}</h3>
-        <ActionMenu name={name} actions={actions} />
+        {actions.length === 0 ? null : <ActionMenu name={name} actions={actions} />}
       </div>
       <p class="text-label text-text-secondary">
         {`${institution} · ${archived ? t("account.archived") : balance.currency}`}
