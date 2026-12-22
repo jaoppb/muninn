@@ -27,6 +27,8 @@ The server reads its settings from the environment and names every invalid one b
 
 At start the server opens the database, applies pending migrations and checks the master key, and refuses to start if either fails. **Losing the master key file loses every event:** back it up, apart from the database. The server creates the database and the key readable by their owner only, and warns when they are readable by others or kept side by side. It takes no backup before migrating, so copy the database before an upgrade.
 
+Read models are tables derived from the events. When an upgrade changes one, the server refuses to start and names the command: stop the server, then run `muninn read-models rebuild <name>` or `muninn read-models rebuild --all` with the same environment.
+
 Health is at `/api/v1/health/live` and `/api/v1/health/ready`; `ready` answers 503 when the database does not.
 
 ## Development

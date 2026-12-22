@@ -150,3 +150,26 @@ fn an_unknown_migration_stops_the_start() {
     let message = refused_start(&directory).unwrap();
     assert!(message.contains("unknown migration 99"), "{message}");
 }
+
+/// Runs `muninn read-models rebuild --all` on the database in `directory`.
+fn rebuild_all(directory: &Path) -> io::Result<std::process::Output> {
+    muninn()
+        .args(["read-models", "rebuild", "--all"])
+        .env("MUNINN_DATABASE_PATH", directory.join("muninn.db"))
+        .env("MUNINN_MASTER_KEY_FILE", directory.join("master.key"))
+        .env("MUNINN_PUBLIC_URL", "http://localhost")
+        .output()
+}
+
+#[test]
+fn a_rebuild_exits_once_done_and_fails_without_a_database() {
+    let (directory, store) = support::store().unwrap();
+    drop(store);
+    let done = rebuild_all(&directory).unwrap();
+    assert!(done.status.success(), "{done:?}");
+    assert!(String::from_utf8_lossy(&done.stdout).contains("rebuilt"));
+    let missing = rebuild_all(&support::directory().unwrap()).unwrap();
+    let message = String::from_utf8_lossy(&missing.stderr);
+    assert!(!missing.status.success());
+    assert!(message.contains("MUNINN_DATABASE_PATH"), "{message}");
+}
