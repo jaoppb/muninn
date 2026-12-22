@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use utoipa::ToSchema;
 
+use crate::application::RegistrationStatus;
 use crate::domain::{CsrfToken, Locale, UserProfile};
 
 /// The person's language.
@@ -134,5 +135,34 @@ impl SessionResource {
             user: user.into(),
             csrf_token: csrf.expose(),
         }
+    }
+}
+
+/// Who can register right now.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+enum RegistrationState {
+    /// No user exists: the first one needs the setup token.
+    Setup,
+    /// Anyone can register.
+    Open,
+    /// Only the operator creates users.
+    Closed,
+}
+
+/// What a visitor may do about signing up.
+#[derive(Serialize, ToSchema)]
+pub(super) struct RegistrationResource {
+    status: RegistrationState,
+}
+
+impl From<RegistrationStatus> for RegistrationResource {
+    fn from(status: RegistrationStatus) -> Self {
+        let status = match status {
+            RegistrationStatus::Setup => RegistrationState::Setup,
+            RegistrationStatus::Open => RegistrationState::Open,
+            RegistrationStatus::Closed => RegistrationState::Closed,
+        };
+        Self { status }
     }
 }

@@ -40,6 +40,7 @@ fn the_document_lists_every_route_the_server_answers() {
     let expected = [
         "/api/v1/health/live",
         "/api/v1/health/ready",
+        "/api/v1/registration",
         "/api/v1/sessions",
         "/api/v1/sessions/current",
         "/api/v1/sessions/current/sign-out",

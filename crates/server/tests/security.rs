@@ -69,6 +69,7 @@ fn the_public_routes_are_these_and_no_others() {
     let expected = [
         "GET /api/v1/health/live",
         "GET /api/v1/health/ready",
+        "GET /api/v1/registration",
         "POST /api/v1/users",
         "POST /api/v1/sessions",
     ];

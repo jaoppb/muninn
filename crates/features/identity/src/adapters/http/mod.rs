@@ -1,8 +1,9 @@
-//! The HTTP adapter: `/users` and `/sessions` (ADR 0011 and 0012).
+//! The HTTP adapter: `/users`, `/sessions` and `/registration` (ADR 0011, 0012 and 0015).
 
 mod cookie;
 mod guard;
 mod refusal;
+mod registration;
 mod sessions;
 mod users;
 mod wire;
@@ -29,6 +30,7 @@ where
     Arc<Service>: FromRef<S>,
 {
     OpenApiRouter::new()
+        .routes(routes!(registration::status))
         .routes(routes!(users::register))
         .routes(routes!(sessions::sign_in))
         .routes(routes!(sessions::current))

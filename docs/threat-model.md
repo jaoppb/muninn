@@ -99,6 +99,7 @@ Muninn throttles and never locks an account: a hard lock would let anyone who kn
 - **First user.** While no user exists, registration is allowed in both modes but needs a one-time setup token. The server generates it at start, prints it once on standard error, keeps it only in memory and discards it after the first successful registration. A restart before that prints a new one. This stops a stranger from claiming a freshly exposed server.
 - **`closed`:** after the first user, the registration endpoint refuses. The operator creates further users with a command of the `muninn` binary.
 - **`open`:** anyone who reaches the server can register, under the registration rate limit.
+- **Status.** Anyone can read whether the server is waiting to be set up, open or closed, so the web app shows the right screen (ADR [0015](adr/0015-public-registration-status.md)). A registration attempt reveals the same.
 - **Forgotten password.** The operator runs a reset command that sets a one-time temporary password and ends that user's sessions. There is no email reset.
 - Invitations (single-use, expiring links, as a third mode) come in v0.5.0 (#55).
 
