@@ -20,3 +20,4 @@ Copy `TEMPLATE.md` to `NNNN-slug.md` with the next number.
 | [0012](0012-authentication-status-codes.md) | Authentication status codes |
 | [0013](0013-request-protection.md) | Request protection |
 | [0014](0014-client-rendered-app-served-by-the-server.md) | A client-rendered web app, embedded in the server |
+| [0015](0015-public-registration-status.md) | A public registration status |

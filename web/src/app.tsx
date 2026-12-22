@@ -1,31 +1,42 @@
-import type { VNode } from "preact";
-import { LocationProvider, Route, Router } from "preact-iso";
+import type { ComponentChildren, VNode } from "preact";
+import { LocationProvider } from "preact-iso";
+import { type Api, createApi } from "./api/client.ts";
 import { ErrorBoundary } from "./error-boundary.tsx";
 import { LocaleProvider } from "./i18n/provider.tsx";
 import { browserStore } from "./preferences/store.ts";
+import { Screens } from "./screens/screens.tsx";
+import { useSession } from "./session/context.ts";
+import { SessionProvider } from "./session/provider.tsx";
 import { ThemeProvider } from "./theme/provider.tsx";
 
-// No screen is built yet: every address shows the empty shell.
-function NoScreen(): null {
-  return null;
+const preferences = browserStore(() => globalThis.localStorage);
+const server = createApi();
+
+// The language follows the signed-in person unless this device has its own choice.
+function UserLocale({ children }: { children: ComponentChildren }): VNode {
+  const { session } = useSession();
+  const locale = session.status === "signedIn" ? session.user.locale : undefined;
+  return (
+    <LocaleProvider store={preferences} {...(locale === undefined ? {} : { userLocale: locale })}>
+      {children}
+    </LocaleProvider>
+  );
 }
 
-const routes = [<Route key="any" default={true} component={NoScreen} />];
-
-const preferences = browserStore(() => globalThis.localStorage);
-
-export function App(): VNode {
+function App({ api = server }: { api?: Api }): VNode {
   return (
     <ErrorBoundary>
       <ThemeProvider store={preferences}>
-        <LocaleProvider store={preferences}>
-          <LocationProvider>
-            <main>
-              <Router>{routes}</Router>
-            </main>
-          </LocationProvider>
-        </LocaleProvider>
+        <SessionProvider api={api}>
+          <UserLocale>
+            <LocationProvider>
+              <Screens />
+            </LocationProvider>
+          </UserLocale>
+        </SessionProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
 }
+
+export { App };

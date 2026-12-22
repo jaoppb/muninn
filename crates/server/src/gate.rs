@@ -17,6 +17,7 @@ use crate::edge::Edge;
 pub const PUBLIC: &[(Method, &str)] = &[
     (Method::GET, "/api/v1/health/live"),
     (Method::GET, "/api/v1/health/ready"),
+    (Method::GET, "/api/v1/registration"),
     (Method::POST, "/api/v1/users"),
     (Method::POST, "/api/v1/sessions"),
 ];

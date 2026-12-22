@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/registration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who can register right now. */
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessions": {
         parameters: {
             query?: never;
@@ -239,6 +256,15 @@ export interface components {
             /** @description Needed only while no user exists. */
             setupToken?: string | null;
         };
+        /** @description What a visitor may do about signing up. */
+        RegistrationResource: {
+            status: components["schemas"]["RegistrationState"];
+        };
+        /**
+         * @description Who can register right now.
+         * @enum {string}
+         */
+        RegistrationState: "setup" | "open" | "closed";
         /** @description Another name for a tag. */
         RenameTagBody: {
             /** @description 1 to 50 characters, unique ignoring case, accents and extra spaces. */
@@ -341,6 +367,44 @@ export interface operations {
                 };
             };
             /** @description The database does not answer: `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What a visitor may do about signing up */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResource"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -4,7 +4,7 @@ use std::error::Error;
 
 use axum::http::{StatusCode, header};
 use muninn_shared::config::Registration;
-use serde_json::json;
+use serde_json::{Value, json};
 
 #[cfg(test)]
 pub mod support;
@@ -93,6 +93,27 @@ fn the_first_registration_is_refused_without_the_setup_token() {
     server.setup = token;
     let accepted = server.register(HER).unwrap();
     assert_eq!(accepted.status, StatusCode::CREATED);
+}
+
+/// What anyone, signed in or not, is told about signing up.
+fn registration_status(server: &Server) -> Outcome<(StatusCode, Value)> {
+    let answer = server.with_cookie("GET /registration", "")?;
+    Ok((answer.status, answer.body))
+}
+
+#[test]
+fn anyone_can_read_whether_to_set_up_sign_up_or_neither() {
+    for (mode, later) in [
+        (Registration::Closed, "closed"),
+        (Registration::Open, "open"),
+    ] {
+        let server = server(mode).unwrap();
+        let before = registration_status(&server).unwrap();
+        assert_eq!(before, (StatusCode::OK, json!({"status": "setup"})));
+        server.register(HER).unwrap();
+        let after = registration_status(&server).unwrap();
+        assert_eq!(after, (StatusCode::OK, json!({"status": later})));
+    }
 }
 
 #[test]

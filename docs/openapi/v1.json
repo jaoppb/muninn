@@ -56,6 +56,44 @@
         }
       }
     },
+    "/api/v1/registration": {
+      "get": {
+        "summary": "Who can register right now.",
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "What a visitor may do about signing up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationResource"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sessions": {
       "post": {
         "summary": "Sign in.",
@@ -1243,6 +1281,27 @@
           }
         ],
         "description": "A new user. The JSON is flat; unknown fields are refused."
+      },
+      "RegistrationResource": {
+        "type": "object",
+        "description": "What a visitor may do about signing up.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RegistrationState"
+          }
+        }
+      },
+      "RegistrationState": {
+        "type": "string",
+        "description": "Who can register right now.",
+        "enum": [
+          "setup",
+          "open",
+          "closed"
+        ]
       },
       "RenameTagBody": {
         "type": "object",
