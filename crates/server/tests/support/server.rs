@@ -2,10 +2,13 @@
 
 use std::error::Error;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use axum::Router;
 use axum::http::StatusCode;
+use muninn::app::AppState;
 use muninn::router::router;
+use muninn_core::calendar::Clock;
 use muninn_shared::config::{Registration, RequestIdPolicy};
 use serde_json::{Value, json};
 
@@ -91,6 +94,21 @@ pub struct Server {
 /// When it cannot be wired.
 pub fn server_in(directory: PathBuf, registration: Registration) -> Outcome<Server> {
     let state = super::app_in(&directory, registration)?;
+    serving(directory, state)
+}
+
+/// A fresh server, closed to registration, that reads the time from `clock`.
+///
+/// # Errors
+///
+/// When the server cannot be built or asked.
+pub fn server_at(clock: Arc<dyn Clock>) -> Outcome<Server> {
+    let directory = super::directory()?;
+    let state = super::app_at(&directory, Registration::Closed, clock)?;
+    serving(directory, state)
+}
+
+fn serving(directory: PathBuf, state: AppState) -> Outcome<Server> {
     let runtime = tokio::runtime::Runtime::new()?;
     let setup = runtime.block_on(state.identity().issue_setup_token())?;
     Ok(Server {

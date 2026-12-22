@@ -1,6 +1,7 @@
 //! Throttling, client addresses, security headers and request limits.
 
 use std::error::Error;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
@@ -9,6 +10,8 @@ use axum::middleware::from_fn_with_state;
 use axum::routing::get;
 use muninn::layers::{BODY_LIMIT, time_limit};
 use muninn::router::router;
+use muninn_core::calendar::Instant;
+use muninn_shared::clock::ManualClock;
 use muninn_shared::config::{Registration, RequestIdPolicy};
 use serde_json::json;
 
@@ -17,7 +20,7 @@ pub mod support;
 
 use support::http::ORIGIN;
 use support::raw::{Answer, Raw, answer, raw};
-use support::server::{ANA, HER, PASSWORD, server, with_ana};
+use support::server::{ANA, HER, PASSWORD, server, server_at};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -71,25 +74,34 @@ fn a_trusted_proxy_says_who_the_client_is() {
 
 #[test]
 fn a_throttled_email_is_refused_with_the_right_password() {
-    let (server, _) = with_ana().unwrap();
+    let clock = ManualClock::default();
+    let server = server_at(Arc::new(clock.clone())).unwrap();
+    server.register(HER).unwrap();
     for _ in 0..5 {
         server.sign_in(ANA, "not her password").unwrap();
     }
-    let answered = server.sign_in(ANA, PASSWORD).unwrap();
-    assert_eq!(answered.status, StatusCode::TOO_MANY_REQUESTS);
-    assert_eq!(answered.headers.get("retry-after").unwrap(), "60");
+    for (millis, wait) in [(0, "60"), (1_000, "59")] {
+        clock.set(Instant::from_unix_millis(millis));
+        let answered = server.sign_in(ANA, PASSWORD).unwrap();
+        assert_eq!(answered.status, StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(answered.headers.get("retry-after").unwrap(), wait);
+    }
 }
 
 #[test]
 fn the_sixth_registration_from_an_address_is_throttled() {
-    let server = server(Registration::Closed).unwrap();
+    let clock = ManualClock::default();
+    let server = server_at(Arc::new(clock.clone())).unwrap();
     for _ in 0..5 {
         let answered = server.post("POST /users", json!({})).unwrap();
         assert_eq!(answered.status, StatusCode::BAD_REQUEST);
     }
-    let answered = server.register(HER).unwrap();
-    assert_eq!(answered.status, StatusCode::TOO_MANY_REQUESTS);
-    assert_eq!(answered.headers.get("retry-after").unwrap(), "3600");
+    for (millis, wait) in [(0, "3600"), (1_000, "3599")] {
+        clock.set(Instant::from_unix_millis(millis));
+        let answered = server.register(HER).unwrap();
+        assert_eq!(answered.status, StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(answered.headers.get("retry-after").unwrap(), wait);
+    }
 }
 
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; \
