@@ -10,14 +10,15 @@ use crate::app::AppState;
 use crate::edge::Edge;
 use crate::gate::{self, Gate};
 use crate::layers::{self, REQUEST_TIMEOUT};
+use crate::web::{self, WebApp};
 use crate::{error, openapi};
 
-/// The server's HTTP surface.
+/// The server's HTTP surface: the API, and the web app beside it.
 pub fn router(request_ids: RequestIdPolicy, edge: Edge, state: AppState) -> Router {
     let (routes, _document) = openapi::api().split_for_parts();
     let gate = Gate::new(state.shared_identity(), edge.clone());
     let routes = guard(routes.with_state(state), gate);
-    wrap(routes, request_ids, edge)
+    wrap(web::beside(routes, WebApp::embedded()), request_ids, edge)
 }
 
 /// Puts the body limit, then the gate, in front of every route. A request without a route stays
@@ -28,12 +29,11 @@ fn guard(routes: Router, gate: Gate) -> Router {
         .route_layer(from_fn_with_state(gate, gate::check))
 }
 
-/// Adds what every response gets: the error fallbacks, the time limit, panic recovery, the
+/// Adds what every response gets: the wrong-method answer, the time limit, panic recovery, the
 /// security headers and the request log. The log is outermost, so it sees the answer a panic
 /// turned into.
 pub fn wrap(routes: Router, request_ids: RequestIdPolicy, edge: Edge) -> Router {
     routes
-        .fallback(error::not_found)
         .method_not_allowed_fallback(error::method_not_allowed)
         .layer(from_fn_with_state(edge.clone(), layers::client_address))
         .layer(from_fn_with_state(REQUEST_TIMEOUT, layers::time_limit))

@@ -3,6 +3,11 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [tailwindcss()],
+  server: {
+    // Headers pass through unchanged, so the server's origin check judges the real one: run it
+    // with MUNINN_PUBLIC_URL=http://localhost:5173.
+    proxy: { "/api": { target: "http://127.0.0.1:8080", changeOrigin: false } },
+  },
   oxc: {
     jsx: { runtime: "automatic", importSource: "preact" },
   },

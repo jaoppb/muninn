@@ -2,6 +2,16 @@
 
 Run everything through `just` from the repository root (`AGENTS.md` section 3). `just web-check` is the gate.
 
+## Running against the server
+
+`pnpm dev` serves the app on `http://localhost:5173` and proxies `/api` to `127.0.0.1:8080`, headers unchanged. The server refuses a state-changing request from another origin, so run it with the dev server's:
+
+```bash
+MUNINN_PUBLIC_URL=http://localhost:5173 cargo run -p muninn
+```
+
+The other settings are in the root `README.md`. The server's content security policy applies only to the built app: check it with a binary built with `--features web`.
+
 ## Design tokens
 
 `design/figma-tokens.json` is the committed export of the Figma variables and text styles. `just web-tokens` writes `src/styles/tokens.css` from it, and `just web-tokens-check` fails when the export, that CSS and the `DESIGN.md` frontmatter disagree. CI cannot read Figma, so export again whenever a variable or a text style changes, then regenerate `DESIGN.md` with `impeccable document`.

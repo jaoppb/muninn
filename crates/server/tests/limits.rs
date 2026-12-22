@@ -92,12 +92,13 @@ fn the_sixth_registration_from_an_address_is_throttled() {
     assert_eq!(answered.headers.get("retry-after").unwrap(), "3600");
 }
 
+const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; \
+    img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; \
+    frame-ancestors 'none'";
+
 fn assert_secured(answered: &Answer) {
     assert_eq!(answered.header("x-content-type-options"), "nosniff");
-    assert_eq!(
-        answered.header("content-security-policy"),
-        "frame-ancestors 'none'"
-    );
+    assert_eq!(answered.header("content-security-policy"), POLICY);
     assert_eq!(answered.header("referrer-policy"), "no-referrer");
     assert_eq!(answered.header("cache-control"), "no-store");
 }
