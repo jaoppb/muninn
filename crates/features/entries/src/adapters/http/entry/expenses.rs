@@ -17,14 +17,11 @@ use super::super::serve::read;
 use super::super::wire::{VersionBody, item_id};
 use super::extract::{Target, key, request};
 use super::refusal::{Counterparty, refusal, refused};
-use super::wire::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody, Sent};
+use super::wire::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody};
 use crate::domain::{EntryProfile, ExpenseKind};
 
-const PLACE: Counterparty = Counterparty {
-    field: "placeId",
-    unknown: ErrorCode::UnknownPlace,
-    archived: ErrorCode::PlaceArchived,
-};
+const PLACE: Counterparty =
+    Counterparty::new("placeId", ErrorCode::UnknownPlace).archived_as(ErrorCode::PlaceArchived);
 
 /// An expense as the answer to a request for it, with its `ETag`.
 fn answer(found: &EntryProfile<ExpenseKind>) -> impl IntoResponse + use<> {
@@ -58,7 +55,7 @@ async fn register(
     let body = read(body)?;
     let unreadable = || ErrorCode::InvalidRequest.naming("id");
     let entry_id = item_id(&body.entry_id).ok_or_else(unreadable)?;
-    let details = Sent::from(body).details()?;
+    let details = body.details()?;
     let found = service.register(request(&caller, entry_id), details).await;
     let found = found.map_err(|error| refusal(&error, PLACE))?;
     let location = format!("{API_BASE}/expenses/{entry_id}");
@@ -122,9 +119,9 @@ async fn amend(
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
     let seen = target.seen(body.version)?;
-    let details = Sent::from(body).details()?;
-    let found = service.amend(seen.edit, details).await;
-    let found = found.map_err(|error| refused(&error, seen.precondition, PLACE))?;
+    let details = body.details()?;
+    let found = service.amend(seen.edit(), details).await;
+    let found = found.map_err(|error| refused(&error, seen.precondition(), PLACE))?;
     Ok(answer(&found))
 }
 
@@ -158,8 +155,8 @@ async fn void(
     body: Result<Json<VersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let seen = target.seen(read(body)?.version)?;
-    let found = service.void(seen.edit).await;
-    let found = found.map_err(|error| refused(&error, seen.precondition, PLACE))?;
+    let found = service.void(seen.edit()).await;
+    let found = found.map_err(|error| refused(&error, seen.precondition(), PLACE))?;
     Ok(answer(&found))
 }
 

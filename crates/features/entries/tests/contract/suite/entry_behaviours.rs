@@ -143,6 +143,32 @@ where
     Ok(())
 }
 
+/// The amendment takes the money and the tags to what it says now.
+async fn an_amendment_moves_the_money_and_replaces_the_tags<R, P, T, F>(
+    world: World<R, P, T, F>,
+) -> Outcome<()>
+where
+    R: EntryRepository<Kind = ExpenseKind>,
+    P: ItemRepository<Kind = PlaceKind>,
+    T: ItemRepository<Kind = TagKind>,
+    F: AccountFlows,
+{
+    let ana = world.person().await?;
+    let first = world.register(ana, spent(ana, 10, "2026-02-01")?).await?;
+    let elsewhere = Person {
+        tag: world.tag(ana.owner).await?,
+        ..world.with_another_account(ana)
+    };
+    let moved = spent(elsewhere, 10, "2026-02-01")?;
+    let amended = world.expenses.amend(edit(&first), moved).await?;
+    ensure!(
+        world.expenses.get(first.key()).await? == amended,
+        "not stored"
+    )?;
+    moved_is(&world, ana, 0).await?;
+    moved_is(&world, elsewhere, -10).await
+}
+
 macro_rules! entry_contract {
     ($($behaviour:ident)+) => {
         mod in_memory {
@@ -170,4 +196,5 @@ entry_contract!(
     a_voided_expense_is_read_and_takes_no_change
     the_same_values_record_nothing_and_old_versions_are_refused
     an_id_is_used_once
+    an_amendment_moves_the_money_and_replaces_the_tags
 );

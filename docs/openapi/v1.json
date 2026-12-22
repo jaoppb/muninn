@@ -3916,59 +3916,29 @@
         "additionalProperties": false
       },
       "AmendExpenseBody": {
-        "type": "object",
-        "description": "The new values of an expense. They replace all the old ones.",
-        "required": [
-          "value",
-          "date",
-          "accountId",
-          "placeId"
-        ],
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "description": "The bank account that paid."
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PostingInput"
           },
-          "date": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`."
+          {
+            "$ref": "#/components/schemas/DescriptionInput"
           },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Up to 500 characters; absent for none."
-          },
-          "placeId": {
-            "type": "string",
-            "description": "Where it was made."
-          },
-          "tagIds": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Up to 20 tags; absent for none."
-          },
-          "value": {
-            "$ref": "#/components/schemas/MoneyInput",
-            "description": "Above zero, in the currency of the account."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
+          {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "The version the request saw, unless sent as `If-Match`.",
+                "minimum": 0
+              }
+            }
           }
-        },
-        "additionalProperties": false
+        ],
+        "description": "The new values of an expense. They replace all the old ones."
       },
       "CorrectOpeningBody": {
         "type": "object",
@@ -4073,6 +4043,36 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "DescriptionInput": {
+        "type": "object",
+        "description": "What explains an expense, as sent.",
+        "required": [
+          "placeId"
+        ],
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "placeId": {
+            "type": "string",
+            "description": "Where it was made."
+          },
+          "tagIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 20 tags; absent for none."
           }
         }
       },
@@ -4367,6 +4367,29 @@
           }
         }
       },
+      "PostingInput": {
+        "type": "object",
+        "description": "What moves the balance, as sent.",
+        "required": [
+          "value",
+          "date",
+          "accountId"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "The bank account that paid."
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of the account."
+          }
+        }
+      },
       "RegisterBody": {
         "allOf": [
           {
@@ -4395,55 +4418,27 @@
         "description": "A new user. The JSON is flat; unknown fields are refused."
       },
       "RegisterExpenseBody": {
-        "type": "object",
-        "description": "A new expense.",
-        "required": [
-          "id",
-          "value",
-          "date",
-          "accountId",
-          "placeId"
-        ],
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "description": "The bank account that paid."
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PostingInput"
           },
-          "date": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`."
+          {
+            "$ref": "#/components/schemas/DescriptionInput"
           },
-          "id": {
-            "type": "string",
-            "description": "A UUID v7 the client chose."
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
+          {
+            "type": "object",
+            "required": [
+              "id"
             ],
-            "description": "Up to 500 characters."
-          },
-          "placeId": {
-            "type": "string",
-            "description": "Where it was made."
-          },
-          "tagIds": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Up to 20 tags."
-          },
-          "value": {
-            "$ref": "#/components/schemas/MoneyInput",
-            "description": "Above zero, in the currency of the account."
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "A UUID v7 the client chose."
+              }
+            }
           }
-        },
-        "additionalProperties": false
+        ],
+        "description": "A new expense."
       },
       "RegistrationResource": {
         "type": "object",

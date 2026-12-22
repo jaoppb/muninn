@@ -9,9 +9,26 @@ use crate::domain::EntryError;
 /// The words of a kind's counterparty.
 #[derive(Clone, Copy)]
 pub(super) struct Counterparty {
-    pub(super) field: &'static str,
-    pub(super) unknown: ErrorCode,
-    pub(super) archived: ErrorCode,
+    field: &'static str,
+    unknown: ErrorCode,
+    archived: ErrorCode,
+}
+
+impl Counterparty {
+    /// The one the body names in `field`.
+    pub(super) const fn new(field: &'static str, unknown: ErrorCode) -> Self {
+        Self {
+            field,
+            unknown,
+            archived: unknown,
+        }
+    }
+
+    /// The same, answering `code` when it is archived.
+    pub(super) const fn archived_as(mut self, code: ErrorCode) -> Self {
+        self.archived = code;
+        self
+    }
 }
 
 fn reference(refusal: ReferenceRefusal, counterparty: Counterparty) -> Failure {

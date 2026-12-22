@@ -167,6 +167,17 @@ where
         Ok(person)
     }
 
+    /// `person` paying from another open BRL account.
+    pub(super) fn with_another_account(&self, person: Person) -> Person {
+        let other = Person {
+            account: UuidV7Ids.generate(),
+            ..person
+        };
+        self.accounts
+            .set(other, AccountStanding::open(Currency::BRL));
+        other
+    }
+
     pub(super) async fn place(&self, owner: UserId) -> Outcome<PlaceId> {
         let place: PlaceId = UuidV7Ids.generate();
         let request = ItemRequest::new(ItemKey::new(owner, place), UuidV7Ids.generate());

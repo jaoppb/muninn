@@ -21,21 +21,36 @@ struct MoneyV1 {
     currency: String,
 }
 
-/// The record of a registration and of an amendment of an expense.
+/// What moves the balance, as stored.
 #[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ExpenseV1 {
+struct PostingV1 {
     value: MoneyV1,
     date: String,
     account_id: String,
+}
+
+/// What explains an expense, as stored.
+#[derive(Serialize, Deserialize)]
+struct DescriptionV1 {
     place_id: String,
     note: Option<String>,
     tag_ids: Vec<String>,
 }
 
-impl From<&EntryDetails<ExpenseKind>> for ExpenseV1 {
-    fn from(details: &EntryDetails<ExpenseKind>) -> Self {
-        let (posting, description) = (details.posting(), details.description());
+/// The record of a registration and of an amendment of an expense: the two above, flat.
+/// `unknown` stands in for `deny_unknown_fields`, which does not work with `flatten`.
+#[derive(Serialize, Deserialize)]
+struct ExpenseV1 {
+    #[serde(flatten)]
+    posting: PostingV1,
+    #[serde(flatten)]
+    description: DescriptionV1,
+    #[serde(flatten)]
+    unknown: Map<String, Value>,
+}
+
+impl From<&Posting> for PostingV1 {
+    fn from(posting: &Posting) -> Self {
         let money = posting.amount().money();
         Self {
             value: MoneyV1 {
@@ -44,6 +59,13 @@ impl From<&EntryDetails<ExpenseKind>> for ExpenseV1 {
             },
             date: posting.date().to_string(),
             account_id: posting.account().to_string(),
+        }
+    }
+}
+
+impl From<&Description<ExpenseKind>> for DescriptionV1 {
+    fn from(description: &Description<ExpenseKind>) -> Self {
+        Self {
             place_id: description.counterparty().to_string(),
             note: description.note().map(|note| note.as_str().to_owned()),
             tag_ids: description
@@ -55,20 +77,48 @@ impl From<&EntryDetails<ExpenseKind>> for ExpenseV1 {
     }
 }
 
-impl TryFrom<ExpenseV1> for EntryDetails<ExpenseKind> {
+impl TryFrom<PostingV1> for Posting {
     type Error = Cause;
 
-    fn try_from(record: ExpenseV1) -> Result<Self, Cause> {
+    fn try_from(record: PostingV1) -> Result<Self, Cause> {
         let money = Money::new(record.value.minor_units, record.value.currency.parse()?);
         let account = AccountId::from(Uuid::parse_str(&record.account_id)?);
-        let posting = Posting::new(Amount::new(money)?, record.date.parse()?, account);
+        let amount = Amount::new(money)?;
+        Ok(Self::new(amount, record.date.parse()?, account))
+    }
+}
+
+impl TryFrom<DescriptionV1> for Description<ExpenseKind> {
+    type Error = Cause;
+
+    fn try_from(record: DescriptionV1) -> Result<Self, Cause> {
         let note = record.note.map(|text| Note::parse(&text)).transpose()?;
         let tags = record.tag_ids.iter().map(|text| Uuid::parse_str(text));
         let tags = tags.collect::<Result<Vec<_>, _>>()?;
         let tags = TagSet::new(tags.into_iter().map(TagId::from))?;
         let place = PlaceId::from(Uuid::parse_str(&record.place_id)?);
-        let description = Description::new(place).noted(note.flatten()).tagged(tags);
-        Ok(Self::new(posting, description))
+        Ok(Self::new(place).noted(note.flatten()).tagged(tags))
+    }
+}
+
+impl From<&EntryDetails<ExpenseKind>> for ExpenseV1 {
+    fn from(details: &EntryDetails<ExpenseKind>) -> Self {
+        Self {
+            posting: details.posting().into(),
+            description: details.description().into(),
+            unknown: Map::new(),
+        }
+    }
+}
+
+impl TryFrom<ExpenseV1> for EntryDetails<ExpenseKind> {
+    type Error = Cause;
+
+    fn try_from(record: ExpenseV1) -> Result<Self, Cause> {
+        let known = record.unknown.is_empty().then_some(());
+        known.ok_or_else(|| Cause::from("the event holds an unknown field"))?;
+        let posting = record.posting.try_into()?;
+        Ok(Self::new(posting, record.description.try_into()?))
     }
 }
 

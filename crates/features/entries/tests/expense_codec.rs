@@ -64,6 +64,10 @@ fn expense_amended_and_voided_v1_decode() {
 fn an_unknown_field_or_version_is_refused() {
     let extra = RecordedEvent::new("entries.ExpenseVoided", 1, br#"{"why":"x"}"#);
     assert!(ExpenseCodec.decode(extra).is_err());
+    let fixture = include_str!("fixtures/entries.ExpenseAmended.v1.json");
+    let coloured = fixture.replacen('{', r#"{"colour":"red","#, 1);
+    let extra = RecordedEvent::new("entries.ExpenseAmended", 1, coloured.as_bytes());
+    assert!(ExpenseCodec.decode(extra).is_err());
     let later = RecordedEvent::new("entries.ExpenseVoided", 2, b"{}");
     assert!(ExpenseCodec.decode(later).is_err());
 }

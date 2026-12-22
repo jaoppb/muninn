@@ -102,11 +102,7 @@ where
     ) -> Result<EntryProfile<R::Kind>, EntryRefusal> {
         let taken = self.entries.by_id(request.key.entry_id()).await?;
         taken.is_none().then_some(()).ok_or(WriteError::IdTaken)?;
-        let proposed = Proposed {
-            owner: request.key.owner(),
-            details: &details,
-            kept: None,
-        };
+        let proposed = Proposed::new(request.key.owner(), &details);
         self.references.check(proposed).await?;
         let event = EntryEvent::Registered(details.clone());
         self.entries.write(self.change(request, event)).await?;
@@ -140,11 +136,8 @@ where
     ) -> Result<EntryProfile<R::Kind>, EntryRefusal> {
         let entry = current.profile.entry();
         let after = entry.clone().after(&event)?;
-        let proposed = Proposed {
-            owner: current.request.key.owner(),
-            details: after.details(),
-            kept: Some(entry.details()),
-        };
+        let owner = current.request.key.owner();
+        let proposed = Proposed::new(owner, after.details()).keeping(entry.details());
         self.references.check(proposed).await?;
         self.record(current, event).await
     }

@@ -585,19 +585,7 @@ export interface components {
             version?: number | null;
         };
         /** @description The new values of an expense. They replace all the old ones. */
-        AmendExpenseBody: {
-            /** @description The bank account that paid. */
-            accountId: string;
-            /** @description `YYYY-MM-DD`. */
-            date: string;
-            /** @description Up to 500 characters; absent for none. */
-            note?: string | null;
-            /** @description Where it was made. */
-            placeId: string;
-            /** @description Up to 20 tags; absent for none. */
-            tagIds?: string[] | null;
-            /** @description Above zero, in the currency of the account. */
-            value: components["schemas"]["MoneyInput"];
+        AmendExpenseBody: components["schemas"]["PostingInput"] & components["schemas"]["DescriptionInput"] & {
             /**
              * Format: int64
              * @description The version the request saw, unless sent as `If-Match`.
@@ -640,6 +628,15 @@ export interface components {
             note: string | null;
             placeId: string;
             tagIds: string[];
+        };
+        /** @description What explains an expense, as sent. */
+        DescriptionInput: {
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            /** @description Where it was made. */
+            placeId: string;
+            /** @description Up to 20 tags; absent for none. */
+            tagIds?: string[] | null;
         };
         /** @description The body of every failed request. */
         ErrorBody: {
@@ -731,6 +728,15 @@ export interface components {
             id: string;
             value: components["schemas"]["MoneyAmount"];
         };
+        /** @description What moves the balance, as sent. */
+        PostingInput: {
+            /** @description The bank account that paid. */
+            accountId: string;
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            /** @description Above zero, in the currency of the account. */
+            value: components["schemas"]["MoneyInput"];
+        };
         /** @description A new user. The JSON is flat; unknown fields are refused. */
         RegisterBody: components["schemas"]["AccountBody"] & {
             /** @description The person's language. */
@@ -739,21 +745,9 @@ export interface components {
             setupToken?: string | null;
         };
         /** @description A new expense. */
-        RegisterExpenseBody: {
-            /** @description The bank account that paid. */
-            accountId: string;
-            /** @description `YYYY-MM-DD`. */
-            date: string;
+        RegisterExpenseBody: components["schemas"]["PostingInput"] & components["schemas"]["DescriptionInput"] & {
             /** @description A UUID v7 the client chose. */
             id: string;
-            /** @description Up to 500 characters. */
-            note?: string | null;
-            /** @description Where it was made. */
-            placeId: string;
-            /** @description Up to 20 tags. */
-            tagIds?: string[] | null;
-            /** @description Above zero, in the currency of the account. */
-            value: components["schemas"]["MoneyInput"];
         };
         /** @description What a visitor may do about signing up. */
         RegistrationResource: {

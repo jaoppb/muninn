@@ -103,35 +103,40 @@ fn resource(minor_units: i64, date: &str, version: u64) -> Value {
 }
 
 #[test]
-fn the_balance_follows_register_amend_and_void() {
+fn the_balance_follows_register_and_amend() {
     let server = server(Registration::Open).unwrap();
     let her = signed(&server, HER).unwrap();
     her.furnished().unwrap();
-    let path = format!("/expenses/{EXPENSE}");
-    let made = her.post("/expenses", expense(2_500, "2026-02-02")).unwrap();
+    let new = expense(2_500, "2026-02-02");
+    let made = her.post("/expenses", new).unwrap();
     assert_eq!(made.status, StatusCode::CREATED);
     assert_eq!(made.body, resource(2_500, "2026-02-02", 1));
     assert_eq!(her.balance().unwrap(), json!(7_500));
-    let amended = her
-        .post(&format!("{path}/amend"), amendment(4_000, 1))
-        .unwrap();
+    let amend = format!("/expenses/{EXPENSE}/amend");
+    let amended = her.post(&amend, amendment(4_000, 1)).unwrap();
     assert_eq!(amended.body, resource(4_000, "2026-02-03", 2));
     assert_eq!(her.balance().unwrap(), json!(6_000));
-    let same = her
-        .post(&format!("{path}/amend"), amendment(4_000, 2))
-        .unwrap();
+    let same = her.post(&amend, amendment(4_000, 2)).unwrap();
     assert_eq!(same.body, resource(4_000, "2026-02-03", 2));
-    voided_restores(&her, &path).unwrap();
 }
 
-/// Voiding at version 2 gives the money back, and the expense stays readable.
-fn voided_restores(her: &Signed<'_>, path: &str) -> Outcome<()> {
-    let voided = her.post(&format!("{path}/void"), json!({"version": 2}))?;
-    let expected = with(resource(4_000, "2026-02-03", 3), "voided", json!(true));
-    assert_eq!(voided.body, expected);
-    assert_eq!(her.balance()?, json!(10_000));
-    assert_eq!(her.get(path)?.body, voided.body);
-    Ok(())
+/// The balance of the account and the expense as read back.
+fn balance_and_read(her: &Signed<'_>) -> Outcome<[Value; 2]> {
+    let read = her.get(&format!("/expenses/{EXPENSE}"))?;
+    Ok([her.balance()?, read.body])
+}
+
+#[test]
+fn voiding_restores_the_balance_and_keeps_the_expense() {
+    let server = server(Registration::Open).unwrap();
+    let her = signed(&server, HER).unwrap();
+    her.furnished().unwrap();
+    her.post("/expenses", expense(2_500, "2026-02-02")).unwrap();
+    let void = format!("/expenses/{EXPENSE}/void");
+    let voided = her.post(&void, json!({"version": 1})).unwrap();
+    let kept = with(resource(2_500, "2026-02-02", 2), "voided", json!(true));
+    assert_eq!(voided.body, kept);
+    assert_eq!(balance_and_read(&her).unwrap(), [json!(10_000), kept]);
 }
 
 #[test]
@@ -185,6 +190,9 @@ fn a_registration_that_cannot_be_is_refused() {
         unprocessable("unknown_tag"),
     ];
     assert_eq!(refusals(&her).unwrap(), expected);
+    let extra = with(expense(1, "2026-02-02"), "colour", json!("red"));
+    let extra = her.post("/expenses", extra).unwrap();
+    refused(&extra, StatusCode::BAD_REQUEST, "invalid_request");
     assert_eq!(her.balance().unwrap(), json!(10_000));
 }
 

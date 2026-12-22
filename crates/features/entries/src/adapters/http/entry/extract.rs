@@ -30,8 +30,20 @@ pub(super) fn key(
 
 /// A change to make, and how to answer when the entry has moved on.
 pub(super) struct Seen {
-    pub(super) edit: EntryEdit,
-    pub(super) precondition: Precondition,
+    edit: EntryEdit,
+    precondition: Precondition,
+}
+
+impl Seen {
+    /// The change to make.
+    pub(super) const fn edit(&self) -> EntryEdit {
+        self.edit
+    }
+
+    /// The version the request stated, and how it stated it.
+    pub(super) const fn precondition(&self) -> Precondition {
+        self.precondition
+    }
 }
 
 /// The entry an action is on, and the headers that may state the version it saw.

@@ -24,9 +24,26 @@ impl<P, T, A> fmt::Debug for References<P, T, A> {
 
 /// What a change asks for, and what the entry had before it.
 pub(super) struct Proposed<'entry, K: EntryKind> {
-    pub(super) owner: UserId,
-    pub(super) details: &'entry EntryDetails<K>,
-    pub(super) kept: Option<&'entry EntryDetails<K>>,
+    owner: UserId,
+    details: &'entry EntryDetails<K>,
+    kept: Option<&'entry EntryDetails<K>>,
+}
+
+impl<'entry, K: EntryKind> Proposed<'entry, K> {
+    /// A new entry of `owner` saying `details`.
+    pub(super) const fn new(owner: UserId, details: &'entry EntryDetails<K>) -> Self {
+        Self {
+            owner,
+            details,
+            kept: None,
+        }
+    }
+
+    /// The same for an entry that said `kept` before.
+    pub(super) const fn keeping(mut self, kept: &'entry EntryDetails<K>) -> Self {
+        self.kept = Some(kept);
+        self
+    }
 }
 
 impl<P, T, A> References<P, T, A>
