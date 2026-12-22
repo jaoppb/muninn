@@ -74,6 +74,8 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
   | `just check` | `check-offline` plus `actions-check`, `deny-advisories` and `release-check` |
   | `just issues-check` / `repo-check` | Audit the issues / the repository against `tools.toml` |
 
+- **Ruleset and audit token.** `[github.rulesets]` in `tools.toml` protects `main`: pull request, merge commit only, no deletion or force push, and the `Workspace Check & Test` and `Changelog Entry` checks, so those CI job names are frozen. The `Audit Repository Configuration` job reads the live settings and rulesets with the `REPO_AUDIT_TOKEN` secret, a fine-grained token limited to this repository with Administration: read and Metadata: read; the workflow's own token cannot see them. A pull request from a fork has no secrets and skips the audit with a notice.
+
 - **Repository sync.** `just repo-sync` and `just milestones-sync` write `tools.toml` to the live repository. Run them only from an up-to-date `main`, after the person asks.
 
 ## 4. Architecture

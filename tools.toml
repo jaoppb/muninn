@@ -86,6 +86,20 @@ verify = ["just check", "just issues-check"]
 [release.changelog]
 file = "CHANGELOG.md"
 
+[github.rulesets]
+unmanaged = "warn"
+items = [
+    { name = "main", include = ["~DEFAULT_BRANCH"], bypass_actors = [
+        # The repository admin role: bypass only through a pull request, never by a direct push.
+        { actor_type = "RepositoryRole", actor_id = 5, bypass_mode = "pull_request" },
+    ], rules = { deletion = true, non_fast_forward = true, pull_request = { allowed_merge_methods = [
+        "merge",
+    ], required_approving_review_count = 0, dismiss_stale_reviews_on_push = true }, required_status_checks = { strict = false, checks = [
+        "Workspace Check & Test",
+        "Changelog Entry",
+    ] } } },
+]
+
 # Structural rules (`just structure-check`). Layering stays with arch-lint.toml.
 [architecture]
 roots = ["crates", "tests"]
