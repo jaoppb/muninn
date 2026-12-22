@@ -7,6 +7,7 @@ use muninn_accounts::adapters::AnyMovements;
 use muninn_accounts::adapters::http::AccountService;
 use muninn_accounts::adapters::sqlite::SqliteAccounts;
 use muninn_accounts::application::AccountBook;
+use muninn_core::calendar::Clock;
 use muninn_entries::adapters::http::{PlaceService, SourceService, TagService};
 use muninn_entries::adapters::sqlite::{SqlitePlaces, SqliteSources, SqliteTags};
 use muninn_entries::application::ItemBook;
@@ -41,8 +42,7 @@ struct Entries {
 }
 
 impl Entries {
-    fn new(store: &Store) -> Self {
-        let clock = Arc::new(SystemClock);
+    fn new(store: &Store, clock: Arc<dyn Clock>) -> Self {
         let tags = SqliteTags::new(store.clone());
         let places = SqlitePlaces::new(store.clone());
         let sources = SqliteSources::new(store.clone());
@@ -123,10 +123,10 @@ impl FromRef<AppState> for Arc<AccountService> {
     }
 }
 
-fn accounts(store: Store) -> Arc<AccountService> {
+fn accounts(store: Store, clock: Arc<dyn Clock>) -> Arc<AccountService> {
     let movements = AnyMovements::new(NoMovements);
     let accounts = SqliteAccounts::new(store);
-    Arc::new(AccountBook::new(accounts, movements, Arc::new(SystemClock)))
+    Arc::new(AccountBook::new(accounts, movements, clock))
 }
 
 const fn mode(registration: Registration) -> RegistrationMode {
@@ -142,22 +142,31 @@ const fn mode(registration: Registration) -> RegistrationMode {
 ///
 /// When the pepper cannot be derived or the first hash fails.
 pub async fn state(store: Store, registration: Registration) -> Result<AppState, PortError> {
+    state_with_clock(store, registration, Arc::new(SystemClock)).await
+}
+
+/// [`state`], with the slices reading the time from `clock`.
+///
+/// # Errors
+///
+/// When the pepper cannot be derived or the first hash fails.
+pub async fn state_with_clock(
+    store: Store,
+    registration: Registration,
+    clock: Arc<dyn Clock>,
+) -> Result<AppState, PortError> {
     let pepper = store.subkey(PASSWORD_PEPPER);
     let pepper = pepper.ok_or_else(|| PortError::Failed("no password pepper".into()))?;
-    let tools = Tools::new(
-        Arc::new(SystemClock),
-        Arc::new(UuidV7Ids),
-        Arc::new(OsSecrets),
-    );
+    let tools = Tools::new(Arc::clone(&clock), Arc::new(UuidV7Ids), Arc::new(OsSecrets));
     let identity = Identity::new(
         SqliteIdentity::new(store.clone()),
         Argon2Hasher::new(StorePepper(pepper)),
         Settings::new(tools, mode(registration)),
     );
     Ok(AppState {
-        entries: Entries::new(&store),
+        entries: Entries::new(&store, Arc::clone(&clock)),
         identity: Arc::new(identity.await?),
-        accounts: accounts(store.clone()),
+        accounts: accounts(store.clone(), clock),
         store,
     })
 }
