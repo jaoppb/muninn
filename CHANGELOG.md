@@ -12,3 +12,4 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - The `main` ruleset in `tools.toml`, and a repository audit in CI that reads the live settings with `REPO_AUDIT_TOKEN` (#2, #67)
 - Muninn is licensed under `AGPL-3.0-only`, with the text in `LICENSE` (#3, #70)
 - The `muninn` server: configuration from `MUNINN_*` variables, human or JSON logs with request ids, liveness and readiness under `/api/v1/health`, uniform error bodies and graceful shutdown (#9, #73)
+- The shared kernel: exact `Money` in ISO 4217 currencies, typed ids, calendar dates and instants, and the event-sourcing contracts every feature slice builds on (#6)

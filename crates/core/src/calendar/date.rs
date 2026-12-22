@@ -1,0 +1,79 @@
+//! A day on the calendar, without a time zone.
+
+use std::fmt;
+use std::str::FromStr;
+
+use time::{Date, Month};
+
+/// Why a calendar date was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum DateError {
+    /// The text is not `YYYY-MM-DD`.
+    #[error("a date is written YYYY-MM-DD")]
+    Malformed,
+    /// The year, month and day name no day between year 0 and year 9999.
+    #[error("no such calendar date")]
+    OutOfRange,
+}
+
+/// A calendar date between year 0 and year 9999, written `YYYY-MM-DD`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct CalendarDate(Date);
+
+impl CalendarDate {
+    /// The date of this year, month (1 to 12) and day.
+    ///
+    /// # Errors
+    ///
+    /// [`DateError::OutOfRange`] when there is no such day.
+    pub fn new(year: u16, month: u8, day: u8) -> Result<Self, DateError> {
+        let month = Month::try_from(month).map_err(|_| DateError::OutOfRange)?;
+        Date::from_calendar_date(i32::from(year), month, day)
+            .ok()
+            .filter(|_| year <= 9999)
+            .map(Self)
+            .ok_or(DateError::OutOfRange)
+    }
+
+    /// The year.
+    #[must_use]
+    pub fn year(self) -> u16 {
+        u16::try_from(self.0.year()).unwrap_or_default()
+    }
+
+    /// The month, 1 to 12.
+    #[must_use]
+    pub fn month(self) -> u8 {
+        u8::from(self.0.month())
+    }
+
+    /// The day of the month, from 1.
+    #[must_use]
+    pub const fn day(self) -> u8 {
+        self.0.day()
+    }
+}
+
+fn digits<T: FromStr>(text: &str, width: usize) -> Result<T, DateError> {
+    Some(text)
+        .filter(|part| part.len() == width && part.bytes().all(|byte| byte.is_ascii_digit()))
+        .and_then(|part| part.parse().ok())
+        .ok_or(DateError::Malformed)
+}
+
+impl FromStr for CalendarDate {
+    type Err = DateError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let (year, rest) = text.split_once('-').ok_or(DateError::Malformed)?;
+        let (month, day) = rest.split_once('-').ok_or(DateError::Malformed)?;
+        Self::new(digits(year, 4)?, digits(month, 2)?, digits(day, 2)?)
+    }
+}
+
+impl fmt::Display for CalendarDate {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (year, month, day) = (self.year(), self.month(), self.day());
+        write!(formatter, "{year:04}-{month:02}-{day:02}")
+    }
+}

@@ -50,7 +50,7 @@ severity = "error"
 [[restrict-use]]
 name = "core-is-pure"
 scope = "core"
-deny = ["std::fs::**", "std::net::**", "std::process::**", "std::env::**", "tokio::**", "axum::**", "rusqlite::**", "serde::**", "serde_json::**", "tracing::**", "muninn_shared::**"]
+deny = ["std::fs::**", "std::net::**", "std::process::**", "std::env::**", "std::time::SystemTime", "std::time::SystemTime::**", "tokio::**", "axum::**", "rusqlite::**", "serde::**", "serde_json::**", "tracing::**", "muninn_shared::**"]
 message = "muninn-core is pure: no IO, runtime, HTTP, SQL, serialization or logging"
 severity = "error"
 
