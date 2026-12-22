@@ -16,6 +16,10 @@ name = "shared"
 paths = ["crates/shared/**"]
 
 [[scopes]]
+name = "server"
+paths = ["crates/server/**"]
+
+[[scopes]]
 name = "domain"
 paths = ["crates/features/*/src/domain/**"]
 
@@ -62,4 +66,32 @@ name = "application-does-no-io"
 scope = "application"
 deny = ["std::fs::**", "std::net::**", "std::process::**", "std::env::**", "axum::**", "rusqlite::**", "serde_json::**", "muninn_shared::**"]
 message = "application orchestrates through ports; IO, HTTP and SQL live in adapters"
+severity = "error"
+
+[[restrict-use]]
+name = "shared-is-below-server"
+scope = "shared"
+deny = ["muninn::**"]
+message = "crates/server is the composition root: nothing below it depends on it"
+severity = "error"
+
+[[restrict-use]]
+name = "domain-is-below-server"
+scope = "domain"
+deny = ["muninn::**"]
+message = "crates/server is the composition root: nothing below it depends on it"
+severity = "error"
+
+[[restrict-use]]
+name = "application-is-below-server"
+scope = "application"
+deny = ["muninn::**"]
+message = "crates/server is the composition root: nothing below it depends on it"
+severity = "error"
+
+[[restrict-use]]
+name = "adapters-are-below-server"
+scope = "adapters"
+deny = ["muninn::**"]
+message = "crates/server is the composition root: nothing below it depends on it"
 severity = "error"
