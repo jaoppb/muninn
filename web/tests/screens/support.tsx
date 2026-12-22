@@ -1,0 +1,65 @@
+import { render } from "@testing-library/preact";
+import { createApi } from "../../src/api/client.ts";
+import { App } from "../../src/app.tsx";
+
+const status = { ok: 200, created: 201, unauthorized: 401, forbidden: 403, conflict: 409 } as const;
+
+interface Reply {
+  readonly status: number;
+  readonly body: unknown;
+  readonly headers?: Record<string, string>;
+}
+
+// One reply, or one per call with the last repeated. `unreachable` answers nothing.
+type Route = Reply | Reply[] | "unreachable";
+
+type Routes = Record<string, Route>;
+
+const answer = (body: unknown, code: number = status.ok): Reply => ({ status: code, body });
+
+const refusal = (code: number, error: string, headers: Record<string, string> = {}): Reply => ({
+  status: code,
+  body: { code: error, params: {} },
+  headers,
+});
+
+const user = { id: "1", email: "ana@example.com", locale: "en", version: 1 };
+const session = { user, csrfToken: "csrf-secret" };
+
+const signedOut = (registration: "setup" | "open" | "closed" = "open"): Routes => ({
+  "GET /sessions/current": refusal(status.unauthorized, "unauthenticated"),
+  "GET /registration": answer({ status: registration }),
+});
+
+const signedIn = (): Routes => ({ "GET /sessions/current": answer(session) });
+
+// The app over a server that answers from `routes`, opened at `path`.
+function open(path: string, routes: Routes) {
+  globalThis.history.pushState(null, "", path);
+  const requests: Request[] = [];
+  const api = createApi({
+    baseUrl: "https://muninn.test",
+    fetch: (request) => {
+      requests.push(request.clone());
+      const key = `${request.method} ${new URL(request.url).pathname.replace("/api/v1", "")}`;
+      const route = routes[key];
+      const reply = Array.isArray(route) && route.length > 1 ? route.shift() : route;
+      const found = Array.isArray(reply) ? reply[0] : reply;
+      if (found === undefined || found === "unreachable") {
+        return Promise.reject(new TypeError(`no answer to ${key}`));
+      }
+      const headers = found.headers ?? {};
+      return Promise.resolve(
+        new Response(JSON.stringify(found.body), { status: found.status, headers }),
+      );
+    },
+  });
+  const sent = (key: string) =>
+    requests.filter(
+      (request) =>
+        `${request.method} ${new URL(request.url).pathname.replace("/api/v1", "")}` === key,
+    );
+  return { ...render(<App api={api} />), requests, sent };
+}
+
+export { answer, open, type Routes, refusal, session, signedIn, signedOut, status, user };

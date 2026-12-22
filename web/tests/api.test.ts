@@ -137,3 +137,34 @@ describe("the CSRF token", () => {
     expect(requests[0]?.headers.has("X-CSRF-Token")).toBe(false);
   });
 });
+
+describe("a refusal the app acts on", () => {
+  it("carries the seconds a throttled request has to wait", async () => {
+    const api = createApi({
+      baseUrl,
+      fetch: () =>
+        Promise.resolve(
+          new Response('{"code":"too_many_requests","params":{}}', {
+            status: 429,
+            headers: { "Retry-After": "30" },
+          }),
+        ),
+    });
+
+    const outcome = await api.send((http) => http.GET("/api/v1/sessions/current"));
+
+    expect(outcome).toMatchObject({ ok: false, failure: { retryAfter: 30 } });
+  });
+
+  it("tells the listener when there is no live session", async () => {
+    const { api } = answering('{"code":"unauthenticated","params":{}}', 401);
+    let lost = 0;
+    api.onSessionLost(() => {
+      lost += 1;
+    });
+
+    await api.send((http) => http.GET("/api/v1/sessions/current"));
+
+    expect(lost).toBe(1);
+  });
+});

@@ -15,6 +15,8 @@ type Failure =
       readonly status: number;
       readonly code: ErrorCode;
       readonly params: Readonly<Record<string, string>>;
+      // The seconds a throttled request asks the client to wait (`Retry-After`).
+      readonly retryAfter?: number;
     }
   // No answer arrived.
   | { readonly kind: "unreachable" }
@@ -35,6 +37,8 @@ interface Api {
   send: <Data>(call: (http: Client<paths>) => Promise<Answer<Data>>) => Promise<Outcome<Data>>;
   /** The token that sign-in and "who am I" answer with; `null` forgets it. */
   setCsrfToken: (token: string | null) => void;
+  /** Calls `listener` whenever an answer says there is no live session. */
+  onSessionLost: (listener: () => void) => void;
 }
 
 interface ApiOptions {
@@ -52,7 +56,12 @@ function isTextRecord(value: unknown): value is Record<string, string> {
   );
 }
 
-function failureOf(status: number, body: unknown): Failure {
+function waitOf(headers: Headers): { retryAfter?: number } {
+  const seconds = Number(headers.get("Retry-After") ?? Number.NaN);
+  return Number.isInteger(seconds) && seconds > 0 ? { retryAfter: seconds } : {};
+}
+
+function failureOf({ status, headers }: Response, body: unknown): Failure {
   if (typeof body !== "object" || body === null) {
     return { kind: "invalid" };
   }
@@ -61,14 +70,14 @@ function failureOf(status: number, body: unknown): Failure {
   if (typeof code !== "string" || !isTextRecord(params)) {
     return { kind: "invalid" };
   }
-  return { kind: "api", status, code, params };
+  return { kind: "api", status, code, params, ...waitOf(headers) };
 }
 
 async function settle<Data>(answer: Promise<Answer<Data>>): Promise<Outcome<Data>> {
   try {
     const { data, error, response } = await answer;
     if (!response.ok) {
-      return { ok: false, failure: failureOf(response.status, error) };
+      return { ok: false, failure: failureOf(response, error) };
     }
     // openapi-fetch leaves `data` out only for an answer without a body.
     return { ok: true, data: data as Data };
@@ -81,8 +90,13 @@ async function settle<Data>(answer: Promise<Answer<Data>>): Promise<Outcome<Data
   }
 }
 
+function isSessionLost(failure: Failure): boolean {
+  return failure.kind === "api" && failure.code === "unauthenticated";
+}
+
 function createApi({ baseUrl = location.origin, fetch }: ApiOptions = {}): Api {
   let csrfToken: string | null = null;
+  let sessionLost = (): void => undefined;
   const guard: Middleware = {
     onRequest({ request }): void {
       if (!unsafeMethods.has(request.method)) {
@@ -102,7 +116,16 @@ function createApi({ baseUrl = location.origin, fetch }: ApiOptions = {}): Api {
   });
   http.use(guard);
   return {
-    send: async (call) => await settle(call(http)),
+    send: async (call) => {
+      const outcome = await settle(call(http));
+      if (!outcome.ok && isSessionLost(outcome.failure)) {
+        sessionLost();
+      }
+      return outcome;
+    },
+    onSessionLost: (listener): void => {
+      sessionLost = listener;
+    },
     setCsrfToken: (token): void => {
       csrfToken = token;
     },
