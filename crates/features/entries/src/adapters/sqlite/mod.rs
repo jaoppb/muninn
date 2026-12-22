@@ -1,37 +1,58 @@
-//! Tags on SQLite: the event codec, the read model, its table and the repository.
+//! Items on SQLite: the event codecs, the read models, their tables and the repository.
 
 mod codec;
+mod items;
+mod kinds;
 mod read_model;
-mod tags;
+
+use std::marker::PhantomData;
 
 use muninn_core::event_store::Cause;
 use muninn_shared::store::Store;
 use muninn_shared::store::migrations::{Migration, SliceMigrations};
 
-pub use codec::TagCodec;
-pub use read_model::TagsReadModel;
+pub use kinds::{
+    PlaceCodec, PlacesReadModel, SourceCodec, SourcesReadModel, SqliteKind, TagCodec, TagsReadModel,
+};
 
 use crate::application::{Busy, PortError};
+use crate::domain::{PlaceKind, SourceKind, TagKind};
 
 /// The slice's tables.
 pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
     "entries",
-    &[Migration::new(1, include_str!("0001_tags.sql"))],
+    &[
+        Migration::new(1, include_str!("0001_tags.sql")),
+        Migration::new(2, include_str!("0002_places_and_sources.sql")),
+    ],
 );
 
-/// Tags in the database of the event store.
+/// Items of one kind in the database of the event store.
 #[derive(Debug, Clone)]
-pub struct SqliteTags(Store);
+pub struct SqliteItems<K> {
+    store: Store,
+    kind: PhantomData<K>,
+}
 
-impl SqliteTags {
-    /// Over `store`, which must have [`MIGRATIONS`] and [`TagsReadModel`].
+/// Tags in the database.
+pub type SqliteTags = SqliteItems<TagKind>;
+/// Places in the database.
+pub type SqlitePlaces = SqliteItems<PlaceKind>;
+/// Sources in the database.
+pub type SqliteSources = SqliteItems<SourceKind>;
+
+impl<K: SqliteKind> SqliteItems<K> {
+    /// Over `store`, which must have [`MIGRATIONS`] and the read model of the kind.
     #[must_use]
     pub const fn new(store: Store) -> Self {
-        Self(store)
+        Self {
+            store,
+            kind: PhantomData,
+        }
     }
 
     const fn store(&self) -> &Store {
-        &self.0
+        &self.store
     }
 }
 

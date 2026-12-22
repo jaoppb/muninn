@@ -28,7 +28,7 @@ Dependencies point one way: `core <- shared <- features/* <- server`.
 | `identity` | Users, credentials, sessions |
 | `accounts` | Bank accounts, opening balances, transfers |
 | `cards` | Credit cards, statements, installments |
-| `entries` | Expenses, incomes and tags |
+| `entries` | Expenses, incomes, tags, places and sources |
 | `recurrences` | Recurrence rules and their occurrences |
 | `reports` | Month views, reports, projections and exports (read side only) |
 

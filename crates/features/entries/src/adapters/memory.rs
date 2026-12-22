@@ -1,4 +1,4 @@
-//! The in-memory fake of [`Tags`]: queries fold the in-memory events.
+//! The in-memory fake of [`ItemRepository`]: queries fold the in-memory events.
 
 use std::cmp::Reverse;
 use std::fmt;
@@ -11,20 +11,39 @@ use muninn_core::event_store::{
 use muninn_core::ids::UserId;
 use muninn_shared::store::events::MemoryEventStream;
 
-use crate::application::{PageQuery, PortError, TagChange, Tags, WriteError};
-use crate::domain::{Name, NameKey, Tag, TagEvent, TagId, TagKey, TagProfile};
+use crate::application::{ItemChange, ItemRepository, PageQuery, PortError, WriteError};
+use crate::domain::{
+    Item, ItemEvent, ItemKey, ItemKind, ItemProfile, Name, NameKey, PlaceKind, SourceKind, TagKind,
+};
 
-/// Tags in memory. Clones share them.
-#[derive(Clone, Default)]
-pub struct MemoryTags {
-    events: MemoryEventStream<Tag>,
-    created: Arc<Mutex<Vec<TagKey>>>,
+/// Items of one kind in memory. Clones share them.
+#[derive(Clone)]
+pub struct MemoryItems<K: ItemKind> {
+    events: MemoryEventStream<Item<K>>,
+    created: Arc<Mutex<Vec<ItemKey<K>>>>,
     writer: Arc<tokio::sync::Mutex<()>>,
 }
 
-impl fmt::Debug for MemoryTags {
+/// Tags in memory.
+pub type MemoryTags = MemoryItems<TagKind>;
+/// Places in memory.
+pub type MemoryPlaces = MemoryItems<PlaceKind>;
+/// Sources in memory.
+pub type MemorySources = MemoryItems<SourceKind>;
+
+impl<K: ItemKind> Default for MemoryItems<K> {
+    fn default() -> Self {
+        Self {
+            events: MemoryEventStream::default(),
+            created: Arc::default(),
+            writer: Arc::default(),
+        }
+    }
+}
+
+impl<K: ItemKind> fmt::Debug for MemoryItems<K> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("MemoryTags")
+        formatter.write_str("MemoryItems")
     }
 }
 
@@ -32,26 +51,29 @@ fn failed(error: impl Into<Cause>) -> PortError {
     PortError::Failed(error.into())
 }
 
-fn profile(key: TagKey, stream: LoadedStream<Tag>) -> Result<Option<TagProfile>, PortError> {
+fn profile<K: ItemKind>(
+    key: ItemKey<K>,
+    stream: LoadedStream<Item<K>>,
+) -> Result<Option<ItemProfile<K>>, PortError> {
     let version = stream.version();
     let events = stream.into_events();
-    let tag = Tag::fold(&events).map_err(failed)?;
-    Ok(tag.map(|tag| TagProfile::new(key, tag, version)))
+    let item = Item::fold(&events).map_err(failed)?;
+    Ok(item.map(|item| ItemProfile::new(key, item, version)))
 }
 
-const fn renamed(event: &TagEvent) -> Option<&Name> {
+const fn renamed(event: &ItemEvent) -> Option<&Name> {
     match event {
-        TagEvent::Created(name) | TagEvent::Renamed(name) => Some(name),
-        TagEvent::Archived | TagEvent::Unarchived => None,
+        ItemEvent::Created(name) | ItemEvent::Renamed(name) => Some(name),
+        ItemEvent::Archived | ItemEvent::Unarchived => None,
     }
 }
 
-fn shown(query: PageQuery, tag: &TagProfile) -> bool {
+fn shown<K: ItemKind>(query: PageQuery<K::ItemId>, item: &ItemProfile<K>) -> bool {
     let after = query.cursor();
-    query.filter().admits(tag.state()) && after.is_none_or(|last| tag.key().tag_id() < last)
+    query.filter().admits(item.state()) && after.is_none_or(|last| item.key().item_id() < last)
 }
 
-fn refused(change: &TagChange, error: AppendError) -> WriteError {
+fn refused<K: ItemKind>(change: &ItemChange<K>, error: AppendError) -> WriteError {
     let new = change.expected() == ExpectedVersion::NoStream;
     match error {
         AppendError::VersionConflict { .. } | AppendError::NotFound if new => WriteError::IdTaken,
@@ -60,13 +82,13 @@ fn refused(change: &TagChange, error: AppendError) -> WriteError {
     }
 }
 
-impl MemoryTags {
-    fn created(&self) -> MutexGuard<'_, Vec<TagKey>> {
+impl<K: ItemKind> MemoryItems<K> {
+    fn created(&self) -> MutexGuard<'_, Vec<ItemKey<K>>> {
         self.created.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    async fn folded(&self, key: TagKey) -> Result<Option<TagProfile>, PortError> {
-        let stream = StreamRef::new(key.owner(), key.tag_id());
+    async fn folded(&self, key: ItemKey<K>) -> Result<Option<ItemProfile<K>>, PortError> {
+        let stream = StreamRef::new(key.owner(), key.item_id());
         match self.events.load(stream).await {
             Err(LoadError::NotFound) => Ok(None),
             other => other
@@ -75,46 +97,51 @@ impl MemoryTags {
         }
     }
 
-    async fn every(&self, owner: UserId) -> Result<Vec<TagProfile>, PortError> {
+    async fn every(&self, owner: UserId) -> Result<Vec<ItemProfile<K>>, PortError> {
         let mut keys = self.created().clone();
         keys.retain(|key| key.owner() == owner);
         folded_each(self, keys).await
     }
 
-    async fn name_is_free(&self, change: &TagChange) -> Result<(), WriteError> {
+    async fn name_is_free(&self, change: &ItemChange<K>) -> Result<(), WriteError> {
         let asked = renamed(change.event()).map(Name::key);
         let holder = match asked {
             Some(name) => self.named(change.key().owner(), &name).await?,
             None => None,
         };
-        let other = holder.filter(|tag| tag.key() != change.key());
+        let other = holder.filter(|item| item.key() != change.key());
         other.map_or(Ok(()), |_| Err(WriteError::NameTaken))
     }
 
-    async fn append(&self, change: &TagChange) -> Result<(), WriteError> {
+    async fn append(&self, change: &ItemChange<K>) -> Result<(), WriteError> {
         let key = change.key();
         let events = NonEmpty::new(change.event().clone());
         let write = StreamWrite::new(change.expected(), events, change.context());
-        let stream = StreamRef::new(key.owner(), key.tag_id());
+        let stream = StreamRef::new(key.owner(), key.item_id());
         let appended = self.events.append(stream, write).await;
         appended.map(drop).map_err(|error| refused(change, error))
     }
 }
 
-async fn folded_each(tags: &MemoryTags, keys: Vec<TagKey>) -> Result<Vec<TagProfile>, PortError> {
+async fn folded_each<K: ItemKind>(
+    items: &MemoryItems<K>,
+    keys: Vec<ItemKey<K>>,
+) -> Result<Vec<ItemProfile<K>>, PortError> {
     let mut found = Vec::new();
     for key in keys {
-        found.extend(tags.folded(key).await?);
+        found.extend(items.folded(key).await?);
     }
     Ok(found)
 }
 
-impl Tags for MemoryTags {
-    async fn by_id(&self, tag_id: TagId) -> Result<Option<TagProfile>, PortError> {
+impl<K: ItemKind> ItemRepository for MemoryItems<K> {
+    type Kind = K;
+
+    async fn by_id(&self, item_id: K::ItemId) -> Result<Option<ItemProfile<K>>, PortError> {
         let key = self
             .created()
             .iter()
-            .find(|key| key.tag_id() == tag_id)
+            .find(|key| key.item_id() == item_id)
             .copied();
         match key {
             Some(key) => self.folded(key).await,
@@ -122,20 +149,28 @@ impl Tags for MemoryTags {
         }
     }
 
-    async fn named(&self, owner: UserId, name: &NameKey) -> Result<Option<TagProfile>, PortError> {
-        let tags = self.every(owner).await?;
-        Ok(tags.into_iter().find(|tag| tag.name().key() == *name))
+    async fn named(
+        &self,
+        owner: UserId,
+        name: &NameKey,
+    ) -> Result<Option<ItemProfile<K>>, PortError> {
+        let items = self.every(owner).await?;
+        Ok(items.into_iter().find(|item| item.name().key() == *name))
     }
 
-    async fn list(&self, owner: UserId, query: PageQuery) -> Result<Vec<TagProfile>, PortError> {
-        let mut tags = self.every(owner).await?;
-        tags.retain(|tag| shown(query, tag));
-        tags.sort_by_key(|tag| Reverse(tag.key().tag_id()));
-        tags.truncate(usize::try_from(query.reach()).unwrap_or(usize::MAX));
-        Ok(tags)
+    async fn list(
+        &self,
+        owner: UserId,
+        query: PageQuery<K::ItemId>,
+    ) -> Result<Vec<ItemProfile<K>>, PortError> {
+        let mut items = self.every(owner).await?;
+        items.retain(|item| shown(query, item));
+        items.sort_by_key(|item| Reverse(item.key().item_id()));
+        items.truncate(usize::try_from(query.reach()).unwrap_or(usize::MAX));
+        Ok(items)
     }
 
-    async fn write(&self, change: TagChange) -> Result<(), WriteError> {
+    async fn write(&self, change: ItemChange<K>) -> Result<(), WriteError> {
         let writing = self.writer.lock().await;
         self.name_is_free(&change).await?;
         self.append(&change).await?;

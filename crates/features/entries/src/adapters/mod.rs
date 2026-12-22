@@ -1,4 +1,4 @@
-//! The adapters of the tag ports.
+//! The adapters of the item ports.
 
 pub mod http;
 pub mod memory;

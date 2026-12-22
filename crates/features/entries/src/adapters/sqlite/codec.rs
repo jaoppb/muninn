@@ -1,37 +1,32 @@
-//! The stored JSON of the tag events. One wire struct per released version, never changed.
+//! The stored JSON of the item events, the same for every kind but for the event type names. One wire struct per released version, never changed.
 
 use muninn_core::event_store::Cause;
-use muninn_shared::store::events::{EncodedEvent, EventCodec, RecordedEvent};
+use muninn_shared::store::events::{EncodedEvent, RecordedEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::domain::{Name, TagEvent};
-
-pub(super) const CREATED: &str = "entries.TagCreated";
-pub(super) const RENAMED: &str = "entries.TagRenamed";
-pub(super) const ARCHIVED: &str = "entries.TagArchived";
-pub(super) const UNARCHIVED: &str = "entries.TagUnarchived";
+use crate::domain::{ItemEvent, Name};
 
 /// The record of a creation and of a rename.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct TagNamedV1 {
+struct NamedV1 {
     name: String,
 }
 
 fn named(name: &Name) -> Result<Vec<u8>, serde_json::Error> {
-    serde_json::to_vec(&TagNamedV1 {
+    serde_json::to_vec(&NamedV1 {
         name: name.as_str().to_owned(),
     })
 }
 
 fn name_of(json: &[u8]) -> Result<Name, Cause> {
-    let record: TagNamedV1 = serde_json::from_slice(json)?;
+    let record: NamedV1 = serde_json::from_slice(json)?;
     Ok(Name::parse(&record.name)?)
 }
 
 /// Archiving records nothing: its record is the empty object.
-fn empty(json: &[u8], event: TagEvent) -> Result<TagEvent, Cause> {
+fn empty(json: &[u8], event: ItemEvent) -> Result<ItemEvent, Cause> {
     let record: Map<String, Value> = serde_json::from_slice(json)?;
     record
         .is_empty()
@@ -39,29 +34,30 @@ fn empty(json: &[u8], event: TagEvent) -> Result<TagEvent, Cause> {
         .ok_or_else(|| "the event holds no field".into())
 }
 
-/// The codec of [`TagEvent`].
-#[derive(Debug, Clone, Copy, Default)]
-pub struct TagCodec;
+/// The record of `event`, under the type names `[created, renamed, archived, unarchived]`.
+pub(super) fn encode(types: [&'static str; 4], event: &ItemEvent) -> Result<EncodedEvent, Cause> {
+    let [created, renamed, archived, unarchived] = types;
+    let (event_type, json) = match event {
+        ItemEvent::Created(name) => (created, named(name)?),
+        ItemEvent::Renamed(name) => (renamed, named(name)?),
+        ItemEvent::Archived => (archived, serde_json::to_vec(&Map::new())?),
+        ItemEvent::Unarchived => (unarchived, serde_json::to_vec(&Map::new())?),
+    };
+    Ok(EncodedEvent::new(event_type, 1, json))
+}
 
-impl EventCodec<TagEvent> for TagCodec {
-    fn encode(&self, event: &TagEvent) -> Result<EncodedEvent, Cause> {
-        let (event_type, json) = match event {
-            TagEvent::Created(name) => (CREATED, named(name)?),
-            TagEvent::Renamed(name) => (RENAMED, named(name)?),
-            TagEvent::Archived => (ARCHIVED, serde_json::to_vec(&Map::new())?),
-            TagEvent::Unarchived => (UNARCHIVED, serde_json::to_vec(&Map::new())?),
-        };
-        Ok(EncodedEvent::new(event_type, 1, json))
-    }
-
-    fn decode(&self, record: RecordedEvent<'_>) -> Result<TagEvent, Cause> {
-        let json = record.json();
-        match (record.event_type(), record.schema_version()) {
-            (CREATED, 1) => name_of(json).map(TagEvent::Created),
-            (RENAMED, 1) => name_of(json).map(TagEvent::Renamed),
-            (ARCHIVED, 1) => empty(json, TagEvent::Archived),
-            (UNARCHIVED, 1) => empty(json, TagEvent::Unarchived),
-            _ => Err("unknown tag event".into()),
-        }
+/// The event of `record`, read with the same type names.
+pub(super) fn decode(
+    types: [&'static str; 4],
+    record: RecordedEvent<'_>,
+) -> Result<ItemEvent, Cause> {
+    let [created, renamed, archived, unarchived] = types;
+    let (json, kind) = (record.json(), record.event_type());
+    match record.schema_version() {
+        1 if kind == created => name_of(json).map(ItemEvent::Created),
+        1 if kind == renamed => name_of(json).map(ItemEvent::Renamed),
+        1 if kind == archived => empty(json, ItemEvent::Archived),
+        1 if kind == unarchived => empty(json, ItemEvent::Unarchived),
+        _ => Err("unknown event".into()),
     }
 }

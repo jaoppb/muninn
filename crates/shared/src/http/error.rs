@@ -73,6 +73,14 @@ pub enum ErrorCode {
     UnknownCurrency,
     /// The amount is not in the currency of the record.
     CurrencyMismatch,
+    /// The place is archived already.
+    PlaceAlreadyArchived,
+    /// The place is not archived.
+    PlaceNotArchived,
+    /// The source is archived already.
+    SourceAlreadyArchived,
+    /// The source is not archived.
+    SourceNotArchived,
 }
 
 impl ErrorCode {

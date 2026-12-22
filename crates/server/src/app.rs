@@ -7,9 +7,9 @@ use muninn_accounts::adapters::AnyMovements;
 use muninn_accounts::adapters::http::AccountService;
 use muninn_accounts::adapters::sqlite::SqliteAccounts;
 use muninn_accounts::application::AccountBook;
-use muninn_entries::adapters::http::TagService;
-use muninn_entries::adapters::sqlite::SqliteTags;
-use muninn_entries::application::TagBook;
+use muninn_entries::adapters::http::{PlaceService, SourceService, TagService};
+use muninn_entries::adapters::sqlite::{SqlitePlaces, SqliteSources, SqliteTags};
+use muninn_entries::application::ItemBook;
 use muninn_identity::adapters::http::Service;
 use muninn_identity::adapters::sqlite::SqliteIdentity;
 use muninn_identity::adapters::{Argon2Hasher, OsSecrets};
@@ -32,13 +32,47 @@ impl Pepper for StorePepper {
     }
 }
 
+/// The use cases of the `entries` slice over the store.
+#[derive(Debug, Clone)]
+struct Entries {
+    tags: Arc<TagService>,
+    places: Arc<PlaceService>,
+    sources: Arc<SourceService>,
+}
+
+impl Entries {
+    fn new(store: &Store) -> Self {
+        let clock = Arc::new(SystemClock);
+        let tags = SqliteTags::new(store.clone());
+        let places = SqlitePlaces::new(store.clone());
+        let sources = SqliteSources::new(store.clone());
+        Self {
+            tags: Arc::new(ItemBook::new(tags, clock.clone())),
+            places: Arc::new(ItemBook::new(places, clock.clone())),
+            sources: Arc::new(ItemBook::new(sources, clock)),
+        }
+    }
+
+    fn tags(&self) -> Arc<TagService> {
+        Arc::clone(&self.tags)
+    }
+
+    fn places(&self) -> Arc<PlaceService> {
+        Arc::clone(&self.places)
+    }
+
+    fn sources(&self) -> Arc<SourceService> {
+        Arc::clone(&self.sources)
+    }
+}
+
 /// The state of the router.
 #[derive(Debug, Clone)]
 pub struct AppState {
     store: Store,
     identity: Arc<Service>,
-    tags: Arc<TagService>,
     accounts: Arc<AccountService>,
+    entries: Entries,
 }
 
 impl AppState {
@@ -67,7 +101,19 @@ impl FromRef<AppState> for Arc<Service> {
 
 impl FromRef<AppState> for Arc<TagService> {
     fn from_ref(state: &AppState) -> Self {
-        Self::clone(&state.tags)
+        state.entries.tags()
+    }
+}
+
+impl FromRef<AppState> for Arc<PlaceService> {
+    fn from_ref(state: &AppState) -> Self {
+        state.entries.places()
+    }
+}
+
+impl FromRef<AppState> for Arc<SourceService> {
+    fn from_ref(state: &AppState) -> Self {
+        state.entries.sources()
     }
 }
 
@@ -108,9 +154,8 @@ pub async fn state(store: Store, registration: Registration) -> Result<AppState,
         Argon2Hasher::new(StorePepper(pepper)),
         Settings::new(tools, mode(registration)),
     );
-    let tags = TagBook::new(SqliteTags::new(store.clone()), Arc::new(SystemClock));
     Ok(AppState {
-        tags: Arc::new(tags),
+        entries: Entries::new(&store),
         identity: Arc::new(identity.await?),
         accounts: accounts(store.clone()),
         store,

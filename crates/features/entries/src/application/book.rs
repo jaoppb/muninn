@@ -1,4 +1,4 @@
-//! Create, rename, archive, unarchive, get and list.
+//! Create, rename, archive, unarchive, get and list, for any kind of item.
 
 use std::fmt;
 use std::sync::Arc;
@@ -8,105 +8,124 @@ use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
 use muninn_core::ids::{CorrelationId, UserId};
 use muninn_core::ownership::owned_by;
 
-use super::{Page, PageQuery, PortError, TagChange, TagRefusal, Tags, WriteError};
-use crate::domain::{Name, Tag, TagEvent, TagKey, TagProfile};
+use super::{ItemChange, ItemRefusal, ItemRepository, Page, PageQuery, PortError, WriteError};
+use crate::domain::{Item, ItemEvent, ItemKey, ItemKind, ItemProfile, Name, TagKind};
 
-/// The acting person, the tag they name and the request that asks.
+/// The acting person, the item they name and the request that asks.
 #[derive(Debug, Clone, Copy)]
-pub struct Request {
-    key: TagKey,
+pub struct ItemRequest<K: ItemKind> {
+    key: ItemKey<K>,
     correlation: CorrelationId,
 }
 
-impl Request {
+impl<K: ItemKind> ItemRequest<K> {
     /// The request `correlation` about `key`, whose owner is the acting user.
     #[must_use]
-    pub const fn new(key: TagKey, correlation: CorrelationId) -> Self {
+    pub const fn new(key: ItemKey<K>, correlation: CorrelationId) -> Self {
         Self { key, correlation }
     }
 }
 
-/// A change to a tag the person saw at a version.
+/// A change to an item the person saw at a version.
 #[derive(Debug, Clone, Copy)]
-pub struct Edit {
-    request: Request,
+pub struct ItemEdit<K: ItemKind> {
+    request: ItemRequest<K>,
     seen: StreamVersion,
 }
 
-impl Edit {
+impl<K: ItemKind> ItemEdit<K> {
     /// A change to what was seen at `seen`.
     #[must_use]
-    pub const fn new(request: Request, seen: StreamVersion) -> Self {
+    pub const fn new(request: ItemRequest<K>, seen: StreamVersion) -> Self {
         Self { request, seen }
     }
 }
 
-/// A tag still at the version the person saw, and the request changing it.
-struct Current {
-    profile: TagProfile,
-    request: Request,
+/// An item still at the version the person saw, and the request changing it.
+struct Current<K: ItemKind> {
+    profile: ItemProfile<K>,
+    request: ItemRequest<K>,
 }
 
-/// The tag use cases.
-pub struct TagBook<R> {
-    tags: R,
+/// The use cases of one kind of item.
+pub struct ItemBook<R> {
+    items: R,
     clock: Arc<dyn Clock>,
 }
 
-impl<R> fmt::Debug for TagBook<R> {
+impl<R> fmt::Debug for ItemBook<R> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.debug_struct("TagBook").finish_non_exhaustive()
+        formatter.debug_struct("ItemBook").finish_non_exhaustive()
     }
 }
 
-impl<R: Tags> TagBook<R> {
-    /// The use cases over `tags`.
+/// A tag request.
+pub type Request = ItemRequest<TagKind>;
+/// A change to a tag.
+pub type Edit = ItemEdit<TagKind>;
+/// The tag use cases.
+pub type TagBook<R> = ItemBook<R>;
+
+impl<R: ItemRepository> ItemBook<R> {
+    /// The use cases over `items`.
     #[must_use]
-    pub fn new(tags: R, clock: Arc<dyn Clock>) -> Self {
-        Self { tags, clock }
+    pub fn new(items: R, clock: Arc<dyn Clock>) -> Self {
+        Self { items, clock }
     }
 
-    /// The person's tag.
+    /// The person's item.
     ///
     /// # Errors
     ///
-    /// [`TagRefusal::Unknown`] when they have none with this id.
-    pub async fn get(&self, key: TagKey) -> Result<TagProfile, TagRefusal> {
-        let found = self.tags.by_id(key.tag_id()).await?;
-        owned_by(found, key.owner()).ok_or(TagRefusal::Unknown)
+    /// [`ItemRefusal::Unknown`] when they have none with this id.
+    pub async fn get(&self, key: ItemKey<R::Kind>) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
+        let found = self.items.by_id(key.item_id()).await?;
+        owned_by(found, key.owner()).ok_or(ItemRefusal::Unknown)
     }
 
-    /// One page of the person's tags.
+    /// One page of the person's items.
     ///
     /// # Errors
     ///
     /// When the store fails.
-    pub async fn list(&self, owner: UserId, query: PageQuery) -> Result<Page, TagRefusal> {
-        let found = self.tags.list(owner, query).await?;
+    pub async fn list(
+        &self,
+        owner: UserId,
+        query: PageQuery<<R::Kind as ItemKind>::ItemId>,
+    ) -> Result<Page<R::Kind>, ItemRefusal> {
+        let found = self.items.list(owner, query).await?;
         Ok(Page::from_found(query, found))
     }
 
-    /// A new tag.
+    /// A new item.
     ///
     /// # Errors
     ///
     /// When the id or the name is taken.
-    pub async fn create(&self, request: Request, name: Name) -> Result<TagProfile, TagRefusal> {
-        let taken = self.tags.by_id(request.key.tag_id()).await?;
+    pub async fn create(
+        &self,
+        request: ItemRequest<R::Kind>,
+        name: Name,
+    ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
+        let taken = self.items.by_id(request.key.item_id()).await?;
         taken.is_none().then_some(()).ok_or(WriteError::IdTaken)?;
         self.ensure_free(request.key, &name).await?;
-        let event = TagEvent::Created(name.clone());
-        self.tags.write(self.change(request, event)).await?;
+        let event = ItemEvent::Created(name.clone());
+        self.items.write(self.change(request, event)).await?;
         let version = StreamVersion::FIRST;
-        Ok(TagProfile::new(request.key, Tag::new(name), version))
+        Ok(ItemProfile::new(request.key, Item::new(name), version))
     }
 
     /// Another name. The same name again changes nothing and records nothing.
     ///
     /// # Errors
     ///
-    /// When there is no such tag, it changed meanwhile or the name is taken.
-    pub async fn rename(&self, edit: Edit, name: Name) -> Result<TagProfile, TagRefusal> {
+    /// When there is no such item, it changed meanwhile or the name is taken.
+    pub async fn rename(
+        &self,
+        edit: ItemEdit<R::Kind>,
+        name: Name,
+    ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
         let current = self.current(edit).await?;
         let changed = (*current.profile.name() != name).then_some(name);
         match changed {
@@ -115,35 +134,45 @@ impl<R: Tags> TagBook<R> {
         }
     }
 
-    async fn renamed(&self, current: Current, name: Name) -> Result<TagProfile, TagRefusal> {
+    async fn renamed(
+        &self,
+        current: Current<R::Kind>,
+        name: Name,
+    ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
         self.ensure_free(current.profile.key(), &name).await?;
-        self.record(current, TagEvent::Renamed(name)).await
+        self.record(current, ItemEvent::Renamed(name)).await
     }
 
-    /// Stops offering the tag.
+    /// Stops offering the item.
     ///
     /// # Errors
     ///
-    /// When there is no such tag, it changed meanwhile or is archived already.
-    pub async fn archive(&self, edit: Edit) -> Result<TagProfile, TagRefusal> {
+    /// When there is no such item, it changed meanwhile or is archived already.
+    pub async fn archive(
+        &self,
+        edit: ItemEdit<R::Kind>,
+    ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
         let current = self.current(edit).await?;
         let event = current.profile.state().archive()?;
         self.record(current, event).await
     }
 
-    /// Offers the tag again.
+    /// Offers the item again.
     ///
     /// # Errors
     ///
-    /// When there is no such tag, it changed meanwhile or is not archived.
-    pub async fn unarchive(&self, edit: Edit) -> Result<TagProfile, TagRefusal> {
+    /// When there is no such item, it changed meanwhile or is not archived.
+    pub async fn unarchive(
+        &self,
+        edit: ItemEdit<R::Kind>,
+    ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
         let current = self.current(edit).await?;
         let event = current.profile.state().unarchive()?;
         self.record(current, event).await
     }
 
-    /// The tag, if it is still at the version the person saw.
-    async fn current(&self, edit: Edit) -> Result<Current, TagRefusal> {
+    /// The item, if it is still at the version the person saw.
+    async fn current(&self, edit: ItemEdit<R::Kind>) -> Result<Current<R::Kind>, ItemRefusal> {
         let profile = self.get(edit.request.key).await?;
         let unchanged = profile.version() == edit.seen;
         unchanged.then_some(()).ok_or(WriteError::Stale)?;
@@ -153,27 +182,31 @@ impl<R: Tags> TagBook<R> {
         })
     }
 
-    async fn ensure_free(&self, key: TagKey, name: &Name) -> Result<(), TagRefusal> {
-        let holder = self.tags.named(key.owner(), &name.key()).await?;
-        let other = holder.filter(|tag| tag.key() != key);
+    async fn ensure_free(&self, key: ItemKey<R::Kind>, name: &Name) -> Result<(), ItemRefusal> {
+        let holder = self.items.named(key.owner(), &name.key()).await?;
+        let other = holder.filter(|item| item.key() != key);
         other.is_none().then_some(()).ok_or(WriteError::NameTaken)?;
         Ok(())
     }
 
-    fn change(&self, request: Request, event: TagEvent) -> TagChange {
+    fn change(&self, request: ItemRequest<R::Kind>, event: ItemEvent) -> ItemChange<R::Kind> {
         let actor = request.key.owner();
         let context = EventContext::new(actor, self.clock.now(), request.correlation);
-        TagChange::new(request.key, event, context)
+        ItemChange::new(request.key, event, context)
     }
 
-    async fn record(&self, current: Current, event: TagEvent) -> Result<TagProfile, TagRefusal> {
+    async fn record(
+        &self,
+        current: Current<R::Kind>,
+        event: ItemEvent,
+    ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
         let Current { profile, request } = current;
-        let tag = profile.tag().clone().after(&event)?;
+        let item = profile.item().clone().after(&event)?;
         let change = self.change(request, event);
         let expected = ExpectedVersion::Exact(profile.version());
-        self.tags.write(change.expecting(expected)).await?;
+        self.items.write(change.expecting(expected)).await?;
         let version = profile.version().advanced_by(1);
         let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
-        Ok(TagProfile::new(profile.key(), tag, version))
+        Ok(ItemProfile::new(profile.key(), item, version))
     }
 }

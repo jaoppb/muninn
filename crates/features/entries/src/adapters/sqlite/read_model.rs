@@ -1,29 +1,24 @@
-//! `entries.tags`: one row per tag, which also keeps names unique per person.
+//! One table per kind, with one row per item, which also keeps names unique per person.
 
 use muninn_core::event_store::Cause;
 use muninn_shared::store::events::{
     EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
 };
-use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
-use super::codec::{ARCHIVED, CREATED, RENAMED, TagCodec, UNARCHIVED};
-use crate::domain::{Name, TagEvent, TagState};
+use super::SqliteKind;
+use crate::domain::{ItemEvent, ItemState, Name};
 
-/// The read model of tags.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct TagsReadModel;
-
-fn decoded(event: &StoredEvent) -> Result<TagEvent, Cause> {
+fn decoded<K: SqliteKind>(event: &StoredEvent) -> Result<ItemEvent, Cause> {
     let kind = event.envelope().kind();
     let StoredPayload::Json(json) = event.payload() else {
-        return Err("the record of the tag is gone".into());
+        return Err("the record is gone".into());
     };
     let record = RecordedEvent::new(kind.event_type(), kind.schema_version(), json);
-    TagCodec.decode(record)
+    K::Codec::default().decode(record)
 }
 
-fn insert(
+fn insert<K: SqliteKind>(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
     name: &Name,
@@ -36,13 +31,17 @@ fn insert(
         key.as_str(),
         i64::try_from(stream.version().get().get())?,
     ];
-    let query = "INSERT INTO entries_tags (tag_id, owner_id, name, name_key, archived, version)
-                 VALUES (?1, ?2, ?3, ?4, 0, ?5)";
-    transaction.execute(query, row)?;
+    let query = format!(
+        "INSERT INTO {} ({}, owner_id, name, name_key, archived, version)
+         VALUES (?1, ?2, ?3, ?4, 0, ?5)",
+        K::TABLE,
+        K::ID_COLUMN,
+    );
+    transaction.execute(&query, row)?;
     Ok(())
 }
 
-fn rename(
+fn rename<K: SqliteKind>(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
     name: &Name,
@@ -54,51 +53,50 @@ fn rename(
         i64::try_from(stream.version().get().get())?,
         stream.stream_id().to_string(),
     ];
-    let query = "UPDATE entries_tags SET name = ?1, name_key = ?2, version = ?3 WHERE tag_id = ?4";
-    transaction.execute(query, row)?;
+    let query = format!(
+        "UPDATE {} SET name = ?1, name_key = ?2, version = ?3 WHERE {} = ?4",
+        K::TABLE,
+        K::ID_COLUMN,
+    );
+    transaction.execute(&query, row)?;
     Ok(())
 }
 
-fn set_state(
+fn set_state<K: SqliteKind>(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
-    state: TagState,
+    state: ItemState,
 ) -> Result<(), Cause> {
     let row = params![
-        state == TagState::Archived,
+        state == ItemState::Archived,
         i64::try_from(stream.version().get().get())?,
         stream.stream_id().to_string(),
     ];
-    let query = "UPDATE entries_tags SET archived = ?1, version = ?2 WHERE tag_id = ?3";
-    transaction.execute(query, row)?;
+    let query = format!(
+        "UPDATE {} SET archived = ?1, version = ?2 WHERE {} = ?3",
+        K::TABLE,
+        K::ID_COLUMN,
+    );
+    transaction.execute(&query, row)?;
     Ok(())
 }
 
-impl ReadModel for TagsReadModel {
-    fn name(&self) -> &'static str {
-        "entries.tags"
+/// Writes what `event` says into the table of the kind.
+pub(super) fn apply<K: SqliteKind>(
+    transaction: &Transaction<'_>,
+    event: &StoredEvent,
+) -> Result<(), Cause> {
+    let stream = event.envelope().stream();
+    match decoded::<K>(event)? {
+        ItemEvent::Created(name) => insert::<K>(transaction, stream, &name),
+        ItemEvent::Renamed(name) => rename::<K>(transaction, stream, &name),
+        ItemEvent::Archived => set_state::<K>(transaction, stream, ItemState::Archived),
+        ItemEvent::Unarchived => set_state::<K>(transaction, stream, ItemState::Active),
     }
+}
 
-    fn revision(&self) -> u32 {
-        1
-    }
-
-    fn event_types(&self) -> &'static [&'static str] {
-        &[CREATED, RENAMED, ARCHIVED, UNARCHIVED]
-    }
-
-    fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
-        let stream = event.envelope().stream();
-        match decoded(event)? {
-            TagEvent::Created(name) => insert(transaction, stream, &name),
-            TagEvent::Renamed(name) => rename(transaction, stream, &name),
-            TagEvent::Archived => set_state(transaction, stream, TagState::Archived),
-            TagEvent::Unarchived => set_state(transaction, stream, TagState::Active),
-        }
-    }
-
-    fn reset(&self, transaction: &Transaction<'_>) -> Result<(), Cause> {
-        transaction.execute("DELETE FROM entries_tags", [])?;
-        Ok(())
-    }
+/// Empties the table of the kind.
+pub(super) fn reset<K: SqliteKind>(transaction: &Transaction<'_>) -> Result<(), Cause> {
+    transaction.execute(&format!("DELETE FROM {}", K::TABLE), [])?;
+    Ok(())
 }

@@ -1,9 +1,16 @@
-//! What a tag is, what happens to it and how names compare.
+//! What a person's named items are (tags, places and sources), what happens to them and how
+//! their names compare.
 
+mod item;
+mod kind;
 mod name;
 mod profile;
-mod tag;
 
+pub use item::{Item, ItemError, ItemEvent, ItemState};
+pub use kind::{
+    ItemKind, Place, PlaceError, PlaceEvent, PlaceId, PlaceKey, PlaceKind, PlaceProfile,
+    PlaceState, Source, SourceError, SourceEvent, SourceId, SourceKey, SourceKind, SourceProfile,
+    SourceState, Tag, TagError, TagEvent, TagId, TagKey, TagKind, TagProfile, TagState,
+};
 pub use name::{InvalidName, Name, NameKey};
-pub use profile::{TagId, TagKey, TagProfile};
-pub use tag::{Tag, TagError, TagEvent, TagState};
+pub use profile::{ItemKey, ItemProfile};

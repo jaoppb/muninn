@@ -1,0 +1,124 @@
+//! Places and sources through the API, on SQLite.
+
+use std::error::Error;
+
+use axum::http::StatusCode;
+use muninn_shared::config::Registration;
+use serde_json::{Value, json};
+
+#[cfg(test)]
+pub mod support;
+
+use support::http::{Answer, Sent, send};
+use support::server::{HER, PASSWORD, Server, refused, server};
+
+type Outcome<T> = Result<T, Box<dyn Error>>;
+
+const FIRST: &str = "0198c0de-0000-7000-8000-0000000000b1";
+const SECOND: &str = "0198c0de-0000-7000-8000-0000000000b2";
+
+/// Whoever sends, with the cookie and token of their session, if any.
+struct Signed<'server> {
+    server: &'server Server,
+    cookie: String,
+    csrf: String,
+}
+
+impl Signed<'_> {
+    fn send(&self, line: String, body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: line.leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send(&self.server.app, sent)
+    }
+}
+
+fn signed(server: &Server) -> Outcome<Signed<'_>> {
+    server.register(HER)?;
+    let cookie = server.sign_in(HER.email, PASSWORD)?.cookie();
+    let csrf = server.csrf(&cookie)?;
+    Ok(Signed {
+        server,
+        cookie,
+        csrf,
+    })
+}
+
+/// Mercado as a resource, at `version`.
+fn resource(version: u64, state: &str) -> Value {
+    let archived = state == "archived";
+    json!({"id": FIRST, "name": "Mercado", "archived": archived, "version": version})
+}
+
+/// Creates, renames, archives, lists and gets one item: each status and body.
+fn lived(her: &Signed<'_>, collection: &str) -> Outcome<[(StatusCode, Value); 5]> {
+    let path = format!("POST /{collection}/{FIRST}");
+    let new = json!({"id": FIRST, "name": "Feira"});
+    let renamed = json!({"name": "Mercado", "version": 1});
+    let listed = format!("GET /{collection}?archived=true");
+    let answers = [
+        her.send(format!("POST /{collection}"), new)?,
+        her.send(format!("{path}/rename"), renamed)?,
+        her.send(format!("{path}/archive"), json!({"version": 2}))?,
+        her.send(listed, Value::Null)?,
+        her.send(format!("GET /{collection}/{FIRST}"), Value::Null)?,
+    ];
+    Ok(answers.map(|answer| (answer.status, answer.body)))
+}
+
+/// What `lived` answers.
+fn life() -> [(StatusCode, Value); 5] {
+    let created = json!({"id": FIRST, "name": "Feira", "archived": false, "version": 1});
+    let items = json!({"items": [resource(3, "archived")], "next": null});
+    [
+        (StatusCode::CREATED, created),
+        (StatusCode::OK, resource(2, "active")),
+        (StatusCode::OK, resource(3, "archived")),
+        (StatusCode::OK, items),
+        (StatusCode::OK, resource(3, "archived")),
+    ]
+}
+
+/// The codes of a taken name, a second archive and a second unarchive.
+fn refusals(her: &Signed<'_>, collection: &str) -> Outcome<[Value; 3]> {
+    let same = json!({"id": SECOND, "name": "MERCADO"});
+    let taken = her.send(format!("POST /{collection}"), same)?;
+    let path = format!("POST /{collection}/{FIRST}");
+    let again = her.send(format!("{path}/archive"), json!({"version": 3}))?;
+    her.send(format!("{path}/unarchive"), json!({"version": 3}))?;
+    let twice = her.send(format!("{path}/unarchive"), json!({"version": 4}))?;
+    Ok([taken, again, twice].map(|answer| answer.body.get("code").cloned().unwrap_or_default()))
+}
+
+#[test]
+fn a_person_keeps_places_and_sources_apart() {
+    let server = server(Registration::Open).unwrap();
+    let her = signed(&server).unwrap();
+    for (collection, kind) in [("places", "place"), ("sources", "source")] {
+        assert_eq!(lived(&her, collection).unwrap(), life(), "{collection}");
+        let archived = format!("{kind}_already_archived");
+        let active = format!("{kind}_not_archived");
+        let expected = [json!("name_taken"), json!(archived), json!(active)];
+        assert_eq!(refusals(&her, collection).unwrap(), expected);
+    }
+}
+#[test]
+fn places_and_sources_need_a_session() {
+    let server = server(Registration::Open).unwrap();
+    let nobody = Signed {
+        server: &server,
+        cookie: String::new(),
+        csrf: String::new(),
+    };
+    for collection in ["places", "sources"] {
+        let answer = nobody.send(format!("GET /{collection}"), Value::Null);
+        refused(
+            &answer.unwrap(),
+            StatusCode::UNAUTHORIZED,
+            "unauthenticated",
+        );
+    }
+}

@@ -2,5 +2,6 @@
 
 mod behaviours;
 mod isolation;
+mod kinds;
 mod lists;
 mod support;

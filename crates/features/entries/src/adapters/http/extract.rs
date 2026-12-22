@@ -7,9 +7,9 @@ use axum::http::request::Parts;
 use muninn_core::ids::CorrelationId;
 use muninn_shared::http::{Actor, ErrorCode, Failure, Precondition};
 
-use super::wire::tag_id;
-use crate::application::Request;
-use crate::domain::{TagId, TagKey};
+use super::wire::item_id;
+use crate::application::ItemRequest;
+use crate::domain::{ItemKey, ItemKind};
 
 /// The signed-in person and the request they make.
 pub(super) struct Caller {
@@ -18,9 +18,9 @@ pub(super) struct Caller {
 }
 
 impl Caller {
-    /// This request, about their tag `tag_id`.
-    pub(super) const fn about(&self, tag_id: TagId) -> Request {
-        Request::new(TagKey::new(self.actor.user(), tag_id), self.correlation)
+    /// This request, about their item `item_id`.
+    pub(super) const fn about<K: ItemKind>(&self, item_id: K::ItemId) -> ItemRequest<K> {
+        ItemRequest::new(ItemKey::new(self.actor.user(), item_id), self.correlation)
     }
 }
 
@@ -35,25 +35,25 @@ impl<S: Send + Sync> FromRequestParts<S> for Caller {
     }
 }
 
-/// The tag the path names, as the actor sees it. No tag has an id that is not a UUID v7.
-pub(super) fn key(
+/// The item the path names, as the actor sees it. No item has an id that is not a UUID v7.
+pub(super) fn key<K: ItemKind>(
     actor: Actor,
     path: Result<Path<String>, PathRejection>,
-) -> Result<TagKey, Failure> {
-    let found = path.ok().and_then(|Path(text)| tag_id(&text));
+) -> Result<ItemKey<K>, Failure> {
+    let found = path.ok().and_then(|Path(text)| item_id(&text));
     found
-        .map(|tag_id| TagKey::new(actor.user(), tag_id))
+        .map(|item_id| ItemKey::new(actor.user(), item_id))
         .ok_or_else(|| ErrorCode::NotFound.into())
 }
 
-/// The tag an action is on, and the headers that may state the version it saw.
-pub(super) struct Target {
-    request: Request,
+/// The item an action is on, and the headers that may state the version it saw.
+pub(super) struct Target<K: ItemKind> {
+    request: ItemRequest<K>,
     headers: HeaderMap,
 }
 
-impl Target {
-    pub(super) const fn request(&self) -> Request {
+impl<K: ItemKind> Target<K> {
+    pub(super) const fn request(&self) -> ItemRequest<K> {
         self.request
     }
 
@@ -63,15 +63,15 @@ impl Target {
     }
 }
 
-impl<S: Send + Sync> FromRequestParts<S> for Target {
+impl<S: Send + Sync, K: ItemKind> FromRequestParts<S> for Target<K> {
     type Rejection = Failure;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Failure> {
         let caller = Caller::from_request_parts(parts, state).await?;
         let path = Path::<String>::from_request_parts(parts, state).await;
-        let key = key(caller.actor, path)?;
+        let key = key::<K>(caller.actor, path)?;
         Ok(Self {
-            request: caller.about(key.tag_id()),
+            request: caller.about(key.item_id()),
             headers: parts.headers.clone(),
         })
     }
