@@ -7,6 +7,7 @@ use axum::http::{Method, StatusCode};
 use muninn::gate::PUBLIC;
 use muninn::openapi::document;
 use muninn_shared::config::Registration;
+use muninn_shared::http::API_BASE;
 use serde_json::Value;
 
 #[cfg(test)]
@@ -41,8 +42,9 @@ fn operation(method: &str, path: &str) -> Outcome<(Method, String)> {
 }
 
 fn is_public(method: &Method, path: &str) -> bool {
+    let route = path.strip_prefix(API_BASE);
     let mut listed = PUBLIC.iter();
-    listed.any(|(allowed, route)| allowed == method && *route == path)
+    listed.any(|(allowed, public)| allowed == method && Some(*public) == route)
 }
 
 #[test]
@@ -67,13 +69,29 @@ fn the_public_routes_are_these_and_no_others() {
         .map(|(method, path)| format!("{method} {path}"))
         .collect();
     let expected = [
-        "GET /api/v1/health/live",
-        "GET /api/v1/health/ready",
-        "GET /api/v1/registration",
-        "POST /api/v1/users",
-        "POST /api/v1/sessions",
+        "GET /health/live",
+        "GET /health/ready",
+        "GET /registration",
+        "POST /users",
+        "POST /sessions",
     ];
     assert_eq!(public, expected);
+}
+
+#[test]
+fn every_public_route_is_served_under_the_api_base() {
+    let server = server(Registration::Open).unwrap();
+    for (method, route) in PUBLIC {
+        let path: &'static str = format!("{API_BASE}{route}").leak();
+        let sent = raw(method.clone(), path, &[FROM_APP, JSON]);
+        let answered = answer(&server.app, sent).unwrap();
+        assert_ne!(answered.code(), "not_found", "{method} {path}");
+        assert_ne!(
+            answered.status,
+            StatusCode::METHOD_NOT_ALLOWED,
+            "{method} {path}"
+        );
+    }
 }
 
 /// Ana's session: her cookie and CSRF token.

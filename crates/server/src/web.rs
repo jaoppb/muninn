@@ -6,7 +6,7 @@ use axum::extract::Request;
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
-use muninn_shared::http::ErrorCode;
+use muninn_shared::http::{API_ROOT, ErrorCode};
 
 include!(concat!(env!("OUT_DIR"), "/web_files.rs"));
 
@@ -55,7 +55,7 @@ impl WebApp {
     /// The file at `path`, or else the page that routes it in the browser. The API and the hashed
     /// files have no such page.
     fn find(self, path: &str) -> Option<Asset> {
-        let routed = !is_under(path, "/api") && !is_under(path, "/assets");
+        let routed = !is_under(path, API_ROOT) && !is_under(path, "/assets");
         self.file(path)
             .or_else(|| routed.then(|| self.file(INDEX)).flatten())
     }

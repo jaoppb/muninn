@@ -27,3 +27,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - Sign-up, sign-in and sign-out in the web app, with the first-run setup token, the signed-in navigation and a return to sign-in when the session ends. A public `GET /api/v1/registration` says whether the server waits for setup, is open or is closed (#26, #99)
 - Bank accounts under `/api/v1/accounts`: open, get, list, rename, correct the opening balance and date, and archive, with a balance derived from the opening balance and, once they exist, the expenses and incomes from the opening date on. It is the new `accounts` slice (#13, #100)
 - Places and sources: create, rename, archive, unarchive, get and list under `/api/v1/places` and `/api/v1/sources`, behaving like tags and sharing their code (#79, #102)
+
+### Changed
+
+- The API's base path is defined once in the server's code; no request or response changes (#95)

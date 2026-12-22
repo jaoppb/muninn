@@ -9,21 +9,22 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use muninn_identity::adapters::http::{Service, admit_registration, authenticate, clearing_cookie};
 use muninn_identity::application::Live;
-use muninn_shared::http::{Actor, ClientAddress, ErrorCode, Failure};
+use muninn_shared::http::{API_BASE, Actor, ClientAddress, ErrorCode, Failure};
 
 use crate::edge::Edge;
 
-/// The routes anyone may call. State-changing ones still pass the origin and content type checks.
+/// The routes anyone may call, relative to [`API_BASE`]. State-changing ones still pass the origin
+/// and content type checks.
 pub const PUBLIC: &[(Method, &str)] = &[
-    (Method::GET, "/api/v1/health/live"),
-    (Method::GET, "/api/v1/health/ready"),
-    (Method::GET, "/api/v1/registration"),
-    (Method::POST, "/api/v1/users"),
-    (Method::POST, "/api/v1/sessions"),
+    (Method::GET, "/health/live"),
+    (Method::GET, "/health/ready"),
+    (Method::GET, "/registration"),
+    (Method::POST, "/users"),
+    (Method::POST, "/sessions"),
 ];
 
-const REGISTRATION: &str = "/api/v1/users";
-const SIGN_OUT: &str = "/api/v1/sessions/current/sign-out";
+const REGISTRATION: &str = "/users";
+const SIGN_OUT: &str = "/sessions/current/sign-out";
 const CSRF_HEADER: &str = "x-csrf-token";
 
 /// What the gate checks against.
@@ -75,6 +76,11 @@ fn is_json(headers: &HeaderMap) -> bool {
     essence.trim().eq_ignore_ascii_case("application/json")
 }
 
+/// The matched route relative to [`API_BASE`]. A route outside it has none, so it is never public.
+fn relative(matched: Option<&MatchedPath>) -> Option<&str> {
+    matched.and_then(|path| path.as_str().strip_prefix(API_BASE))
+}
+
 /// The request being judged.
 struct Asked {
     route: String,
@@ -83,10 +89,10 @@ struct Asked {
 }
 
 fn asked(request: &Request) -> Asked {
-    let matched = request.extensions().get::<MatchedPath>();
+    let route = relative(request.extensions().get::<MatchedPath>());
     let client = request.extensions().get::<ClientAddress>();
     Asked {
-        route: matched.map_or_else(String::new, |path| path.as_str().to_owned()),
+        route: route.unwrap_or_default().to_owned(),
         method: request.method().clone(),
         // The client layer is outside the gate, so an address is always there.
         client: client
@@ -153,9 +159,9 @@ fn refusal(route: Option<&str>, failure: Failure) -> Response {
 /// The middleware every matched route runs behind.
 pub(super) async fn check(State(gate): State<Gate>, mut request: Request, next: Next) -> Response {
     let admitted = admit(&gate, &mut request).await;
-    let matched = request.extensions().get::<MatchedPath>();
+    let route = relative(request.extensions().get::<MatchedPath>());
     match admitted {
         Ok(()) => next.run(request).await,
-        Err(failure) => refusal(matched.map(MatchedPath::as_str), failure),
+        Err(failure) => refusal(route, failure),
     }
 }

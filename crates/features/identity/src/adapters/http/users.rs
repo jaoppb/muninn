@@ -9,7 +9,7 @@ use axum::http::{StatusCode, header};
 use axum::response::{AppendHeaders, IntoResponse};
 use muninn_core::Uuid;
 use muninn_core::ids::{CorrelationId, UserId};
-use muninn_shared::http::{ErrorBody, ErrorCode, Failure};
+use muninn_shared::http::{API_BASE, ErrorBody, ErrorCode, Failure};
 
 use super::Service;
 use super::refusal::refusal;
@@ -65,7 +65,7 @@ pub(super) async fn register(
     let headers = AppendHeaders([
         (
             header::LOCATION,
-            format!("/api/v1/users/{}", user.user_id()),
+            format!("{API_BASE}/users/{}", user.user_id()),
         ),
         (header::ETAG, format!("\"{}\"", user.version().get())),
     ]);

@@ -12,7 +12,7 @@ use axum::http::header::{
 use axum::http::{HeaderMap, HeaderName, HeaderValue};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use muninn_shared::http::ErrorCode;
+use muninn_shared::http::{API_ROOT, ErrorCode};
 
 use crate::edge::Edge;
 
@@ -51,7 +51,8 @@ pub(super) async fn security_headers(
     request: Request,
     next: Next,
 ) -> Response {
-    let api = request.uri().path().starts_with("/api/");
+    let below = request.uri().path().strip_prefix(API_ROOT);
+    let api = below.is_some_and(|rest| rest.starts_with('/'));
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
     secure(headers, &edge);

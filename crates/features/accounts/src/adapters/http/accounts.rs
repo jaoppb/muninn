@@ -7,7 +7,7 @@ use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
+use muninn_shared::http::{API_BASE, Actor, ErrorBody, ErrorCode, Failure};
 
 use super::AccountService;
 use super::extract::{Caller, key};
@@ -69,7 +69,7 @@ pub(super) async fn open(
     let request = caller.about(account_id);
     let found = service.open(request, body.details()?).await;
     let found = found.map_err(|error| refusal(&error))?;
-    let location = format!("/api/v1/accounts/{account_id}");
+    let location = format!("{API_BASE}/accounts/{account_id}");
     let headers = AppendHeaders([(header::LOCATION, location)]);
     Ok((StatusCode::CREATED, headers, answer(&found)))
 }
