@@ -1,5 +1,6 @@
 //! Where the server listens, where its data lives and the address people reach it at.
 
+use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 
@@ -14,13 +15,16 @@ pub struct ServerConfig {
     listen: ListenAddress,
     database: DatabasePath,
     public_url: PublicUrl,
+    master_key: MasterKeyPath,
 }
 
 impl ServerConfig {
     pub(super) fn read(source: &mut Source<'_>, database: Option<DatabasePath>) -> Option<Self> {
         let listen = source.optional("MUNINN_LISTEN_ADDR", ListenAddress::parse);
         let public_url = source.required("MUNINN_PUBLIC_URL", PublicUrl::parse);
+        let master_key = source.required("MUNINN_MASTER_KEY_FILE", MasterKeyPath::parse);
         Some(Self {
+            master_key: master_key?,
             listen: listen?,
             database: database?,
             public_url: public_url?,
@@ -44,6 +48,23 @@ impl ServerConfig {
     pub const fn public_url(&self) -> &PublicUrl {
         &self.public_url
     }
+
+    /// The master key file.
+    #[must_use]
+    pub fn master_key(&self) -> &Path {
+        &self.master_key.0
+    }
+}
+
+/// The master key file. Whether it can be used is decided when the database is opened.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MasterKeyPath(PathBuf);
+
+impl MasterKeyPath {
+    fn parse(value: &str) -> Result<Self, InvalidValue> {
+        let file = (!value.ends_with(MAIN_SEPARATOR)).then(|| Self(value.into()));
+        file.ok_or(InvalidValue::DatabaseIsDirectory)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,7 +83,8 @@ impl Default for ListenAddress {
     }
 }
 
-/// The database file, inside a directory that exists. The file itself may not exist yet.
+/// The database file, inside a directory that exists or can be created in an existing one. The
+/// file itself may not exist yet.
 ///
 /// Parsing checks the text; [`DatabasePath::refusal`] then asks the filesystem.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,7 +99,8 @@ impl DatabasePath {
     /// Why the filesystem cannot hold the database here, if it cannot. Creates nothing.
     pub(super) async fn refusal(&self) -> Option<InvalidValue> {
         let directory = is_directory(&self.0).await;
-        let inside = is_directory(&parent_of(&self.0)).await;
+        let parent = parent_of(&self.0);
+        let inside = is_directory(&parent).await || can_be_created(&parent).await;
         let missing = (!inside).then_some(InvalidValue::DatabaseParentMissing);
         directory
             .then_some(InvalidValue::DatabaseIsDirectory)
@@ -125,6 +148,14 @@ fn parent_of(file: &Path) -> PathBuf {
     let mut holder = Path::new(".").join(file);
     holder.pop();
     holder
+}
+
+/// Whether nothing is at `directory` yet and the directory that would hold it exists.
+async fn can_be_created(directory: &Path) -> bool {
+    let absent = tokio::fs::metadata(directory)
+        .await
+        .is_err_and(|error| error.kind() == ErrorKind::NotFound);
+    absent && is_directory(&parent_of(directory)).await
 }
 
 fn is_origin(url: &Url) -> bool {

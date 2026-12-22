@@ -18,6 +18,9 @@ use serde_json::{Value, json};
 use tower::ServiceExt as _;
 use tracing::subscriber::DefaultGuard;
 
+#[cfg(test)]
+pub mod support;
+
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
 #[derive(Clone, Default)]
@@ -45,6 +48,7 @@ fn json_logs(name: &str) -> Option<OsString> {
     match name {
         "MUNINN_DATABASE_PATH" => Some("muninn.db".into()),
         "MUNINN_PUBLIC_URL" => Some("http://localhost".into()),
+        "MUNINN_MASTER_KEY_FILE" => Some("master.key".into()),
         "MUNINN_LOG_FORMAT" => Some("json".into()),
         _ => None,
     }
@@ -92,22 +96,35 @@ fn request(method: &str, uri: &str) -> Outcome<Request<Body>> {
     Ok(builder.body(Body::empty())?)
 }
 
-fn app() -> Router {
-    router(RequestIdPolicy::Generate)
+fn app() -> Outcome<Router> {
+    Ok(router(RequestIdPolicy::Generate, support::store()?.1))
 }
 
 #[test]
 fn health_endpoints_answer_ok_without_version_information() {
     for uri in ["/api/v1/health/live", "/api/v1/health/ready"] {
-        let answered = answer(app(), request("GET", uri).unwrap()).unwrap();
+        let answered = answer(app().unwrap(), request("GET", uri).unwrap()).unwrap();
         assert_eq!(answered.status, StatusCode::OK);
         assert_eq!(answered.body, json!({"status": "ok"}));
     }
 }
 
 #[test]
+fn ready_answers_unavailable_when_the_database_cannot_be_queried() {
+    let (directory, store) = support::store().unwrap();
+    let raw = rusqlite::Connection::open(directory.join("muninn.db")).unwrap();
+    raw.execute_batch("DROP TABLE schema_migrations;").unwrap();
+    let (log, _guard) = capture().unwrap();
+    let app = router(RequestIdPolicy::Generate, store);
+    let answered = answer(app, request("GET", "/api/v1/health/ready").unwrap()).unwrap();
+    assert_eq!(answered.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(answered.body, json!({"code": "unavailable", "params": {}}));
+    assert!(log.text().contains("schema_migrations"));
+}
+
+#[test]
 fn an_unknown_route_answers_not_found() {
-    let answered = answer(app(), request("GET", "/api/v1/nope").unwrap()).unwrap();
+    let answered = answer(app().unwrap(), request("GET", "/api/v1/nope").unwrap()).unwrap();
     assert_eq!(answered.status, StatusCode::NOT_FOUND);
     assert_eq!(answered.body, json!({"code": "not_found", "params": {}}));
 }
@@ -115,7 +132,7 @@ fn an_unknown_route_answers_not_found() {
 #[test]
 fn a_wrong_method_answers_method_not_allowed() {
     let sent = request("POST", "/api/v1/health/live").unwrap();
-    let answered = answer(app(), sent).unwrap();
+    let answered = answer(app().unwrap(), sent).unwrap();
     assert_eq!(answered.status, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(
         answered.body,
@@ -146,14 +163,14 @@ fn a_panicking_handler_answers_internal_error_and_is_logged_as_500() {
 
 #[test]
 fn the_request_log_line_holds_only_the_allowed_fields() {
-    let (log, _guard) = capture().unwrap();
+    let (built, (log, _guard)) = (app().unwrap(), capture().unwrap());
     let mut sent = request("GET", "/api/v1/health/live?token=hunter2").unwrap();
     let headers = sent.headers_mut();
     headers.insert("authorization", "Bearer hunter2".parse().unwrap());
     headers.insert("x-forwarded-for", "203.0.113.9".parse().unwrap());
     let peer: SocketAddr = "192.0.2.7:5000".parse().unwrap();
     sent.extensions_mut().insert(ConnectInfo(peer));
-    let answered = answer(app(), sent).unwrap();
+    let answered = answer(built, sent).unwrap();
     let line: Value = serde_json::from_str(log.text().trim()).unwrap();
     let fields = line["fields"].as_object().unwrap();
     let mut names: Vec<_> = fields.keys().map(String::as_str).collect();
@@ -175,8 +192,10 @@ fn the_request_log_line_holds_only_the_allowed_fields() {
 
 #[test]
 fn an_unmatched_path_and_an_invented_method_are_not_logged_as_sent() {
+    // Built before capturing: opening a store logs too.
+    let first = app().unwrap();
     let (log, _guard) = capture().unwrap();
-    answer(app(), request("HUNTER2", "/accounts/12345").unwrap()).unwrap();
+    answer(first, request("HUNTER2", "/accounts/12345").unwrap()).unwrap();
     assert!(log.text().contains(r#""route":"unmatched""#));
     assert!(log.text().contains(r#""method":"OTHER""#));
     assert!(!log.text().contains("HUNTER2"));
@@ -186,7 +205,7 @@ fn an_unmatched_path_and_an_invented_method_are_not_logged_as_sent() {
 fn answered_id(policy: RequestIdPolicy, sent: &str) -> Outcome<String> {
     let mut asked = request("GET", "/api/v1/health/live")?;
     asked.headers_mut().insert("x-request-id", sent.parse()?);
-    Ok(answer(router(policy), asked)?.request_id)
+    Ok(answer(router(policy, support::store()?.1), asked)?.request_id)
 }
 
 #[test]

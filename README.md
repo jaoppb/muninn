@@ -17,14 +17,17 @@ The server reads its settings from the environment and names every invalid one b
 
 | Variable | Default | Value |
 |----------|---------|-------|
-| `MUNINN_DATABASE_PATH` | required | The database file, inside an existing directory |
+| `MUNINN_DATABASE_PATH` | required | The database file. A missing last directory is created, inside one that exists |
+| `MUNINN_MASTER_KEY_FILE` | required | A file of exactly 32 random bytes. Created for a new database when missing; keep it apart from the database |
 | `MUNINN_PUBLIC_URL` | required | The origin people use, such as `https://muninn.example.org`; `http` only for localhost or a loopback address |
 | `MUNINN_LISTEN_ADDR` | `127.0.0.1:8080` | IP address and port |
 | `MUNINN_LOG_FORMAT` | `human` | `human` or `json` |
 | `MUNINN_LOG` | `info` | A `tracing` filter, such as `info,muninn=debug` |
 | `MUNINN_REQUEST_ID` | `generate` | `generate` a new request id, or `accept` a UUID sent in `x-request-id` |
 
-Health is at `/api/v1/health/live` and `/api/v1/health/ready`.
+At start the server opens the database, applies pending migrations and checks the master key, and refuses to start if either fails. **Losing the master key file loses every event:** back it up, apart from the database. The server creates the database and the key readable by their owner only, and warns when they are readable by others or kept side by side. It takes no backup before migrating, so copy the database before an upgrade.
+
+Health is at `/api/v1/health/live` and `/api/v1/health/ready`; `ready` answers 503 when the database does not.
 
 ## Development
 

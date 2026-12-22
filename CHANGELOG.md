@@ -13,3 +13,4 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - Muninn is licensed under `AGPL-3.0-only`, with the text in `LICENSE` (#3, #70)
 - The `muninn` server: configuration from `MUNINN_*` variables, human or JSON logs with request ids, liveness and readiness under `/api/v1/health`, uniform error bodies and graceful shutdown (#9, #73)
 - The shared kernel: exact `Money` in ISO 4217 currencies, typed ids, calendar dates and instants, and the event-sourcing contracts every feature slice builds on (#6, #76)
+- The SQLite event store: append-only with checksummed migrations, payloads encrypted per user under the master key, and a matching in-memory adapter. The server now opens the database at start, requires `MUNINN_MASTER_KEY_FILE`, and `/api/v1/health/ready` answers 503 when the database does not (#7, #81)
