@@ -65,6 +65,12 @@
       }
     },
     {
+      // Brand marks and the favicon are shown by `img` or the browser's tab, never read: a title
+      // would only surface as a tooltip.
+      "includes": ["public/**"],
+      "linter": { "rules": { "a11y": { "noSvgWithoutTitle": "off" } } }
+    },
+    {
       // Vite loads its configuration from the default export.
       "includes": ["vite.config.ts"],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }

@@ -46,7 +46,7 @@ function Dialog({ title, onClose, children }: Props): VNode {
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-border-default bg-bg-surface p-6 text-text-primary backdrop:bg-overlay md:m-auto md:h-fit md:max-h-[90dvh] md:w-120 md:rounded-lg md:border"
+      class="motion-enter m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-border-default bg-bg-surface p-6 text-text-primary backdrop:bg-overlay md:m-auto md:h-fit md:max-h-[90dvh] md:w-120 md:rounded-lg md:border"
       onCancel={(event): void => {
         event.preventDefault();
         onClose();

@@ -1,9 +1,57 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/familjen-grotesk";
 @import "./tokens.css";
 
 @layer base {
   body {
     @apply min-h-screen bg-bg-page font-sans text-body text-text-primary;
+  }
+}
+
+/* Motion. No Figma frame draws it (#127): colours ease on hover, what appears fades in. */
+@layer base {
+  :root {
+    --motion-time: 150ms;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a,
+    button,
+    label,
+    input,
+    select {
+      transition:
+        color var(--motion-time) ease-out,
+        background-color var(--motion-time) ease-out,
+        border-color var(--motion-time) ease-out;
+    }
+  }
+}
+
+/* A toast, a dialog, a menu or an alert arriving. */
+@utility motion-enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: enter var(--motion-time) cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* Content replaced in place, such as another month. */
+@utility motion-fade {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fade var(--motion-time) ease-out;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
   }
 }

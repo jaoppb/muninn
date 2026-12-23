@@ -9,7 +9,7 @@ import { type NavigationProps, sections } from "../shared/navigation.ts";
 function BottomBar({ current, hrefs, onAdd }: NavigationProps): VNode {
   const { t } = useI18n();
   return (
-    <div class="flex items-center justify-between gap-2 border-border-default border-t bg-bg-surface p-2 md:hidden">
+    <div class="flex items-center justify-between gap-2 bg-bg-surface p-2 md:hidden">
       <nav aria-label={t("nav.label")} class="flex flex-1 justify-between">
         {sections.map(({ key, icon }) => (
           <a

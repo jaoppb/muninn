@@ -2,6 +2,7 @@ import type { VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
 import { formatMoney } from "../../i18n/money.ts";
+import { PlaceMark } from "../atoms/place-mark.tsx";
 import { TagChip } from "../atoms/tag-chip.tsx";
 import type { Action, Entry } from "../types.ts";
 import { ActionMenu } from "./action-menu.tsx";
@@ -55,6 +56,7 @@ function EntryRow({ entry, actions }: Props): VNode {
       <span class="hidden w-14 text-body text-text-secondary lg:block">
         {formatDayMonth(entry.date, locale)}
       </span>
+      <PlaceMark name={entry.name} compact={true} faded={entry.voided === true} />
       <Main entry={entry} />
       <span class="hidden w-45 text-body text-text-secondary lg:block">{entry.account}</span>
       <Amount entry={entry} />

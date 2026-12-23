@@ -24,15 +24,15 @@ describe("the token check", () => {
   });
 
   it("fails when the generated CSS was edited by hand", () => {
-    const files = altered("css", "#f8f9fb", "#ff0000");
+    const files = altered("css", "#f5f5f3", "#ff0000");
 
     expect(checkTokens(files)).toEqual(["tokens.css is stale"]);
   });
 
   it("fails when DESIGN.md disagrees with the snapshot", () => {
-    const files = altered("design", 'bg-page: "#f8f9fb"', 'bg-page: "#ff0000"');
+    const files = altered("design", 'bg-page: "#f5f5f3"', 'bg-page: "#ff0000"');
 
-    expect(checkTokens(files)).toEqual(["colors.bg-page: snapshot #f8f9fb, DESIGN.md #ff0000"]);
+    expect(checkTokens(files)).toEqual(["colors.bg-page: snapshot #f5f5f3, DESIGN.md #ff0000"]);
   });
 
   it("fails when the snapshot changes without regenerating", () => {

@@ -15,7 +15,7 @@ function Checkbox({ label, checked, onChange, disabled = false }: Props): VNode 
       <span class="relative inline-flex size-5">
         <input
           type="checkbox"
-          class={`peer size-5 appearance-none rounded-sm border border-border-control bg-bg-surface checked:border-accent-solid checked:bg-accent-solid ${focusRing}`}
+          class={`peer size-5 appearance-none rounded-sm border border-border-control bg-bg-surface checked:border-accent-graphic checked:bg-accent-solid ${focusRing}`}
           checked={checked}
           disabled={disabled}
           onChange={(event): void => onChange(event.currentTarget.checked)}

@@ -1,4 +1,5 @@
 import type { VNode } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
 import { formatTypedDate, parseTypedDate } from "../../i18n/date.ts";
 import { IconButton } from "../atoms/icon-button.tsx";
@@ -51,11 +52,23 @@ function Input({ described, ...props }: Props & { described: ControlProps }): VN
   );
 }
 
+// A dialog scrolls, and would leave the lower weeks of the calendar out of sight.
+function useShown(open: boolean) {
+  const shown = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open) {
+      shown.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [open]);
+  return shown;
+}
+
 // Typed in the locale's order, or picked from the calendar.
 function DateField(props: Props): VNode {
   const { label, value, onChange, error, disabled = false, align = "end" } = props;
   const { t } = useI18n();
   const popup = useDisclosure();
+  const shown = useShown(popup.open);
   return (
     <FieldShell label={label} error={error}>
       {(described): VNode => (
@@ -73,6 +86,7 @@ function DateField(props: Props): VNode {
           </div>
           {popup.open ? (
             <dialog
+              ref={shown}
               open={true}
               aria-label={t("date.calendar")}
               class={`absolute top-full z-10 m-0 mt-1 bg-transparent p-0 ${align === "start" ? "right-auto left-0" : "right-0 ml-auto"}`}

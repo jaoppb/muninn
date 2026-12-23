@@ -51,7 +51,7 @@ function Menu({ actions, onDone }: { actions: readonly Action[]; onDone: () => v
           type="button"
           role="menuitem"
           tabIndex={-1}
-          class="cursor-pointer rounded-sm p-2 text-left text-body text-text-primary outline-none hover:bg-bg-subtle focus-visible:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-accent-solid"
+          class="cursor-pointer rounded-sm p-2 text-left text-body text-text-primary outline-none hover:bg-bg-subtle focus-visible:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-accent-graphic"
           onClick={(): void => {
             onDone();
             action.onSelect();
@@ -72,6 +72,7 @@ function ActionMenu({ name, actions }: { name: string; actions: readonly Action[
     <div ref={menu.root} class="relative inline-flex">
       <IconButton
         icon="more"
+        quiet={true}
         label={t("common.actions_for", { name })}
         aria-haspopup="menu"
         aria-expanded={menu.open}

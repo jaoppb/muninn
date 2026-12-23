@@ -74,14 +74,16 @@ function Registration({ setup }: { setup: boolean }): VNode {
   const state = useSignUp(setup);
   const { form, alert } = state;
   return (
-    <AccessLayout title={t(setup ? "access.setup_title" : "access.sign_up_title")}>
-      {setup ? (
-        <p class="text-center text-body text-text-secondary">{t("access.setup_intro")}</p>
-      ) : null}
+    <AccessLayout
+      title={t(setup ? "access.setup_title" : "access.sign_up_title")}
+      intro={setup ? t("access.setup_intro") : undefined}
+    >
       {alert === undefined ? null : <Alert kind="error" message={failureMessage(alert, t)} />}
-      <form ref={form.ref} noValidate={true} class="flex flex-col gap-4" onSubmit={form.onSubmit}>
-        {setup ? <TokenField state={state} /> : null}
-        <AccountFields state={state} />
+      <form ref={form.ref} noValidate={true} class="flex flex-col gap-6" onSubmit={form.onSubmit}>
+        <div class="flex flex-col gap-4">
+          {setup ? <TokenField state={state} /> : null}
+          <AccountFields state={state} />
+        </div>
         <Button type="submit" block={true} loading={form.busy}>
           {t(form.busy ? "access.creating" : "access.create")}
         </Button>
@@ -95,8 +97,7 @@ function Closed(): VNode {
   const { t } = useI18n();
   const { route } = useLocation();
   return (
-    <AccessLayout title={t("access.closed_title")}>
-      <p class="text-center text-body text-text-secondary">{t("access.closed_body")}</p>
+    <AccessLayout title={t("access.closed_title")} intro={t("access.closed_body")}>
       <Button variant="secondary" block={true} onClick={(): void => route(paths.signIn)}>
         {t("access.closed_back")}
       </Button>
