@@ -1119,7 +1119,7 @@
           {
             "name": "state",
             "in": "query",
-            "description": "`active` when absent, or `voided`.",
+            "description": "`active` when absent, `voided`, or `all` for both.",
             "required": false,
             "schema": {
               "type": "string"
@@ -6902,7 +6902,7 @@
           {
             "name": "state",
             "in": "query",
-            "description": "`active` when absent, or `voided`.",
+            "description": "`active` when absent, `voided`, or `all` for both.",
             "required": false,
             "schema": {
               "type": "string"
