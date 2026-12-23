@@ -44,9 +44,11 @@ function Glyph(props: Props): VNode {
 }
 
 const tiles = {
-  // 40px, and the 30px one of a wide row.
-  card: { tile: "size-10", glyph: "size-5" },
-  row: { tile: "size-10 lg:size-7.5", glyph: "size-5 lg:size-4" },
+  // 40px, the 30px one of a wide row, and the 20 and 16px ones beside a written name.
+  card: { tile: "size-10 rounded-md", glyph: "size-5" },
+  row: { tile: "size-10 rounded-md lg:size-7.5", glyph: "size-5 lg:size-4" },
+  cell: { tile: "size-5 rounded-sm", glyph: "size-3.5" },
+  inline: { tile: "size-4 rounded-sm", glyph: "size-3" },
 } as const;
 
 interface TileProps extends Props {
@@ -61,7 +63,7 @@ function ItemIcon({ size = "card", faded = false, ...props }: TileProps): VNode 
   return (
     <span
       aria-hidden="true"
-      class={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md text-text-primary ${tile} ${brand ? "border border-border-default" : "bg-bg-subtle"} ${faded ? "opacity-60" : ""}`}
+      class={`inline-flex shrink-0 items-center justify-center overflow-hidden text-text-primary ${tile} ${brand ? "border border-border-default" : "bg-bg-subtle"} ${faded ? "opacity-60" : ""}`}
     >
       <Glyph {...props} class={brand ? "size-full" : glyph} />
     </span>

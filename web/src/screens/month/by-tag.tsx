@@ -7,7 +7,7 @@ import { SegmentedToggle } from "../../components/molecules/segmented-toggle.tsx
 import { card } from "../../components/shared/classes.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { entriesHref } from "./links.ts";
-import type { Currency, TagIcons } from "./requests.ts";
+import type { Currency } from "./requests.ts";
 
 type Kind = "expense" | "income";
 
@@ -15,7 +15,6 @@ interface Props {
   section: Currency;
   month: string;
   accountIds: readonly string[];
-  tagIcons: TagIcons;
 }
 
 // The rows with something on the chosen side, largest first; the untagged one comes last.
@@ -30,7 +29,7 @@ function sides(section: Currency, kind: Kind) {
   return { tags, untagged, largest };
 }
 
-function Rows({ section, month, accountIds, tagIcons, kind }: Props & { kind: Kind }): VNode {
+function Rows({ section, month, accountIds, kind }: Props & { kind: Kind }): VNode {
   const { t } = useI18n();
   const { tags, untagged, largest } = sides(section, kind);
   return (
@@ -39,7 +38,7 @@ function Rows({ section, month, accountIds, tagIcons, kind }: Props & { kind: Ki
         <li key={tag.id}>
           <BreakdownRow
             label={tag.name}
-            mark={<Glyph kind="tag" icon={tagIcons.get(tag.id)} class="size-4" />}
+            mark={<Glyph kind="tag" icon={tag.icon} class="size-4" />}
             note={tag.archived ? t("month.tag_archived") : undefined}
             amount={amount}
             share={amount.minorUnits / largest}

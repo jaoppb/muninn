@@ -17,7 +17,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - An animated loading screen in which the raven drops its coin and fetches it back, still under reduced motion (#132, #136)
 - Payment methods on expenses and incomes: Pix, boleto (with an optional due date), debit (expenses only), cash and TED. **Breaking:** registering and amending an entry now require `method`, and the web app records new entries as Pix until it can ask. Entries can be filtered by method, `none` for those without one. Upgrading needs `muninn read-models rebuild --all` (#35, #137)
 - Preset icons on tags, places and sources in the API: an optional `icon` from a closed catalogue on creation and in every answer, and `POST /{collection}/{id}/change-icon`. Items from before get the logo of a known brand name, else none. Upgrading needs `muninn read-models rebuild --all` (#140, #151)
-- Icons in the web app: entry rows, tag chips and the month's tags show the chosen icon, or the default of their kind, instead of a first letter. Lucide (ISC licence, served at `/licenses/lucide.txt`) draws them, and an icon picker and payment method icons are ready for the screens to come (#144)
+- Icons in the web app: entry rows, tag chips, account cards and the month's tags and accounts show the chosen icon, or the default of their kind, instead of a first letter. Lucide (ISC licence, served at `/licenses/lucide.txt`) draws them, and an icon picker and payment method icons are ready for the screens to come (#144)
 
 ### Fixed
 

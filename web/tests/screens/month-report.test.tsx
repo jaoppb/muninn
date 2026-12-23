@@ -1,15 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
-import {
-  accountsPage,
-  december,
-  dollars,
-  monthKey,
-  reais,
-  report,
-  visit,
-} from "./month-support.tsx";
+import { december, dollars, monthKey, reais, report, visit } from "./month-support.tsx";
 
 // The URL contract the entries list reads (#29).
 const period = "from=2026-12-01&to=2026-12-31";
@@ -74,11 +66,10 @@ describe("a month with one currency", () => {
 });
 
 describe("the breakdowns of a month", () => {
-  it("draws the icon of each tag, and none for the untagged", async () => {
-    visit({
-      ...one(),
-      "GET /tags": accountsPage({ id: "t-casa", name: "casa", icon: "home", archived: false }),
-    });
+  it("draws the icons the report answers for tags and accounts", async () => {
+    const tags = reais.tags.map((tag) => (tag.id === "t-casa" ? { ...tag, icon: "home" } : tag));
+    const accounts = reais.accounts.map((held) => ({ ...held, icon: "brand-nubank" }));
+    visit({ [monthKey(december)]: report(december, { ...reais, tags, accounts }) });
     const card = await tagCard();
 
     const drawn = within(card)
@@ -86,6 +77,9 @@ describe("the breakdowns of a month", () => {
       .map((row) => row.querySelector("[data-icon]")?.getAttribute("data-icon"));
 
     expect(drawn).toEqual(["tag", "home", undefined]);
+    expect(screen.getByRole("table").querySelector("[data-icon]")?.getAttribute("data-icon")).toBe(
+      "brand-nubank",
+    );
   });
 
   it("switches the tags to income, marking an archived one", async () => {

@@ -31,6 +31,9 @@ interface Entry {
   // The icon of the place or source.
   icon?: IconKey | null | undefined;
   account: string;
+  accountIcon?: IconKey | null | undefined;
+  // Paid with a credit card: `account` then says so, and draws a card.
+  onCard?: boolean;
   tags: readonly Tag[];
   // Positive: the kind carries the sign.
   amount: Money;

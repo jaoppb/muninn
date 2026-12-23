@@ -20,15 +20,15 @@ function rowOf(entry: Entry, names: Names, onCard: string): Row {
       ? itemIn(names.places, entry.placeId)
       : itemIn(names.sources, entry.sourceId);
   const accountId = accountIdOf(entry);
+  const account = names.accounts.find((held) => held.id === accountId);
   return {
     kind: entry.kind,
     date: entry.date,
     name: who?.name ?? "",
     icon: who?.icon,
-    account:
-      accountId === undefined
-        ? onCard
-        : (names.accounts.find((account) => account.id === accountId)?.name ?? ""),
+    account: accountId === undefined ? onCard : (account?.name ?? ""),
+    accountIcon: account?.icon,
+    onCard: accountId === undefined,
     tags: entry.tagIds.flatMap((id) => itemIn(names.tags, id) ?? []),
     amount: entry.value,
     voided: entry.voided,

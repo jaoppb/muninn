@@ -26,6 +26,7 @@ const expense: Entry = {
   date: "2026-12-22",
   name: "Pão de Açúcar",
   account: "Nubank",
+  accountIcon: "brand-nubank",
   icon: "supermarket",
   tags: [{ name: "mercado", icon: "supermarket" }],
   amount: brl(18_240),
@@ -47,12 +48,14 @@ function Data(): VNode {
         <AccountCard
           name="Conta corrente"
           institution="Nubank"
+          icon="brand-nubank"
           balance={brl(421_075)}
           actions={actions}
         />
         <AccountCard
           name="Poupança"
           institution="Nubank"
+          icon="brand-nubank"
           balance={brl(421_075)}
           actions={actions}
           archived={true}

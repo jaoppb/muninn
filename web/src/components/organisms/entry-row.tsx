@@ -25,6 +25,23 @@ function Amount({ entry }: { entry: Entry }): VNode {
   );
 }
 
+// The account with its icon, as the wide column and the narrow second line write it. It stays
+// inline, so a long name wraps with the text around it.
+function AccountName({ entry }: { entry: Entry }): VNode {
+  return (
+    <>
+      <span class="mr-1.5 inline-flex align-text-bottom">
+        <ItemIcon
+          kind={entry.onCard === true ? "card" : "account"}
+          icon={entry.accountIcon}
+          size="inline"
+        />
+      </span>
+      {entry.account}
+    </>
+  );
+}
+
 function Main({ entry }: { entry: Entry }): VNode {
   const { locale, t } = useI18n();
   const voided = entry.voided === true;
@@ -36,7 +53,8 @@ function Main({ entry }: { entry: Entry }): VNode {
         {entry.name}
       </span>
       <span class="text-label text-text-secondary lg:hidden">
-        {`${formatDayMonth(entry.date, locale)} · ${entry.account}`}
+        {`${formatDayMonth(entry.date, locale)} · `}
+        <AccountName entry={entry} />
       </span>
       <span class="flex flex-wrap gap-1">
         {entry.tags.map((tag) => (
@@ -63,7 +81,9 @@ function EntryRow({ entry, actions }: Props): VNode {
         faded={entry.voided === true}
       />
       <Main entry={entry} />
-      <span class="hidden w-45 text-body text-text-secondary lg:block">{entry.account}</span>
+      <span class="hidden w-45 text-body text-text-secondary lg:block">
+        <AccountName entry={entry} />
+      </span>
       <Amount entry={entry} />
       {actions.length === 0 ? (
         <span class="size-8 shrink-0" />

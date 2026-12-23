@@ -3,7 +3,7 @@ import type { VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
 import { ByAccount } from "./by-account.tsx";
 import { ByTag } from "./by-tag.tsx";
-import type { Currency, Month, TagIcons } from "./requests.ts";
+import type { Currency, Month } from "./requests.ts";
 import { Totals } from "./totals.tsx";
 
 interface Props {
@@ -11,7 +11,6 @@ interface Props {
   month: string;
   // Whether the month has more than this currency.
   several: boolean;
-  tagIcons: TagIcons;
 }
 
 // The entries have no currency filter: its accounts stand for it.
@@ -35,23 +34,17 @@ function Breakdowns(props: Props): VNode {
     <>
       {several ? <CurrencyName section={section} /> : null}
       <div class="grid items-start gap-3 xl:grid-cols-[26.25rem_minmax(0,1fr)]">
-        <ByTag
-          section={section}
-          month={month}
-          accountIds={narrowing(props)}
-          tagIcons={props.tagIcons}
-          heading={heading}
-        />
+        <ByTag section={section} month={month} accountIds={narrowing(props)} heading={heading} />
         <ByAccount accounts={section.accounts} month={month} heading={heading} />
       </div>
     </>
   );
 }
 
-function Report({ report, tagIcons }: { report: Month; tagIcons: TagIcons }): VNode {
+function Report({ report }: { report: Month }): VNode {
   const { month, currencies } = report;
   const several = currencies.length > 1;
-  const sections = currencies.map((section) => ({ section, month, several, tagIcons }));
+  const sections = currencies.map((section) => ({ section, month, several }));
   return (
     <>
       {sections.map((props) => (
