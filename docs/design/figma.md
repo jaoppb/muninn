@@ -85,10 +85,10 @@ States are drawn where they can happen.
 | Archive account | confirm, submitting, server error |
 | Add expense | pristine, filled, place create, tag create, date picker, loading, submitting, field errors, server error, saved and add another, no account |
 | Add income | pristine, filled, source create, field errors, saved and add another |
-| Entries list | default, loading, empty, no matches, error, showing voided, row menu, amended toast, voided toast |
+| Entries list | default, loading, empty, no matches, error, showing voided, row menu, amended toast, voided toast, account choices, all time, date range, loading more, load more failed, voided elsewhere |
 | Filters | narrow sheet |
-| Amend entry | prefilled, submitting, field errors, server error |
-| Void entry | confirm, submitting, server error |
+| Amend entry | prefilled, submitting, field errors, server error, changed elsewhere, load failed, income |
+| Void entry | confirm, submitting, server error, changed elsewhere, already voided |
 | Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error |
 
 The language switch is the user menu (signed in, see Sign out, menu open) and the link under the card on the signed-out screens.
@@ -237,6 +237,23 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | confirm | `33:2673` | `33:2806` |
 | submitting | `33:2822` | `33:2958` |
 | server error | `33:2976` | `33:3113` |
+
+#### Entries additions frames (section `51:2525`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| account choices | `51:2526` | `51:2609` |
+| all time | `51:2664` | n/a |
+| date range | `53:3929` | n/a |
+| loading more | `51:2733` | n/a |
+| load more failed | `51:2856` | n/a |
+| voided without menu | `51:3290` | `51:3424` |
+| voided elsewhere | `53:3794` | `53:3837` |
+| amend changed elsewhere | `51:2979` | `51:3037` |
+| amend load failed | `51:3121` | n/a |
+| amend income | `51:3213` | n/a |
+| void changed elsewhere | `51:3056` | `51:3108` |
+| void already voided, income | `53:3873` | n/a |
 
 ### Month (page `7:76`)
 
