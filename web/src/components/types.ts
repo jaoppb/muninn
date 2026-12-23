@@ -1,4 +1,5 @@
 import type { Money } from "../i18n/money.ts";
+import type { IconKey } from "./shared/icon-catalogue.ts";
 
 // The data components are given.
 interface Option {
@@ -16,14 +17,21 @@ interface Action {
   onSelect: () => void;
 }
 
+interface Tag {
+  name: string;
+  icon?: IconKey | null | undefined;
+}
+
 interface Entry {
   kind: "expense" | "income";
   // `YYYY-MM-DD`.
   date: string;
   // The place of an expense or the source of an income.
   name: string;
+  // The icon of the place or source.
+  icon?: IconKey | null | undefined;
   account: string;
-  tags: readonly string[];
+  tags: readonly Tag[];
   // Positive: the kind carries the sign.
   amount: Money;
   voided?: boolean;
@@ -36,4 +44,4 @@ interface ControlProps {
   "aria-describedby": string | undefined;
 }
 
-export type { Action, ControlProps, Entry, Option, Segment };
+export type { Action, ControlProps, Entry, Option, Segment, Tag };

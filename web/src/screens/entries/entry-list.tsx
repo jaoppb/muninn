@@ -10,20 +10,26 @@ import { accountIdOf, type Choices, type Entry } from "./requests.ts";
 import type { More } from "./use-entries.ts";
 import type { Names } from "./use-names.ts";
 
+type Item = Names["places"][number];
+
 function rowOf(entry: Entry, names: Names, onCard: string): Row {
-  const nameIn = (list: readonly { id: string; name: string }[], id: string): string =>
-    list.find((item) => item.id === id)?.name ?? "";
+  const itemIn = (list: readonly Item[], id: string): Item | undefined =>
+    list.find((item) => item.id === id);
   const who =
     entry.kind === "expense"
-      ? nameIn(names.places, entry.placeId)
-      : nameIn(names.sources, entry.sourceId);
+      ? itemIn(names.places, entry.placeId)
+      : itemIn(names.sources, entry.sourceId);
   const accountId = accountIdOf(entry);
   return {
     kind: entry.kind,
     date: entry.date,
-    name: who,
-    account: accountId === undefined ? onCard : nameIn(names.accounts, accountId),
-    tags: entry.tagIds.map((id) => nameIn(names.tags, id)).filter((name) => name !== ""),
+    name: who?.name ?? "",
+    icon: who?.icon,
+    account:
+      accountId === undefined
+        ? onCard
+        : (names.accounts.find((account) => account.id === accountId)?.name ?? ""),
+    tags: entry.tagIds.flatMap((id) => itemIn(names.tags, id) ?? []),
     amount: entry.value,
     voided: entry.voided,
   };

@@ -1,5 +1,6 @@
 import type { VNode } from "preact";
 import { useState } from "preact/hooks";
+import { Glyph } from "../components/atoms/item-icon.tsx";
 import { AccountCard } from "../components/molecules/account-card.tsx";
 import { BreakdownRow } from "../components/molecules/breakdown-row.tsx";
 import { MonthSwitcher } from "../components/molecules/month-switcher.tsx";
@@ -25,12 +26,13 @@ const expense: Entry = {
   date: "2026-12-22",
   name: "Pão de Açúcar",
   account: "Nubank",
-  tags: ["mercado"],
+  icon: "supermarket",
+  tags: [{ name: "mercado", icon: "supermarket" }],
   amount: brl(18_240),
 };
 const entries: Entry[] = [
   expense,
-  { ...expense, kind: "income", name: "Empresa Ltda", amount: brl(850_000) },
+  { ...expense, kind: "income", name: "Empresa Ltda", icon: "company", amount: brl(850_000) },
   { ...expense, date: "2026-12-20", voided: true },
 ];
 const shares = [1, 0.75, 0.5, 0.25, 0.12];
@@ -60,6 +62,7 @@ function Data(): VNode {
         {shares.map((share) => (
           <BreakdownRow
             key={share}
+            mark={<Glyph kind="tag" class="size-4" />}
             label="mercado"
             amount={brl(124_030)}
             share={share}

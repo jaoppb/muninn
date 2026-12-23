@@ -35,7 +35,7 @@ function Body({ month, data, onAdd, onOpenAccount }: BodyProps): VNode {
     const { noAccount } = listing;
     return <Empty {...{ month, noAccount, onAdd, onOpenAccount }} />;
   }
-  return <Report report={listing.report} />;
+  return <Report report={listing.report} tagIcons={listing.tagIcons} />;
 }
 
 // Opening the first account, from the month that has none.
