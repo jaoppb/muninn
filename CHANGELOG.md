@@ -13,7 +13,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - Registering expenses and incomes in the web app: the Add entry dialog behind the Add button, with an Expense/Income toggle, places, sources and tags created by typing their name, the last used bank account preselected, and "Save and add another" (#28, #119)
 - The month view as the home screen of the web app: income, expenses and balance per currency, totals by tag and by bank account with balances at the start and end of the month, previous and next months kept in the address, and links from each total to its entries (#30, #121)
 - The entries list in the web app: search and filters by period, accounts, kind and tags kept in the address, pages loaded on demand, voided entries on request, and amending or voiding an entry from its row (#29, #126)
-- The approved visual identity in the web app: the gold palette, Familjen Grotesk for titles and money, the raven logo and favicon, the new sign up and sign in screens, brand logos or initials before accounts and entries, and short transitions that respect reduced motion (#127)
+- The approved visual identity in the web app: the gold palette, Familjen Grotesk for titles and money, the raven logo and favicon, the new sign up and sign in screens, brand logos or initials before accounts and entries, and short transitions that respect reduced motion (#127, #131)
 
 ## [0.1.0-rc.1] - 2026-12-23
 
