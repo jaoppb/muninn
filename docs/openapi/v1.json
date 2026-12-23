@@ -1737,6 +1737,65 @@
         }
       }
     },
+    "/months/{month}": {
+      "get": {
+        "summary": "A month: income, expenses and balances per currency, by tag and by bank account.",
+        "operationId": "get_month",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "description": "`YYYY-MM`, the calendar month of the entry date",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The month, empty when there is no account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/places": {
       "get": {
         "summary": "The person's places, newest first.",
@@ -4529,6 +4588,32 @@
         },
         "additionalProperties": false
       },
+      "CurrencyTotals": {
+        "type": "object",
+        "description": "What a currency adds up to, every entry once.",
+        "required": [
+          "currency",
+          "income",
+          "expenses",
+          "net"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "An ISO 4217 code."
+          },
+          "expenses": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "income": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "net": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "Income less expenses."
+          }
+        }
+      },
       "DescriptionFields": {
         "type": "object",
         "description": "What explains it.",
@@ -4805,6 +4890,173 @@
           }
         },
         "additionalProperties": false
+      },
+      "MonthAccount": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthLabel"
+          },
+          {
+            "$ref": "#/components/schemas/MonthTotals",
+            "description": "Every entry dated in the month, those before the opening date included."
+          },
+          {
+            "$ref": "#/components/schemas/MonthBalances"
+          }
+        ],
+        "description": "One bank account in the month."
+      },
+      "MonthBalances": {
+        "type": "object",
+        "description": "The balances around a month.",
+        "required": [
+          "start",
+          "end"
+        ],
+        "properties": {
+          "end": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "The balance after the last day; `null` when that day is before the opening date."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "The balance before the first day; `null` when that day is before the opening date."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MonthByTag": {
+        "type": "object",
+        "description": "The same entries by tag.",
+        "required": [
+          "tags",
+          "untagged",
+          "tagsOverlap"
+        ],
+        "properties": {
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthTag"
+            },
+            "description": "The tags with entries in the month, newest first."
+          },
+          "tagsOverlap": {
+            "type": "boolean",
+            "description": "Some entry has several tags and counts in each, so the tags add up to more than the month."
+          },
+          "untagged": {
+            "$ref": "#/components/schemas/MonthTotals",
+            "description": "The entries without a tag."
+          }
+        }
+      },
+      "MonthCurrency": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CurrencyTotals"
+          },
+          {
+            "$ref": "#/components/schemas/MonthByTag"
+          },
+          {
+            "type": "object",
+            "required": [
+              "accounts"
+            ],
+            "properties": {
+              "accounts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthAccount"
+                },
+                "description": "Newest first."
+              }
+            }
+          }
+        ],
+        "description": "The month in one currency."
+      },
+      "MonthLabel": {
+        "type": "object",
+        "description": "A tag or an account.",
+        "required": [
+          "id",
+          "name",
+          "archived"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its current name."
+          }
+        }
+      },
+      "MonthResource": {
+        "type": "object",
+        "description": "A month, one section per currency.",
+        "required": [
+          "month",
+          "currencies"
+        ],
+        "properties": {
+          "currencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthCurrency"
+            }
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          }
+        }
+      },
+      "MonthTag": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthLabel"
+          },
+          {
+            "$ref": "#/components/schemas/MonthTotals"
+          }
+        ],
+        "description": "The entries with one tag."
+      },
+      "MonthTotals": {
+        "type": "object",
+        "description": "Income and expenses.",
+        "required": [
+          "income",
+          "expenses"
+        ],
+        "properties": {
+          "expenses": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "income": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          }
+        }
       },
       "OpenAccountBody": {
         "type": "object",

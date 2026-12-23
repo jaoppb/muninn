@@ -4,6 +4,7 @@
 use muninn_accounts::adapters::http as accounts;
 use muninn_entries::adapters::http as entries;
 use muninn_identity::adapters::http as identity;
+use muninn_reports::adapters::http as reports;
 use muninn_shared::http::API_BASE;
 use utoipa::OpenApi;
 use utoipa::openapi::extensions::Extensions;
@@ -44,7 +45,8 @@ pub fn api() -> OpenApiRouter<AppState> {
     let routes = health::routes()
         .merge(identity::routes())
         .merge(entries::routes())
-        .merge(accounts::routes());
+        .merge(accounts::routes())
+        .merge(reports::routes());
     OpenApiRouter::with_openapi(Document::openapi()).merge(routes)
 }
 

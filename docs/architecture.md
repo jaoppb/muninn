@@ -54,6 +54,8 @@ Rules, enforced by `arch-lint.toml` (`just arch-check`):
 - A write-side slice never depends on another slice. When it needs a fact owned by another slice (does this account exist and belong to this user?), it declares a port and `crates/server` implements it over the other slice's read model.
 - `reports` is the only slice that reads other slices' events, and only through each slice's public `events` module.
 
+`reports` keeps its own read model, `reports.months`: the accounts and tags, one row per entry and monthly totals of the entries by account and by tag, so that an amendment or a void corrects past months. Balances follow the rule of `accounts`: the opening balance plus the entries dated on or after the opening date.
+
 A bank account's balance is never stored. `accounts` keeps the opening balance and its date, and asks its `Movements` port, on each read, for what entered and left the account from that date on. `crates/server` answers it with the sum of the incomes on the account minus the expenses, leaving voided ones out.
 
 ## Event sourcing

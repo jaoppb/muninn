@@ -6,6 +6,7 @@ use std::io;
 use muninn_accounts::adapters::sqlite::MIGRATIONS as ACCOUNTS;
 use muninn_entries::adapters::sqlite::MIGRATIONS as ENTRIES;
 use muninn_identity::adapters::sqlite::MIGRATIONS as IDENTITY;
+use muninn_reports::adapters::sqlite::MIGRATIONS as REPORTS;
 use muninn_shared::config::ServerConfig;
 use muninn_shared::store::read_models::{
     DuplicateName, ReadModelError, ReadModels, Rebuilt, Selection,
@@ -47,6 +48,7 @@ async fn open(server: &ServerConfig, read_models: ReadModels) -> Result<Store, O
         .with_migrations(IDENTITY)
         .with_migrations(ENTRIES)
         .with_migrations(ACCOUNTS)
+        .with_migrations(REPORTS)
         .with_read_models(read_models);
     let opened = Store::open(settings, Sources::default()).await?;
     for warning in opened.warnings() {

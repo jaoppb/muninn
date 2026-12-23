@@ -33,7 +33,7 @@ impl Answer {
     async fn read(response: axum::response::Response) -> Result<Self, Box<dyn Error>> {
         let status = response.status();
         let headers = response.headers().clone();
-        let bytes = to_bytes(response.into_body(), 4096).await?;
+        let bytes = to_bytes(response.into_body(), 65_536).await?;
         Ok(Self {
             status,
             headers,

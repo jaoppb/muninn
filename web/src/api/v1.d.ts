@@ -266,6 +266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/months/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A month: income, expenses and balances per currency, by tag and by bank account. */
+        get: operations["get_month"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/places": {
         parameters: {
             query?: never;
@@ -702,6 +719,15 @@ export interface components {
             /** @description 1 to 50 characters, unique ignoring case, accents and extra spaces. */
             name: string;
         };
+        /** @description What a currency adds up to, every entry once. */
+        CurrencyTotals: {
+            /** @description An ISO 4217 code. */
+            currency: string;
+            expenses: components["schemas"]["MoneyAmount"];
+            income: components["schemas"]["MoneyAmount"];
+            /** @description Income less expenses. */
+            net: components["schemas"]["MoneyAmount"];
+        };
         /** @description What explains it. */
         DescriptionFields: {
             note: string | null;
@@ -775,6 +801,47 @@ export interface components {
              * @description Centavos, or the minor unit of the currency. May be negative.
              */
             minorUnits: number;
+        };
+        /** @description One bank account in the month. */
+        MonthAccount: components["schemas"]["MonthLabel"] & components["schemas"]["MonthTotals"] & components["schemas"]["MonthBalances"];
+        /** @description The balances around a month. */
+        MonthBalances: {
+            end: components["schemas"]["MoneyAmount"] | null;
+            start: components["schemas"]["MoneyAmount"] | null;
+        };
+        /** @description The same entries by tag. */
+        MonthByTag: {
+            /** @description The tags with entries in the month, newest first. */
+            tags: components["schemas"]["MonthTag"][];
+            /** @description Some entry has several tags and counts in each, so the tags add up to more than the month. */
+            tagsOverlap: boolean;
+            /** @description The entries without a tag. */
+            untagged: components["schemas"]["MonthTotals"];
+        };
+        /** @description The month in one currency. */
+        MonthCurrency: components["schemas"]["CurrencyTotals"] & components["schemas"]["MonthByTag"] & {
+            /** @description Newest first. */
+            accounts: components["schemas"]["MonthAccount"][];
+        };
+        /** @description A tag or an account. */
+        MonthLabel: {
+            archived: boolean;
+            id: string;
+            /** @description Its current name. */
+            name: string;
+        };
+        /** @description A month, one section per currency. */
+        MonthResource: {
+            currencies: components["schemas"]["MonthCurrency"][];
+            /** @description `YYYY-MM`. */
+            month: string;
+        };
+        /** @description The entries with one tag. */
+        MonthTag: components["schemas"]["MonthLabel"] & components["schemas"]["MonthTotals"];
+        /** @description Income and expenses. */
+        MonthTotals: {
+            expenses: components["schemas"]["MoneyAmount"];
+            income: components["schemas"]["MoneyAmount"];
         };
         /** @description A new bank account. */
         OpenAccountBody: {
@@ -2380,6 +2447,56 @@ export interface operations {
             };
             /** @description `precondition_required` */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_month: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `YYYY-MM`, the calendar month of the entry date */
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month, empty when there is no account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

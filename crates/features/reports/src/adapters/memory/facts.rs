@@ -1,0 +1,155 @@
+//! The facts of a month, summed from the entries held.
+
+use std::collections::BTreeMap;
+
+use muninn_core::money::{Currency, Money, MoneyError};
+
+use super::Held;
+use crate::adapters::changes::Posted;
+use crate::application::{MonthQuery, PortError};
+use crate::domain::{
+    Account, AccountFacts, AccountId, Counted, Month, MonthFacts, Tag, TagFacts, TagId, Totals,
+};
+
+fn failed(error: MoneyError) -> PortError {
+    PortError::Failed(error.into())
+}
+
+/// The owner's entries.
+fn owned(held: &Held, query: MonthQuery) -> impl Iterator<Item = &Posted> {
+    let entries = held.entries.values();
+    let entries = entries.filter(move |entry| entry.owner == query.owner());
+    entries.map(|entry| &entry.posted)
+}
+
+fn within(month: Month, posted: &Posted) -> bool {
+    Month::containing(posted.date()) == month
+}
+
+fn summed<'posted>(
+    zero: Money,
+    entries: impl Iterator<Item = &'posted Posted>,
+) -> Result<Money, MoneyError> {
+    let mut entries = entries;
+    entries.try_fold(zero, |sum, posted| sum.checked_add(posted.signed()))
+}
+
+/// The totals of the entries, none without entries.
+fn activity<'posted>(
+    zero: Totals,
+    entries: impl Iterator<Item = &'posted Posted>,
+) -> Result<Option<Totals>, MoneyError> {
+    let mut entries = entries.peekable();
+    if entries.peek().is_none() {
+        return Ok(None);
+    }
+    let totals = entries.try_fold(zero, |sum, posted| sum.moved(posted.signed()));
+    totals.map(Some)
+}
+
+/// What moved the balance: the entries from the opening date on, before the month and in it.
+fn counted(entries: &[&Posted], account: &Account, month: Month) -> Result<Counted, MoneyError> {
+    let zero = Money::new(0, account.currency());
+    let opened = account.opening().date();
+    let since = entries
+        .iter()
+        .copied()
+        .filter(|found| found.date() >= opened);
+    let before = since.clone().filter(|found| found.date() < month.first());
+    let inside = since.filter(|found| within(month, found));
+    Ok(Counted::new(summed(zero, before)?, summed(zero, inside)?))
+}
+
+fn account_facts(
+    held: &Held,
+    query: MonthQuery,
+    account_id: AccountId,
+) -> Result<Option<AccountFacts>, MoneyError> {
+    let found = held.accounts.get(&account_id);
+    let Some(account) = found.filter(|account| account.owner == query.owner()) else {
+        return Ok(None);
+    };
+    let month = query.month();
+    let found = Account::new(account_id, account.label.clone(), account.opening);
+    let entries = owned(held, query).filter(|posted| posted.account() == account_id);
+    let entries: Vec<&Posted> = entries.collect();
+    let dated = entries.iter().copied();
+    let dated = dated.filter(|posted| within(month, posted));
+    let totals = activity(Totals::zero(found.currency()), dated)?;
+    let counted = counted(&entries, &found, month)?;
+    Ok(Some(AccountFacts::new(found, totals, counted)))
+}
+
+/// Which tag, none for the untagged entries, in which currency.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct TagKey {
+    currency: Currency,
+    tag: Option<TagId>,
+}
+
+type ByTag = BTreeMap<TagKey, Totals>;
+
+fn add(sums: &mut ByTag, key: TagKey, signed: Money) -> Result<(), MoneyError> {
+    let sum = sums.entry(key);
+    let sum = sum.or_insert_with(|| Totals::zero(key.currency));
+    *sum = sum.moved(signed)?;
+    Ok(())
+}
+
+fn add_entry(sums: &mut ByTag, posted: &Posted) -> Result<(), MoneyError> {
+    let signed = posted.signed();
+    let currency = signed.currency();
+    let mut tags: Vec<_> = posted.tags().iter().copied().map(Some).collect();
+    if tags.is_empty() {
+        tags.push(None);
+    }
+    let mut tags = tags.into_iter();
+    tags.try_for_each(|tag| add(sums, TagKey { currency, tag }, signed))
+}
+
+fn by_tag(held: &Held, query: MonthQuery) -> Result<ByTag, MoneyError> {
+    let mut sums = ByTag::new();
+    let mut dated = owned(held, query).filter(|posted| within(query.month(), posted));
+    dated.try_for_each(|posted| add_entry(&mut sums, posted))?;
+    Ok(sums)
+}
+
+#[derive(Debug, Clone, Copy)]
+struct TagSum {
+    key: TagKey,
+    totals: Totals,
+}
+
+/// The facts of one tag, none for a tag the owner does not have.
+fn named(held: &Held, query: MonthQuery, sum: TagSum) -> Option<TagFacts> {
+    let TagSum { key, totals } = sum;
+    let Some(tag_id) = key.tag else {
+        return Some(TagFacts::new(None, totals));
+    };
+    let found = held.tags.get(&tag_id);
+    let found = found.filter(|tag| tag.owner == query.owner())?;
+    let tag = Tag::new(tag_id, found.label.clone());
+    Some(TagFacts::new(Some(tag), totals))
+}
+fn tag_facts(held: &Held, query: MonthQuery) -> Result<Vec<TagFacts>, MoneyError> {
+    let sums = by_tag(held, query)?.into_iter();
+    let sums = sums.map(|(key, totals)| TagSum { key, totals });
+    Ok(sums.filter_map(|sum| named(held, query, sum)).collect())
+}
+
+fn accounts(held: &Held, query: MonthQuery) -> Result<Vec<AccountFacts>, MoneyError> {
+    let ids = held.accounts.keys();
+    let facts = ids.map(|account_id| account_facts(held, query, *account_id));
+    let facts: Vec<_> = facts.collect::<Result<_, _>>()?;
+    Ok(facts.into_iter().flatten().collect())
+}
+
+pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, PortError> {
+    let overlapping = owned(held, query)
+        .filter(|posted| within(query.month(), posted) && posted.tags().len() > 1)
+        .map(|posted| posted.signed().currency())
+        .collect();
+    let accounts = accounts(held, query).map_err(failed)?;
+    let tags = tag_facts(held, query).map_err(failed)?;
+    Ok(MonthFacts::new(accounts, tags, overlapping))
+}
