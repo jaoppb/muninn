@@ -1,9 +1,12 @@
-//! The `cards` slice over the store, held with the other records of a person.
+//! The `cards` and `banks` slices over the store, held with the other records of a person.
 
 use std::sync::Arc;
 
 use axum::extract::FromRef;
 use muninn_accounts::adapters::http::AccountService;
+use muninn_banks::adapters::http::BankService;
+use muninn_banks::adapters::sqlite::SqliteBanks;
+use muninn_banks::application::BankBook;
 use muninn_cards::adapters::AnySpending;
 use muninn_cards::adapters::http::CardService;
 use muninn_cards::adapters::sqlite::SqliteCards;
@@ -17,25 +20,28 @@ use crate::charges::EntrySpending;
 use crate::entries::Entries;
 use crate::movements::BookStandings;
 
-/// The use cases over what a person records: their entries and their cards.
+/// The use cases over what a person records: their entries, cards and banks.
 #[derive(Debug, Clone)]
 pub struct Records {
     entries: Entries,
     cards: Arc<CardService>,
+    banks: Arc<BankService>,
 }
 
 impl Records {
-    /// Both over `store`, the entries asking `accounts` and the cards about what pays, the cards
+    /// All over `store`, the entries asking `accounts` and the cards about what pays, the cards
     /// asking the entries what was spent on them.
     #[must_use]
     pub fn new(store: &Store, clock: Arc<dyn Clock>, accounts: &Arc<AccountService>) -> Self {
         let spending = AnySpending::new(EntrySpending::new(SqliteCardCharges::new(store.clone())));
         let cards = SqliteCards::new(store.clone());
         let cards = Arc::new(CardBook::new(cards, spending, Arc::clone(&clock)));
+        let banks = BankBook::new(SqliteBanks::new(store.clone()), Arc::clone(&clock));
         let payers = BookStandings::new(Arc::clone(accounts), Arc::clone(&cards));
         Self {
             entries: Entries::new(store, clock, payers),
             cards,
+            banks: Arc::new(banks),
         }
     }
 
@@ -49,5 +55,11 @@ impl Records {
 impl FromRef<AppState> for Arc<CardService> {
     fn from_ref(state: &AppState) -> Self {
         Self::clone(&state.records().cards)
+    }
+}
+
+impl FromRef<AppState> for Arc<BankService> {
+    fn from_ref(state: &AppState) -> Self {
+        Self::clone(&state.records().banks)
     }
 }

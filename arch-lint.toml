@@ -105,7 +105,7 @@ paths = ["crates/features/identity/**"]
 [[restrict-use]]
 name = "identity-is-isolated"
 scope = "identity"
-deny = ["muninn_accounts::**", "muninn_cards::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
+deny = ["muninn_banks::**", "muninn_accounts::**", "muninn_cards::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
 message = "a slice never depends on another slice; declare a port and implement it in crates/server"
 severity = "error"
 
@@ -116,7 +116,7 @@ paths = ["crates/features/entries/**"]
 [[restrict-use]]
 name = "entries-is-isolated"
 scope = "entries"
-deny = ["muninn_identity::**", "muninn_accounts::**", "muninn_cards::**", "muninn_recurrences::**", "muninn_reports::**"]
+deny = ["muninn_banks::**", "muninn_identity::**", "muninn_accounts::**", "muninn_cards::**", "muninn_recurrences::**", "muninn_reports::**"]
 message = "a slice never depends on another slice; declare a port and implement it in crates/server"
 severity = "error"
 
@@ -127,7 +127,18 @@ paths = ["crates/features/accounts/**"]
 [[restrict-use]]
 name = "accounts-is-isolated"
 scope = "accounts"
-deny = ["muninn_identity::**", "muninn_cards::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
+deny = ["muninn_banks::**", "muninn_identity::**", "muninn_cards::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
+message = "a slice never depends on another slice; declare a port and implement it in crates/server"
+severity = "error"
+
+[[scopes]]
+name = "banks"
+paths = ["crates/features/banks/**"]
+
+[[restrict-use]]
+name = "banks-is-isolated"
+scope = "banks"
+deny = ["muninn_identity::**", "muninn_accounts::**", "muninn_cards::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
 message = "a slice never depends on another slice; declare a port and implement it in crates/server"
 severity = "error"
 
@@ -138,7 +149,7 @@ paths = ["crates/features/cards/**"]
 [[restrict-use]]
 name = "cards-is-isolated"
 scope = "cards"
-deny = ["muninn_identity::**", "muninn_accounts::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
+deny = ["muninn_banks::**", "muninn_identity::**", "muninn_accounts::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
 message = "a slice never depends on another slice; declare a port and implement it in crates/server"
 severity = "error"
 
@@ -150,6 +161,6 @@ paths = ["crates/features/reports/**"]
 [[restrict-use]]
 name = "reports-reads-events-only"
 scope = "reports"
-deny = ["muninn_accounts::adapters::**", "muninn_accounts::application::**", "muninn_accounts::domain::**", "muninn_entries::adapters::**", "muninn_entries::application::**", "muninn_entries::domain::**", "muninn_identity::**", "muninn_cards::**", "muninn_recurrences::**"]
+deny = ["muninn_banks::**", "muninn_accounts::adapters::**", "muninn_accounts::application::**", "muninn_accounts::domain::**", "muninn_entries::adapters::**", "muninn_entries::application::**", "muninn_entries::domain::**", "muninn_identity::**", "muninn_cards::**", "muninn_recurrences::**"]
 message = "reports reads another slice through its public `events` module only"
 severity = "error"
