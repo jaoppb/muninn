@@ -8,7 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
-- The month view, `GET /months/{YYYY-MM}`: income, expenses, net, totals by tag and by bank account with balances at the start and end of the month, one section per currency, from the new read-only `reports` slice. An existing database must be rebuilt once with `muninn read-models rebuild reports.months` before the server starts (#18, #PR)
+- The month view, `GET /months/{YYYY-MM}`: income, expenses, net, totals by tag and by bank account with balances at the start and end of the month, one section per currency, from the new read-only `reports` slice. An existing database must be rebuilt once with `muninn read-models rebuild reports.months` before the server starts (#18, #116)
 
 ## [0.1.0-rc.1] - 2026-12-23
 
