@@ -285,6 +285,8 @@ The Month, Add expense and Amend expense frames above also hold the later card d
 | app loading (animated) | `118:4298` | `118:4320` |
 | server unreachable | `118:4342` | `118:4371` |
 
+The app loading frames carry the keyframes of the 5.6s loop on their raven, coin, ripple and loader layers.
+
 ### Bank accounts (section `118:5587`)
 
 | State | 1440 | 390 |
