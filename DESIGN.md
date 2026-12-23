@@ -241,14 +241,19 @@ Screen frames, each state as `1440` then `390` wide:
 - **Open account** (section `24:2197`): pristine `24:2198` `24:2306`; submitting `24:2350` `24:2461`; field errors `24:2508` `24:2616`; server error `24:2660` `24:2772`.
 - **Rename account** (section `24:2820`): pristine `24:2821` `24:2904`; submitting `24:2923` `24:3009`; field error `24:3031` `24:3114`; server error `24:3133` `24:3220`.
 - **Archive account** (section `24:3243`): confirm `24:3244` `24:3324`; submitting `24:3340` `24:3422`; server error `24:3440` `24:3524`.
-- **Add expense** (section `29:29`): pristine `29:30` `29:148`; filled `29:203` `29:328`; place create `31:2131` `31:2154`; tag create `29:392` `29:524`; date picker `29:595` `29:815`; loading `29:2546` `29:2660`; submitting `29:1102` `29:1223`; field errors `29:1289` `29:1396`; server error `29:1450` `29:1571`; saved and add another `29:1639` `29:1751`; no account `29:1810` `29:1878`.
+- **Add expense** (section `29:29`): pristine `29:30` `29:148`; filled `29:203` `29:328`; place create `31:2131` `31:2154`; tag create `29:392` `29:524`; date picker `29:595` `29:815`; loading `29:2546` `29:2660`; submitting `29:1102` `29:1223`; field errors `29:1289` `29:1396`; server error `29:1450` `29:1571`; saved and add another `29:1639` `29:1751`; no account `29:1810` `29:1878`; payment method open `140:11424` `140:11673`; paid with open `105:5730` `105:5899`; card, one payment `105:5967` `105:6113`; card, 3 installments `105:6185` `105:6333`; no card `140:10873` `140:11009`.
+- **Add transfer** (section `29:29`): pristine `140:9730` `140:9850`; filled `140:9931` `140:10074`; submitting `140:10178` `140:10321`; field errors `140:10425` `140:10541`; server error `140:10618` `140:10765`.
 - **Add income** (section `29:1894`): pristine `29:1895` `29:2001`; filled `29:2055` `29:2161`; source create `31:2463` `31:2486`; field errors `29:2215` `29:2321`; saved and add another `29:2375` `29:2486`.
 - **Entries list** (section `33:2`): default `33:3` `33:135`; loading `33:234` `33:335`; empty `33:395` `33:466`; no matches `33:504` `33:573`; error `33:611` `33:682`; showing voided `33:720` `33:858`; row menu `33:961` `33:1085`; amended toast `33:1176` `33:1301`; voided toast `33:1392` `33:1531`.
 - **Filters** (section `33:1636`): narrow sheet n/a `33:1637`.
 - **Amend entry** (section `33:1682`): prefilled `33:1683` `33:1874`; submitting `33:1935` `33:2120`; field errors `33:2184` `33:2363`; server error `33:2424` `33:2607`.
 - **Void entry** (section `33:2672`): confirm `33:2673` `33:2806`; submitting `33:2822` `33:2958`; server error `33:2976` `33:3113`.
 - **Create item and brand suggestion** (section `134:33104`, Add entry page): default `134:33105` `134:33156`; picker open `134:33183` `134:33505`; brand suggested `134:33804` `134:33930`; tag with colour `134:34033` `134:34358`; name in use `134:34660` `134:34711`; submitting `134:34738` `134:34793`.
-- **Month** (section `35:155`): default `35:156` `35:267`; income by tag `35:399` `35:486`; previous month `35:594` `35:705`; two currencies `35:837` `35:963`; loading `35:1110` `35:1197`; empty month `35:1261` `35:1300`; no account yet `35:1342` `35:1381`; error `35:1423` `35:1462`.
+- **Transfers** (section `140:20476`, Entries page): default `140:20477` `140:20735`; loading `140:20947` `140:21069`; empty `140:21141` `140:21233`; error `140:21285` `140:21376`; row menu `140:21427` `140:21685`; voided toast `140:21897` `140:22198`; amend `140:22735` `140:22865`; amend, field errors `140:22946` `140:23073`; amend, server error `140:23151` `140:23285`; void confirm `140:23370` `140:23434`.
+- **Month** (section `35:155`): default `35:156` `35:267`; income by tag `35:399` `35:486`; previous month `35:594` `35:705`; two currencies `35:837` `35:963`; loading `35:1110` `35:1197`; empty month `35:1261` `35:1300`; no account yet `35:1342` `35:1381`; error `35:1423` `35:1462`; Nubank selected `100:14155` `100:14479`; nothing due `106:6369` `106:6689`; no card yet `106:7014` `106:7323`.
+- **Cards** (section `93:4510`): default `93:4511` `94:4846`; statement closed `94:4632` `94:4916`; pay statement `95:5132` `95:5228`; add card `96:5799` `95:5426`; empty `95:5537` `95:5620`; error `95:5703` `95:5785`; loading `96:5824` `96:5942`; default, Light, en `96:6034` `96:6075`; empty statement `104:4406` `104:4912`.
+- **Edit and archive card** (section `108:1745`): edit card `104:5239` `104:5411`; edit card, field error `104:5486` `104:5639`; archive confirm `104:4742` `104:5224`; archived card `104:4572` `104:5064`.
+- **Statements and banks** (section `140:28107`, Cards page): partly paid `140:28108` `140:28354`; carried balance `140:28590` `140:28858`; pay part `140:29112` `140:29231`; pay error `140:29275` `140:29375`; change due date `140:29400` `140:29513`; add card, bank picker `140:30096` `140:30267`; new bank `140:30395` `140:30583`.
 
 ## Overview
 
@@ -347,19 +352,23 @@ Surface background, 1px `border-default`, 12px radius. Stat cards, account cards
 
 ### Inputs / Fields
 
-A label above a 40px control with 12px side padding and a 1px `border-control` outline. Focus is a 2px `accent-graphic` outline, error a 2px `danger-solid` outline with a message below, disabled a `bg-subtle` fill. Money input, select, date picker, tag picker and entity picker (place, source) share this anatomy. The tag and entity pickers search and pick existing items, each shown with its icon and name. A typed name that matches nothing shows a `Create "name"` row, which opens a create dialog with the name filled in and the icon picker; nothing is created by typing alone. An account or card chosen in a select shows its icon before the name.
+A label above a 40px control with 12px side padding and a 1px `border-control` outline. Focus is a 2px `accent-graphic` outline, error a 2px `danger-solid` outline with a message below, disabled a `bg-subtle` fill. Money input, select, date picker, tag picker and entity picker (place, source) share this anatomy. The tag and entity pickers search and pick existing items, each shown with its icon and name. A typed name that matches nothing shows a `Create "name"` row, which opens a create dialog with the name filled in and the icon picker; nothing is created by typing alone. An account or card chosen in a select shows its icon before the name. A bank account or card picks its bank in the same way as a place; a card may also pick its product, which paints the card face, and give its last 4 digits. An expense picks the payment method first, then the card or the bank account; a card purchase has an installments select with a preview.
 
 ### Navigation
 
-Sidebar (wide) and bottom bar (narrow) with Month, Entries and Accounts. The current sidebar item has an `accent-subtle` fill. The user menu holds language, theme and sign-out.
+Sidebar (wide) and bottom bar (narrow) with Month, Entries, Accounts and Cards. Entries has two tabs, Entries and Transfers, drawn with the segmented toggle. The current sidebar item has an `accent-subtle` fill. The user menu holds language, theme and sign-out.
 
 ### Dialogs and feedback
 
-Dialogs are 480px wide, or a sheet on narrow, with a header and an action row. Add entry is one dialog with an Expense/Income segmented toggle, "Save" and "Save and add another". Toasts use the inverse colours; alerts are tinted (`danger-subtle` for errors, `bg-subtle` for information).
+Dialogs are 480px wide, or a sheet on narrow, with a header and an action row. Add entry is one dialog with an Expense/Income/Transfer segmented toggle, "Save" and "Save and add another". Toasts use the inverse colours; alerts are tinted (`danger-subtle` for errors, `bg-subtle` for information).
 
 ### Entry rows
 
-Table rows under a header when wide, stacked rows when narrow, each as expense, income or voided.
+Table rows under a header when wide, stacked rows when narrow, each as expense, income or voided, and as a transfer showing the source and destination accounts. A statement lists narrow rows at both widths, with the balance carried from the previous statement as its own row.
+
+### Statements and month
+
+A statement shows its status (`Statement status` `138:6589`: open, closed, partly paid, paid), then its dates with a "Change due date" link (`Statement dates` `138:6590`). Paying part of it asks for the amount carried to the next statement, with interest. The month view adds a Spent / Left the accounts toggle and blocks by card, by payment method and of transfers, beside the earlier ones.
 
 ### Logo and marks
 
@@ -377,7 +386,7 @@ A 40px `Icon field` button (`131:515`) beside the name field, in the create, acc
 
 ### Payment methods
 
-A fixed icon per method, always beside its name (`Payment icon` `131:599`, `Payment option` `131:627`): the official Pix symbol, and Lucide `barcode` (boleto), `wallet-cards` (debit), `banknote` (cash) and `arrow-left-right` (TED), all 24px. The Pix symbol comes from the Central Bank's brand manual: never redraw it or add effects, keep it at 24px or more, in its own green, black or, on dark surfaces, white.
+A fixed icon per method, always beside its name (`Payment icon` `131:599`, `Payment option` `131:627`): the official Pix symbol, and Lucide `barcode` (boleto), `wallet-cards` (debit), `banknote` (cash), `arrow-left-right` (TED) and `credit-card`, all 24px. The Pix symbol comes from the Central Bank's brand manual: never redraw it or add effects, keep it at 24px or more, in its own green, black or, on dark surfaces, white.
 
 ### Signed-out screens
 
