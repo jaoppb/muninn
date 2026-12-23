@@ -6,6 +6,7 @@ use muninn_core::event_store::{
     AppendError, Cause, EventStream as _, ExpectedVersion, NonEmpty, StreamRef, StreamVersion,
     StreamWrite,
 };
+use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
@@ -18,7 +19,7 @@ use crate::domain::{
 };
 
 const SELECT: &str = "SELECT account_id, owner_id, name, institution, opening_minor_units,
-    currency, opening_date, archived, version FROM accounts_bank_accounts";
+    currency, opening_date, archived, version, icon FROM accounts_bank_accounts";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -38,12 +39,19 @@ fn opening(row: &Row<'_>) -> rusqlite::Result<Opening> {
     Ok(Opening::new(Money::new(row.get(4)?, currency), date))
 }
 
+fn icon(row: &Row<'_>) -> rusqlite::Result<Option<Icon>> {
+    let key: Option<String> = row.get(9)?;
+    let icon = key.map(|key| Icon::parse(&key)).transpose();
+    icon.map_err(|error| invalid(9, error))
+}
+
 fn account(row: &Row<'_>) -> rusqlite::Result<BankAccount> {
     let name = AccountName::parse(&row.get::<_, String>(2)?);
     let name = name.map_err(|error| invalid(2, error))?;
     let institution = Institution::parse(&row.get::<_, String>(3)?);
     let institution = institution.map_err(|error| invalid(3, error))?;
-    let account = BankAccount::new(AccountDetails::new(name, institution, opening(row)?));
+    let details = AccountDetails::new(name, institution, opening(row)?);
+    let account = BankAccount::new(details.drawn(icon(row)?));
     if !row.get::<_, bool>(7)? {
         return Ok(account);
     }

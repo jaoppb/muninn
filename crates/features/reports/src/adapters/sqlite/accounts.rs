@@ -2,6 +2,7 @@
 
 use muninn_accounts::events::{AccountDetails, AccountEvent};
 use muninn_core::event_store::Cause;
+use muninn_core::icon::Icon;
 use muninn_shared::store::events::StreamPosition;
 use rusqlite::{Transaction, params};
 
@@ -21,9 +22,10 @@ fn insert(
         held.balance().minor_units(),
         held.balance().currency().code(),
         held.date().to_string(),
+        details.icon().map(Icon::key),
     ];
     let query = "INSERT INTO reports_accounts (account_id, owner_id, name, opening_minor_units,
-                 currency, opening_date, archived) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0)";
+                 currency, opening_date, archived, icon) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7)";
     transaction.execute(query, row)
 }
 
@@ -55,6 +57,10 @@ pub(super) fn apply(
             [name.as_str(), &account_id],
         ),
         AccountEvent::OpeningCorrected(found) => correct(transaction, &account_id, opening(*found)),
+        AccountEvent::IconChanged(icon) => transaction.execute(
+            "UPDATE reports_accounts SET icon = ?1 WHERE account_id = ?2",
+            params![icon.map(Icon::key), account_id],
+        ),
         AccountEvent::Archived => transaction.execute(
             "UPDATE reports_accounts SET archived = 1 WHERE account_id = ?1",
             [&account_id],

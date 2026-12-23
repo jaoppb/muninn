@@ -2,6 +2,7 @@
 
 mod balances;
 mod behaviours;
+mod icons;
 mod isolation;
 mod lists;
 mod support;
@@ -10,3 +11,4 @@ mod transfer_lists;
 mod transfer_rules;
 mod transfer_support;
 mod transfers;
+mod upgrade;

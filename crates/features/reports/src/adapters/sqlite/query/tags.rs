@@ -9,7 +9,7 @@ use crate::domain::{Overlaps, Tag, TagFacts, TagId, Totals};
 
 /// The empty tag id holds the untagged entries, which have no row in `reports_tags`.
 const TAGS: &str = "SELECT totals.tag_id, totals.currency, totals.income, totals.expenses,
-        tags.name, tags.archived
+        tags.name, tags.archived, tags.icon
     FROM reports_tag_totals AS totals
     LEFT JOIN reports_tags AS tags
         ON tags.tag_id = totals.tag_id AND tags.owner_id = totals.owner_id

@@ -1,75 +1,9 @@
 //! The bank account aggregate. Its balance is not part of it: it is derived on read.
 
-use muninn_core::calendar::CalendarDate;
 use muninn_core::event_store::Aggregate;
-use muninn_core::money::Money;
+use muninn_core::icon::Icon;
 
-use super::{AccountName, BankAccountId, Institution};
-
-/// What an account held, and since which day. The currency of the balance is the account's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Opening {
-    balance: Money,
-    date: CalendarDate,
-}
-
-impl Opening {
-    /// `balance` as of `date`.
-    #[must_use]
-    pub const fn new(balance: Money, date: CalendarDate) -> Self {
-        Self { balance, date }
-    }
-
-    /// The balance, of any sign.
-    #[must_use]
-    pub const fn balance(&self) -> Money {
-        self.balance
-    }
-
-    /// The first day whose entries change the balance.
-    #[must_use]
-    pub const fn date(&self) -> CalendarDate {
-        self.date
-    }
-}
-
-/// What an account is opened with.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AccountDetails {
-    name: AccountName,
-    institution: Institution,
-    opening: Opening,
-}
-
-impl AccountDetails {
-    /// An account called `name` at `institution`.
-    #[must_use]
-    pub const fn new(name: AccountName, institution: Institution, opening: Opening) -> Self {
-        Self {
-            name,
-            institution,
-            opening,
-        }
-    }
-
-    /// What the person calls it.
-    #[must_use]
-    pub const fn name(&self) -> &AccountName {
-        &self.name
-    }
-
-    /// Where it is held.
-    #[must_use]
-    pub const fn institution(&self) -> &Institution {
-        &self.institution
-    }
-
-    /// Its opening balance and date.
-    #[must_use]
-    pub const fn opening(&self) -> Opening {
-        self.opening
-    }
-}
+use super::{AccountDetails, AccountName, BankAccountId, Opening};
 
 /// Whether an account accepts new entries and changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,6 +25,8 @@ pub enum AccountEvent {
     OpeningCorrected(Opening),
     /// It was closed to new entries.
     Archived,
+    /// It was given another icon, or none.
+    IconChanged(Option<Icon>),
 }
 
 /// A history that cannot be folded, or a change the account refuses.
@@ -153,7 +89,7 @@ impl BankAccount {
     /// [`AccountError::Archived`].
     pub fn rename(&self, name: AccountName) -> Result<Option<AccountEvent>, AccountError> {
         self.open()?;
-        let changed = (self.details.name != name).then_some(name);
+        let changed = (*self.details.name() != name).then_some(name);
         Ok(changed.map(AccountEvent::Renamed))
     }
 
@@ -165,8 +101,15 @@ impl BankAccount {
     pub fn correct(&self, opening: Opening) -> Result<Option<AccountEvent>, AccountError> {
         self.open()?;
         self.same_currency(opening)?;
-        let changed = (self.details.opening != opening).then_some(opening);
+        let changed = (self.details.opening() != opening).then_some(opening);
         Ok(changed.map(AccountEvent::OpeningCorrected))
+    }
+
+    /// The event that changes the icon, or `None` when it has this one. An archived account
+    /// changes its icon too.
+    #[must_use]
+    pub fn change_icon(&self, icon: Option<Icon>) -> Option<AccountEvent> {
+        (self.details.icon() != icon).then_some(AccountEvent::IconChanged(icon))
     }
 
     /// The event that archives the account.
@@ -180,7 +123,7 @@ impl BankAccount {
     }
 
     fn same_currency(&self, opening: Opening) -> Result<(), AccountError> {
-        let held = self.details.opening.balance().currency();
+        let held = self.details.opening().balance().currency();
         (held == opening.balance().currency())
             .then_some(())
             .ok_or(AccountError::CurrencyMismatch)
@@ -188,8 +131,16 @@ impl BankAccount {
 
     fn reopen(&mut self, opening: Opening) -> Result<(), AccountError> {
         self.same_currency(opening)?;
-        self.details.opening = opening;
+        self.details.reopen(opening);
         Ok(())
+    }
+
+    /// An archived account takes a new icon and nothing else.
+    const fn accepts(&self, event: &AccountEvent) -> Result<(), AccountError> {
+        match event {
+            AccountEvent::IconChanged(_) => Ok(()),
+            _ => self.open(),
+        }
     }
 
     /// This account after `event`.
@@ -198,12 +149,13 @@ impl BankAccount {
     ///
     /// [`AccountError`] when `event` cannot follow.
     pub fn after(mut self, event: &AccountEvent) -> Result<Self, AccountError> {
-        self.open()?;
+        self.accepts(event)?;
         match event {
             AccountEvent::Opened(_) => return Err(AccountError::OpenedTwice),
-            AccountEvent::Renamed(name) => self.details.name = name.clone(),
+            AccountEvent::Renamed(name) => self.details.rename(name.clone()),
             AccountEvent::OpeningCorrected(opening) => self.reopen(*opening)?,
             AccountEvent::Archived => self.state = AccountState::Archived,
+            AccountEvent::IconChanged(icon) => self.details.redraw(*icon),
         }
         Ok(self)
     }

@@ -1,13 +1,14 @@
 //! `accounts.bank_accounts`: one row per account, from the account's own events.
 
 use muninn_core::event_store::Cause;
+use muninn_core::icon::Icon;
 use muninn_shared::store::events::{
     EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
 };
 use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
-use super::codec::{ARCHIVED, AccountCodec, CORRECTED, OPENED, RENAMED};
+use super::codec::{ARCHIVED, AccountCodec, CORRECTED, OPENED, REDRAWN, RENAMED};
 use crate::domain::{AccountDetails, AccountEvent, AccountName, Opening};
 
 /// The read model of bank accounts.
@@ -38,10 +39,11 @@ fn insert(
         opening.balance().currency().code(),
         opening.date().to_string(),
         i64::try_from(stream.version().get().get())?,
+        details.icon().map(Icon::key),
     ];
     let query = "INSERT INTO accounts_bank_accounts (account_id, owner_id, name, institution,
-                 opening_minor_units, currency, opening_date, archived, version)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8)";
+                 opening_minor_units, currency, opening_date, archived, version, icon)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9)";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -90,17 +92,32 @@ fn archive(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(),
     Ok(())
 }
 
+fn redraw(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    icon: Option<Icon>,
+) -> Result<(), Cause> {
+    let row = params![
+        icon.map(Icon::key),
+        i64::try_from(stream.version().get().get())?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE accounts_bank_accounts SET icon = ?1, version = ?2 WHERE account_id = ?3";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
 impl ReadModel for AccountsReadModel {
     fn name(&self) -> &'static str {
         "accounts.bank_accounts"
     }
 
     fn revision(&self) -> u32 {
-        1
+        2
     }
 
     fn event_types(&self) -> &'static [&'static str] {
-        &[OPENED, RENAMED, CORRECTED, ARCHIVED]
+        &[OPENED, RENAMED, CORRECTED, ARCHIVED, REDRAWN]
     }
 
     fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
@@ -110,6 +127,7 @@ impl ReadModel for AccountsReadModel {
             AccountEvent::Renamed(name) => rename(transaction, stream, &name),
             AccountEvent::OpeningCorrected(opening) => correct(transaction, stream, opening),
             AccountEvent::Archived => archive(transaction, stream),
+            AccountEvent::IconChanged(icon) => redraw(transaction, stream, icon),
         }
     }
 

@@ -11,10 +11,10 @@ use muninn_shared::http::{API_BASE, Actor, ErrorBody, ErrorCode, Failure};
 
 use super::AccountService;
 use super::extract::{Caller, key};
+use super::listing::{ListAccounts, account_id};
+use super::open_body::OpenAccountBody;
 use super::refusal::refusal;
-use super::wire::{
-    AccountList, AccountResource, ListAccounts, OpenAccountBody, account_id, answer,
-};
+use super::wire::{AccountList, AccountResource, answer};
 
 /// The person's bank accounts, archived ones included, newest first.
 #[utoipa::path(

@@ -7,7 +7,7 @@ use axum::http::request::Parts;
 use muninn_core::ids::CorrelationId;
 use muninn_shared::http::{Actor, ErrorCode, Failure, Precondition};
 
-use super::wire::account_id;
+use super::listing::account_id;
 use crate::application::Request;
 use crate::domain::{AccountKey, BankAccountId};
 

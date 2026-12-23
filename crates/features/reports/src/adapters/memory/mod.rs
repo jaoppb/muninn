@@ -78,17 +78,18 @@ struct Held {
 pub struct MemoryMonths(Arc<Mutex<Held>>);
 
 fn renamed(label: &Label, name: &str) -> Label {
-    Label::new(Title::new(name), label.standing())
+    label.clone().renamed(Title::new(name))
 }
 
 fn standing(label: &Label, standing: Standing) -> Label {
-    Label::new(label.title().clone(), standing)
+    label.clone().standing_as(standing)
 }
 
 fn opened(owner: UserId, details: &AccountDetails) -> HeldAccount {
     HeldAccount {
         owner,
-        label: Label::new(Title::new(details.name().as_str()), Standing::Active),
+        label: Label::new(Title::new(details.name().as_str()), Standing::Active)
+            .drawn(details.icon()),
         opening: opening(details.opening()),
     }
 }
@@ -99,6 +100,7 @@ fn changed(account: &mut HeldAccount, event: &AccountEvent) {
         AccountEvent::Renamed(name) => account.label = renamed(&account.label, name.as_str()),
         AccountEvent::OpeningCorrected(found) => account.opening = opening(*found),
         AccountEvent::Archived => account.label = standing(&account.label, Standing::Archived),
+        AccountEvent::IconChanged(icon) => account.label = account.label.clone().drawn(*icon),
         AccountEvent::Opened(_) => {}
     }
 }
@@ -108,7 +110,8 @@ fn relabelled(label: &Label, event: &ItemEvent) -> Label {
         ItemEvent::Renamed(name) => renamed(label, name.as_str()),
         ItemEvent::Archived => standing(label, Standing::Archived),
         ItemEvent::Unarchived => standing(label, Standing::Active),
-        ItemEvent::Created(_) | ItemEvent::IconChanged(_) => label.clone(),
+        ItemEvent::IconChanged(icon) => label.clone().drawn(*icon),
+        ItemEvent::Created(_) => label.clone(),
     }
 }
 
@@ -126,7 +129,8 @@ fn take_account(held: &mut Held, stream: Stream<AccountId>, event: &AccountEvent
 fn take_tag(held: &mut Held, stream: Stream<TagId>, event: &ItemEvent) {
     let tag_id = stream.id_in_slice;
     if let ItemEvent::Created(created) = event {
-        let label = Label::new(Title::new(created.name().as_str()), Standing::Active);
+        let title = Title::new(created.name().as_str());
+        let label = Label::new(title, Standing::Active).drawn(created.icon());
         let owner = stream.owner;
         held.tags.insert(tag_id, HeldTag { owner, label });
         return;

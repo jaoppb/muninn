@@ -2,8 +2,9 @@
 
 use std::borrow::Borrow;
 
+use muninn_core::icon::Icon;
 use muninn_core::money::{Money, MoneyError};
-use muninn_shared::http::MoneyAmount;
+use muninn_shared::http::{IconKey, MoneyAmount};
 use serde::{Serialize, Serializer};
 use utoipa::ToSchema;
 
@@ -25,6 +26,8 @@ pub(super) struct MonthLabel {
     record_id: String,
     /// Its current name.
     name: String,
+    #[schema(required = true, value_type = Option<IconKey>)]
+    icon: Option<&'static str>,
     #[serde(rename = "archived", serialize_with = "archived_flag")]
     #[schema(value_type = bool)]
     standing: Standing,
@@ -109,6 +112,7 @@ fn label(record_id: String, label: &Label) -> MonthLabel {
     MonthLabel {
         record_id,
         name: label.title().as_str().to_owned(),
+        icon: label.icon().map(Icon::key),
         standing: label.standing(),
     }
 }

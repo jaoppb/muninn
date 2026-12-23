@@ -27,7 +27,8 @@ fn bank_account_opened_v1_decodes() {
         name("Conta corrente").unwrap(),
         Institution::parse("Inter").unwrap(),
         opening((-2500, "BRL"), "2026-01-31").unwrap(),
-    );
+    )
+    .drawn(muninn_accounts::domain::Icon::parse("brand-inter").ok());
     let found = decoded("accounts.BankAccountOpened", fixture);
     assert_eq!(found, Some(AccountEvent::Opened(details)));
 }

@@ -91,6 +91,7 @@ fn resource(version: u64, name: &str, balance: i64) -> Value {
         "id": FIRST,
         "name": name,
         "institution": "Inter",
+        "icon": null,
         "opening": opened(&brl(balance)),
         "balance": brl(balance),
         "archived": false,

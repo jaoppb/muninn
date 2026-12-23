@@ -4,10 +4,10 @@ use muninn_core::Uuid;
 use muninn_core::money::Money;
 use muninn_shared::http::{ErrorCode, Failure, MoneyInput};
 use serde::Deserialize;
-use serde_json::{Map, Value};
 use utoipa::ToSchema;
 
-use super::super::wire::account_id;
+use super::super::listing::account_id;
+use super::super::unknown::Unknown;
 use crate::domain::{
     Annotation, BankAccountId, Movement, Note, Route, TagId, TagSet, TransferAmount,
     TransferDetails,
@@ -36,11 +36,6 @@ pub(super) struct AnnotationInput {
     /// Up to 20 tags; absent for none.
     tag_ids: Option<Vec<String>>,
 }
-
-/// The fields a body holds that the API does not know. `deny_unknown_fields` does not work with
-/// `flatten`, so they are collected and refused.
-#[derive(Default, Deserialize)]
-pub(super) struct Unknown(Map<String, Value>);
 
 /// A new transfer.
 #[derive(Deserialize, ToSchema)]
@@ -89,13 +84,6 @@ pub(super) fn id_in<I: From<Uuid>>(text: &str) -> Option<I> {
 
 fn account_in(text: &str, field: &str) -> Result<BankAccountId, Failure> {
     account_id(text).ok_or_else(|| ErrorCode::InvalidRequest.naming(field))
-}
-
-impl Unknown {
-    fn refuse(&self) -> Result<(), Failure> {
-        let first = self.0.keys().next();
-        first.map_or(Ok(()), |name| Err(ErrorCode::InvalidRequest.naming(name)))
-    }
 }
 
 impl MovementInput {

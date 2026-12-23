@@ -3,8 +3,11 @@
 mod accounts;
 mod actions;
 mod extract;
+mod listing;
+mod open_body;
 mod refusal;
 mod transfer;
+mod unknown;
 mod wire;
 
 use std::sync::Arc;
@@ -33,6 +36,7 @@ where
         .routes(routes!(accounts::get))
         .routes(routes!(actions::rename))
         .routes(routes!(actions::correct_opening))
+        .routes(routes!(actions::change_icon))
         .routes(routes!(actions::archive))
         .merge(transfer::routes())
 }
