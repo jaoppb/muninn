@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
+- Preset icons on bank accounts in the API: an optional `icon` on opening and in every account answer, and `POST /accounts/{id}/change-icon`. Accounts from before get the logo of a known institution, else none. The month view answers `icon` on its account and tag rows. Upgrading needs `muninn read-models rebuild --all` (#142)
 - Eight item tint colours in the theme tokens, for the colour of accounts, cards, places, sources and tags; nothing shows them yet (#129, #152)
 - Transfers between bank accounts: register, amend, void, get and list them under `/api/v1/transfers` and `/api/v1/accounts/{id}/transfers`, with a note and tags. Account and month balances follow them, and month income and expense totals do not count them. After upgrading a database that already has events, run `muninn read-models rebuild --all` (#34, #148)
 - Credit cards through the API: register, edit, archive, read and list them under `/api/v1/cards`, each with a limit in its currency and nominal closing and due days, and the error codes `card_archived` and `invalid_day` (#36, #139)
