@@ -6,9 +6,10 @@ use muninn_core::ids::UserId;
 use muninn_core::money::Money;
 use rusqlite::Row;
 
+use super::method;
 use crate::domain::{
     AccountId, Amount, CounterpartyId, Description, Entry, EntryDetails, EntryEvent, EntryId,
-    EntryKey, EntryKind, EntryProfile, Note, Posting, TagId, TagSet,
+    EntryKey, EntryKind, EntryProfile, Note, PaymentMethod, Posting, TagId, TagSet,
 };
 
 /// What [`profile`] reads, to follow with a `WHERE`.
@@ -16,7 +17,7 @@ pub(super) const SELECT: &str = "SELECT entry_id, owner_id, account_id, counterp
     minor_units, currency, date, note, voided, version,
     (SELECT group_concat(tag_id) FROM entries_entry_tags AS tags
         WHERE tags.kind = entries.kind AND tags.entry_id = entries.entry_id),
-    kind
+    kind, method, method_due_date
     FROM entries_entries AS entries";
 
 /// A column that does not hold what the adapter wrote.
@@ -47,6 +48,13 @@ fn tags(row: &Row<'_>) -> rusqlite::Result<TagSet> {
     TagSet::new(ids.into_iter().map(TagId::from)).map_err(|error| invalid(10, error))
 }
 
+fn method_of(row: &Row<'_>) -> rusqlite::Result<Option<PaymentMethod>> {
+    let name: Option<String> = row.get(12)?;
+    let due_date: Option<String> = row.get(13)?;
+    let read = name.map(|name| method::read(&name, due_date.as_deref()));
+    read.transpose().map_err(|error| invalid(12, error))
+}
+
 fn details<K: EntryKind>(row: &Row<'_>) -> rusqlite::Result<EntryDetails<K>> {
     let counterparty: CounterpartyId<K> = uuid(row, 3)?.into();
     let note: Option<String> = row.get(7)?;
@@ -54,7 +62,9 @@ fn details<K: EntryKind>(row: &Row<'_>) -> rusqlite::Result<EntryDetails<K>> {
     let note = note.map_err(|error| invalid(7, error))?.flatten();
     let description = Description::new(counterparty)
         .noted(note)
-        .tagged(tags(row)?);
+        .tagged(tags(row)?)
+        .paid_with(method_of(row)?)
+        .map_err(|error| invalid(12, error))?;
     Ok(EntryDetails::new(posting(row)?, description))
 }
 

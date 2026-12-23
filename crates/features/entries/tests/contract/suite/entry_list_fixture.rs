@@ -3,7 +3,7 @@
 use muninn_core::Uuid;
 use muninn_core::ids::UserId;
 use muninn_entries::application::ListedKind;
-use muninn_entries::domain::{AccountId, EntryId, EntryKey, EntryState, TagId};
+use muninn_entries::domain::{AccountId, EntryId, EntryKey, EntryState, PaymentMethod, TagId};
 
 use super::entry_list_support::{Draft, Ledger};
 use super::support::{Outcome, user};
@@ -19,6 +19,7 @@ pub(super) struct Spec {
     /// Which of the two places or sources.
     pub(super) name: usize,
     pub(super) note: Option<&'static str>,
+    pub(super) method: Option<PaymentMethod>,
 }
 
 pub(super) const PLACES: [&str; 2] = ["Feira do Zé", "Padaria"];
@@ -34,6 +35,7 @@ const fn spec(kind: ListedKind, date: &'static str, whose: [usize; 2]) -> Spec {
         state: EntryState::Active,
         name: whose[1],
         note: None,
+        method: None,
     }
 }
 
@@ -47,6 +49,11 @@ const fn noted(mut entry: Spec, note: &'static str) -> Spec {
     entry
 }
 
+const fn paid_by(mut entry: Spec, method: PaymentMethod) -> Spec {
+    entry.method = Some(method);
+    entry
+}
+
 const fn voided(mut entry: Spec) -> Spec {
     entry.state = EntryState::Voided;
     entry
@@ -54,20 +61,27 @@ const fn voided(mut entry: Spec) -> Spec {
 
 fn specs() -> [Spec; 8] {
     use ListedKind::{Expense, Income};
+    use PaymentMethod::{Boleto, Cash, Debit, Pix, Ted};
     [
-        tagged(spec(Expense, "2026-01-31", [0, 0]), &[0]),
-        tagged(spec(Expense, "2026-02-01", [1, 1]), &[1]),
-        noted(
-            tagged(spec(Expense, "2026-02-15", [0, 1]), &[0, 1]),
-            "Pão  de\nqueijo",
+        paid_by(tagged(spec(Expense, "2026-01-31", [0, 0]), &[0]), Pix),
+        paid_by(
+            tagged(spec(Expense, "2026-02-01", [1, 1]), &[1]),
+            Boleto(None),
         ),
-        voided(spec(Expense, "2026-02-28", [0, 0])),
-        tagged(spec(Income, "2026-02-01", [0, 0]), &[0]),
+        paid_by(
+            noted(
+                tagged(spec(Expense, "2026-02-15", [0, 1]), &[0, 1]),
+                "Pão  de\nqueijo",
+            ),
+            Debit,
+        ),
+        paid_by(voided(spec(Expense, "2026-02-28", [0, 0])), Pix),
+        paid_by(tagged(spec(Income, "2026-02-01", [0, 0]), &[0]), Ted),
         noted(
             tagged(spec(Income, "2026-02-15", [1, 1]), &[1]),
             "Café com pão",
         ),
-        voided(spec(Income, "2026-03-01", [1, 0])),
+        paid_by(voided(spec(Income, "2026-03-01", [1, 0])), Cash),
         tagged(spec(Expense, "2026-03-01", [1, 0]), &[0]),
     ]
 }
@@ -104,6 +118,7 @@ fn draft(fixture: &Fixture, names: [[Uuid; 2]; 2], entry: &Spec) -> Draft {
     draft.counterparty = names[usize::from(entry.kind == ListedKind::Income)][entry.name];
     draft.tags = entry.tags.iter().map(|tag| fixture.tags[*tag]).collect();
     draft.note = entry.note;
+    draft.method = entry.method;
     draft
 }
 

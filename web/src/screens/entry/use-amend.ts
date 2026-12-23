@@ -6,7 +6,7 @@ import { useI18n } from "../../i18n/context.ts";
 import type { Account } from "../accounts/requests.ts";
 import { type Entry, outdated, readEntry } from "../entries/requests.ts";
 import { type Draft, draftOf } from "./draft.ts";
-import { amendExpense, amendIncome } from "./requests.ts";
+import { amendExpense, amendIncome, unchosenMethod } from "./requests.ts";
 
 interface Amending {
   readonly entry: Entry;
@@ -50,7 +50,9 @@ function useAmend(
   // The entry as last read: a refused change is retried from here.
   const seen = useRef(amend?.entry);
   const send = (entry: Entry, { values, account }: Ready): Promise<Outcome<unknown>> => {
-    const posting = { ...bodyOf(values, account), version: entry.version };
+    // Amending replaces every value, so the stored method is sent back (#41 lets it change).
+    const method = entry.method ?? unchosenMethod;
+    const posting = { ...bodyOf(values, account), method, version: entry.version };
     return entry.kind === "expense"
       ? amendExpense(api, entry.id, { ...posting, placeId: values.placeId ?? "" })
       : amendIncome(api, entry.id, { ...posting, sourceId: values.sourceId ?? "" });

@@ -16,7 +16,7 @@ use crate::adapters::http::wire::item_id;
 use crate::application::{
     Among, Criteria, EntryQuery, ListedKind, ListedState, PageSize, Period, Selection,
 };
-use crate::domain::SearchKey;
+use crate::domain::{MethodKind, SearchKey};
 
 /// The kinds `kind` names.
 #[derive(Deserialize, ToSchema)]
@@ -35,9 +35,34 @@ pub(super) enum StateParam {
     All,
 }
 
+/// The methods `method` names.
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum MethodParam {
+    Pix,
+    Boleto,
+    Debit,
+    Cash,
+    Ted,
+    None,
+}
+
+impl MethodParam {
+    const fn kind(&self) -> Option<MethodKind> {
+        match self {
+            Self::Pix => Some(MethodKind::Pix),
+            Self::Boleto => Some(MethodKind::Boleto),
+            Self::Debit => Some(MethodKind::Debit),
+            Self::Cash => Some(MethodKind::Cash),
+            Self::Ted => Some(MethodKind::Ted),
+            Self::None => None,
+        }
+    }
+}
+
 /// The parameters both lists take. `GET /entries` also takes `accountId`.
-const SHARED: [&str; 8] = [
-    "from", "to", "tagId", "kind", "state", "q", "limit", "cursor",
+const SHARED: [&str; 9] = [
+    "from", "to", "tagId", "kind", "state", "method", "q", "limit", "cursor",
 ];
 
 /// One `name=value` of the query string.
@@ -112,6 +137,14 @@ impl Asked {
             .collect()
     }
 
+    fn methods(&self) -> Result<Vec<Option<MethodKind>>, Failure> {
+        let sent = self.all("method").map(named::<MethodParam>);
+        let methods = sent.map(|method| method.ok_or_else(|| unreadable("method")));
+        methods
+            .map(|method| method.map(|method| method.kind()))
+            .collect()
+    }
+
     fn period(&self) -> Result<Period, Failure> {
         let date = |text: &str| text.parse::<CalendarDate>().ok();
         let first = self.parsed("from", date)?;
@@ -137,6 +170,7 @@ impl Asked {
 
     fn criteria(&self) -> Result<Criteria, Failure> {
         let among = Among::new(self.ids("accountId")?, self.ids("tagId")?);
+        let among = among.paying_with(self.methods()?);
         let search = self.one("q")?.and_then(SearchKey::parse);
         let criteria = Criteria::new(self.selection()?).within(self.period()?);
         Ok(criteria.among(among).matching(search))

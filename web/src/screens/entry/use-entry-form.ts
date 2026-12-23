@@ -19,7 +19,7 @@ import {
   problemsOf,
   useDraft,
 } from "./draft.ts";
-import { type Catalog, registerExpense, registerIncome } from "./requests.ts";
+import { type Catalog, registerExpense, registerIncome, unchosenMethod } from "./requests.ts";
 import { type Amending, useAmend } from "./use-amend.ts";
 import { useCreate } from "./use-create.ts";
 import { useLists } from "./use-lists.ts";
@@ -90,7 +90,7 @@ function bodyOf(draft: Draft, account: Account) {
 function useSend() {
   const api = useApi();
   return (id: string, draft: Draft, account: Account): Promise<Outcome<unknown>> => {
-    const posting = { id, ...bodyOf(draft, account) };
+    const posting = { id, ...bodyOf(draft, account), method: unchosenMethod };
     return draft.kind === "expense"
       ? registerExpense(api, { ...posting, placeId: draft.placeId ?? "" })
       : registerIncome(api, { ...posting, sourceId: draft.sourceId ?? "" });

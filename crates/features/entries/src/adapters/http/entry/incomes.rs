@@ -41,7 +41,7 @@ impl HttpEntry for IncomeKind {
         (status = 409, description = "`already_exists`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived`", body = ErrorBody),
+        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `method_not_accepted`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )
 )]
@@ -98,7 +98,7 @@ async fn get(
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived`", body = ErrorBody),
+        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `method_not_accepted`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived`", body = ErrorBody),
         (status = 428, description = "`precondition_required`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )

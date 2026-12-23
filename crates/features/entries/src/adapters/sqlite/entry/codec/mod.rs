@@ -3,6 +3,7 @@
 
 mod expense;
 mod income;
+mod method;
 
 use muninn_core::Uuid;
 use muninn_core::event_store::Cause;
@@ -17,6 +18,8 @@ use crate::domain::{
     AccountId, Amount, CounterpartyId, Description, EntryDetails, EntryEvent, Note, Posting, TagId,
     TagSet,
 };
+
+use method::MethodV2;
 
 pub use expense::ExpenseCodec;
 pub use income::IncomeCodec;
@@ -102,9 +105,18 @@ trait Record<K: SqliteEntryKind>:
 {
 }
 
-fn details<K: SqliteEntryKind, R: Record<K>>(json: &[u8]) -> Result<EntryDetails<K>, Cause> {
-    let record: R = serde_json::from_slice(json)?;
-    record.try_into()
+/// The details in `record`, a version 1 one upcast first.
+fn details<K, Old, R>(record: &RecordedEvent<'_>) -> Result<EntryDetails<K>, Cause>
+where
+    K: SqliteEntryKind,
+    Old: DeserializeOwned,
+    R: Record<K> + From<Old>,
+{
+    let newest: R = match record.schema_version() {
+        1 => serde_json::from_slice::<Old>(record.json())?.into(),
+        _ => serde_json::from_slice(record.json())?,
+    };
+    newest.try_into()
 }
 
 fn record_of<K: SqliteEntryKind, R: Record<K>>(
@@ -124,23 +136,26 @@ fn voided<K: SqliteEntryKind>(json: &[u8]) -> Result<EntryEvent<K>, Cause> {
 
 fn encode<K: SqliteEntryKind, R: Record<K>>(event: &EntryEvent<K>) -> Result<EncodedEvent, Cause> {
     let [registered, amended, void] = K::EVENTS;
-    let (event_type, json) = match event {
-        EntryEvent::Registered(details) => (registered, record_of::<K, R>(details)),
-        EntryEvent::Amended(details) => (amended, record_of::<K, R>(details)),
-        EntryEvent::Voided => (void, serde_json::to_vec(&Map::new())),
+    let (event_type, version, json) = match event {
+        EntryEvent::Registered(details) => (registered, 2, record_of::<K, R>(details)),
+        EntryEvent::Amended(details) => (amended, 2, record_of::<K, R>(details)),
+        EntryEvent::Voided => (void, 1, serde_json::to_vec(&Map::new())),
     };
-    Ok(EncodedEvent::new(event_type, 1, json?))
+    Ok(EncodedEvent::new(event_type, version, json?))
 }
 
-fn decode<K: SqliteEntryKind, R: Record<K>>(
-    record: RecordedEvent<'_>,
-) -> Result<EntryEvent<K>, Cause> {
+fn decode<K, Old, R>(record: RecordedEvent<'_>) -> Result<EntryEvent<K>, Cause>
+where
+    K: SqliteEntryKind,
+    Old: DeserializeOwned,
+    R: Record<K> + From<Old>,
+{
     let [registered, amended, void] = K::EVENTS;
-    let (json, kind) = (record.json(), record.event_type());
+    let kind = record.event_type();
     match record.schema_version() {
-        1 if kind == registered => details::<K, R>(json).map(EntryEvent::Registered),
-        1 if kind == amended => details::<K, R>(json).map(EntryEvent::Amended),
-        1 if kind == void => voided(json),
+        1 | 2 if kind == registered => details::<K, Old, R>(&record).map(EntryEvent::Registered),
+        1 | 2 if kind == amended => details::<K, Old, R>(&record).map(EntryEvent::Amended),
+        1 if kind == void => voided(record.json()),
         _ => Err("unknown event".into()),
     }
 }
