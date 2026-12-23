@@ -8,30 +8,46 @@ use std::sync::Arc;
 
 use muninn_core::ids::UserId;
 
-use crate::application::{AccountStanding, AccountStandings, PortError};
-use crate::domain::AccountId;
+use crate::application::{
+    AccountStanding, AccountStandings, CardPurchase, CardStanding, CardStandings, CardStatement,
+    PortError,
+};
+use crate::domain::{AccountId, CardId};
 
 type Answer<'port> =
     Pin<Box<dyn Future<Output = Result<Option<AccountStanding>, PortError>> + Send + 'port>>;
 
+type Stated<'port> =
+    Pin<Box<dyn Future<Output = Result<Option<CardStatement>, PortError>> + Send + 'port>>;
+
 trait Boxed: Send + Sync {
     fn boxed(&self, owner: UserId, account: AccountId) -> Answer<'_>;
+    fn boxed_card(&self, owner: UserId, card: CardId) -> Answer<'_>;
+    fn boxed_statement(&self, purchase: CardPurchase) -> Stated<'_>;
 }
 
-impl<T: AccountStandings> Boxed for T {
+impl<T: AccountStandings + CardStandings> Boxed for T {
     fn boxed(&self, owner: UserId, account: AccountId) -> Answer<'_> {
         Box::pin(self.standing(owner, account))
     }
+
+    fn boxed_card(&self, owner: UserId, card: CardId) -> Answer<'_> {
+        Box::pin(self.card_standing(owner, card))
+    }
+
+    fn boxed_statement(&self, purchase: CardPurchase) -> Stated<'_> {
+        Box::pin(self.statement(purchase))
+    }
 }
 
-/// Some implementation of [`AccountStandings`].
+/// Some implementation of [`AccountStandings`] and [`CardStandings`].
 #[derive(Clone)]
 pub struct AnyStandings(Arc<dyn Boxed>);
 
 impl AnyStandings {
     /// Holds `standings`.
     #[must_use]
-    pub fn new(standings: impl AccountStandings) -> Self {
+    pub fn new(standings: impl AccountStandings + CardStandings) -> Self {
         Self(Arc::new(standings))
     }
 }
@@ -49,5 +65,22 @@ impl AccountStandings for AnyStandings {
         account: AccountId,
     ) -> impl Future<Output = Result<Option<AccountStanding>, PortError>> + Send {
         self.0.boxed(owner, account)
+    }
+}
+
+impl CardStandings for AnyStandings {
+    fn card_standing(
+        &self,
+        owner: UserId,
+        card: CardId,
+    ) -> impl Future<Output = Result<Option<CardStanding>, PortError>> + Send {
+        self.0.boxed_card(owner, card)
+    }
+
+    fn statement(
+        &self,
+        purchase: CardPurchase,
+    ) -> impl Future<Output = Result<Option<CardStatement>, PortError>> + Send {
+        self.0.boxed_statement(purchase)
     }
 }

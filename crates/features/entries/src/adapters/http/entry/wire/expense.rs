@@ -4,11 +4,14 @@ use muninn_shared::http::Failure;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use muninn_core::calendar::CalendarDate;
+use muninn_shared::http::ErrorCode;
+
 use super::{
-    PaymentMethodBody, PaymentMethodInput, PostingFields, PostingInput, StandingFields, Unknown,
+    ChargeFields, ChargeInput, PaymentMethodBody, PaymentMethodInput, StandingFields, Unknown,
     annotated, id_of, method_of, note_of, tag_ids_of,
 };
-use crate::domain::{Description, EntryDetails, EntryProfile, ExpenseKind, PlaceId};
+use crate::domain::{Description, EntryDetails, EntryProfile, ExpenseKind, PlaceId, Posting};
 
 /// What explains an expense, as sent.
 #[derive(Deserialize, ToSchema)]
@@ -20,8 +23,8 @@ pub(super) struct DescriptionInput {
     note: Option<String>,
     /// Up to 20 tags; absent for none.
     tag_ids: Option<Vec<String>>,
-    /// How it was paid.
-    method: PaymentMethodInput,
+    /// How an account paid. Required for one, refused for a card.
+    method: Option<PaymentMethodInput>,
 }
 
 /// A new expense.
@@ -31,7 +34,7 @@ pub(in crate::adapters::http::entry) struct RegisterExpenseBody {
     #[serde(rename = "id")]
     pub(in crate::adapters::http::entry) entry_id: String,
     #[serde(flatten)]
-    posting: PostingInput,
+    posting: ChargeInput,
     #[serde(flatten)]
     description: DescriptionInput,
     #[serde(flatten)]
@@ -43,7 +46,7 @@ pub(in crate::adapters::http::entry) struct RegisterExpenseBody {
 #[derive(Deserialize, ToSchema)]
 pub(in crate::adapters::http::entry) struct AmendExpenseBody {
     #[serde(flatten)]
-    posting: PostingInput,
+    posting: ChargeInput,
     #[serde(flatten)]
     description: DescriptionInput,
     /// The version the request saw, unless sent as `If-Match`.
@@ -58,7 +61,7 @@ pub(in crate::adapters::http::entry) struct AmendExpenseBody {
 #[serde(rename_all = "camelCase")]
 pub(in crate::adapters::http::entry) struct ExpenseResource {
     #[serde(flatten)]
-    posting: PostingFields,
+    posting: ChargeFields,
     #[serde(flatten)]
     description: DescriptionFields,
     #[serde(flatten)]
@@ -78,11 +81,14 @@ pub(super) struct DescriptionFields {
     method: Option<PaymentMethodBody>,
 }
 
-impl From<&EntryProfile<ExpenseKind>> for ExpenseResource {
-    fn from(found: &EntryProfile<ExpenseKind>) -> Self {
+impl ExpenseResource {
+    pub(in crate::adapters::http::entry) fn new(
+        found: &EntryProfile<ExpenseKind>,
+        closing: Option<CalendarDate>,
+    ) -> Self {
         let description = found.entry().details().description();
         Self {
-            posting: found.into(),
+            posting: ChargeFields::new(found, closing),
             description: DescriptionFields {
                 place_id: description.counterparty().to_string(),
                 note: note_of(description),
@@ -95,7 +101,8 @@ impl From<&EntryProfile<ExpenseKind>> for ExpenseResource {
 }
 
 impl DescriptionInput {
-    fn description(&self) -> Result<Description<ExpenseKind>, Failure> {
+    /// The description of an expense with `posting`.
+    fn description(&self, posting: &Posting) -> Result<Description<ExpenseKind>, Failure> {
         let counterparty: PlaceId = id_of(&self.place_id, "placeId")?;
         let tag_ids = self.tag_ids.as_deref();
         let description = annotated(
@@ -103,7 +110,12 @@ impl DescriptionInput {
             self.note.as_deref(),
             tag_ids,
         )?;
-        self.method.paying(description)
+        match (&self.method, posting.paid_from().card()) {
+            (Some(method), None) => method.paying(description),
+            (None, Some(_)) => Ok(description),
+            (Some(_), Some(_)) => Err(ErrorCode::MethodNotAccepted.naming("method")),
+            (None, None) => Err(ErrorCode::InvalidRequest.naming("method")),
+        }
     }
 }
 
@@ -113,8 +125,9 @@ impl RegisterExpenseBody {
         &self,
     ) -> Result<EntryDetails<ExpenseKind>, Failure> {
         self.unknown.refuse()?;
-        let description = self.description.description()?;
-        Ok(EntryDetails::new(self.posting.posting()?, description))
+        let posting = self.posting.posting()?;
+        let description = self.description.description(&posting)?;
+        Ok(EntryDetails::new(posting, description))
     }
 }
 
@@ -124,7 +137,8 @@ impl AmendExpenseBody {
         &self,
     ) -> Result<EntryDetails<ExpenseKind>, Failure> {
         self.unknown.refuse()?;
-        let description = self.description.description()?;
-        Ok(EntryDetails::new(self.posting.posting()?, description))
+        let posting = self.posting.posting()?;
+        let description = self.description.description(&posting)?;
+        Ok(EntryDetails::new(posting, description))
     }
 }

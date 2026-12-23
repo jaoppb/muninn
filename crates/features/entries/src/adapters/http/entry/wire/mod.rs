@@ -1,10 +1,12 @@
 //! The JSON of requests and responses about entries. What the kinds share is here.
 
+mod charge;
 mod expense;
 mod income;
 mod list;
 mod method;
 
+use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
 use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput};
 use serde::{Deserialize, Serialize};
@@ -13,12 +15,14 @@ use utoipa::ToSchema;
 
 use super::super::wire::item_id;
 use crate::domain::{
-    Amount, Description, EntryKind, EntryProfile, EntryState, Note, Posting, TagId, TagSet,
+    AccountId, Amount, Description, EntryKind, EntryProfile, EntryState, Note, Posting, TagId,
+    TagSet,
 };
 
+use charge::{ChargeFields, ChargeInput};
 pub(super) use expense::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody};
 pub(super) use income::{AmendIncomeBody, IncomeResource, RegisterIncomeBody};
-pub(super) use list::EntryList;
+pub(super) use list::{EntryList, EntryResource};
 use method::{PaymentMethodBody, PaymentMethodInput};
 
 /// What moves the balance, as sent.
@@ -81,7 +85,11 @@ impl<K: EntryKind> From<&EntryProfile<K>> for PostingFields {
             entry_id: found.key().entry_id().to_string(),
             value: posting.amount().money().into(),
             date: posting.date().to_string(),
-            account_id: posting.account().to_string(),
+            account_id: posting
+                .paid_from()
+                .account()
+                .map(|id| id.to_string())
+                .unwrap_or_default(),
         }
     }
 }
@@ -107,14 +115,20 @@ impl Unknown {
     }
 }
 
+/// The value and date sent, refusing an unknown currency, a value not above zero or no date.
+fn moved(value: &MoneyInput, date: &str) -> Result<(Amount, CalendarDate), Failure> {
+    let money = Money::try_from(value);
+    let money = money.map_err(|_| ErrorCode::UnknownCurrency.naming("value"))?;
+    let amount = Amount::new(money).map_err(|_| ErrorCode::InvalidAmount.naming("value"))?;
+    let date = date.parse();
+    let date = date.map_err(|_| ErrorCode::InvalidRequest.naming("date"))?;
+    Ok((amount, date))
+}
+
 impl PostingInput {
     fn posting(&self) -> Result<Posting, Failure> {
-        let money = Money::try_from(&self.value);
-        let money = money.map_err(|_| ErrorCode::UnknownCurrency.naming("value"))?;
-        let amount = Amount::new(money).map_err(|_| ErrorCode::InvalidAmount.naming("value"))?;
-        let date = self.date.parse();
-        let date = date.map_err(|_| ErrorCode::InvalidRequest.naming("date"))?;
-        let account = id_of(&self.account_id, "accountId")?;
+        let (amount, date) = moved(&self.value, &self.date)?;
+        let account: AccountId = id_of(&self.account_id, "accountId")?;
         Ok(Posting::new(amount, date, account))
     }
 }

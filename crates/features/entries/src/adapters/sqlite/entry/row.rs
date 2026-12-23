@@ -8,8 +8,9 @@ use rusqlite::Row;
 
 use super::method;
 use crate::domain::{
-    AccountId, Amount, CounterpartyId, Description, Entry, EntryDetails, EntryEvent, EntryId,
-    EntryKey, EntryKind, EntryProfile, Note, PaymentMethod, Posting, TagId, TagSet,
+    AccountId, Amount, CardId, CounterpartyId, Description, Entry, EntryDetails, EntryEvent,
+    EntryId, EntryKey, EntryKind, EntryProfile, Note, PaidFrom, PaymentMethod, Posting, TagId,
+    TagSet,
 };
 
 /// What [`profile`] reads, to follow with a `WHERE`.
@@ -17,7 +18,7 @@ pub(super) const SELECT: &str = "SELECT entry_id, owner_id, account_id, counterp
     minor_units, currency, date, note, voided, version,
     (SELECT group_concat(tag_id) FROM entries_entry_tags AS tags
         WHERE tags.kind = entries.kind AND tags.entry_id = entries.entry_id),
-    kind, method, method_due_date
+    kind, method, method_due_date, card_id
     FROM entries_entries AS entries";
 
 /// A column that does not hold what the adapter wrote.
@@ -37,7 +38,16 @@ fn posting(row: &Row<'_>) -> rusqlite::Result<Posting> {
     let amount = Amount::new(money).map_err(|error| invalid(4, error))?;
     let date = row.get::<_, String>(6)?.parse();
     let date = date.map_err(|error| invalid(6, error))?;
-    Ok(Posting::new(amount, date, AccountId::from(uuid(row, 2)?)))
+    Ok(Posting::new(amount, date, source(row)?))
+}
+
+fn source(row: &Row<'_>) -> rusqlite::Result<PaidFrom> {
+    let carded: Option<String> = row.get(14)?;
+    Ok(if carded.is_some() {
+        CardId::from(uuid(row, 14)?).into()
+    } else {
+        AccountId::from(uuid(row, 2)?).into()
+    })
 }
 
 fn tags(row: &Row<'_>) -> rusqlite::Result<TagSet> {

@@ -87,6 +87,10 @@ pub enum ErrorCode {
     SourceNotArchived,
     /// The person has no bank account with this id.
     UnknownAccount,
+    /// The person has no credit card with this id.
+    UnknownCard,
+    /// The card statement is closed, so nothing that moves money changes on it.
+    StatementClosed,
     /// The person has no place with this id.
     UnknownPlace,
     /// The person has no source with this id.

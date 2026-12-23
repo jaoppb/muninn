@@ -5,6 +5,7 @@ mod cards;
 mod extract;
 mod refusal;
 mod resources;
+mod shown;
 mod wire;
 
 use std::sync::Arc;
@@ -13,11 +14,12 @@ use axum::extract::FromRef;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+use crate::adapters::AnySpending;
 use crate::adapters::sqlite::SqliteCards;
 use crate::application::CardBook;
 
 /// The card use cases as the server runs them.
-pub type CardService = CardBook<SqliteCards>;
+pub type CardService = CardBook<SqliteCards, AnySpending>;
 
 /// The routes, relative to the API root.
 pub fn routes<S>() -> OpenApiRouter<S>

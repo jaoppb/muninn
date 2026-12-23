@@ -60,7 +60,7 @@ impl MethodParam {
     }
 }
 
-/// The parameters both lists take. `GET /entries` also takes `accountId`.
+/// The parameters both lists take. `GET /entries` also takes `accountId` and `cardId`.
 const SHARED: [&str; 9] = [
     "from", "to", "tagId", "kind", "state", "method", "q", "limit", "cursor",
 ];
@@ -171,6 +171,7 @@ impl Asked {
     fn criteria(&self) -> Result<Criteria, Failure> {
         let among = Among::new(self.ids("accountId")?, self.ids("tagId")?);
         let among = among.paying_with(self.methods()?);
+        let among = among.charged_to(self.ids("cardId")?);
         let search = self.one("q")?.and_then(SearchKey::parse);
         let criteria = Criteria::new(self.selection()?).within(self.period()?);
         Ok(criteria.among(among).matching(search))

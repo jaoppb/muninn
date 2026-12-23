@@ -4,9 +4,10 @@ use std::future::Future;
 
 use muninn_core::event_store::{EventContext, ExpectedVersion};
 use muninn_core::ids::UserId;
+use muninn_core::money::{Currency, Money};
 
 use super::{PageQuery, PortError, WriteError};
-use crate::domain::{CardEvent, CardKey, CardProfile, CreditCardId};
+use crate::domain::{CardEvent, CardKey, CardProfile, CreditCardId, CycleHistory};
 
 /// One event to add to one card.
 #[derive(Debug, Clone)]
@@ -76,6 +77,45 @@ pub trait Cards: Send + Sync + 'static {
         query: PageQuery,
     ) -> impl Future<Output = Result<Vec<CardProfile>, PortError>> + Send;
 
+    /// The closing days the card had, oldest first; empty when there is no such card.
+    fn cycles(
+        &self,
+        card_id: CreditCardId,
+    ) -> impl Future<Output = Result<CycleHistory, PortError>> + Send;
+
     /// Appends the event, unless the id is taken or the stream moved.
     fn write(&self, change: CardChange) -> impl Future<Output = Result<(), WriteError>> + Send;
+}
+
+/// Which purchases a sum is over: those on one card, in its currency.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpendingQuery {
+    key: CardKey,
+    currency: Currency,
+}
+
+impl SpendingQuery {
+    /// What was spent on `key` in `currency`.
+    #[must_use]
+    pub const fn new(key: CardKey, currency: Currency) -> Self {
+        Self { key, currency }
+    }
+
+    /// Which card, of whom.
+    #[must_use]
+    pub const fn key(&self) -> CardKey {
+        self.key
+    }
+
+    /// The currency.
+    #[must_use]
+    pub const fn currency(&self) -> Currency {
+        self.currency
+    }
+}
+
+/// What was spent on the cards, which another slice records.
+pub trait Spending: Send + Sync + 'static {
+    /// The sum of the purchases that count, on any date.
+    fn spent(&self, query: SpendingQuery) -> impl Future<Output = Result<Money, PortError>> + Send;
 }

@@ -103,8 +103,17 @@ pub fn server_in(directory: PathBuf, registration: Registration) -> Outcome<Serv
 ///
 /// When the server cannot be built or asked.
 pub fn server_at(clock: Arc<dyn Clock>) -> Outcome<Server> {
+    server_timed(Registration::Closed, clock)
+}
+
+/// [`server_at`] with `registration`.
+///
+/// # Errors
+///
+/// When the server cannot be built or asked.
+pub fn server_timed(registration: Registration, clock: Arc<dyn Clock>) -> Outcome<Server> {
     let directory = super::directory()?;
-    let state = super::app_at(&directory, Registration::Closed, clock)?;
+    let state = super::app_at(&directory, registration, clock)?;
     serving(directory, state)
 }
 

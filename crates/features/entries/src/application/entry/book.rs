@@ -9,7 +9,10 @@ use muninn_core::ids::CorrelationId;
 use muninn_core::ownership::owned_by;
 
 use super::references::Proposed;
-use super::{AccountStandings, EntryChange, EntryRefusal, EntryRepository, References};
+use super::statements::Restated;
+use super::{
+    AccountStandings, CardStandings, EntryChange, EntryRefusal, EntryRepository, References,
+};
 use crate::application::{ItemRepository, PortError, WriteError};
 use crate::domain::{Entry, EntryDetails, EntryEvent, EntryKey, EntryKind, EntryProfile, TagKind};
 
@@ -52,7 +55,7 @@ struct Current<K: EntryKind> {
 /// The use cases of one kind of entry.
 pub struct EntryBook<R, P, T, A> {
     entries: R,
-    references: References<P, T, A>,
+    pub(super) references: References<P, T, A>,
     clock: Arc<dyn Clock>,
 }
 
@@ -68,7 +71,7 @@ where
     R::Kind: EntryKind<Counterparty = P::Kind>,
     P: ItemRepository,
     T: ItemRepository<Kind = TagKind>,
-    A: AccountStandings,
+    A: AccountStandings + CardStandings,
 {
     /// The use cases over `entries`, which point at `references`.
     #[must_use]
@@ -139,6 +142,8 @@ where
         let owner = current.request.key.owner();
         let proposed = Proposed::new(owner, after.details()).keeping(entry.details());
         self.references.check(proposed).await?;
+        let change = Restated::new(owner, entry.details(), after.details());
+        self.keeps_closed_statements(change).await?;
         self.record(current, event).await
     }
 
@@ -150,6 +155,8 @@ where
     pub async fn void(&self, edit: EntryEdit) -> Result<EntryProfile<R::Kind>, EntryRefusal> {
         let current = self.current(edit).await?;
         let event = current.profile.entry().void()?;
+        let (owner, details) = (edit.request.key.owner(), current.profile.entry().details());
+        self.leaves_closed_statements(owner, details).await?;
         self.record(current, event).await
     }
 

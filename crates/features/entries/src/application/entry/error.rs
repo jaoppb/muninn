@@ -8,6 +8,8 @@ use crate::domain::EntryError;
 pub enum Reference {
     /// The bank account.
     Account,
+    /// The credit card.
+    Card,
     /// The place or source.
     Counterparty,
     /// One of the tags.
@@ -23,8 +25,8 @@ pub enum ReferenceRefusal {
     /// It is archived, so no entry can start using it.
     #[error("the {0:?} is archived")]
     Archived(Reference),
-    /// The amount is not in the currency of the account.
-    #[error("the currency is not the account's")]
+    /// The amount is not in the currency of the account or card.
+    #[error("the currency is not that of what paid")]
     Currency,
 }
 
@@ -43,6 +45,9 @@ pub enum EntryRefusal {
     /// The change was not stored.
     #[error(transparent)]
     Write(#[from] WriteError),
+    /// Money already on a closed card statement would move.
+    #[error("the card statement is closed")]
+    StatementClosed,
     /// The store.
     #[error(transparent)]
     Port(#[from] PortError),

@@ -31,7 +31,9 @@ impl Section {
             .iter()
             .filter(|row| row.account().currency() == currency);
         let accounts: Vec<AccountRow> = held.cloned().collect();
-        let totals = added(currency, accounts.iter().map(AccountRow::totals))?;
+        let charged = facts.cards().of(currency);
+        let held = accounts.iter().map(AccountRow::totals).chain(charged);
+        let totals = added(currency, held)?;
         Ok(Self {
             totals,
             by_tag: ByTag::from_facts(facts, currency)?,
@@ -81,7 +83,7 @@ fn listed(month: Month, facts: &MonthFacts) -> Result<Vec<AccountRow>, MoneyErro
 
 impl MonthReport {
     /// The view of `month`, from what is known of it: one section per currency with an account to
-    /// list.
+    /// list or a purchase on a card.
     ///
     /// # Errors
     ///
@@ -89,7 +91,7 @@ impl MonthReport {
     pub fn summed(month: Month, facts: &MonthFacts) -> Result<Self, MoneyError> {
         let rows = listed(month, facts)?;
         let currencies = rows.iter().map(|row| row.account().currency());
-        let currencies: BTreeSet<Currency> = currencies.collect();
+        let currencies: BTreeSet<Currency> = currencies.chain(facts.cards().currencies()).collect();
         let sections = currencies.into_iter();
         let sections = sections.map(|currency| Section::listing(facts, &rows, currency));
         Ok(Self {

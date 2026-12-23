@@ -21,8 +21,9 @@ fn uuid(text: &str) -> Result<Uuid, Cause> {
     Ok(Uuid::parse_str(text)?)
 }
 
-fn columns(row: &Row<'_>) -> rusqlite::Result<[String; 3]> {
-    Ok([row.get(0)?, row.get(2)?, row.get(3)?])
+/// The account, which a card purchase has none of, then the currency and date.
+fn columns(row: &Row<'_>) -> rusqlite::Result<(Option<String>, String, String)> {
+    Ok((row.get(0)?, row.get(2)?, row.get(3)?))
 }
 
 fn tags(transaction: &Transaction<'_>, target: &Target) -> Result<Vec<TagId>, Cause> {
@@ -43,10 +44,11 @@ fn counted(transaction: &Transaction<'_>, target: &Target) -> Result<Option<Post
     let found = transaction.query_row(query, [&target.kind, &target.entry_id], |row| {
         Ok((columns(row)?, row.get::<_, i64>(1)?))
     });
-    let Some(([account, currency, date], signed)) = found.optional()? else {
+    let Some(((account, currency, date), signed)) = found.optional()? else {
         return Ok(None);
     };
-    let account = AccountId::from(uuid(&account)?);
+    let account = account.map(|text| uuid(&text).map(AccountId::from));
+    let account = account.transpose()?;
     let signed = Money::new(signed, currency.parse()?);
     let posted = Posted::new(account, signed, date.parse()?);
     Ok(Some(posted.tagged(tags(transaction, target)?)))
@@ -57,7 +59,7 @@ fn store(transaction: &Transaction<'_>, target: &Target, posted: &Posted) -> Res
         target.kind,
         target.entry_id,
         target.owner,
-        posted.account().to_string(),
+        posted.account().map(|id| id.to_string()),
         posted.signed().minor_units(),
         posted.signed().currency().code(),
         posted.date().to_string(),

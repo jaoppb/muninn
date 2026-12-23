@@ -6,6 +6,8 @@ use axum::Json;
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{FromRef, FromRequestParts, Path, Query, State};
 use axum::http::request::Parts;
+use muninn_core::calendar::CalendarDate;
+use muninn_core::ids::UserId;
 use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -14,8 +16,8 @@ use super::super::EntryListService;
 use super::super::refusal::{port, write};
 use super::super::wire::item_id;
 use super::asked::{Asked, KindParam, MethodParam, StateParam};
-use super::wire::EntryList;
-use crate::application::{EntryQuery, EntryRefusal};
+use super::wire::{EntryList, EntryResource};
+use crate::application::{EntryPage, EntryQuery, EntryRefusal, ListedEntry};
 use crate::domain::AccountId;
 
 type Sent = Result<Query<Asked>, QueryRejection>;
@@ -53,8 +55,39 @@ fn refusal(error: &EntryRefusal) -> Failure {
         EntryRefusal::Unknown => ErrorCode::NotFound.into(),
         EntryRefusal::Port(error) => port(error),
         EntryRefusal::Write(error) => write(error),
-        EntryRefusal::State(_) | EntryRefusal::Reference(_) => ErrorCode::InternalError.into(),
+        EntryRefusal::State(_) | EntryRefusal::Reference(_) | EntryRefusal::StatementClosed => {
+            ErrorCode::InternalError.into()
+        }
     }
+}
+
+/// The closing date of the statement a card expense is on.
+async fn closing_of(
+    service: &EntryListService,
+    owner: UserId,
+    found: &ListedEntry,
+) -> Result<Option<CalendarDate>, Failure> {
+    let ListedEntry::Expense(expense) = found else {
+        return Ok(None);
+    };
+    let closing = service
+        .statement_closing(owner, expense.entry().details())
+        .await;
+    closing.map_err(|error| refusal(&error))
+}
+
+/// The page with the statement of each card expense.
+async fn listed(
+    service: &EntryListService,
+    owner: UserId,
+    page: &EntryPage,
+) -> Result<EntryList, Failure> {
+    let mut items = Vec::new();
+    for found in page.items() {
+        let closing = closing_of(service, owner, found).await?;
+        items.push(EntryResource::new(found, closing));
+    }
+    Ok(EntryList::new(items, page))
 }
 
 /// The person's expenses and incomes, newest date first. The filters combine with AND.
@@ -65,7 +98,8 @@ fn refusal(error: &EntryRefusal) -> Failure {
     params(
         ("from" = Option<String>, Query, description = "First day, `YYYY-MM-DD`, included."),
         ("to" = Option<String>, Query, description = "Last day, included. Not before `from`."),
-        ("accountId" = Option<Vec<String>>, Query, description = "On any of these accounts."),
+        ("accountId" = Option<Vec<String>>, Query, description = "Paid from any of these accounts or of the `cardId` cards."),
+        ("cardId" = Option<Vec<String>>, Query, description = "Charged on any of these cards, or paid from an `accountId` account."),
         ("tagId" = Option<Vec<String>>, Query, description = "With any of these tags."),
         ("kind" = inline(Option<KindParam>), Query, description = "Both when absent."),
         ("state" = inline(Option<StateParam>), Query, description = "`active` when absent."),
@@ -86,11 +120,11 @@ async fn list(
     actor: Actor,
     sent: Sent,
 ) -> Result<Json<EntryList>, Failure> {
-    let query = asked(sent, actor, &["accountId"])?;
+    let query = asked(sent, actor, &["accountId", "cardId"])?;
+    let owner = query.owner();
     let page = service.page(query).await;
-    Ok(Json(EntryList::from(
-        &page.map_err(|error| refusal(&error))?,
-    )))
+    let page = page.map_err(|error| refusal(&error))?;
+    Ok(Json(listed(&service, owner, &page).await?))
 }
 
 /// The entries on one account, filtered as `/entries` is.
@@ -122,10 +156,10 @@ async fn list_of_account(
     State(service): State<Arc<EntryListService>>,
     named: OnAccount,
 ) -> Result<Json<EntryList>, Failure> {
+    let owner = named.query.owner();
     let page = service.page_of_account(named.account, named.query).await;
-    Ok(Json(EntryList::from(
-        &page.map_err(|error| refusal(&error))?,
-    )))
+    let page = page.map_err(|error| refusal(&error))?;
+    Ok(Json(listed(&service, owner, &page).await?))
 }
 
 pub(in crate::adapters::http) fn routes<S>() -> OpenApiRouter<S>

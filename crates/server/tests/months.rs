@@ -127,7 +127,8 @@ impl Signed<'_> {
 fn expense((entry, account): (&str, &str), (minor_units, date): (i64, &str)) -> Value {
     let currency = if account == DOLLARS { "USD" } else { "BRL" };
     let value = json!({"minorUnits": minor_units, "currency": currency});
-    json!({"id": entry, "value": value, "date": date, "accountId": account,
+    json!({"id": entry, "value": value, "date": date,
+        "paidFrom": {"type": "account", "accountId": account},
         "placeId": PLACE, "tagIds": [TAG],
         "method": {"type": "pix"}})
 }

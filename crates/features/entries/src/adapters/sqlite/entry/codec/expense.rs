@@ -5,7 +5,9 @@ use muninn_shared::store::events::{EncodedEvent, EventCodec, RecordedEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::{MethodV2, PostingV1, Record, decode, described, encode, known, tag_ids};
+use super::{
+    MethodV2, PostingV1, PostingV3, Record, decode, described, encode, known, parsed, tag_ids,
+};
 use crate::domain::{Description, EntryDetails, EntryEvent, ExpenseKind};
 
 /// What explains an expense, as stored.
@@ -40,6 +42,29 @@ struct ExpenseV2 {
     unknown: Map<String, Value>,
 }
 
+/// Version 3: what paid, an account or a card, replaces the account.
+#[derive(Serialize, Deserialize)]
+struct ExpenseV3 {
+    #[serde(flatten)]
+    posting: PostingV3,
+    #[serde(flatten)]
+    description: DescriptionV1,
+    method: Option<MethodV2>,
+    #[serde(flatten)]
+    unknown: Map<String, Value>,
+}
+
+impl From<ExpenseV2> for ExpenseV3 {
+    fn from(old: ExpenseV2) -> Self {
+        Self {
+            posting: old.posting.into(),
+            description: old.description,
+            method: old.method,
+            unknown: old.unknown,
+        }
+    }
+}
+
 impl From<ExpenseV1> for ExpenseV2 {
     fn from(old: ExpenseV1) -> Self {
         Self {
@@ -61,7 +86,7 @@ impl From<&Description<ExpenseKind>> for DescriptionV1 {
     }
 }
 
-impl From<&EntryDetails<ExpenseKind>> for ExpenseV2 {
+impl From<&EntryDetails<ExpenseKind>> for ExpenseV3 {
     fn from(details: &EntryDetails<ExpenseKind>) -> Self {
         Self {
             posting: details.posting().into(),
@@ -72,20 +97,34 @@ impl From<&EntryDetails<ExpenseKind>> for ExpenseV2 {
     }
 }
 
-impl TryFrom<ExpenseV2> for EntryDetails<ExpenseKind> {
+impl TryFrom<ExpenseV3> for EntryDetails<ExpenseKind> {
     type Error = Cause;
 
-    fn try_from(record: ExpenseV2) -> Result<Self, Cause> {
+    fn try_from(record: ExpenseV3) -> Result<Self, Cause> {
         known(&record.unknown)?;
         let posting = record.posting.try_into()?;
         let said = record.description;
         let method = record.method.map(TryInto::try_into).transpose()?;
         let description = described(&said.place_id, said.note, &said.tag_ids)?.paid_with(method)?;
-        Ok(Self::new(posting, description))
+        Ok(Self::new(posting, description).consistent()?)
     }
 }
 
-impl Record<ExpenseKind> for ExpenseV2 {}
+impl Record<ExpenseKind> for ExpenseV3 {
+    const VERSION: u32 = 3;
+
+    fn read(version: u32, json: &[u8]) -> Result<Self, Cause> {
+        match version {
+            1 => {
+                let old = parsed::<ExpenseV1>(json)?;
+                Ok(ExpenseV2::from(old).into())
+            }
+            2 => parsed::<ExpenseV2>(json).map(Self::from),
+            3 => parsed(json),
+            _ => Err("unknown event".into()),
+        }
+    }
+}
 
 /// The codec of the expense events.
 #[derive(Debug, Clone, Copy, Default)]
@@ -93,10 +132,10 @@ pub struct ExpenseCodec;
 
 impl EventCodec<EntryEvent<ExpenseKind>> for ExpenseCodec {
     fn encode(&self, event: &EntryEvent<ExpenseKind>) -> Result<EncodedEvent, Cause> {
-        encode::<_, ExpenseV2>(event)
+        encode::<_, ExpenseV3>(event)
     }
 
     fn decode(&self, record: RecordedEvent<'_>) -> Result<EntryEvent<ExpenseKind>, Cause> {
-        decode::<_, ExpenseV1, ExpenseV2>(record)
+        decode::<_, ExpenseV3>(record)
     }
 }

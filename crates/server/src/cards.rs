@@ -4,14 +4,18 @@ use std::sync::Arc;
 
 use axum::extract::FromRef;
 use muninn_accounts::adapters::http::AccountService;
+use muninn_cards::adapters::AnySpending;
 use muninn_cards::adapters::http::CardService;
 use muninn_cards::adapters::sqlite::SqliteCards;
 use muninn_cards::application::CardBook;
 use muninn_core::calendar::Clock;
+use muninn_entries::adapters::sqlite::SqliteCardCharges;
 use muninn_shared::store::Store;
 
 use crate::app::AppState;
+use crate::charges::EntrySpending;
 use crate::entries::Entries;
+use crate::movements::BookStandings;
 
 /// The use cases over what a person records: their entries and their cards.
 #[derive(Debug, Clone)]
@@ -21,13 +25,17 @@ pub struct Records {
 }
 
 impl Records {
-    /// Both over `store`, the entries asking `accounts` about bank accounts.
+    /// Both over `store`, the entries asking `accounts` and the cards about what pays, the cards
+    /// asking the entries what was spent on them.
     #[must_use]
     pub fn new(store: &Store, clock: Arc<dyn Clock>, accounts: &Arc<AccountService>) -> Self {
-        let cards = CardBook::new(SqliteCards::new(store.clone()), Arc::clone(&clock));
+        let spending = AnySpending::new(EntrySpending::new(SqliteCardCharges::new(store.clone())));
+        let cards = SqliteCards::new(store.clone());
+        let cards = Arc::new(CardBook::new(cards, spending, Arc::clone(&clock)));
+        let payers = BookStandings::new(Arc::clone(accounts), Arc::clone(&cards));
         Self {
-            entries: Entries::new(store, clock, Arc::clone(accounts)),
-            cards: Arc::new(cards),
+            entries: Entries::new(store, clock, payers),
+            cards,
         }
     }
 

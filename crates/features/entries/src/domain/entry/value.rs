@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
 
-use super::{AccountId, Description, EntryKind};
+use super::{Description, EntryKind, MethodNotAccepted, PaidFrom};
 use crate::domain::TagId;
 
 /// The most tags an entry has.
@@ -73,22 +73,22 @@ impl TagSet {
     }
 }
 
-/// What moves a balance: how much, on which day, on which account.
+/// What moves money: how much, on which day, from what.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Posting {
     amount: Amount,
     date: CalendarDate,
-    account: AccountId,
+    source: PaidFrom,
 }
 
 impl Posting {
-    /// `amount` on `date` on `account`.
+    /// `amount` on `date` from `source`, an account or a card.
     #[must_use]
-    pub const fn new(amount: Amount, date: CalendarDate, account: AccountId) -> Self {
+    pub fn new(amount: Amount, date: CalendarDate, source: impl Into<PaidFrom>) -> Self {
         Self {
             amount,
             date,
-            account,
+            source: source.into(),
         }
     }
 
@@ -104,10 +104,10 @@ impl Posting {
         self.date
     }
 
-    /// The account that paid or received.
+    /// The account or card.
     #[must_use]
-    pub const fn account(&self) -> AccountId {
-        self.account
+    pub const fn paid_from(&self) -> PaidFrom {
+        self.source
     }
 }
 
@@ -132,6 +132,17 @@ impl<K: EntryKind> EntryDetails<K> {
     #[must_use]
     pub const fn posting(&self) -> &Posting {
         &self.posting
+    }
+
+    /// These, unless a card purchase names a payment method: the card is how it was paid.
+    ///
+    /// # Errors
+    ///
+    /// [`MethodNotAccepted`].
+    pub fn consistent(self) -> Result<Self, MethodNotAccepted> {
+        let carded = self.posting.paid_from().card().is_some();
+        let both = carded && self.description.method().is_some();
+        (!both).then_some(self).ok_or(MethodNotAccepted)
     }
 
     /// The rest.

@@ -9,9 +9,9 @@ mod ports;
 
 pub use book::{Edit, ItemBook, ItemEdit, ItemRequest, Request, TagBook};
 pub use entry::{
-    AccountFlows, AccountStanding, AccountStandings, EntryBook, EntryChange, EntryEdit,
-    EntryRefusal, EntryRepository, EntryRequest, FlowQuery, Reference, ReferenceRefusal,
-    References,
+    AccountFlows, AccountStanding, AccountStandings, CardCharges, CardPurchase, CardQuery,
+    CardStanding, CardStandings, CardStatement, EntryBook, EntryChange, EntryEdit, EntryRefusal,
+    EntryRepository, EntryRequest, FlowQuery, Reference, ReferenceRefusal, References,
 };
 pub use error::{Busy, ItemRefusal, PortError, WriteError};
 pub use listing::{

@@ -9,7 +9,7 @@ use muninn_core::ids::UserId;
 use muninn_core::ownership::owned_by;
 
 use super::{
-    CardChange, CardRefusal, Cards, Edit, Page, PageQuery, PortError, Request, WriteError,
+    CardChange, CardRefusal, Cards, Edit, Page, PageQuery, PortError, Request, Spending, WriteError,
 };
 use crate::domain::{CardDetails, CardEvent, CardKey, CardProfile, CreditCard};
 
@@ -20,22 +20,27 @@ struct Current {
 }
 
 /// The credit card use cases.
-pub struct CardBook<R> {
-    cards: R,
-    clock: Arc<dyn Clock>,
+pub struct CardBook<R, S> {
+    pub(super) cards: R,
+    pub(super) spending: S,
+    pub(super) clock: Arc<dyn Clock>,
 }
 
-impl<R> fmt::Debug for CardBook<R> {
+impl<R, S> fmt::Debug for CardBook<R, S> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.debug_struct("CardBook").finish_non_exhaustive()
     }
 }
 
-impl<R: Cards> CardBook<R> {
-    /// The use cases over `cards`.
+impl<R: Cards, S: Spending> CardBook<R, S> {
+    /// The use cases over `cards`, whose purchases `spending` sums.
     #[must_use]
-    pub fn new(cards: R, clock: Arc<dyn Clock>) -> Self {
-        Self { cards, clock }
+    pub fn new(cards: R, spending: S, clock: Arc<dyn Clock>) -> Self {
+        Self {
+            cards,
+            spending,
+            clock,
+        }
     }
 
     /// The person's card.

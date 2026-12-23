@@ -50,7 +50,7 @@ fn admitted<K: Listable>(found: &EntryProfile<K>, criteria: &Criteria) -> bool {
         && criteria.period().admits(posting.date())
         && criteria
             .accounts_and_tags()
-            .admits(posting.account(), description.tags())
+            .admits(posting.paid_from(), description.tags())
         && criteria
             .accounts_and_tags()
             .admits_method(description.method())

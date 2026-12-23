@@ -1,4 +1,4 @@
-//! An entry: money that left or entered a bank account. The kinds share everything but who is on
+//! An entry: money that left a bank account or was charged on a card, or that entered an account. The kinds share everything but who is on
 //! the other side, which each [`EntryKind`] says.
 
 mod aggregate;
@@ -10,7 +10,9 @@ mod value;
 
 pub use aggregate::{Entry, EntryError, EntryEvent, EntryState};
 pub use description::Description;
-pub use kind::{AccountId, CounterpartyId, EntryId, EntryKind, ExpenseKind, Flow, IncomeKind};
+pub use kind::{
+    AccountId, CardId, CounterpartyId, EntryId, EntryKind, ExpenseKind, Flow, IncomeKind, PaidFrom,
+};
 pub use method::{MethodKind, MethodNotAccepted, PaymentMethod};
 pub use profile::{EntryKey, EntryProfile};
 pub use value::{Amount, EntryDetails, InvalidAmount, Posting, TagSet, TooManyTags};

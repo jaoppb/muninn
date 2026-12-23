@@ -3,12 +3,12 @@
 use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
+use muninn_core::money::Money;
 use muninn_shared::http::{MoneyAmount, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::application::Page;
-use crate::domain::{CardProfile, CardState};
+use crate::domain::{CardProfile, CardState, CreditCardId};
 
 /// Which card it is.
 #[derive(Serialize, ToSchema)]
@@ -61,10 +61,30 @@ pub(super) struct CardResource {
     terms: CardTerms,
     #[serde(flatten)]
     standing: CardStanding,
+    /// The limit less every purchase on the card; below zero when they exceed it.
+    #[serde(rename = "availableLimit")]
+    available: MoneyAmount,
 }
 
-impl From<&CardProfile> for CardResource {
-    fn from(profile: &CardProfile) -> Self {
+/// A card with what it can still spend.
+pub(super) struct Shown {
+    profile: CardProfile,
+    available: Money,
+}
+
+impl Shown {
+    pub(super) const fn new(profile: CardProfile, available: Money) -> Self {
+        Self { profile, available }
+    }
+
+    pub(super) const fn profile(&self) -> &CardProfile {
+        &self.profile
+    }
+}
+
+impl From<&Shown> for CardResource {
+    fn from(shown: &Shown) -> Self {
+        let profile = shown.profile();
         let details = profile.card().details();
         Self {
             identity: CardIdentity {
@@ -81,6 +101,7 @@ impl From<&CardProfile> for CardResource {
                 state: profile.card().state(),
                 version: profile.version().get().get(),
             },
+            available: shown.available.into(),
         }
     }
 }
@@ -94,17 +115,17 @@ pub(super) struct CardList {
     next: Option<String>,
 }
 
-impl From<&Page<CardProfile>> for CardList {
-    fn from(page: &Page<CardProfile>) -> Self {
+impl CardList {
+    pub(super) fn new(items: &[Shown], next: Option<CreditCardId>) -> Self {
         Self {
-            items: page.items().iter().map(CardResource::from).collect(),
-            next: page.next().map(|card_id| card_id.to_string()),
+            items: items.iter().map(CardResource::from).collect(),
+            next: next.map(|card_id| card_id.to_string()),
         }
     }
 }
 
 /// A card as the answer to a request for it, with its `ETag`.
-pub(super) fn answer(found: &CardProfile) -> impl IntoResponse + use<> {
-    let headers = AppendHeaders([(header::ETAG, etag(found.version()))]);
+pub(super) fn answer(found: &Shown) -> impl IntoResponse + use<> {
+    let headers = AppendHeaders([(header::ETAG, etag(found.profile().version()))]);
     (headers, Json(CardResource::from(found)))
 }

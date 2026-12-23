@@ -8,7 +8,8 @@ use super::Held;
 use crate::adapters::changes::Posted;
 use crate::application::{MonthQuery, PortError};
 use crate::domain::{
-    Account, AccountFacts, AccountId, Counted, Month, MonthFacts, Tag, TagFacts, TagId, Totals,
+    Account, AccountFacts, AccountId, CardTotals, Counted, Month, MonthFacts, Tag, TagFacts, TagId,
+    Totals,
 };
 
 fn failed(error: MoneyError) -> PortError {
@@ -43,7 +44,7 @@ fn transferred(
     let transfers = held.transfers.values();
     let transfers = transfers.filter(move |transfer| transfer.owner == query.owner());
     let legs = transfers.flat_map(|transfer| transfer.legs.iter());
-    legs.filter(move |leg| leg.account() == account_id)
+    legs.filter(move |leg| leg.account() == Some(account_id))
 }
 
 /// The totals of the entries, none without entries.
@@ -83,7 +84,7 @@ fn account_facts(
     };
     let month = query.month();
     let found = Account::new(account_id, account.label.clone(), account.opening);
-    let entries = owned(held, query).filter(|posted| posted.account() == account_id);
+    let entries = owned(held, query).filter(|posted| posted.account() == Some(account_id));
     let entries: Vec<&Posted> = entries.collect();
     let dated = entries.iter().copied();
     let dated = dated.filter(|posted| within(month, posted));
@@ -160,6 +161,17 @@ fn accounts(held: &Held, query: MonthQuery) -> Result<Vec<AccountFacts>, MoneyEr
     Ok(facts.into_iter().flatten().collect())
 }
 
+/// What was charged on cards in the month, per currency, as expenses.
+fn charged(held: &Held, query: MonthQuery) -> Result<CardTotals, MoneyError> {
+    let mut sums = CardTotals::default();
+    let carded = owned(held, query)
+        .filter(|posted| posted.account().is_none() && within(query.month(), posted));
+    for posted in carded {
+        sums.add(posted.signed())?;
+    }
+    Ok(sums)
+}
+
 pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, PortError> {
     let overlapping = owned(held, query)
         .filter(|posted| within(query.month(), posted) && posted.tags().len() > 1)
@@ -167,5 +179,6 @@ pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, Por
         .collect();
     let accounts = accounts(held, query).map_err(failed)?;
     let tags = tag_facts(held, query).map_err(failed)?;
-    Ok(MonthFacts::new(accounts, tags, overlapping))
+    let cards = charged(held, query).map_err(failed)?;
+    Ok(MonthFacts::new(accounts, tags, overlapping).with_cards(cards))
 }

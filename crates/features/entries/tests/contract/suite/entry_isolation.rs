@@ -172,7 +172,8 @@ where
 }
 
 fn account_of<K: EntryKind>(entry: &EntryProfile<K>) -> AccountId {
-    entry.entry().details().posting().account()
+    let source = entry.entry().details().posting().paid_from();
+    source.account().unwrap()
 }
 
 fn january() -> CalendarDate {

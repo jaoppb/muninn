@@ -1,6 +1,7 @@
 //! [`MonthViews`] over the tables. Every statement filters by the owner.
 
 mod accounts;
+mod cards;
 mod tags;
 
 use rusqlite::Connection;
@@ -10,11 +11,12 @@ use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::MonthFacts;
 
 fn facts(connection: &Connection, query: MonthQuery) -> rusqlite::Result<MonthFacts> {
-    Ok(MonthFacts::new(
+    let facts = MonthFacts::new(
         accounts::of_month(connection, query)?,
         tags::of_month(connection, query)?,
         tags::overlaps(connection, query)?,
-    ))
+    );
+    Ok(facts.with_cards(cards::of_month(connection, query)?))
 }
 
 impl MonthViews for SqliteMonths {

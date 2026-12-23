@@ -127,7 +127,7 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     tag_already_archived tag_not_archived account_archived card_archived invalid_day
     unknown_currency currency_mismatch
     place_already_archived place_not_archived source_already_archived source_not_archived
-    unknown_account unknown_place unknown_source unknown_tag place_archived source_archived
+    unknown_account unknown_card statement_closed unknown_place unknown_source unknown_tag place_archived source_archived
     tag_archived entry_voided
     invalid_amount invalid_note too_many_tags method_not_accepted same_account transfer_voided
     unknown_icon";

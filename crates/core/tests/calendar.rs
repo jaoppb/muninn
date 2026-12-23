@@ -1,6 +1,6 @@
 //! Calendar date behaviour.
 
-use muninn_core::calendar::{CalendarDate, DateError};
+use muninn_core::calendar::{CalendarDate, DateError, Instant};
 use proptest::prelude::*;
 
 proptest! {
@@ -32,4 +32,13 @@ fn only_the_full_iso_form_is_read() {
     ] {
         assert_eq!(text.parse::<CalendarDate>(), Err(DateError::Malformed));
     }
+}
+
+#[test]
+fn an_instant_is_on_the_utc_day_it_falls_in() {
+    let day_of = |millis| Instant::from_unix_millis(millis).utc_date().to_string();
+    assert_eq!(day_of(0), "1970-01-01");
+    assert_eq!(day_of(86_399_999), "1970-01-01");
+    assert_eq!(day_of(86_400_000), "1970-01-02");
+    assert_eq!(day_of(-1), "1969-12-31");
 }

@@ -12,13 +12,24 @@ use muninn_core::ids::UserId;
 use muninn_shared::store::events::MemoryEventStream;
 
 use crate::application::{CardChange, Cards, PageQuery, PortError, WriteError};
-use crate::domain::{CardKey, CardProfile, CreditCard, CreditCardId};
+use crate::domain::{
+    CardDetails, CardEvent, CardKey, CardProfile, CreditCard, CreditCardId, CycleChange,
+    CycleHistory,
+};
 
 /// Cards in memory. Clones share them.
 #[derive(Clone, Default)]
 pub struct MemoryCards {
     events: MemoryEventStream<CreditCard>,
     registered: Arc<Mutex<Vec<CardKey>>>,
+    cycles: Arc<Mutex<Vec<Recorded>>>,
+}
+
+/// A closing day of one card.
+#[derive(Debug, Clone, Copy)]
+struct Recorded {
+    card_id: CreditCardId,
+    change: CycleChange,
 }
 
 impl fmt::Debug for MemoryCards {
@@ -41,11 +52,35 @@ fn profile(
     Ok(card.map(|card| CardProfile::new(key, card, version)))
 }
 
+/// The values an event gives the card, none for an archival.
+const fn stated(event: &CardEvent) -> Option<&CardDetails> {
+    match event {
+        CardEvent::Registered(details) | CardEvent::Edited(details) => Some(details),
+        CardEvent::Archived => None,
+    }
+}
+
 impl MemoryCards {
     fn registered(&self) -> MutexGuard<'_, Vec<CardKey>> {
         self.registered
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn cycle_changes(&self) -> MutexGuard<'_, Vec<Recorded>> {
+        self.cycles.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Notes the closing day a stored event gives the card.
+    fn note(&self, change: &CardChange) {
+        let Some(details) = stated(change.event()) else {
+            return;
+        };
+        let on = change.context().occurred_at().utc_date();
+        self.cycle_changes().push(Recorded {
+            card_id: change.key().card_id(),
+            change: CycleChange::new(on, details.cycle().closing()),
+        });
     }
 
     async fn folded(&self, key: CardKey) -> Result<Option<CardProfile>, PortError> {
@@ -102,6 +137,12 @@ impl Cards for MemoryCards {
         folded_each(self, keys).await
     }
 
+    async fn cycles(&self, card_id: CreditCardId) -> Result<CycleHistory, PortError> {
+        let changes = self.cycle_changes();
+        let own = changes.iter().filter(|found| found.card_id == card_id);
+        Ok(CycleHistory::new(own.map(|found| found.change).collect()))
+    }
+
     async fn write(&self, change: CardChange) -> Result<(), WriteError> {
         let key = change.key();
         let new = change.expected() == ExpectedVersion::NoStream;
@@ -110,6 +151,7 @@ impl Cards for MemoryCards {
         let stream = StreamRef::new(key.owner(), key.card_id());
         let appended = self.events.append(stream, write).await;
         appended.map_err(|error| refused(&change, error))?;
+        self.note(&change);
         new.then(|| self.registered().push(key));
         Ok(())
     }

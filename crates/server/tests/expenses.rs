@@ -76,7 +76,7 @@ impl Signed<'_> {
 
 fn expense(minor_units: i64, date: &str) -> Value {
     json!({"id": EXPENSE, "value": {"minorUnits": minor_units}, "date": date,
-        "accountId": ACCOUNT, "placeId": PLACE, "tagIds": [TAG, TAG], "note": " pão ",
+        "paidFrom": {"type": "account", "accountId": ACCOUNT}, "placeId": PLACE, "tagIds": [TAG, TAG], "note": " pão ",
         "method": {"type": "boleto", "dueDate": "2026-02-10"}})
 }
 
@@ -99,7 +99,8 @@ fn amendment(minor_units: i64, version: u64) -> Value {
 
 fn resource(minor_units: i64, date: &str, version: u64) -> Value {
     json!({"id": EXPENSE, "value": {"minorUnits": minor_units, "currency": "BRL"}, "date": date,
-        "accountId": ACCOUNT, "placeId": PLACE, "tagIds": [TAG], "note": "pão",
+        "paidFrom": {"type": "account", "accountId": ACCOUNT}, "statementClosingDate": null,
+        "placeId": PLACE, "tagIds": [TAG], "note": "pão",
         "method": {"type": "boleto", "dueDate": "2026-02-10"},
         "voided": false, "version": version})
 }
@@ -160,7 +161,7 @@ fn refusals(her: &Signed<'_>) -> Outcome<Vec<(StatusCode, Value)>> {
         ("value", json!({"minorUnits": 1, "currency": "XXY"})),
         ("date", json!("2026-02-30")),
         ("note", json!("x".repeat(501))),
-        ("accountId", json!(OTHER)),
+        ("paidFrom", json!({"type": "account", "accountId": OTHER})),
         ("placeId", json!(OTHER)),
         ("tagIds", json!([OTHER])),
         ("method", Value::Null),

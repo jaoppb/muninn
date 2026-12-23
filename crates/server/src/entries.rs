@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use axum::extract::FromRef;
-use muninn_accounts::adapters::http::AccountService;
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::AnyStandings;
 use muninn_entries::adapters::http::{
@@ -42,9 +41,9 @@ pub struct Entries {
 }
 
 impl Entries {
-    /// The slice over `store`, asking `accounts` about bank accounts.
-    pub fn new(store: &Store, clock: Arc<dyn Clock>, accounts: Arc<AccountService>) -> Self {
-        let standings = AnyStandings::new(BookStandings::new(accounts));
+    /// The slice over `store`, asking `payers` about bank accounts and cards.
+    pub fn new(store: &Store, clock: Arc<dyn Clock>, payers: BookStandings) -> Self {
+        let standings = AnyStandings::new(payers);
         Self {
             items: items(store, &clock),
             books: Books {

@@ -6,6 +6,7 @@ use axum::Json;
 use axum::extract::rejection::{JsonRejection, PathRejection};
 use axum::extract::{FromRef, Path, State};
 use axum::response::IntoResponse;
+use muninn_core::calendar::CalendarDate;
 use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -18,13 +19,17 @@ use super::extract::{Creation, Target, key};
 use super::refusal::Counterparty;
 use super::serve::{HttpEntry, amended, chosen, registered, shown, voided};
 use super::wire::{AmendIncomeBody, IncomeResource, RegisterIncomeBody};
-use crate::domain::IncomeKind;
+use crate::domain::{EntryProfile, IncomeKind};
 
 impl HttpEntry for IncomeKind {
     const COLLECTION: &'static str = "incomes";
     const COUNTERPARTY: Counterparty = Counterparty::new("sourceId", ErrorCode::UnknownSource)
         .archived_as(ErrorCode::SourceArchived);
     type Resource = IncomeResource;
+
+    fn resource(found: &EntryProfile<Self>, _: Option<CalendarDate>) -> IncomeResource {
+        found.into()
+    }
 }
 
 /// Register an income. It raises the balance of the account.

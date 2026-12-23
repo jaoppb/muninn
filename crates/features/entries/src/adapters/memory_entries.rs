@@ -13,7 +13,8 @@ use muninn_core::money::Money;
 use muninn_shared::store::events::MemoryEventStream;
 
 use crate::application::{
-    AccountFlows, EntryChange, EntryRepository, FlowQuery, PortError, WriteError,
+    AccountFlows, CardCharges, CardQuery, EntryChange, EntryRepository, FlowQuery, PortError,
+    WriteError,
 };
 use crate::domain::{
     Entry, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind, IncomeKind,
@@ -65,7 +66,7 @@ fn flow<K: EntryKind>(entry: &Entry<K>, query: FlowQuery) -> Option<i64> {
     let posting = entry.details().posting();
     let money = posting.amount().money();
     let counts = entry.state() == EntryState::Active
-        && posting.account() == query.account()
+        && posting.paid_from().account() == Some(query.account())
         && posting.date() >= query.from()
         && money.currency() == query.currency();
     counts.then(|| K::FLOW.signed(money.minor_units()))
@@ -158,6 +159,25 @@ impl<K: EntryKind> MemoryEntries<K> {
         let mut keys = self.registered().clone();
         keys.retain(|key| key.owner() == owner);
         profiles(self, keys).await
+    }
+}
+
+impl CardCharges for MemoryExpenses {
+    async fn charged(&self, query: CardQuery) -> Result<Money, PortError> {
+        let found = self.all(query.owner()).await?;
+        let on_card = found.iter().filter(|profile| {
+            let posting = profile.entry().details().posting();
+            profile.entry().state() == EntryState::Active
+                && posting.paid_from().card() == Some(query.card())
+        });
+        let amounts = on_card.map(|profile| profile.entry().details().posting().amount());
+        let same = amounts.map(|amount| amount.money());
+        let same = same.filter(|money| money.currency() == query.currency());
+        let sum = same
+            .map(Money::minor_units)
+            .try_fold(0_i64, i64::checked_add);
+        let sum = sum.ok_or_else(|| failed("the sum is out of range"))?;
+        Ok(Money::new(sum, query.currency()))
     }
 }
 

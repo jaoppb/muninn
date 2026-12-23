@@ -3,6 +3,7 @@
 use axum::Json;
 use axum::http::{StatusCode, header};
 use axum::response::{AppendHeaders, IntoResponse};
+use muninn_core::calendar::CalendarDate;
 use muninn_shared::http::{API_BASE, ErrorCode, Failure, etag};
 use serde::Serialize;
 
@@ -20,16 +21,31 @@ pub(super) trait HttpEntry: SqliteEntryKind {
     /// The words of its counterparty.
     const COUNTERPARTY: Counterparty;
     /// One entry, as answered.
-    type Resource: Serialize + for<'found> From<&'found EntryProfile<Self>>;
+    type Resource: Serialize;
+
+    /// `found`, on the statement closing on `closing` when a card paid it.
+    fn resource(found: &EntryProfile<Self>, closing: Option<CalendarDate>) -> Self::Resource;
 }
 
 /// The use cases of a kind, over the items `P` of its counterparties.
 type Service<K, P> = EntryBook<SqliteEntries<K>, P, SqliteTags, AnyStandings>;
 
 /// An entry as the answer to a request for it, with its `ETag`.
-fn answer<K: HttpEntry>(found: &EntryProfile<K>) -> impl IntoResponse + use<K> {
+async fn answer<K, P>(
+    service: &Service<K, P>,
+    found: &EntryProfile<K>,
+) -> Result<impl IntoResponse + use<K, P>, Failure>
+where
+    K: HttpEntry,
+    P: ItemRepository<Kind = K::Counterparty>,
+{
+    let owner = found.key().owner();
+    let closing = service
+        .statement_closing(owner, found.entry().details())
+        .await;
+    let closing = closing.map_err(|error| refusal(&error, K::COUNTERPARTY))?;
     let headers = AppendHeaders([(header::ETAG, etag(found.version()))]);
-    (headers, Json(K::Resource::from(found)))
+    Ok((headers, Json(K::resource(found, closing))))
 }
 
 /// The id a body names for the entry it creates.
@@ -51,7 +67,8 @@ where
     let found = found.map_err(|error| refusal(&error, K::COUNTERPARTY))?;
     let location = format!("{API_BASE}/{}/{}", K::COLLECTION, creation.entry_id());
     let headers = AppendHeaders([(header::LOCATION, location)]);
-    Ok((StatusCode::CREATED, headers, answer(&found)))
+    let answered = answer(service, &found).await?;
+    Ok((StatusCode::CREATED, headers, answered))
 }
 
 /// The person's entry.
@@ -65,7 +82,7 @@ where
 {
     let found = service.get(key).await;
     let found = found.map_err(|error| refusal(&error, K::COUNTERPARTY))?;
-    Ok(answer(&found))
+    answer(service, &found).await
 }
 
 /// Replaces the values of the entry.
@@ -80,7 +97,7 @@ where
 {
     let found = service.amend(seen.edit(), details).await;
     let found = found.map_err(|error| refused(&error, seen.precondition(), K::COUNTERPARTY))?;
-    Ok(answer(&found))
+    answer(service, &found).await
 }
 
 /// Voids the entry.
@@ -94,5 +111,5 @@ where
 {
     let found = service.void(seen.edit()).await;
     let found = found.map_err(|error| refused(&error, seen.precondition(), K::COUNTERPARTY))?;
-    Ok(answer(&found))
+    answer(service, &found).await
 }

@@ -12,6 +12,7 @@ use super::CardService;
 use super::extract::Target;
 use super::refusal::refused;
 use super::resources::{CardResource, answer};
+use super::shown::shown;
 use super::wire::{CardVersionBody, EditCardBody};
 use crate::application::Edit;
 
@@ -54,7 +55,8 @@ pub(super) async fn edit(
     let seen = target.seen(body.version)?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.edit(edit, body.details()?).await;
-    Ok(answer(&found.map_err(|error| refused(&error, seen))?))
+    let found = found.map_err(|error| refused(&error, seen))?;
+    Ok(answer(&shown(&service, found).await?))
 }
 
 /// Close a card to changes, for good.
@@ -91,5 +93,6 @@ pub(super) async fn archive(
     let seen = target.seen(body.version)?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.archive(edit).await;
-    Ok(answer(&found.map_err(|error| refused(&error, seen))?))
+    let found = found.map_err(|error| refused(&error, seen))?;
+    Ok(answer(&shown(&service, found).await?))
 }

@@ -18,7 +18,9 @@ const KIND_COLUMN: usize = 11;
 const WHERE: &str = "WHERE owner_id = ?1
     AND (?2 IS NULL OR date >= ?2)
     AND (?3 IS NULL OR date <= ?3)
-    AND (?4 IS NULL OR account_id IN (SELECT value FROM json_each(?4)))
+    AND (?4 IS NULL AND ?14 IS NULL
+        OR account_id IN (SELECT value FROM json_each(?4))
+        OR card_id IN (SELECT value FROM json_each(?14)))
     AND (?5 IS NULL OR EXISTS (SELECT 1 FROM entries_entry_tags AS tagged
         WHERE tagged.kind = entries.kind AND tagged.entry_id = entries.entry_id
         AND tagged.tag_id IN (SELECT value FROM json_each(?5))))
@@ -112,6 +114,7 @@ fn select(connection: &Connection, query: &EntryQuery) -> rusqlite::Result<Vec<L
         after.kind,
         query.reach(),
         array(among.methods().map(|method| method.map_or("none", column))),
+        array(among.cards()),
     ];
     let entries = statement.query_map(values, listed)?;
     entries.collect()

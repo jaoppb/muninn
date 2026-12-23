@@ -1,0 +1,110 @@
+//! The closed card statements: what they refuse and which one an entry is on.
+
+use muninn_core::calendar::CalendarDate;
+use muninn_core::ids::UserId;
+
+use super::{AccountStandings, CardPurchase, CardStandings, CardStatement, EntryBook};
+use super::{EntryRefusal, EntryRepository};
+use crate::application::ItemRepository;
+use crate::domain::{EntryDetails, EntryKind, TagKind};
+
+/// What an amendment turns an entry into.
+pub(super) struct Restated<'entry, K: EntryKind> {
+    owner: UserId,
+    before: &'entry EntryDetails<K>,
+    after: &'entry EntryDetails<K>,
+}
+
+impl<'entry, K: EntryKind> Restated<'entry, K> {
+    pub(super) const fn new(
+        owner: UserId,
+        before: &'entry EntryDetails<K>,
+        after: &'entry EntryDetails<K>,
+    ) -> Self {
+        Self {
+            owner,
+            before,
+            after,
+        }
+    }
+}
+
+/// The statement of a card entry, `None` for one on an account.
+async fn statement_of<C: CardStandings, K: EntryKind>(
+    cards: &C,
+    owner: UserId,
+    details: &EntryDetails<K>,
+) -> Result<Option<CardStatement>, EntryRefusal> {
+    let posting = details.posting();
+    let Some(card) = posting.paid_from().card() else {
+        return Ok(None);
+    };
+    let purchase = CardPurchase::new(owner, card, posting.date());
+    Ok(cards.statement(purchase).await?)
+}
+
+/// The closing date of the statement of a card entry, `None` for one on an account.
+pub(in crate::application) async fn closing_date<C: CardStandings, K: EntryKind>(
+    cards: &C,
+    owner: UserId,
+    details: &EntryDetails<K>,
+) -> Result<Option<CalendarDate>, EntryRefusal> {
+    let found = statement_of(cards, owner, details).await?;
+    Ok(found.map(CardStatement::closing))
+}
+
+async fn open<C: CardStandings, K: EntryKind>(
+    cards: &C,
+    owner: UserId,
+    details: &EntryDetails<K>,
+) -> Result<(), EntryRefusal> {
+    let found = statement_of(cards, owner, details).await?;
+    let closed = found.is_some_and(CardStatement::is_closed);
+    (!closed).then_some(()).ok_or(EntryRefusal::StatementClosed)
+}
+
+impl<R, P, T, A> EntryBook<R, P, T, A>
+where
+    R: EntryRepository,
+    R::Kind: EntryKind<Counterparty = P::Kind>,
+    P: ItemRepository,
+    T: ItemRepository<Kind = TagKind>,
+    A: AccountStandings + CardStandings,
+{
+    /// The closing date of the statement a card entry of `owner` is on, `None` otherwise.
+    ///
+    /// # Errors
+    ///
+    /// When the cards cannot be read.
+    pub async fn statement_closing(
+        &self,
+        owner: UserId,
+        details: &EntryDetails<R::Kind>,
+    ) -> Result<Option<CalendarDate>, EntryRefusal> {
+        closing_date(&self.references.accounts, owner, details).await
+    }
+
+    /// Refuses to change the amount, date or card of a purchase on a closed statement, and to
+    /// move one into it. Anything else may change.
+    pub(super) async fn keeps_closed_statements(
+        &self,
+        change: Restated<'_, R::Kind>,
+    ) -> Result<(), EntryRefusal> {
+        if change.before.posting() == change.after.posting() {
+            return Ok(());
+        }
+        self.leaves_closed_statements(change.owner, change.before)
+            .await?;
+        self.leaves_closed_statements(change.owner, change.after)
+            .await
+    }
+
+    /// Refuses when the entry is on a closed statement.
+    pub(super) async fn leaves_closed_statements(
+        &self,
+        owner: UserId,
+        details: &EntryDetails<R::Kind>,
+    ) -> Result<(), EntryRefusal> {
+        open(&self.references.accounts, owner, details).await
+    }
+}

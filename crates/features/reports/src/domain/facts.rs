@@ -1,8 +1,8 @@
 //! What a query port knows about one person's month, before the rules are applied.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use muninn_core::money::{Currency, Money};
+use muninn_core::money::{Currency, Money, MoneyError};
 use muninn_core::typed_id;
 
 use super::{Account, Label, Totals};
@@ -155,12 +155,45 @@ struct Accounts(Vec<AccountFacts>);
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Tags(Vec<TagFacts>);
 
+/// What the purchases on cards of a month add up to, per currency. No account holds them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CardTotals(BTreeMap<Currency, Totals>);
+
+impl CardTotals {
+    /// Adds one purchase: `signed` is below zero.
+    ///
+    /// # Errors
+    ///
+    /// [`MoneyError`] when a sum is out of range.
+    pub fn add(&mut self, signed: Money) -> Result<(), MoneyError> {
+        let currency = signed.currency();
+        let sum = self
+            .0
+            .entry(currency)
+            .or_insert_with(|| Totals::zero(currency));
+        *sum = sum.moved(signed)?;
+        Ok(())
+    }
+
+    /// The totals of `currency`, none without purchases.
+    #[must_use]
+    pub fn of(&self, currency: Currency) -> Option<Totals> {
+        self.0.get(&currency).copied()
+    }
+
+    /// The currencies with purchases.
+    pub fn currencies(&self) -> impl Iterator<Item = Currency> + '_ {
+        self.0.keys().copied()
+    }
+}
+
 /// A person's accounts and tags in one month.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MonthFacts {
     accounts: Accounts,
     tags: Tags,
     overlaps: Overlaps,
+    cards: CardTotals,
 }
 
 impl MonthFacts {
@@ -171,7 +204,21 @@ impl MonthFacts {
             accounts: Accounts(accounts),
             tags: Tags(tags),
             overlaps,
+            cards: CardTotals(BTreeMap::new()),
         }
+    }
+
+    /// The same with what was charged on cards.
+    #[must_use]
+    pub fn with_cards(mut self, cards: CardTotals) -> Self {
+        self.cards = cards;
+        self
+    }
+
+    /// What was charged on cards.
+    #[must_use]
+    pub const fn cards(&self) -> &CardTotals {
+        &self.cards
     }
 
     /// Every account.
