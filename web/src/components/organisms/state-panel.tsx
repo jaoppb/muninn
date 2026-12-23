@@ -9,16 +9,18 @@ interface Props {
   body: string;
   // An error offers "Try again" unless a label is given.
   action?: { label?: string; onSelect: () => void };
+  // Without the card, inside a dialog that already is one.
+  plain?: boolean;
 }
 
 // The empty and error states of lists and views.
-function StatePanel({ kind, title, body, action }: Props): VNode {
+function StatePanel({ kind, title, body, action, plain = false }: Props): VNode {
   const { t } = useI18n();
   const error = kind === "error";
   return (
     <div
       role={error ? "alert" : undefined}
-      class="flex flex-col items-center gap-3 rounded-lg border border-border-default bg-bg-surface px-6 py-12 text-center"
+      class={`flex flex-col items-center gap-3 px-6 py-12 text-center ${plain ? "" : "rounded-lg border border-border-default bg-bg-surface"}`}
     >
       <Icon
         name={error ? "alert" : "list"}

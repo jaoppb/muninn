@@ -5,7 +5,7 @@ import { Icon } from "../atoms/icon.tsx";
 import { FieldShell } from "../molecules/field-shell.tsx";
 import { bare, control } from "../shared/classes.ts";
 import { OptionList } from "../shared/option-list.tsx";
-import { type Choice, type Named, useCombobox } from "../shared/use-combobox.ts";
+import { type Choice, folded, type Named, useCombobox } from "../shared/use-combobox.ts";
 
 interface Props {
   kind: "place" | "source";
@@ -34,10 +34,11 @@ function EntityPicker(props: Props): VNode {
         onChange(choice.item);
       }
     },
-    // Emptying the field clears the choice; anything else typed is dropped.
+    // Emptying the field clears the choice and typing a name in full makes it; the rest is dropped.
     onLeave: (query): void => {
-      if (editing && query === "") {
-        onChange(undefined);
+      const named = options.find((option) => folded(option.name) === folded(query));
+      if (editing && (query === "" || named !== undefined)) {
+        onChange(named);
       }
       setEditing(false);
     },

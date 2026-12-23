@@ -146,3 +146,24 @@ describe("the tag picker", () => {
     expect(onChange.mock.calls).toEqual([[[]], [[]]]);
   });
 });
+
+describe("leaving a place or source picker", () => {
+  it("takes the one whose name was typed in full", () => {
+    const { input, onChange, onCreate } = placePicker();
+
+    type(input, "  padaria   CENTRAL ");
+    fireEvent.blur(input);
+
+    expect(onChange).toHaveBeenCalledWith(places[1]);
+    expect(onCreate).not.toHaveBeenCalled();
+  });
+
+  it("drops a name typed in part", () => {
+    const { input, onChange } = placePicker();
+
+    type(input, "padaria");
+    fireEvent.blur(input);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

@@ -1,5 +1,6 @@
-// Which dialog is open and which toast is shown.
-import { useRef, useState } from "preact/hooks";
+// Which dialog is open and what it reports.
+import { useState } from "preact/hooks";
+import { type Done, useNotify } from "../use-toasts.ts";
 import type { Account } from "./requests.ts";
 
 type Open =
@@ -12,27 +13,19 @@ interface Choices {
   readonly onArchive: (account: Account) => void;
 }
 
-type Done = "account.opened_toast" | "account.renamed_toast" | "account.archived_toast";
-
-interface Toasted {
-  readonly message: Done;
-  // Tells apart two toasts of the same message, so the second gets its full time.
-  readonly count: number;
-}
-
 function useOverlay() {
   const [dialog, setDialog] = useState<Open>();
-  const [toast, setToast] = useState<Toasted>();
-  const count = useRef(0);
+  // Counts what was done, so the page can tell that something was.
+  const [done, setDone] = useState(0);
+  const notify = useNotify();
   // An answer may arrive after its dialog was closed, and another opened.
   const finish = (from: Open, message: Done): void => {
     setDialog((shown) => (shown === from ? undefined : shown));
-    count.current += 1;
-    setToast({ message, count: count.current });
+    setDone((count) => count + 1);
+    notify(message);
   };
   const close = (): void => setDialog(undefined);
-  const dismiss = (): void => setToast(undefined);
-  return { dialog, setDialog, close, toast, dismiss, finish };
+  return { dialog, setDialog, close, done, finish };
 }
 
 export { type Choices, type Open, useOverlay };

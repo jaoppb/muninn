@@ -4,6 +4,7 @@ import { type Api, createApi } from "./api/client.ts";
 import { ApiContext } from "./api/context.ts";
 import { ErrorBoundary } from "./error-boundary.tsx";
 import { LocaleProvider } from "./i18n/provider.tsx";
+import { PreferencesContext } from "./preferences/context.ts";
 import { browserStore } from "./preferences/store.ts";
 import { Screens } from "./screens/screens.tsx";
 import { useSession } from "./session/context.ts";
@@ -29,13 +30,15 @@ function App({ api = server }: { api?: Api }): VNode {
     <ErrorBoundary>
       <ThemeProvider store={preferences}>
         <ApiContext.Provider value={api}>
-          <SessionProvider api={api}>
-            <UserLocale>
-              <LocationProvider>
-                <Screens />
-              </LocationProvider>
-            </UserLocale>
-          </SessionProvider>
+          <PreferencesContext.Provider value={preferences}>
+            <SessionProvider api={api}>
+              <UserLocale>
+                <LocationProvider>
+                  <Screens />
+                </LocationProvider>
+              </UserLocale>
+            </SessionProvider>
+          </PreferencesContext.Provider>
         </ApiContext.Provider>
       </ThemeProvider>
     </ErrorBoundary>

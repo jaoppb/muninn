@@ -17,6 +17,9 @@ interface Props {
   onChange: (value: string | undefined) => void;
   error?: string | undefined;
   disabled?: boolean;
+  // The edge of the field the calendar lines up with: `start` in a column at the left of a dialog,
+  // which would cut off a calendar reaching past it.
+  align?: "start" | "end";
 }
 
 function Input({ described, ...props }: Props & { described: ControlProps }): VNode {
@@ -50,7 +53,7 @@ function Input({ described, ...props }: Props & { described: ControlProps }): VN
 
 // Typed in the locale's order, or picked from the calendar.
 function DateField(props: Props): VNode {
-  const { label, value, onChange, error, disabled = false } = props;
+  const { label, value, onChange, error, disabled = false, align = "end" } = props;
   const { t } = useI18n();
   const popup = useDisclosure();
   return (
@@ -72,7 +75,7 @@ function DateField(props: Props): VNode {
             <dialog
               open={true}
               aria-label={t("date.calendar")}
-              class="absolute top-full right-0 z-10 m-0 mt-1 ml-auto bg-transparent p-0"
+              class={`absolute top-full z-10 m-0 mt-1 bg-transparent p-0 ${align === "start" ? "right-auto left-0" : "right-0 ml-auto"}`}
             >
               <Calendar
                 value={value}
