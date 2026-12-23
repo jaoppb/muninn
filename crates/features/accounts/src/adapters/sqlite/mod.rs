@@ -8,7 +8,7 @@ use muninn_core::event_store::Cause;
 use muninn_shared::store::Store;
 use muninn_shared::store::migrations::{Migration, SliceMigrations};
 
-pub use codec::AccountCodec;
+pub use codec::{AccountCodec, EVENT_TYPES};
 pub use read_model::AccountsReadModel;
 
 use crate::application::{Busy, PortError};
