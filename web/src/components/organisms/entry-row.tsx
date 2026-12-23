@@ -17,7 +17,7 @@ function Amount({ entry }: { entry: Entry }): VNode {
   const tone = income ? "text-money-income" : "text-money-expense";
   return (
     <span
-      class={`whitespace-nowrap text-right text-amount tabular-nums md:w-35 ${entry.voided === true ? "text-text-secondary" : tone}`}
+      class={`whitespace-nowrap text-right text-amount tabular-nums lg:w-35 ${entry.voided === true ? "text-text-secondary" : tone}`}
     >
       {`${income ? "+" : "−"} ${formatMoney(entry.amount, locale)}`}
     </span>
@@ -28,13 +28,13 @@ function Main({ entry }: { entry: Entry }): VNode {
   const { locale, t } = useI18n();
   const voided = entry.voided === true;
   return (
-    <div class="flex min-w-0 flex-1 flex-col items-start gap-1 md:flex-row md:items-center md:gap-2">
+    <div class="flex min-w-0 flex-1 flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-2">
       <span
-        class={`text-body-strong md:w-80 ${voided ? "text-text-secondary" : "text-text-primary"}`}
+        class={`text-body-strong lg:w-1/2 lg:max-w-80 lg:shrink-0 ${voided ? "text-text-secondary" : "text-text-primary"}`}
       >
         {entry.name}
       </span>
-      <span class="text-label text-text-secondary md:hidden">
+      <span class="text-label text-text-secondary lg:hidden">
         {`${formatDayMonth(entry.date, locale)} · ${entry.account}`}
       </span>
       <span class="flex flex-wrap gap-1">
@@ -47,18 +47,22 @@ function Main({ entry }: { entry: Entry }): VNode {
   );
 }
 
-// One entry: a table row from 768px up, stacked below. Sign and colour both carry the kind.
+// One entry: a table row from 1024px up, stacked below. Sign and colour both carry the kind.
 function EntryRow({ entry, actions }: Props): VNode {
   const { locale } = useI18n();
   return (
     <li class="flex items-center gap-3 border-border-default border-b bg-bg-surface px-4 py-3">
-      <span class="hidden w-14 text-body text-text-secondary md:block">
+      <span class="hidden w-14 text-body text-text-secondary lg:block">
         {formatDayMonth(entry.date, locale)}
       </span>
       <Main entry={entry} />
-      <span class="hidden w-45 text-body text-text-secondary md:block">{entry.account}</span>
+      <span class="hidden w-45 text-body text-text-secondary lg:block">{entry.account}</span>
       <Amount entry={entry} />
-      <ActionMenu name={entry.name} actions={actions} />
+      {actions.length === 0 ? (
+        <span class="size-8 shrink-0" />
+      ) : (
+        <ActionMenu name={entry.name} actions={actions} />
+      )}
     </li>
   );
 }
