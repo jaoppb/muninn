@@ -1,0 +1,210 @@
+name: Release
+
+# A merged version bump (`just release-bump`) changes the workspace version on main. This workflow
+# tags that commit, publishes the image to ghcr.io and then creates the GitHub release.
+# `just release-tag-push` tags only when the push itself changed the version. Tags pushed with
+# GITHUB_TOKEN trigger no other workflow, so everything happens here. workflow_dispatch is the
+# recovery path: it releases exactly the given tag.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - Cargo.toml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z or vX.Y.Z-rc.N). Created on this commit when missing.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Tag the Release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only the tagging is serialized: a run waiting behind a whole release could be replaced by a
+    # newer pending run and drop a version bump.
+    concurrency:
+      group: release-tag
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.push.outputs.tag || steps.dispatch.outputs.tag }}
+      prerelease: ${{ steps.push.outputs.prerelease || steps.dispatch.outputs.prerelease }}
+    steps:
+      # Full history: the push path compares with the commit before the push. The checkout keeps
+      # its credentials because the tag is pushed with them.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up the flake devShell
+        uses: ./.github/actions/nix-devshell
+        with:
+          save-cache: 'false'
+
+      - name: Tag a version bump pushed to main
+        id: push
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: nix develop --command just release-tag-push "${BEFORE}" "${AFTER}"
+
+      - name: Tag or verify the requested release
+        id: dispatch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: nix develop --command just release-tag-dispatch "${TAG}"
+
+  image:
+    name: Release Image (${{ matrix.arch }})
+    needs: tag
+    if: needs.tag.outputs.tag != ''
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Set up the flake devShell
+        uses: ./.github/actions/nix-devshell
+        with:
+          save-cache: 'false'
+
+      - name: Build the image and check that it runs
+        run: nix develop --command just image-smoke
+
+      # ./result is a link into the Nix store.
+      - name: Copy the image out of the store
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: cp --dereference result "muninn-${ARCH}.tar.gz"
+
+      - name: Keep the image for the publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.arch }}
+          path: muninn-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    name: Publish the Image
+    needs: [tag, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - name: Checkout the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Set up the flake devShell
+        uses: ./.github/actions/nix-devshell
+        with:
+          save-cache: 'false'
+
+      - name: Download the images
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: images
+
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin <<< "${TOKEN}"
+
+      - name: Publish the multi-arch image
+        id: image
+        env:
+          TAG: ${{ needs.tag.outputs.tag }}
+        run: nix develop --command just image-publish "${IMAGE}" "${TAG}" images/*.tar.gz
+
+      - name: Attest the build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+
+  release:
+    name: Create the GitHub Release
+    needs: [tag, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Set up the flake devShell
+        uses: ./.github/actions/nix-devshell
+        with:
+          save-cache: 'false'
+
+      - name: Create the release with its changelog section
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.tag.outputs.tag }}
+        run: nix develop --command just release-publish "${TAG}"
+
+  # The bump closed the milestone in tools.toml; this applies it. Only after a push: a recovery
+  # run may release an old commit, whose tools.toml would undo later milestone changes.
+  milestones:
+    name: Sync the Milestones
+    needs: [tag, release]
+    if: github.event_name == 'push' && needs.tag.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Set up the flake devShell
+        uses: ./.github/actions/nix-devshell
+        with:
+          save-cache: 'false'
+
+      - name: Apply the milestones of tools.toml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: nix develop --command just milestones-sync

@@ -30,6 +30,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - A container image with a static `muninn` and the web app, built by `nix build` and checked on x86_64 and aarch64 in CI, a Compose setup with Caddy in `deploy/`, and the self-hosting guide in `docs/self-hosting.md` (#31, #107)
 - Bank accounts in the web app: the list with balances, the first-run state that leads to the first account, and open, rename and archive in English and Brazilian Portuguese. Success toasts sit at the bottom right from 768px up (#27, #106)
 - Expenses through the API: register, amend, void and get one, paid from a bank account at one of the person's places with an optional note and tags; account balances now follow them (#15, #108)
+- A release pipeline: merging the pull request of `just release-bump` tags the version, publishes the multi-arch image `ghcr.io/jaoppb/muninn` with a build provenance attestation and creates the GitHub release from the changelog; the self-hosting guide now pulls that image (#32, #110)
 
 ### Changed
 

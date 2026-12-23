@@ -205,6 +205,22 @@ release-bump target *args:
 release-check:
     tools release check
 
+# Tag the pushed head when the push changed the version (the release workflow).
+release-tag-push before after:
+    tools release tag push {{ quote(before) }} {{ quote(after) }}
+
+# Recovery: create the release tag at HEAD when missing, or release it as it is.
+release-tag-dispatch tag:
+    tools release tag dispatch {{ quote(tag) }}
+
+# Push the image archives of a release as one multi-arch image (needs `docker login`).
+image-publish repository tag +archives:
+    scripts/image-publish.sh {{ quote(repository) }} {{ quote(tag) }} {{ archives }}
+
+# Create the GitHub release of a tag from its CHANGELOG.md section.
+release-publish tag:
+    scripts/release-publish.sh {{ quote(tag) }}
+
 # Fail when a pull request that touches the watched paths has no CHANGELOG.md entry.
 changelog-check base labels="":
     #!/usr/bin/env bash

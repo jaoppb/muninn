@@ -5,19 +5,43 @@ This guide runs Muninn on one Linux host with Docker Compose, behind [Caddy](htt
 ## What you need
 
 - A Linux host with systemd, x86_64 or aarch64, with [Docker Engine and the Compose plugin](https://docs.docker.com/engine/install/).
-- [Nix](https://nixos.org/download/) and git, to build the image. No image is published yet.
+- git, for the Compose files in `deploy/`.
 - A domain name that points at the host, with ports 80 and 443 reachable.
 
-## Build the image
+## Get Muninn
 
 ```bash
 git clone https://github.com/jaoppb/muninn.git
 cd muninn
-nix --extra-experimental-features 'nix-command flakes' build
-docker load < result
 ```
 
-The image holds one static `muninn` binary with the web app in it, tagged `muninn:latest`. The first build takes several minutes.
+Each [release](https://github.com/jaoppb/muninn/releases) publishes the image `ghcr.io/jaoppb/muninn` for x86_64 and aarch64, so there is one from the first release on. Choose a version and pin it:
+
+```bash
+echo 'MUNINN_IMAGE=ghcr.io/jaoppb/muninn:0.1.0' >> deploy/.env   # the version you chose
+```
+
+A release is tagged with its version (`0.1.0`), its minor line (`0.1`) and `latest`; a release candidate only with its own (`0.1.0-rc.1`). Without `MUNINN_IMAGE`, Compose runs `latest`.
+
+### Check where the image came from
+
+Every published image carries a build provenance attestation. With the [GitHub CLI](https://cli.github.com), signed in:
+
+```bash
+gh attestation verify oci://ghcr.io/jaoppb/muninn:0.1.0 --repo jaoppb/muninn
+```
+
+### Or build the image yourself
+
+This needs [Nix](https://nixos.org/download/) instead of a release:
+
+```bash
+nix --extra-experimental-features 'nix-command flakes' build
+docker load < result
+echo 'MUNINN_IMAGE=muninn:latest' >> deploy/.env
+```
+
+The image holds one static `muninn` binary with the web app in it. The first build takes several minutes.
 
 ## Keep logs for 30 days at most
 
@@ -36,7 +60,7 @@ This applies to the whole journal of the host, not only to Muninn. Only root and
 
 ```bash
 cd deploy
-echo 'MUNINN_DOMAIN=muninn.example.org' > .env   # your domain
+echo 'MUNINN_DOMAIN=muninn.example.org' >> .env   # your domain
 docker compose up -d
 curl https://muninn.example.org/api/v1/health/ready
 ```
@@ -140,7 +164,14 @@ docker compose up -d
 
 ## Upgrade
 
-Muninn takes no backup before it migrates the database, so [back it up](#back-up-the-database) first. Read the [changelog](../CHANGELOG.md), then:
+Muninn takes no backup before it migrates the database, so [back it up](#back-up-the-database) first. Read the [changelog](../CHANGELOG.md), note the version you run, set the new one in `MUNINN_IMAGE` in `deploy/.env`, then:
+
+```bash
+git pull
+cd deploy && docker compose pull muninn && docker compose up -d
+```
+
+If you build the image yourself, keep the old one and build the new one instead:
 
 ```bash
 git pull
@@ -158,7 +189,7 @@ docker compose run --rm muninn read-models rebuild --all
 docker compose up -d
 ```
 
-To go back, run `docker tag muninn:previous muninn:latest` and restore the backup taken before the upgrade: an older version may not read a migrated database.
+To go back, set the old version in `MUNINN_IMAGE` (your own build: `docker tag muninn:previous muninn:latest`), and restore the backup taken before the upgrade: an older version may not read a migrated database.
 
 ## Security
 

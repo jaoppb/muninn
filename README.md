@@ -13,7 +13,7 @@ Muninn is a Rust API (domain-driven, feature-sliced, event-sourced on SQLite) wi
 
 ## Self-hosting
 
-[`docs/self-hosting.md`](docs/self-hosting.md) builds the container image and runs it behind a reverse proxy with TLS, with backups, upgrades and what an operator must know about security.
+[`docs/self-hosting.md`](docs/self-hosting.md) runs the container image behind a reverse proxy with TLS, with backups, upgrades and what an operator must know about security.
 
 ## Configuration
 
