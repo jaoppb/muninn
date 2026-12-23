@@ -124,4 +124,4 @@ function AccountSet(props: { accounts: readonly Account[]; choices: Choices }): 
   );
 }
 
-export { AccountSet, Empty, Failed, Skeletons };
+export { AccountSet, Empty, Failed, Panel, Skeletons };

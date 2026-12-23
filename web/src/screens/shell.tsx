@@ -10,6 +10,7 @@ import { useSession } from "../session/context.ts";
 import { sectionPaths } from "../session/destination.ts";
 import { AccountsPage } from "./accounts/accounts-page.tsx";
 import { EntryDialog } from "./entry/entry-dialog.tsx";
+import { MonthPage } from "./month/month-page.tsx";
 import { Toasts } from "./toasts.tsx";
 import { NotifyContext, useToasts } from "./use-toasts.ts";
 
@@ -70,10 +71,14 @@ function useAdding() {
 interface PageProps {
   section: Section;
   revision: number;
+  onAdd: () => void;
 }
 
-function Page({ section, revision }: PageProps): VNode {
+function Page({ section, revision, onAdd }: PageProps): VNode {
   const { t } = useI18n();
+  if (section === "month") {
+    return <MonthPage revision={revision} onAdd={onAdd} />;
+  }
   return section === "accounts" ? (
     <AccountsPage revision={revision} />
   ) : (
@@ -99,7 +104,7 @@ function Shell({ section, email }: { section: Section; email: string }): VNode {
           <UserMenuButton place="top-bar" {...menu} />
         </TopBar>
         <main class="min-h-0 flex-1 overflow-auto">
-          <Page section={section} revision={revision} />
+          <Page section={section} revision={revision} onAdd={open} />
         </main>
         <BottomBar {...navigation} />
         {adding === undefined ? null : (
