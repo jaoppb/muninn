@@ -35,6 +35,11 @@ function KindToggle({ state }: { state: EntryForm }): VNode {
   );
 }
 
+// An entry being amended is not edited before its lists have arrived.
+function waiting({ form, amending, lists }: EntryForm): boolean {
+  return form.busy || (amending !== undefined && lists.lists.status !== "ready");
+}
+
 // An amount in a currency with other decimals would be another amount: start over.
 function useSameDecimals(state: EntryForm, currency: string): void {
   const digits = minorDigits(currency);
@@ -50,8 +55,8 @@ function useSameDecimals(state: EntryForm, currency: string): void {
 
 function Amount({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
-  const { draft, problems, account, form } = state;
-  const currency = account?.balance.currency ?? usual;
+  const { draft, problems, account } = state;
+  const currency = account?.balance.currency ?? state.amending?.value.currency ?? usual;
   useSameDecimals(state, currency);
   const { minorUnits } = draft.draft;
   return (
@@ -61,7 +66,7 @@ function Amount({ state }: { state: EntryForm }): VNode {
       value={minorUnits === undefined ? undefined : { minorUnits, currency }}
       onChange={(amount): void => draft.change(() => ({ minorUnits: amount?.minorUnits }))}
       error={problems.errors.amount}
-      disabled={form.busy}
+      disabled={waiting(state)}
       initialFocus={true}
     />
   );
@@ -90,7 +95,7 @@ function AccountSelect({ state }: { state: EntryForm }): VNode {
 
 function When({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
-  const { draft, problems, form } = state;
+  const { draft, problems } = state;
   return (
     <div class="grid gap-3 md:grid-cols-2">
       <DateField
@@ -99,7 +104,7 @@ function When({ state }: { state: EntryForm }): VNode {
         value={draft.draft.date}
         onChange={(date): void => draft.change(() => ({ date }))}
         error={problems.errors.date}
-        disabled={form.busy}
+        disabled={waiting(state)}
       />
       <AccountSelect state={state} />
     </div>
@@ -108,7 +113,7 @@ function When({ state }: { state: EntryForm }): VNode {
 
 // The place of an expense or the source of an income.
 function Counterparty({ state }: { state: EntryForm }): VNode {
-  const { draft, lists, problems, creating, form } = state;
+  const { draft, lists, problems, creating } = state;
   const place = draft.draft.kind === "expense";
   const catalog = place ? "places" : "sources";
   const key = place ? "placeId" : "sourceId";
@@ -122,14 +127,14 @@ function Counterparty({ state }: { state: EntryForm }): VNode {
       onChange={(item): void => draft.change(() => ({ [key]: item?.id }))}
       onCreate={(name): void => creating.create(catalog, name)}
       error={problems.errors[place ? "place" : "source"]}
-      disabled={form.busy}
+      disabled={waiting(state)}
     />
   );
 }
 
 function Details({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
-  const { draft, lists, problems, creating, form } = state;
+  const { draft, lists, problems, creating } = state;
   const { tags, status } = lists.lists;
   return (
     <>
@@ -139,7 +144,7 @@ function Details({ state }: { state: EntryForm }): VNode {
         onChange={(chosen): void => draft.change(() => ({ tagIds: chosen.map(({ id }) => id) }))}
         onCreate={(name): void => creating.create("tags", name)}
         error={problems.errors.tags}
-        disabled={status === "loading" || form.busy}
+        disabled={status === "loading" || waiting(state)}
       />
       <Field
         label={t("entry.note")}
@@ -151,7 +156,7 @@ function Details({ state }: { state: EntryForm }): VNode {
           autocomplete: "off",
           placeholder: t("entry.note_placeholder"),
           maxLength: longestNote,
-          disabled: form.busy,
+          disabled: waiting(state),
         }}
       />
     </>

@@ -12,6 +12,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - `GET /entries` and `GET /accounts/{id}/entries` list expenses and incomes together, filtered by period, account, tag, kind, state and text in the place, source or note, newest date first with cursor paging. An existing database must run `muninn read-models rebuild --all` once after upgrading, or the server refuses to start (#17, #118)
 - Registering expenses and incomes in the web app: the Add entry dialog behind the Add button, with an Expense/Income toggle, places, sources and tags created by typing their name, the last used bank account preselected, and "Save and add another" (#28, #119)
 - The month view as the home screen of the web app: income, expenses and balance per currency, totals by tag and by bank account with balances at the start and end of the month, previous and next months kept in the address, and links from each total to its entries (#30, #121)
+- The entries list in the web app: search and filters by period, accounts, kind and tags kept in the address, pages loaded on demand, voided entries on request, and amending or voiding an entry from its row (#29, #126)
 
 ## [0.1.0-rc.1] - 2026-12-23
 

@@ -7,7 +7,7 @@ function TableHeader(): VNode {
   return (
     <div
       aria-hidden="true"
-      class="hidden gap-3 bg-bg-subtle px-4 py-2 text-label text-text-secondary md:flex"
+      class="hidden gap-3 bg-bg-subtle px-4 py-2 text-label text-text-secondary lg:flex"
     >
       <span class="w-14">{t("entry.date")}</span>
       <span class="min-w-0 flex-1">{t("entry.what")}</span>

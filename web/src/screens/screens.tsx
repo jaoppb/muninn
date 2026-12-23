@@ -14,9 +14,15 @@ type Known = Extract<Session, { status: "anonymous" | "signedIn" }>;
 // Sends the person where they belong before anything is painted.
 function useRedirect(session: Known): boolean {
   const { registration } = useSession();
-  const { path, route } = useLocation();
+  const { path, url, route } = useLocation();
   const returnTo = useRef<string | undefined>(undefined);
-  const redirect = destination({ session, registration, path, returnTo: returnTo.current });
+  const redirect = destination({
+    session,
+    registration,
+    path,
+    address: url,
+    returnTo: returnTo.current,
+  });
   useLayoutEffect(() => {
     if (redirect === undefined) {
       // Arrived: the return path is used up.

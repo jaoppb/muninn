@@ -1,0 +1,76 @@
+// The rows of the list and the way to the next page.
+import type { VNode } from "preact";
+import { Button } from "../../components/atoms/button.tsx";
+import { Alert } from "../../components/molecules/alert.tsx";
+import { EntryRow } from "../../components/organisms/entry-row.tsx";
+import { TableHeader } from "../../components/organisms/table-header.tsx";
+import type { Entry as Row } from "../../components/types.ts";
+import { useI18n } from "../../i18n/context.ts";
+import type { Choices, Entry } from "./requests.ts";
+import type { More } from "./use-entries.ts";
+import type { Names } from "./use-names.ts";
+
+function rowOf(entry: Entry, names: Names): Row {
+  const nameIn = (list: readonly { id: string; name: string }[], id: string): string =>
+    list.find((item) => item.id === id)?.name ?? "";
+  const who =
+    entry.kind === "expense"
+      ? nameIn(names.places, entry.placeId)
+      : nameIn(names.sources, entry.sourceId);
+  return {
+    kind: entry.kind,
+    date: entry.date,
+    name: who,
+    account: nameIn(names.accounts, entry.accountId),
+    tags: entry.tagIds.map((id) => nameIn(names.tags, id)).filter((name) => name !== ""),
+    amount: entry.value,
+    voided: entry.voided,
+  };
+}
+
+interface Props {
+  items: readonly Entry[];
+  names: Names;
+  choices: Choices;
+}
+
+function Rows({ items, names, choices }: Props): VNode {
+  const { t } = useI18n();
+  return (
+    <div class="overflow-clip rounded-lg border border-border-default md:rounded-none md:border-0">
+      <TableHeader />
+      <ul>
+        {items.map((entry) => (
+          <EntryRow
+            key={`${entry.kind}:${entry.id}`}
+            entry={rowOf(entry, names)}
+            // A voided entry accepts no further change, so it offers none.
+            actions={
+              entry.voided
+                ? []
+                : [
+                    { label: t("entries.amend"), onSelect: () => choices.onAmend(entry) },
+                    { label: t("entries.void"), onSelect: () => choices.onVoid(entry) },
+                  ]
+            }
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function NextPage({ more, onMore }: { more: More; onMore: () => void }): VNode {
+  const { t } = useI18n();
+  const failed = more === "failed";
+  return (
+    <div class="flex flex-col items-center gap-3">
+      {failed ? <Alert kind="error" message={t("entries.more_failed")} /> : null}
+      <Button variant="secondary" loading={more === "loading"} onClick={onMore}>
+        {t(failed ? "common.retry" : "entries.load_more")}
+      </Button>
+    </div>
+  );
+}
+
+export { NextPage, Rows };

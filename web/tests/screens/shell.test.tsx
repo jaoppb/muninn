@@ -53,7 +53,9 @@ describe("signing out", () => {
 
     await signOut();
 
-    expect((await screen.findByRole("status")).textContent).toBe("You signed out.");
+    // The page left behind has a status of its own while it loads.
+    const said = await screen.findByText("You signed out.");
+    expect(said.closest("[role=status]")).toBeTruthy();
     expect(sent(signOutKey)[0]?.headers.get("X-CSRF-Token")).toBe(session.csrfToken);
     fireEvent.input(screen.getByLabelText("Email"), { target: { value: user.email } });
     fireEvent.input(screen.getByLabelText("Password"), { target: { value: "password" } });

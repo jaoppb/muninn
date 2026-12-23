@@ -27,7 +27,7 @@ const books = (): Routes => ({
   "POST /incomes": answer({}, status.created),
 });
 
-async function add(routes: Routes = {}, path = "/entries") {
+async function add(routes: Routes = {}, path = "/accounts") {
   const app = open(path, { ...books(), ...routes });
   const [button] = await screen.findAllByRole("button", { name: "Add" });
   (button as HTMLElement).focus();
