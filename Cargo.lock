@@ -994,6 +994,7 @@ dependencies = [
  "muninn-core",
  "muninn-entries",
  "muninn-identity",
+ "muninn-reports",
  "muninn-shared",
  "rusqlite",
  "serde",
@@ -1073,6 +1074,24 @@ dependencies = [
  "serde_json",
  "sha2",
  "subtle",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "utoipa-axum",
+]
+
+[[package]]
+name = "muninn-reports"
+version = "0.1.0-rc.1"
+dependencies = [
+ "axum",
+ "muninn-accounts",
+ "muninn-core",
+ "muninn-entries",
+ "muninn-shared",
+ "rusqlite",
+ "serde",
  "thiserror",
  "tokio",
  "tracing",

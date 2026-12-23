@@ -14,6 +14,9 @@ pub(super) const RENAMED: &str = "accounts.BankAccountRenamed";
 pub(super) const CORRECTED: &str = "accounts.OpeningBalanceCorrected";
 pub(super) const ARCHIVED: &str = "accounts.BankAccountArchived";
 
+/// The stored types of the account events: opened, renamed, opening corrected and archived.
+pub const EVENT_TYPES: [&str; 4] = [OPENED, RENAMED, CORRECTED, ARCHIVED];
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MoneyV1 {

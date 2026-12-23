@@ -5,6 +5,7 @@ members = [
     "crates/features/accounts",
     "crates/features/entries",
     "crates/features/identity",
+    "crates/features/reports",
     "crates/server",
     "crates/shared",
     "tests/architecture",
@@ -33,6 +34,7 @@ muninn-accounts = { path = "crates/features/accounts" }
 muninn-core = { path = "crates/core" }
 muninn-entries = { path = "crates/features/entries" }
 muninn-identity = { path = "crates/features/identity" }
+muninn-reports = { path = "crates/features/reports" }
 muninn-shared = { path = "crates/shared" }
 proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
 rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }

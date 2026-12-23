@@ -1,0 +1,90 @@
+//! What the events of the other slices mean to a report. Both adapters read them through this.
+
+use muninn_accounts::events::Opening as RecordedOpening;
+use muninn_core::Uuid;
+use muninn_core::calendar::CalendarDate;
+use muninn_core::money::Money;
+use muninn_entries::events::{CounterpartyId, EntryDetails, EntryEvent, EntryKind};
+
+use crate::domain::{AccountId, Opening, TagId};
+
+/// The values of an entry that a report needs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Posted {
+    account: AccountId,
+    /// Above zero for income, below it for an expense.
+    signed: Money,
+    date: CalendarDate,
+    tags: Vec<TagId>,
+}
+
+impl Posted {
+    /// `signed` on `account` on `date`, without tags.
+    pub(super) const fn new(account: AccountId, signed: Money, date: CalendarDate) -> Self {
+        Self {
+            account,
+            signed,
+            date,
+            tags: Vec::new(),
+        }
+    }
+
+    pub(super) fn tagged(mut self, tags: Vec<TagId>) -> Self {
+        self.tags = tags;
+        self
+    }
+
+    pub(super) const fn account(&self) -> AccountId {
+        self.account
+    }
+
+    pub(super) const fn signed(&self) -> Money {
+        self.signed
+    }
+
+    pub(super) const fn date(&self) -> CalendarDate {
+        self.date
+    }
+
+    pub(super) fn tags(&self) -> &[TagId] {
+        &self.tags
+    }
+}
+
+/// What an entry event does.
+pub(super) enum EntryChange {
+    /// The entry now has these values.
+    Put(Posted),
+    /// It counts nowhere.
+    Void,
+}
+
+fn posted<K: EntryKind>(details: &EntryDetails<K>) -> Posted
+where
+    CounterpartyId<K>: Copy,
+{
+    let (posting, description) = (details.posting(), details.description());
+    let money = posting.amount().money();
+    let signed = K::FLOW.signed(money.minor_units());
+    let tags = description.tags().iter();
+    let account = AccountId::from(Uuid::from(posting.account()));
+    let signed = Money::new(signed, money.currency());
+    let tags = tags.map(|tag| TagId::from(Uuid::from(tag)));
+    Posted::new(account, signed, posting.date()).tagged(tags.collect())
+}
+
+pub(super) fn entry_change<K: EntryKind>(event: &EntryEvent<K>) -> EntryChange
+where
+    CounterpartyId<K>: Copy,
+{
+    match event {
+        EntryEvent::Registered(details) | EntryEvent::Amended(details) => {
+            EntryChange::Put(posted(details))
+        }
+        EntryEvent::Voided => EntryChange::Void,
+    }
+}
+
+pub(super) const fn opening(recorded: RecordedOpening) -> Opening {
+    Opening::new(recorded.balance(), recorded.date())
+}

@@ -27,6 +27,7 @@ use muninn_shared::config::Registration;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::{PASSWORD_PEPPER, Store, Subkey};
 
+use crate::money_views::MoneyViews;
 use crate::movements::{BookStandings, EntryMovements};
 
 /// The password pepper port over the store's subkey (ADR 0010).
@@ -123,7 +124,7 @@ fn incomes(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Arc
 pub struct AppState {
     store: Store,
     identity: Arc<Service>,
-    accounts: Arc<AccountService>,
+    money: MoneyViews,
     entries: Entries,
 }
 
@@ -132,6 +133,10 @@ impl AppState {
     #[must_use]
     pub fn identity(&self) -> &Service {
         &self.identity
+    }
+
+    pub(crate) const fn money(&self) -> &MoneyViews {
+        &self.money
     }
 
     pub(crate) fn shared_identity(&self) -> Arc<Service> {
@@ -181,12 +186,6 @@ impl FromRef<AppState> for Arc<IncomeService> {
     }
 }
 
-impl FromRef<AppState> for Arc<AccountService> {
-    fn from_ref(state: &AppState) -> Self {
-        Self::clone(&state.accounts)
-    }
-}
-
 fn accounts(store: Store, clock: Arc<dyn Clock>) -> Arc<AccountService> {
     let movements = AnyMovements::new(EntryMovements::new(SqliteFlows::new(store.clone())));
     let accounts = SqliteAccounts::new(store);
@@ -231,7 +230,7 @@ pub async fn state_with_clock(
     Ok(AppState {
         entries: Entries::new(&store, clock, Arc::clone(&accounts)),
         identity: Arc::new(identity.await?),
-        accounts,
+        money: MoneyViews::new(&store, accounts),
         store,
     })
 }

@@ -24,6 +24,7 @@ muninn-accounts.workspace = true
 muninn-core.workspace = true
 muninn-entries.workspace = true
 muninn-identity.workspace = true
+muninn-reports.workspace = true
 muninn-shared.workspace = true
 serde.workspace = true
 thiserror.workspace = true
