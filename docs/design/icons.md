@@ -1,6 +1,6 @@
 # Preset icons
 
-The design note of #128: how bank accounts, credit cards, places, sources and tags get an icon, and how entry forms pick them. The decision is [ADR 0016](../adr/0016-preset-icons-picked-not-typed.md); this note holds the detail the follow-up issues build from. The screens are drawn in Figma first (#129, ADR [0008](../adr/0008-figma-before-code.md)), and Figma wins on anything visual.
+The design note of #128: how bank accounts, credit cards, places, sources and tags get an icon, and how entry forms pick them. The decision is [ADR 0016](../adr/0016-preset-icons-picked-not-typed.md); this note holds the detail its follow-up issues build from: #140 (the catalogue, tags, places and sources), #141 (search), #142 (bank accounts), #143 (credit cards), #144 (web icon and picker), #145 (entry form), #146 (web accounts) and #147 (colour). The screens are drawn in Figma first (#129, ADR [0008](../adr/0008-figma-before-code.md)), and Figma wins on anything visual.
 
 ## 1. Icon set
 
@@ -141,9 +141,9 @@ The card event is not released yet, so it takes the optional icon in place, with
 
 **Existing items.** No event is written at upgrade. The upcaster of a version 1 creation event gives the brand key whose alias matches the stored name (the institution, for a bank account), compared with the name normalization of #14, else no icon. Its copy of the alias table is frozen in the codec forever; `accounts` and `entries` are isolated from each other, so each is bound by it.
 
-**Read models.** A SQL migration per slice adds the column and fills it with the same match, and must give what a replay gives. The `entries` item tables have `name_key` for this. The bank account table has no folded column, and SQLite folds only ASCII case, so the accounts follow-up has to settle how `Itaú` becomes `brand-itau` there.
+**Read models.** A SQL migration per slice adds the column and fills it with the same match, and must give what a replay gives. The `entries` item tables have `name_key` for this. The bank account table has no folded column, and SQLite folds only ASCII case, so #142 has to settle how `Itaú` becomes `brand-itau` there.
 
-**Colour** is reserved beside the icon: an optional stable key from a closed palette in `crates/core`, never a hex value, on every kind, in the same creation events, changed by its own event and action. It tints non-brand glyphs and tag chips only. Its follow-up decides the palette with #129 and amends the One Accent Rule of `DESIGN.md`. It extends the version 2 events while they are unreleased, so it too merges before v0.2.0.
+**Colour** is reserved beside the icon: an optional stable key from a closed palette in `crates/core`, never a hex value, on every kind, in the same creation events, changed by its own event and action. It tints non-brand glyphs and tag chips only. #147 decides the palette with #129 and amends the One Accent Rule of `DESIGN.md`. It extends the version 2 events while they are unreleased, so it too merges before v0.2.0.
 
 ## 3. Picking, not typing
 
@@ -183,7 +183,7 @@ A fixed icon per method, mapped in the web app only: no API field, no choice, an
 
 The `credit_card` method that #37 adds is not decided here.
 
-**The Pix mark** is a trademark of the Central Bank of Brazil. Its [brand manual](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/I_manual_uso_marca_pix.pdf) (version 1.6, 14 May 2025) lets an interface that uses icons show the symbol alone, on these terms, which #129 and the web follow-ups keep:
+**The Pix mark** is a trademark of the Central Bank of Brazil. Its [brand manual](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/I_manual_uso_marca_pix.pdf) (version 1.6, 14 May 2025) lets an interface that uses icons show the symbol alone, on these terms, which #129 and #144 keep:
 
 - Use the files the Central Bank provides; never redraw it, and take the outline version only from those files.
 - Draw it at 24px or more. The app's other icons are 20px, so a row of payment methods has to be drawn at 24px.
