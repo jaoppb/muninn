@@ -3,6 +3,7 @@
 mod book;
 mod entry;
 mod error;
+mod listing;
 mod page;
 mod ports;
 
@@ -13,6 +14,10 @@ pub use entry::{
     References,
 };
 pub use error::{Busy, ItemRefusal, PortError, WriteError};
+pub use listing::{
+    Among, Criteria, EntryList, EntryListing, EntryPage, EntryPosition, EntryQuery, Listable,
+    ListedEntry, ListedKind, ListedState, Period, Selection,
+};
 pub use page::{Filter, Page, PageQuery, PageSize};
 pub use ports::{ItemChange, ItemRepository, Tags};
 

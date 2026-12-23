@@ -8,6 +8,7 @@ use muninn_core::event_store::{
     Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
     NonEmpty, StreamRef, StreamWrite,
 };
+use muninn_core::ids::UserId;
 use muninn_core::money::Money;
 use muninn_shared::store::events::MemoryEventStream;
 
@@ -88,6 +89,17 @@ impl<K: EntryKind> MemoryEntries<K> {
     }
 }
 
+async fn profiles<K: EntryKind>(
+    entries: &MemoryEntries<K>,
+    keys: Vec<EntryKey>,
+) -> Result<Vec<EntryProfile<K>>, PortError> {
+    let mut found = Vec::new();
+    for key in keys {
+        found.extend(entries.folded(key).await?);
+    }
+    Ok(found)
+}
+
 async fn summed<K: EntryKind>(
     entries: &MemoryEntries<K>,
     keys: Vec<EntryKey>,
@@ -137,6 +149,15 @@ impl<K: EntryKind> EntryRepository for MemoryEntries<K> {
         let new = change.expected() == ExpectedVersion::NoStream;
         new.then(|| self.registered().push(key));
         Ok(())
+    }
+}
+
+impl<K: EntryKind> MemoryEntries<K> {
+    /// Every entry of `owner`, voided or not.
+    pub(super) async fn all(&self, owner: UserId) -> Result<Vec<EntryProfile<K>>, PortError> {
+        let mut keys = self.registered().clone();
+        keys.retain(|key| key.owner() == owner);
+        profiles(self, keys).await
     }
 }
 

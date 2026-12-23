@@ -73,6 +73,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The entries on one account, filtered as `/entries` is. */
+        get: operations["list_account_entries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{id}/rename": {
         parameters: {
             query?: never;
@@ -84,6 +101,23 @@ export interface paths {
         put?: never;
         /** Rename an account. */
         post: operations["rename_account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The person's expenses and incomes, newest date first. The filters combine with AND. */
+        get: operations["list_entries"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -743,6 +777,20 @@ export interface components {
             /** @description Up to 20 tags; absent for none. */
             tagIds?: string[] | null;
         };
+        /** @description A page of entries, newest date first. */
+        EntryList: {
+            items: components["schemas"]["EntryResource"][];
+            /** @description The `cursor` of the next page, `null` on the last one. */
+            next: string | null;
+        };
+        /** @description An expense or an income, as `kind` says. */
+        EntryResource: (components["schemas"]["ExpenseResource"] & {
+            /** @enum {string} */
+            kind: "expense";
+        }) | (components["schemas"]["IncomeResource"] & {
+            /** @enum {string} */
+            kind: "income";
+        });
         /** @description The body of every failed request. */
         ErrorBody: {
             /** @description Why the request failed. */
@@ -1497,6 +1545,82 @@ export interface operations {
             };
         };
     };
+    list_account_entries: {
+        parameters: {
+            query?: {
+                /** @description First day, `YYYY-MM-DD`, included. */
+                from?: string;
+                /** @description Last day, included. Not before `from`. */
+                to?: string;
+                /** @description With any of these tags. */
+                tagId?: string[];
+                /** @description Both when absent. */
+                kind?: "expense" | "income";
+                /** @description `active` when absent. */
+                state?: "active" | "voided" | "all";
+                /** @description Found in the place or source name or in the note, ignoring case, accents and extra spaces. */
+                q?: string;
+                /** @description How many, from 1 to 100. 50 when absent. */
+                limit?: number;
+                /** @description The `next` of the page before. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The bank account, archived or not */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryList"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     rename_account: {
         parameters: {
             query?: never;
@@ -1608,6 +1732,72 @@ export interface operations {
             };
             /** @description `precondition_required` */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_entries: {
+        parameters: {
+            query?: {
+                /** @description First day, `YYYY-MM-DD`, included. */
+                from?: string;
+                /** @description Last day, included. Not before `from`. */
+                to?: string;
+                /** @description On any of these accounts. */
+                accountId?: string[];
+                /** @description With any of these tags. */
+                tagId?: string[];
+                /** @description Both when absent. */
+                kind?: "expense" | "income";
+                /** @description `active` when absent. */
+                state?: "active" | "voided" | "all";
+                /** @description Found in the place or source name or in the note, ignoring case, accents and extra spaces. */
+                q?: string;
+                /** @description How many, from 1 to 100. 50 when absent. */
+                limit?: number;
+                /** @description The `next` of the page before. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryList"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -23,8 +23,8 @@ use super::entry_support::{
 };
 use super::support::{run, user};
 
-/// Entries of one kind as the contract sees them. There is no list yet (#17), so what a person is shown is
-/// what they can read among the expenses made here.
+/// Entries of one kind as the contract sees them. The list of both kinds has its own
+/// contract; here what a person is shown is what they can read among the entries made here.
 struct Entries<R, P, T, F> {
     world: World<R, P, T, F>,
     made: Mutex<Vec<EntryId>>,

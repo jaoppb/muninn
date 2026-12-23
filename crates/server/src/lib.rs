@@ -3,6 +3,7 @@
 pub mod app;
 pub mod cli;
 pub mod edge;
+pub mod entries;
 pub mod error;
 pub mod gate;
 pub mod health;

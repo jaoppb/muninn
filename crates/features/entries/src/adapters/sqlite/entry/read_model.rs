@@ -10,7 +10,7 @@ use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
 use super::SqliteEntryKind;
-use crate::domain::{EntryDetails, EntryEvent, ExpenseKind, IncomeKind};
+use crate::domain::{EntryDetails, EntryEvent, ExpenseKind, IncomeKind, SearchKey};
 
 /// The read model of the entries of one kind.
 #[derive(Debug, Clone, Copy)]
@@ -57,6 +57,12 @@ fn tag<K: SqliteEntryKind>(
     Ok(())
 }
 
+const PUT: &str = "INSERT INTO entries_entries (entry_id, owner_id, kind, account_id,
+         counterparty_id, minor_units, currency, date, note, voided, version, note_key)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11)
+     ON CONFLICT (kind, entry_id) DO UPDATE SET account_id = ?4, counterparty_id = ?5,
+         minor_units = ?6, currency = ?7, date = ?8, note = ?9, version = ?10, note_key = ?11";
+
 /// Inserts the entry or replaces its values.
 fn put<K: SqliteEntryKind>(
     transaction: &Transaction<'_>,
@@ -66,6 +72,8 @@ fn put<K: SqliteEntryKind>(
     let (posting, description) = (details.posting(), details.description());
     let money = posting.amount().money();
     let counterparty: muninn_core::Uuid = description.counterparty().into();
+    let note = description.note().map(crate::domain::Note::as_str);
+    let note_key = note.and_then(SearchKey::parse);
     let row = params![
         stream.stream_id().to_string(),
         stream.owner().to_string(),
@@ -75,17 +83,11 @@ fn put<K: SqliteEntryKind>(
         money.minor_units(),
         money.currency().code(),
         posting.date().to_string(),
-        description.note().map(crate::domain::Note::as_str),
+        note,
         version(stream)?,
+        note_key.as_ref().map(SearchKey::as_str),
     ];
-    transaction.execute(
-        "INSERT INTO entries_entries (entry_id, owner_id, kind, account_id, counterparty_id,
-             minor_units, currency, date, note, voided, version)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10)
-         ON CONFLICT (kind, entry_id) DO UPDATE SET account_id = ?4, counterparty_id = ?5,
-             minor_units = ?6, currency = ?7, date = ?8, note = ?9, version = ?10",
-        row,
-    )?;
+    transaction.execute(PUT, row)?;
     tag(transaction, stream, details)
 }
 
@@ -118,7 +120,7 @@ impl<K: SqliteEntryKind> ReadModel for EntriesReadModel<K> {
     }
 
     fn revision(&self) -> u32 {
-        1
+        2
     }
 
     fn event_types(&self) -> &'static [&'static str] {
