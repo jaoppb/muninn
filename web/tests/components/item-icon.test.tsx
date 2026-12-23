@@ -64,6 +64,23 @@ describe("the brand suggestion", () => {
     ["Netflix", "brand-netflix"],
     ["Spotify", "brand-spotify"],
     ["iCloud", "brand-icloud"],
+    ["Caixa", "brand-caixa"],
+    ["Caixa Econômica Federal", "brand-caixa"],
+    ["Banco Santander", "brand-santander"],
+    ["C6 Bank", "brand-c6"],
+    ["BTG", "brand-btg-pactual"],
+    ["BTG Pactual", "brand-btg-pactual"],
+    ["XP Investimentos", "brand-xp"],
+    ["Mercado Pago", "brand-mercado-pago"],
+    ["PicPay", "brand-picpay"],
+    ["Banco Neon", "brand-neon"],
+    ["Sicoob", "brand-sicoob"],
+    ["Sicredi", "brand-sicredi"],
+    ["Banrisul", "brand-banrisul"],
+    ["Banco Safra", "brand-safra"],
+    ["PagSeguro", "brand-pagbank"],
+    ["Banco Pan", "brand-banco-pan"],
+    ["TransferWise", "brand-wise"],
   ])("knows %j as %s", (name, key) => {
     expect(brandFor(name)).toBe(key);
   });

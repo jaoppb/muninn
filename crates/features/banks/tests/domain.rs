@@ -65,19 +65,16 @@ fn the_catalogue_holds_the_twenty_known_banks_with_unique_keys() {
 }
 
 #[test]
-fn only_the_five_banks_with_a_logo_have_an_icon() {
-    let drawn: Vec<_> = KnownBank::all()
-        .iter()
-        .filter_map(|known| known.icon().map(Icon::key))
-        .collect();
-    let expected = [
-        "brand-nubank",
-        "brand-itau",
-        "brand-inter",
-        "brand-banco-do-brasil",
-        "brand-bradesco",
-    ];
-    assert_eq!(drawn, expected);
+fn every_known_bank_has_the_brand_icon_of_its_key() {
+    for known in KnownBank::all() {
+        let expected = format!("brand-{}", known.key());
+        assert_eq!(
+            known.icon().map(Icon::key),
+            Some(expected.as_str()),
+            "{}",
+            known.name()
+        );
+    }
 }
 
 #[test]
