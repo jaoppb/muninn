@@ -6,6 +6,8 @@ import { isTheme, type Theme } from "../theme/theme.ts";
 interface Preferences {
   locale?: Locale;
   theme?: Theme;
+  // The bank account of the last saved entry.
+  account?: string;
 }
 
 interface PreferencesStore {
@@ -27,6 +29,9 @@ function parse(text: string): Preferences {
   }
   if ("theme" in value && isTheme(value.theme)) {
     preferences.theme = value.theme;
+  }
+  if ("account" in value && typeof value.account === "string") {
+    preferences.account = value.account;
   }
   return preferences;
 }

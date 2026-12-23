@@ -13,10 +13,12 @@ interface Props {
   onChange: (value: Money | undefined) => void;
   error?: string | undefined;
   disabled?: boolean;
+  // Takes the focus when its dialog opens.
+  initialFocus?: boolean;
 }
 
 function MoneyInput(props: Props): VNode {
-  const { label, currency, value, onChange, error, disabled = false } = props;
+  const { label, currency, value, onChange, error, disabled = false, initialFocus } = props;
   const { locale } = useI18n();
   const [text, setText] = useTypedText(value?.minorUnits, locale, {
     parse: (typed, language) => parseMoney(typed, language, currency)?.minorUnits,
@@ -29,6 +31,7 @@ function MoneyInput(props: Props): VNode {
           <span class="text-text-secondary">{currencySymbol(locale, currency)}</span>
           <input
             {...described}
+            data-initial-focus={initialFocus}
             class={`${bare} text-amount tabular-nums`}
             inputMode="decimal"
             placeholder={formatAmount({ minorUnits: 0, currency }, locale)}

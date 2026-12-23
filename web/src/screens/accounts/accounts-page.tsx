@@ -1,7 +1,6 @@
 // The bank accounts page: the list, its dialogs and what they report.
 import type { VNode } from "preact";
 import { useEffect, useRef } from "preact/hooks";
-import { Toast, ToastRegion } from "../../components/molecules/toast.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { Dialogs } from "./dialogs.tsx";
 import { AccountSet, Empty, Failed, Skeletons } from "./listing.tsx";
@@ -23,21 +22,33 @@ function Body(props: { accounts: ReturnType<typeof useAccounts>; choices: Choice
 }
 
 // What had the focus may be gone once a dialog did its work: give it to the heading.
-function useKeptFocus(after: unknown) {
+function useKeptFocus(after: number) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (after !== undefined && document.activeElement === document.body) {
+    if (after > 0 && document.activeElement === document.body) {
       heading.current?.focus();
     }
   }, [after]);
   return heading;
 }
 
-function AccountsPage(): VNode {
+// Balances move with entries saved elsewhere on the page: read them again when told to.
+function useFollowed(revision: number, refresh: () => Promise<void>): void {
+  const seen = useRef(revision);
+  useEffect(() => {
+    if (seen.current !== revision) {
+      seen.current = revision;
+      refresh();
+    }
+  }, [revision, refresh]);
+}
+
+function AccountsPage({ revision }: { revision: number }): VNode {
   const { t } = useI18n();
   const accounts = useAccounts();
   const overlay = useOverlay();
-  const heading = useKeptFocus(overlay.toast);
+  const heading = useKeptFocus(overlay.done);
+  useFollowed(revision, accounts.refresh);
   const choices: Choices = {
     onOpen: () => overlay.setDialog({ kind: "open" }),
     onRename: ({ id }) => overlay.setDialog({ kind: "rename", accountId: id }),
@@ -54,16 +65,6 @@ function AccountsPage(): VNode {
       </h1>
       <Body accounts={accounts} choices={choices} />
       <Dialogs accounts={accounts} overlay={overlay} />
-      <ToastRegion>
-        {overlay.toast === undefined ? null : (
-          <Toast
-            key={overlay.toast.count}
-            kind="success"
-            message={t(overlay.toast.message)}
-            onDismiss={overlay.dismiss}
-          />
-        )}
-      </ToastRegion>
     </div>
   );
 }

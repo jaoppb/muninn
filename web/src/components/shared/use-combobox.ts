@@ -9,10 +9,11 @@ interface Named {
 type Choice = { create: false; item: Named } | { create: true; name: string };
 
 const accents = /\p{Diacritic}/gu;
+const spaces = /\s+/gu;
 
-// Ignores case and accents: `pao` finds `Pão`.
+// Ignores case, accents and extra spaces: `pao` finds `Pão`.
 function folded(text: string): string {
-  return text.normalize("NFD").replace(accents, "").trim().toLocaleLowerCase();
+  return text.normalize("NFD").replace(accents, "").replace(spaces, " ").trim().toLocaleLowerCase();
 }
 
 // The matching items, then "create" when no item has exactly the typed name.

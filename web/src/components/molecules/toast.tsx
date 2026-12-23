@@ -52,16 +52,18 @@ function Toast({ kind, message, onDismiss }: Props): VNode {
 }
 
 // Where toasts appear. It stays on the page so that screen readers hear what enters it.
-function ToastRegion({ children }: { children?: ComponentChildren }): VNode {
+// Inside a modal the page's region cannot be seen or heard: there it is no landmark of its own.
+function ToastRegion(props: { inDialog?: boolean; children?: ComponentChildren }): VNode {
   const { t } = useI18n();
+  const Region = props.inDialog === true ? "div" : "section";
   return (
-    <section
-      aria-label={t("common.notifications")}
+    <Region
+      {...(props.inDialog === true ? {} : { "aria-label": t("common.notifications") })}
       aria-live="polite"
       class="pointer-events-none fixed inset-x-4 bottom-20 z-20 flex flex-col items-center gap-2 md:right-8 md:bottom-8 md:items-end"
     >
-      {children}
-    </section>
+      {props.children}
+    </Region>
   );
 }
 

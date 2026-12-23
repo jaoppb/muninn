@@ -9,6 +9,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 ### Added
 
 - The month view, `GET /months/{YYYY-MM}`: income, expenses, net, totals by tag and by bank account with balances at the start and end of the month, one section per currency, from the new read-only `reports` slice. An existing database must be rebuilt once with `muninn read-models rebuild reports.months` before the server starts (#18, #116)
+- Registering expenses and incomes in the web app: the Add entry dialog behind the Add button, with an Expense/Income toggle, places, sources and tags created by typing their name, the last used bank account preselected, and "Save and add another" (#28, #119)
 
 ## [0.1.0-rc.1] - 2026-12-23
 
