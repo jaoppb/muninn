@@ -1,4 +1,4 @@
-// What each bank account took in, paid out and held: a table from 768px up, blocks below.
+// What each bank account took in, paid out and held: a table from 1024px up, blocks below.
 import type { VNode } from "preact";
 import { card, focusRing } from "../../components/shared/classes.ts";
 import { useI18n } from "../../i18n/context.ts";
@@ -68,7 +68,7 @@ interface Props {
 function Table({ accounts, month }: Props): VNode {
   const { t } = useI18n();
   return (
-    <div class="hidden overflow-x-auto md:block">
+    <div class="hidden overflow-x-auto lg:block">
       <table class="w-full">
         <thead>
           <tr class="text-label text-text-secondary">
@@ -104,7 +104,7 @@ function Table({ accounts, month }: Props): VNode {
 function Blocks({ accounts, month }: Props): VNode {
   const { t } = useI18n();
   return (
-    <ul class="flex flex-col gap-3 md:hidden">
+    <ul class="flex flex-col gap-3 lg:hidden">
       {accounts.map((account) => (
         <li key={account.id} class="flex flex-col gap-1 py-2">
           <p>

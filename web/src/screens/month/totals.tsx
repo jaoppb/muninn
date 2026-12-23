@@ -13,7 +13,7 @@ interface Props {
 
 function Totals({ section, month, accountIds }: Props): VNode {
   return (
-    <div class="grid gap-3 md:grid-cols-3">
+    <div class="grid gap-3 lg:grid-cols-3">
       <StatCard
         kind="income"
         amount={section.income}

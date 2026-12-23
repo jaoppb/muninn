@@ -56,7 +56,7 @@ function MonthPage({ revision, onAdd }: Props): VNode {
   const data = useMonth(month, revision);
   const [opening, setOpening] = useState(false);
   return (
-    <div class="flex min-h-full flex-col gap-3 p-4 md:gap-4 md:p-8">
+    <div class="relative flex min-h-full flex-col gap-3 p-4 md:gap-4 md:p-8">
       <h1 class="sr-only">{t("nav.month")}</h1>
       <MonthSwitcher month={month} onChange={(chosen): void => route(monthHref(chosen))} />
       <Body month={month} data={data} onAdd={onAdd} onOpenAccount={(): void => setOpening(true)} />

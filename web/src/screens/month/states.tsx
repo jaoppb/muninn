@@ -26,7 +26,7 @@ function Rows({ class: extra }: { class: string }): VNode {
 function Skeletons(): VNode {
   return (
     <LoadingRegion>
-      <div class="grid gap-3 md:grid-cols-3">
+      <div class="grid gap-3 lg:grid-cols-3">
         <SkeletonCard />
         <SkeletonCard />
         <SkeletonCard />
