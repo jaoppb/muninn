@@ -4,13 +4,17 @@ use muninn_core::Uuid;
 use muninn_core::money::{Currency, Money};
 use muninn_entries::adapters::sqlite::IncomeCodec;
 use muninn_entries::domain::{
-    AccountId, Amount, Description, EntryDetails, EntryEvent, IncomeKind, Note, Posting, SourceId,
-    TagId, TagSet,
+    AccountId, Amount, Description, EntryDetails, EntryEvent, IncomeKind, Note, PaymentMethod,
+    Posting, SourceId, TagId, TagSet,
 };
 use muninn_shared::store::events::{EventCodec as _, RecordedEvent};
 
 fn decoded(event_type: &str, json: &[u8]) -> Option<EntryEvent<IncomeKind>> {
-    let record = RecordedEvent::new(event_type, 1, json);
+    decoded_at(1, event_type, json)
+}
+
+fn decoded_at(version: u32, event_type: &str, json: &[u8]) -> Option<EntryEvent<IncomeKind>> {
+    let record = RecordedEvent::new(event_type, version, json);
     IncomeCodec.decode(record).ok()
 }
 
@@ -67,4 +71,53 @@ fn an_unknown_field_or_version_is_refused() {
     assert!(IncomeCodec.decode(extra).is_err());
     let later = RecordedEvent::new("entries.IncomeVoided", 2, b"{}");
     assert!(IncomeCodec.decode(later).is_err());
+}
+
+fn paid(
+    details: &EntryDetails<IncomeKind>,
+    method: PaymentMethod,
+) -> Outcome<EntryDetails<IncomeKind>> {
+    let description = details.description().clone().paid_with(Some(method))?;
+    Ok(EntryDetails::new(*details.posting(), description))
+}
+
+#[test]
+fn income_registered_and_amended_v2_decode() {
+    let registered = include_bytes!("fixtures/entries.IncomeRegistered.v2.json");
+    let amended = include_bytes!("fixtures/entries.IncomeAmended.v2.json");
+    let first = paid(&full().unwrap(), PaymentMethod::Ted).unwrap();
+    let last = paid(
+        &details(100, "2026-02-04").unwrap(),
+        PaymentMethod::Boleto(None),
+    )
+    .unwrap();
+    assert_eq!(
+        decoded_at(2, "entries.IncomeRegistered", registered),
+        Some(EntryEvent::Registered(first))
+    );
+    assert_eq!(
+        decoded_at(2, "entries.IncomeAmended", amended),
+        Some(EntryEvent::Amended(last))
+    );
+}
+
+#[test]
+fn a_version_two_record_of_income_refuses_what_it_does_not_know() {
+    let fixture = include_str!("fixtures/entries.IncomeAmended.v2.json");
+    let coloured = fixture.replacen('{', r#"{"colour":"red","#, 1);
+    let coloured = decoded_at(2, "entries.IncomeAmended", coloured.as_bytes());
+    assert_eq!(coloured, None);
+    let stray = fixture.replacen(r#""method":{"#, r#""method":{"colour":"red","#, 1);
+    let stray = decoded_at(2, "entries.IncomeAmended", stray.as_bytes());
+    assert_eq!(stray, None);
+}
+
+#[test]
+fn a_stored_income_paid_by_debit_is_refused() {
+    let fixture = include_str!("fixtures/entries.IncomeRegistered.v2.json");
+    let debited = fixture.replacen(r#""type":"ted""#, r#""type":"debit""#, 1);
+    assert_eq!(
+        decoded_at(2, "entries.IncomeRegistered", debited.as_bytes()),
+        None
+    );
 }

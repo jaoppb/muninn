@@ -32,6 +32,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(2, include_str!("0002_places_and_sources.sql")),
         Migration::new(3, include_str!("0003_entries.sql")),
         Migration::new(4, include_str!("0004_entry_search.sql")),
+        Migration::new(5, include_str!("0005_entry_method.sql")),
     ],
 );
 

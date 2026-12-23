@@ -3,6 +3,7 @@
 mod codec;
 mod flows;
 mod listing;
+mod method;
 mod read_model;
 mod repository;
 mod row;

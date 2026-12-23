@@ -5,7 +5,7 @@ use muninn_shared::store::events::{EncodedEvent, EventCodec, RecordedEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::{PostingV1, Record, decode, described, encode, known, tag_ids};
+use super::{MethodV2, PostingV1, Record, decode, described, encode, known, tag_ids};
 use crate::domain::{Description, EntryDetails, EntryEvent, IncomeKind};
 
 /// What explains an income, as stored.
@@ -28,6 +28,29 @@ struct IncomeV1 {
     unknown: Map<String, Value>,
 }
 
+/// Version 2: version 1 and the method, `null` for an entry recorded before methods.
+#[derive(Serialize, Deserialize)]
+struct IncomeV2 {
+    #[serde(flatten)]
+    posting: PostingV1,
+    #[serde(flatten)]
+    description: DescriptionV1,
+    method: Option<MethodV2>,
+    #[serde(flatten)]
+    unknown: Map<String, Value>,
+}
+
+impl From<IncomeV1> for IncomeV2 {
+    fn from(old: IncomeV1) -> Self {
+        Self {
+            posting: old.posting,
+            description: old.description,
+            method: None,
+            unknown: old.unknown,
+        }
+    }
+}
+
 impl From<&Description<IncomeKind>> for DescriptionV1 {
     fn from(description: &Description<IncomeKind>) -> Self {
         Self {
@@ -38,29 +61,32 @@ impl From<&Description<IncomeKind>> for DescriptionV1 {
     }
 }
 
-impl From<&EntryDetails<IncomeKind>> for IncomeV1 {
+impl From<&EntryDetails<IncomeKind>> for IncomeV2 {
     fn from(details: &EntryDetails<IncomeKind>) -> Self {
         Self {
             posting: details.posting().into(),
             description: details.description().into(),
+            method: details.description().method().map(MethodV2::from),
             unknown: Map::new(),
         }
     }
 }
 
-impl TryFrom<IncomeV1> for EntryDetails<IncomeKind> {
+impl TryFrom<IncomeV2> for EntryDetails<IncomeKind> {
     type Error = Cause;
 
-    fn try_from(record: IncomeV1) -> Result<Self, Cause> {
+    fn try_from(record: IncomeV2) -> Result<Self, Cause> {
         known(&record.unknown)?;
         let posting = record.posting.try_into()?;
         let said = record.description;
-        let description = described(&said.source_id, said.note, &said.tag_ids)?;
+        let method = record.method.map(TryInto::try_into).transpose()?;
+        let description =
+            described(&said.source_id, said.note, &said.tag_ids)?.paid_with(method)?;
         Ok(Self::new(posting, description))
     }
 }
 
-impl Record<IncomeKind> for IncomeV1 {}
+impl Record<IncomeKind> for IncomeV2 {}
 
 /// The codec of the income events.
 #[derive(Debug, Clone, Copy, Default)]
@@ -68,10 +94,10 @@ pub struct IncomeCodec;
 
 impl EventCodec<EntryEvent<IncomeKind>> for IncomeCodec {
     fn encode(&self, event: &EntryEvent<IncomeKind>) -> Result<EncodedEvent, Cause> {
-        encode::<_, IncomeV1>(event)
+        encode::<_, IncomeV2>(event)
     }
 
     fn decode(&self, record: RecordedEvent<'_>) -> Result<EntryEvent<IncomeKind>, Cause> {
-        decode::<_, IncomeV1>(record)
+        decode::<_, IncomeV1, IncomeV2>(record)
     }
 }
