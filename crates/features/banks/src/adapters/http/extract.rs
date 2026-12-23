@@ -30,7 +30,8 @@ impl<S: Send + Sync> FromRequestParts<S> for Caller {
     }
 }
 
-/// The request about the bank the path names. No bank has an id that cannot be read.
+/// The request about the bank the path names. No bank has an id that is neither a UUID v7 nor
+/// the v5 of a known one.
 pub(super) fn about(
     caller: &Caller,
     path: Result<Path<String>, PathRejection>,
