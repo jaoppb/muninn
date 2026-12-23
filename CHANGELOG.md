@@ -8,7 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
-- `GET /tags`, `/places` and `/sources` take `?search=`, matching part of the name and ignoring case, accents and extra spaces (#141)
+- `GET /tags`, `/places` and `/sources` take `?search=`, matching part of the name and ignoring case, accents and extra spaces (#141, #164)
 - Expenses on a credit card through the API. **Breaking:** an expense names what paid it in `paidFrom` (`account` with `accountId`, or `credit_card` with `cardId`) instead of `accountId`, and `method` is only for an account. A card expense moves no balance, counts in the month's expenses, lands on the statement closing after its date (`statementClosingDate`) and uses the card's `availableLimit`; a closed statement refuses changes to its amount, date or card (`statement_closed`). `/entries` filters by `cardId`. The web app shows card expenses and can void them. Upgrading needs `muninn read-models rebuild --all` (#37, #158)
 - Preset icons on bank accounts in the API: an optional `icon` on opening and in every account answer, and `POST /accounts/{id}/change-icon`. Accounts from before get the logo of a known institution, else none. The month view answers `icon` on its account and tag rows. Upgrading needs `muninn read-models rebuild --all` (#142, #153)
 - Eight item tint colours in the theme tokens, for the colour of accounts, cards, places, sources and tags; nothing shows them yet (#129, #152)
@@ -22,7 +22,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Changed
 
-- **Breaking:** the text search of `/entries`, `/transfers` and their `/accounts/{id}/` forms is called `search` instead of `q`, which is now refused. The entries page keeps it in its address as `?search=`, so an old link with `?q=` opens without its text (#141)
+- **Breaking:** the text search of `/entries`, `/transfers` and their `/accounts/{id}/` forms is called `search` instead of `q`, which is now refused. The entries page keeps it in its address as `?search=`, so an old link with `?q=` opens without its text (#141, #164)
 
 ### Fixed
 
