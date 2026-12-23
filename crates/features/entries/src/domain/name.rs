@@ -5,7 +5,7 @@ use std::fmt;
 
 use unicode_normalization::UnicodeNormalization as _;
 
-use super::search::folded;
+use muninn_core::text::folded;
 
 /// The most characters a name has.
 const LONGEST: usize = 50;

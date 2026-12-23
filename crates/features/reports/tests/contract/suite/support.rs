@@ -8,7 +8,7 @@ use std::pin::Pin;
 use super::entries::{Act, Spec, event};
 use muninn_accounts::events::{
     AccountCodec, AccountDetails, AccountEvent, AccountName, BankAccount, BankAccountId,
-    Institution, Opening,
+    Institution, Opening, Transfer, TransferCodec, TransferEvent, TransferId,
 };
 use muninn_core::Uuid;
 use muninn_core::calendar::Instant;
@@ -45,7 +45,6 @@ pub(super) fn user() -> UserId {
     UuidV7Ids.generate()
 }
 
-/// Where the events of the other slices go.
 #[derive(Debug, Clone)]
 pub(super) enum World {
     Memory(MemoryMonths),
@@ -113,6 +112,10 @@ async fn to_account(store: &Store, told: Told<BankAccount>) -> Outcome<()> {
     append::<BankAccount>(store, AccountCodec, told).await
 }
 
+async fn to_transfer(store: &Store, told: Told<Transfer>) -> Outcome<()> {
+    append::<Transfer>(store, TransferCodec, told).await
+}
+
 async fn to_tag(store: &Store, told: Told<Item<TagKind>>) -> Outcome<()> {
     append::<Item<TagKind>>(store, TagCodec, told).await
 }
@@ -146,6 +149,16 @@ impl Person {
         let details = AccountDetails::new(AccountName::parse(name)?, institution, held);
         self.account(account, AccountEvent::Opened(details)).await?;
         Ok(account)
+    }
+
+    pub(super) async fn transfer(&self, transfer: Uuid, event: TransferEvent) -> Outcome<()> {
+        let key = TransferId::from(transfer);
+        let stream = Stream::new(self.owner, key);
+        match &self.world {
+            World::Memory(months) => months.transfer(stream, &event),
+            World::Sqlite(store) => to_transfer(store, (self.owner, key, event)).await?,
+        }
+        Ok(())
     }
 
     pub(super) async fn tag(&self, tag: Uuid, event: ItemEvent) -> Outcome<()> {

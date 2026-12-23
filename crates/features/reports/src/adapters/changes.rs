@@ -1,6 +1,6 @@
 //! What the events of the other slices mean to a report. Both adapters read them through this.
 
-use muninn_accounts::events::Opening as RecordedOpening;
+use muninn_accounts::events::{Opening as RecordedOpening, TransferDetails};
 use muninn_core::Uuid;
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
@@ -87,4 +87,24 @@ where
 
 pub(super) const fn opening(recorded: RecordedOpening) -> Opening {
     Opening::new(recorded.balance(), recorded.date())
+}
+
+/// What a transfer moved, as the two accounts see it: out of the source, into the destination.
+pub(super) fn legs(details: &TransferDetails) -> [Posted; 2] {
+    let movement = details.movement();
+    let money = movement.amount().money();
+    let leg = |account: muninn_accounts::events::BankAccountId, signed: i64| {
+        let account = AccountId::from(Uuid::from(account));
+        Posted::new(
+            account,
+            Money::new(signed, money.currency()),
+            movement.date(),
+        )
+    };
+    let route = movement.route();
+    let out = money.minor_units().saturating_neg();
+    [
+        leg(route.source(), out),
+        leg(route.destination(), money.minor_units()),
+    ]
 }

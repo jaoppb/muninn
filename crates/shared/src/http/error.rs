@@ -105,6 +105,10 @@ pub enum ErrorCode {
     TooManyTags,
     /// The kind of entry is not paid that way.
     MethodNotAccepted,
+    /// A transfer needs two different accounts.
+    SameAccount,
+    /// The transfer is voided and takes no change.
+    TransferVoided,
 }
 
 impl ErrorCode {
@@ -125,7 +129,7 @@ impl ErrorCode {
             Self::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Self::PreconditionFailed => StatusCode::PRECONDITION_FAILED,
             Self::PreconditionRequired => StatusCode::PRECONDITION_REQUIRED,
-            Self::EntryVoided => StatusCode::CONFLICT,
+            Self::EntryVoided | Self::TransferVoided => StatusCode::CONFLICT,
             other => other.refused_record_status(),
         }
     }

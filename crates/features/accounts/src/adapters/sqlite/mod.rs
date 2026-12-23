@@ -1,8 +1,14 @@
-//! Accounts on SQLite: the event codec, the read model, its table and the repository.
+//! Accounts and transfers on SQLite: the event codecs, the read models, their tables and the
+//! repositories.
 
 mod accounts;
 mod codec;
+mod listing;
 mod read_model;
+mod transfer_codec;
+mod transfer_read_model;
+mod transfer_row;
+mod transfers;
 
 use muninn_core::event_store::Cause;
 use muninn_shared::store::Store;
@@ -10,13 +16,19 @@ use muninn_shared::store::migrations::{Migration, SliceMigrations};
 
 pub use codec::{AccountCodec, EVENT_TYPES};
 pub use read_model::AccountsReadModel;
+pub use transfer_codec::{TRANSFER_TYPES, TransferCodec};
+pub use transfer_read_model::TransfersReadModel;
+pub use transfers::SqliteTransfers;
 
 use crate::application::{Busy, PortError};
 
 /// The slice's tables.
 pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
     "accounts",
-    &[Migration::new(1, include_str!("0001_bank_accounts.sql"))],
+    &[
+        Migration::new(1, include_str!("0001_bank_accounts.sql")),
+        Migration::new(2, include_str!("0002_transfers.sql")),
+    ],
 );
 
 /// Accounts in the database of the event store.
