@@ -2,9 +2,9 @@
 
 use muninn_core::event_store::StreamVersion;
 use muninn_core::ids::CorrelationId;
-use muninn_core::money::Money;
+use muninn_core::money::{Currency, Money};
 
-use crate::domain::{AccountKey, AccountProfile};
+use crate::domain::{AccountKey, AccountProfile, AccountState};
 
 /// The acting person, the account they name and the request that asks.
 #[derive(Debug, Clone, Copy)]
@@ -82,5 +82,32 @@ impl AccountBalance {
     #[must_use]
     pub const fn balance(&self) -> Money {
         self.balance
+    }
+}
+
+/// Whether an account takes new entries, and in which currency.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Standing {
+    state: AccountState,
+    currency: Currency,
+}
+
+impl Standing {
+    /// An account in `state`, holding `currency`.
+    #[must_use]
+    pub const fn new(state: AccountState, currency: Currency) -> Self {
+        Self { state, currency }
+    }
+
+    /// Whether it is open.
+    #[must_use]
+    pub const fn state(&self) -> AccountState {
+        self.state
+    }
+
+    /// Its currency.
+    #[must_use]
+    pub const fn currency(&self) -> Currency {
+        self.currency
     }
 }

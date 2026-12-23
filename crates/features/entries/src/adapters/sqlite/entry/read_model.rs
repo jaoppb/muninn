@@ -1,0 +1,135 @@
+//! One row per entry and one per tag on it, shared by the kinds and filled per kind.
+
+use std::marker::PhantomData;
+
+use muninn_core::event_store::Cause;
+use muninn_shared::store::events::{
+    EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
+};
+use muninn_shared::store::read_models::ReadModel;
+use rusqlite::{Transaction, params};
+
+use super::SqliteEntryKind;
+use crate::domain::{EntryDetails, EntryEvent, ExpenseKind};
+
+/// The read model of the entries of one kind.
+#[derive(Debug, Clone, Copy)]
+pub struct EntriesReadModel<K>(PhantomData<K>);
+
+impl<K> Default for EntriesReadModel<K> {
+    fn default() -> Self {
+        Self(PhantomData)
+    }
+}
+
+/// The read model of the expenses.
+pub type ExpensesReadModel = EntriesReadModel<ExpenseKind>;
+
+fn decoded<K: SqliteEntryKind>(event: &StoredEvent) -> Result<EntryEvent<K>, Cause> {
+    let kind = event.envelope().kind();
+    let StoredPayload::Json(json) = event.payload() else {
+        return Err("the record is gone".into());
+    };
+    let record = RecordedEvent::new(kind.event_type(), kind.schema_version(), json);
+    K::Codec::default().decode(record)
+}
+
+fn version(stream: &StreamPosition) -> Result<i64, Cause> {
+    Ok(i64::try_from(stream.version().get().get())?)
+}
+
+fn tag<K: SqliteEntryKind>(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    details: &EntryDetails<K>,
+) -> Result<(), Cause> {
+    let entry_id = stream.stream_id().to_string();
+    transaction.execute(
+        "DELETE FROM entries_entry_tags WHERE entry_id = ?1",
+        [&entry_id],
+    )?;
+    let query = "INSERT INTO entries_entry_tags (entry_id, tag_id) VALUES (?1, ?2)";
+    for tag_id in details.description().tags().iter() {
+        transaction.execute(query, params![entry_id, tag_id.to_string()])?;
+    }
+    Ok(())
+}
+
+/// Inserts the entry or replaces its values.
+fn put<K: SqliteEntryKind>(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    details: &EntryDetails<K>,
+) -> Result<(), Cause> {
+    let (posting, description) = (details.posting(), details.description());
+    let money = posting.amount().money();
+    let counterparty: muninn_core::Uuid = description.counterparty().into();
+    let row = params![
+        stream.stream_id().to_string(),
+        stream.owner().to_string(),
+        K::KIND,
+        posting.account().to_string(),
+        counterparty.to_string(),
+        money.minor_units(),
+        money.currency().code(),
+        posting.date().to_string(),
+        description.note().map(crate::domain::Note::as_str),
+        version(stream)?,
+    ];
+    transaction.execute(
+        "INSERT INTO entries_entries (entry_id, owner_id, kind, account_id, counterparty_id,
+             minor_units, currency, date, note, voided, version)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10)
+         ON CONFLICT (entry_id) DO UPDATE SET account_id = ?4, counterparty_id = ?5,
+             minor_units = ?6, currency = ?7, date = ?8, note = ?9, version = ?10",
+        row,
+    )?;
+    tag(transaction, stream, details)
+}
+
+fn void(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(), Cause> {
+    let row = params![version(stream)?, stream.stream_id().to_string()];
+    let query = "UPDATE entries_entries SET voided = 1, version = ?1 WHERE entry_id = ?2";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
+fn applied<K: SqliteEntryKind>(
+    transaction: &Transaction<'_>,
+    event: &StoredEvent,
+) -> Result<(), Cause> {
+    let stream = event.envelope().stream();
+    let details = match decoded::<K>(event)? {
+        EntryEvent::Registered(details) | EntryEvent::Amended(details) => details,
+        EntryEvent::Voided => return void(transaction, stream),
+    };
+    put(transaction, stream, &details)
+}
+
+impl<K: SqliteEntryKind> ReadModel for EntriesReadModel<K> {
+    fn name(&self) -> &'static str {
+        K::READ_MODEL
+    }
+
+    fn revision(&self) -> u32 {
+        1
+    }
+
+    fn event_types(&self) -> &'static [&'static str] {
+        &K::EVENTS
+    }
+
+    fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
+        applied::<K>(transaction, event)
+    }
+
+    fn reset(&self, transaction: &Transaction<'_>) -> Result<(), Cause> {
+        transaction.execute(
+            "DELETE FROM entries_entry_tags WHERE entry_id IN
+                 (SELECT entry_id FROM entries_entries WHERE kind = ?1)",
+            [K::KIND],
+        )?;
+        transaction.execute("DELETE FROM entries_entries WHERE kind = ?1", [K::KIND])?;
+        Ok(())
+    }
+}

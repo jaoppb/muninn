@@ -8,9 +8,12 @@ use muninn_accounts::adapters::http::AccountService;
 use muninn_accounts::adapters::sqlite::SqliteAccounts;
 use muninn_accounts::application::AccountBook;
 use muninn_core::calendar::Clock;
-use muninn_entries::adapters::http::{PlaceService, SourceService, TagService};
-use muninn_entries::adapters::sqlite::{SqlitePlaces, SqliteSources, SqliteTags};
-use muninn_entries::application::ItemBook;
+use muninn_entries::adapters::AnyStandings;
+use muninn_entries::adapters::http::{ExpenseService, PlaceService, SourceService, TagService};
+use muninn_entries::adapters::sqlite::{
+    SqliteExpenses, SqliteFlows, SqlitePlaces, SqliteSources, SqliteTags,
+};
+use muninn_entries::application::{EntryBook, ItemBook, References};
 use muninn_identity::adapters::http::Service;
 use muninn_identity::adapters::sqlite::SqliteIdentity;
 use muninn_identity::adapters::{Argon2Hasher, OsSecrets};
@@ -22,7 +25,7 @@ use muninn_shared::config::Registration;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::{PASSWORD_PEPPER, Store, Subkey};
 
-use crate::movements::NoMovements;
+use crate::movements::{BookStandings, EntryMovements};
 
 /// The password pepper port over the store's subkey (ADR 0010).
 struct StorePepper(Subkey);
@@ -39,10 +42,12 @@ struct Entries {
     tags: Arc<TagService>,
     places: Arc<PlaceService>,
     sources: Arc<SourceService>,
+    expenses: Arc<ExpenseService>,
 }
 
 impl Entries {
-    fn new(store: &Store, clock: Arc<dyn Clock>) -> Self {
+    fn new(store: &Store, clock: Arc<dyn Clock>, accounts: Arc<AccountService>) -> Self {
+        let expenses = expenses(store, clock.clone(), accounts);
         let tags = SqliteTags::new(store.clone());
         let places = SqlitePlaces::new(store.clone());
         let sources = SqliteSources::new(store.clone());
@@ -50,6 +55,7 @@ impl Entries {
             tags: Arc::new(ItemBook::new(tags, clock.clone())),
             places: Arc::new(ItemBook::new(places, clock.clone())),
             sources: Arc::new(ItemBook::new(sources, clock)),
+            expenses,
         }
     }
 
@@ -64,6 +70,22 @@ impl Entries {
     fn sources(&self) -> Arc<SourceService> {
         Arc::clone(&self.sources)
     }
+
+    fn expenses(&self) -> Arc<ExpenseService> {
+        Arc::clone(&self.expenses)
+    }
+}
+
+fn expenses(
+    store: &Store,
+    clock: Arc<dyn Clock>,
+    accounts: Arc<AccountService>,
+) -> Arc<ExpenseService> {
+    let standings = AnyStandings::new(BookStandings::new(accounts));
+    let places = SqlitePlaces::new(store.clone());
+    let references = References::new(places, SqliteTags::new(store.clone()), standings);
+    let expenses = SqliteExpenses::new(store.clone());
+    Arc::new(EntryBook::new(expenses, references, clock))
 }
 
 /// The state of the router.
@@ -117,6 +139,12 @@ impl FromRef<AppState> for Arc<SourceService> {
     }
 }
 
+impl FromRef<AppState> for Arc<ExpenseService> {
+    fn from_ref(state: &AppState) -> Self {
+        state.entries.expenses()
+    }
+}
+
 impl FromRef<AppState> for Arc<AccountService> {
     fn from_ref(state: &AppState) -> Self {
         Self::clone(&state.accounts)
@@ -124,7 +152,7 @@ impl FromRef<AppState> for Arc<AccountService> {
 }
 
 fn accounts(store: Store, clock: Arc<dyn Clock>) -> Arc<AccountService> {
-    let movements = AnyMovements::new(NoMovements);
+    let movements = AnyMovements::new(EntryMovements::new(SqliteFlows::new(store.clone())));
     let accounts = SqliteAccounts::new(store);
     Arc::new(AccountBook::new(accounts, movements, clock))
 }
@@ -163,10 +191,11 @@ pub async fn state_with_clock(
         Argon2Hasher::new(StorePepper(pepper)),
         Settings::new(tools, mode(registration)),
     );
+    let accounts = accounts(store.clone(), Arc::clone(&clock));
     Ok(AppState {
-        entries: Entries::new(&store, Arc::clone(&clock)),
+        entries: Entries::new(&store, clock, Arc::clone(&accounts)),
         identity: Arc::new(identity.await?),
-        accounts: accounts(store.clone(), clock),
+        accounts,
         store,
     })
 }

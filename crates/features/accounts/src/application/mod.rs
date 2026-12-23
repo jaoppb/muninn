@@ -10,4 +10,4 @@ pub use book::AccountBook;
 pub use error::{AccountRefusal, Busy, PortError, WriteError};
 pub use page::{Page, PageQuery, PageSize};
 pub use ports::{AccountChange, Accounts, MovementWindow, Movements};
-pub use values::{AccountBalance, Edit, Request};
+pub use values::{AccountBalance, Edit, Request, Standing};

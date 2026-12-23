@@ -1,5 +1,6 @@
-//! The HTTP adapter: `/tags`, `/places` and `/sources` (ADR 0011).
+//! The HTTP adapter: `/tags`, `/places`, `/sources` and `/expenses` (ADR 0011).
 
+mod entry;
 mod extract;
 mod handlers;
 mod refusal;
@@ -15,8 +16,11 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use utoipa_axum::router::OpenApiRouter;
 
-use crate::adapters::sqlite::{SqliteKind, SqlitePlaces, SqliteSources, SqliteTags};
-use crate::application::ItemBook;
+use crate::adapters::AnyStandings;
+use crate::adapters::sqlite::{
+    SqliteExpenses, SqliteKind, SqlitePlaces, SqliteSources, SqliteTags,
+};
+use crate::application::{EntryBook, ItemBook};
 use crate::domain::{PlaceKind, SourceKind, TagKind};
 use muninn_shared::http::ErrorCode;
 
@@ -26,6 +30,8 @@ pub type TagService = ItemBook<SqliteTags>;
 pub type PlaceService = ItemBook<SqlitePlaces>;
 /// The source use cases as the server runs them.
 pub type SourceService = ItemBook<SqliteSources>;
+/// The expense use cases as the server runs them.
+pub type ExpenseService = EntryBook<SqliteExpenses, SqlitePlaces, SqliteTags, AnyStandings>;
 
 /// A kind as the API serves it.
 trait HttpKind: SqliteKind {
@@ -63,8 +69,10 @@ where
     Arc<TagService>: FromRef<S>,
     Arc<PlaceService>: FromRef<S>,
     Arc<SourceService>: FromRef<S>,
+    Arc<ExpenseService>: FromRef<S>,
 {
     tags::routes()
         .merge(places::routes())
         .merge(sources::routes())
+        .merge(entry::routes())
 }
