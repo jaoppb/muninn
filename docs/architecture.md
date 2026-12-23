@@ -56,6 +56,8 @@ Rules, enforced by `arch-lint.toml` (`just arch-check`):
 
 `reports` keeps its own read model, `reports.months`: the accounts and tags, one row per entry and monthly totals of the entries by account and by tag, so that an amendment or a void corrects past months. Balances follow the rule of `accounts`: the opening balance plus the entries dated on or after the opening date.
 
+`cards` keeps the read model `cards.credit_cards`, one row per card from the card's own events. It declares no port to another slice.
+
 A bank account's balance is never stored. `accounts` keeps the opening balance and its date, and asks its `Movements` port, on each read, for what entered and left the account from that date on. `crates/server` answers it with the sum of the incomes on the account minus the expenses, leaving voided ones out.
 
 ## Event sourcing

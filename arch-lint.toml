@@ -131,6 +131,17 @@ deny = ["muninn_identity::**", "muninn_cards::**", "muninn_entries::**", "muninn
 message = "a slice never depends on another slice; declare a port and implement it in crates/server"
 severity = "error"
 
+[[scopes]]
+name = "cards"
+paths = ["crates/features/cards/**"]
+
+[[restrict-use]]
+name = "cards-is-isolated"
+scope = "cards"
+deny = ["muninn_identity::**", "muninn_accounts::**", "muninn_entries::**", "muninn_recurrences::**", "muninn_reports::**"]
+message = "a slice never depends on another slice; declare a port and implement it in crates/server"
+severity = "error"
+
 # `reports` is the read side: it reads other slices, and only their public `events` module.
 [[scopes]]
 name = "reports"

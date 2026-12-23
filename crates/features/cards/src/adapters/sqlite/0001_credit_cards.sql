@@ -1,0 +1,14 @@
+CREATE TABLE cards_credit_cards (
+    card_id           TEXT    PRIMARY KEY,
+    owner_id          TEXT    NOT NULL,
+    name              TEXT    NOT NULL,
+    issuer            TEXT    NOT NULL,
+    limit_minor_units INTEGER NOT NULL CHECK (limit_minor_units > 0),
+    currency          TEXT    NOT NULL,
+    closing_day       INTEGER NOT NULL CHECK (closing_day BETWEEN 1 AND 31),
+    due_day           INTEGER NOT NULL CHECK (due_day BETWEEN 1 AND 31),
+    archived          INTEGER NOT NULL CHECK (archived IN (0, 1)),
+    version           INTEGER NOT NULL CHECK (version >= 1)
+) STRICT;
+
+CREATE INDEX cards_credit_cards_by_owner ON cards_credit_cards (owner_id, card_id);
