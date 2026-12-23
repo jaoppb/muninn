@@ -1,7 +1,7 @@
 // Every component in every variant, for checking against the Figma component page.
 import type { ComponentChildren, VNode } from "preact";
 import { Actions, Feedback } from "./basics.tsx";
-import { Data, Navigation } from "./data.tsx";
+import { Data, Managed, Navigation } from "./data.tsx";
 import { Forms } from "./forms.tsx";
 import { Icons } from "./icons.tsx";
 
@@ -32,6 +32,9 @@ function Gallery(): VNode {
       </Section>
       <Section title="Data">
         <Data />
+      </Section>
+      <Section title="Managed items">
+        <Managed />
       </Section>
       <Section title="Feedback">
         <Feedback />

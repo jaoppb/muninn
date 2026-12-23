@@ -11,6 +11,7 @@ const sectionPaths: Readonly<Record<Section, string>> = {
   month: "/",
   entries: "/entries",
   accounts: "/accounts",
+  organize: "/organize/tags",
 };
 
 interface Visit {

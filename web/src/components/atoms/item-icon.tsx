@@ -54,16 +54,20 @@ const tiles = {
 interface TileProps extends Props {
   size?: keyof typeof tiles;
   faded?: boolean;
+  // On a subtle surface, where the usual tile would vanish.
+  raised?: boolean;
 }
 
 // The drawing on its tile.
-function ItemIcon({ size = "card", faded = false, ...props }: TileProps): VNode {
+function ItemIcon(all: TileProps): VNode {
+  const { size = "card", faded = false, raised = false, ...props } = all;
   const brand = isBrand(known(props));
   const { tile, glyph } = tiles[size];
+  const fill = raised ? "bg-bg-surface" : "bg-bg-subtle";
   return (
     <span
       aria-hidden="true"
-      class={`inline-flex shrink-0 items-center justify-center overflow-hidden text-text-primary ${tile} ${brand ? "border border-border-default" : "bg-bg-subtle"} ${faded ? "opacity-60" : ""}`}
+      class={`inline-flex shrink-0 items-center justify-center overflow-hidden text-text-primary ${tile} ${brand ? "border border-border-default" : fill} ${faded ? "opacity-60" : ""}`}
     >
       <Glyph {...props} class={brand ? "size-full" : glyph} />
     </span>

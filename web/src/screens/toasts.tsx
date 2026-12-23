@@ -1,4 +1,4 @@
-// Where the success message of the signed-in screens shows.
+// Where the message of the signed-in screens shows.
 import type { VNode } from "preact";
 import { Toast, ToastRegion } from "../components/molecules/toast.tsx";
 import { useI18n } from "../i18n/context.ts";
@@ -10,7 +10,12 @@ function Toasts(props: ReturnType<typeof useToasts> & { inDialog?: boolean }): V
   return (
     <ToastRegion inDialog={inDialog}>
       {toast === undefined ? null : (
-        <Toast key={toast.count} kind="success" message={t(toast.message)} onDismiss={dismiss} />
+        <Toast
+          key={toast.count}
+          kind={typeof toast.message === "string" ? "success" : "error"}
+          message={typeof toast.message === "string" ? t(toast.message) : toast.message.failure}
+          onDismiss={dismiss}
+        />
       )}
     </ToastRegion>
   );

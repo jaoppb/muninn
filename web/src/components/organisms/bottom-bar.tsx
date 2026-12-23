@@ -5,13 +5,15 @@ import { Icon } from "../atoms/icon.tsx";
 import { focusRing } from "../shared/classes.ts";
 import { type NavigationProps, sections } from "../shared/navigation.ts";
 
+const inBar = sections.filter(({ wideOnly }) => wideOnly !== true);
+
 // The navigation below 768px, with Add in reach of the thumb.
 function BottomBar({ current, hrefs, onAdd }: NavigationProps): VNode {
   const { t } = useI18n();
   return (
     <div class="flex items-center justify-between gap-2 bg-bg-surface p-2 md:hidden">
       <nav aria-label={t("nav.label")} class="flex flex-1 justify-between">
-        {sections.map(({ key, icon }) => (
+        {inBar.map(({ key, icon }) => (
           <a
             key={key}
             href={hrefs[key]}

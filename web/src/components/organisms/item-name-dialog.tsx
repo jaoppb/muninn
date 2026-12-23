@@ -1,0 +1,100 @@
+// The name of an item, with its icon when it is being created: the Figma create and rename dialogs.
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
+import { useI18n } from "../../i18n/context.ts";
+import { useForm } from "../../screens/use-form.ts";
+import { Button } from "../atoms/button.tsx";
+import { Alert } from "../molecules/alert.tsx";
+import { Field } from "../molecules/field.tsx";
+import { iconOf, type Picked } from "../shared/brand-aliases.ts";
+import type { IconKey, ItemKind } from "../shared/icon-catalogue.ts";
+import type { Refusal } from "../types.ts";
+import { Dialog, DialogActions } from "./dialog.tsx";
+import { IconField } from "./icon-field.tsx";
+
+const longestName = 50;
+
+interface Props {
+  title: string;
+  initialName?: string;
+  // Given for a new item, which also gets an icon.
+  kind?: ItemKind;
+  submit: { label: string; busy: string };
+  onClose: () => void;
+  onSubmit: (name: string, icon: IconKey | null) => Promise<Refusal | undefined>;
+}
+
+function useNameForm({ initialName = "", onSubmit }: Props) {
+  const { t } = useI18n();
+  const [name, setName] = useState(initialName);
+  const [picked, setPicked] = useState<Picked>();
+  const [refusal, setRefusal] = useState<Refusal>({});
+  const form = useForm(async () => {
+    setRefusal({});
+    const found =
+      name.trim() === ""
+        ? { field: t("item.name_required") }
+        : await onSubmit(name, iconOf(picked, name));
+    setRefusal(found ?? {});
+    return found === undefined;
+  });
+  return { name, setName, picked, setPicked, refusal, form };
+}
+
+function NameRow({
+  state,
+  kind,
+}: {
+  state: ReturnType<typeof useNameForm>;
+  kind?: ItemKind;
+}): VNode {
+  const { t } = useI18n();
+  const { name, setName, picked, setPicked, refusal, form } = state;
+  return (
+    <div class="flex items-start gap-3">
+      {kind === undefined ? null : (
+        <IconField kind={kind} name={name} value={picked} onChange={setPicked} />
+      )}
+      <div class="min-w-0 flex-1">
+        <Field
+          label={t("item.name")}
+          value={name}
+          onChange={setName}
+          error={refusal.field}
+          input={{
+            name: "name",
+            autocomplete: "off",
+            maxLength: longestName,
+            disabled: form.busy,
+            "data-initial-focus": "true",
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ItemNameDialog(props: Props): VNode {
+  const { title, kind, submit, onClose } = props;
+  const { t } = useI18n();
+  const state = useNameForm(props);
+  const { refusal, form } = state;
+  return (
+    <Dialog title={title} onClose={onClose}>
+      {refusal.alert === undefined ? null : <Alert kind="error" message={refusal.alert} />}
+      <form ref={form.ref} noValidate={true} class="flex flex-col gap-4" onSubmit={form.onSubmit}>
+        <NameRow state={state} {...(kind === undefined ? {} : { kind })} />
+        <DialogActions>
+          <Button variant="secondary" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" loading={form.busy}>
+            {form.busy ? submit.busy : submit.label}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
+
+export { ItemNameDialog };

@@ -3,11 +3,13 @@ import { useState } from "preact/hooks";
 import { Glyph } from "../components/atoms/item-icon.tsx";
 import { AccountCard } from "../components/molecules/account-card.tsx";
 import { BreakdownRow } from "../components/molecules/breakdown-row.tsx";
+import { LinkTabs } from "../components/molecules/link-tabs.tsx";
 import { MonthSwitcher } from "../components/molecules/month-switcher.tsx";
 import { StatCard } from "../components/molecules/stat-card.tsx";
 import { TopBar } from "../components/molecules/top-bar.tsx";
 import { BottomBar } from "../components/organisms/bottom-bar.tsx";
 import { EntryRow } from "../components/organisms/entry-row.tsx";
+import { ItemRow } from "../components/organisms/item-row.tsx";
 import { Sidebar } from "../components/organisms/sidebar.tsx";
 import { TableHeader } from "../components/organisms/table-header.tsx";
 import { UserMenu, UserMenuButton } from "../components/organisms/user-menu.tsx";
@@ -19,7 +21,12 @@ const actions = [
   { label: "Rename", onSelect: nothing },
   { label: "Archive", onSelect: nothing },
 ];
-const hrefs = { month: "#month", entries: "#entries", accounts: "#accounts" };
+const hrefs = {
+  month: "#month",
+  entries: "#entries",
+  accounts: "#accounts",
+  organize: "#organize",
+};
 const brl = (minorUnits: number) => ({ minorUnits, currency: "BRL" });
 const expense: Entry = {
   kind: "expense",
@@ -85,6 +92,16 @@ function Data(): VNode {
   );
 }
 
+function Managed(): VNode {
+  return (
+    <>
+      <LinkTabs label="Organize" tabs={[{ href: "#tags", label: "Tags" }]} current="#tags" />
+      <ItemRow kind="tag" name="mercado" icon="supermarket" archived={false} actions={actions} />
+      <ItemRow kind="tag" name="reforma" icon="repairs" archived={true} actions={actions} />
+    </>
+  );
+}
+
 function Navigation(): VNode {
   const [month, setMonth] = useState("2026-12");
   return (
@@ -98,10 +115,10 @@ function Navigation(): VNode {
           <UserMenuButton place="sidebar" email={email} onSignOut={nothing} />
         </Sidebar>
       </div>
-      <UserMenu email={email} onSignOut={nothing} signOutFailed={true} />
+      <UserMenu email={email} organizeHref="#organize" onSignOut={nothing} signOutFailed={true} />
       <MonthSwitcher month={month} onChange={setMonth} />
     </>
   );
 }
 
-export { Data, Navigation };
+export { Data, Managed, Navigation };
