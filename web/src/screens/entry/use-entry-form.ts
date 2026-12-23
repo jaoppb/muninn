@@ -1,4 +1,4 @@
-// The Add entry form: its values, what the server refuses and sending them.
+// The Add and Amend entry form: its values, what the server refuses and sending them.
 import { useRef, useState } from "preact/hooks";
 import type { Failure, Outcome } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
@@ -6,6 +6,7 @@ import { uuidV7 } from "../../api/uuid.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { usePreferences } from "../../preferences/context.ts";
 import type { Account } from "../accounts/requests.ts";
+import type { Entry } from "../entries/requests.ts";
 import { failureMessage } from "../messages.ts";
 import { useForm } from "../use-form.ts";
 import {
@@ -19,6 +20,7 @@ import {
   useDraft,
 } from "./draft.ts";
 import { type Catalog, registerExpense, registerIncome } from "./requests.ts";
+import { type Amending, useAmend } from "./use-amend.ts";
 import { useCreate } from "./use-create.ts";
 import { useLists } from "./use-lists.ts";
 
@@ -51,7 +53,7 @@ interface Callbacks {
 function useProblems() {
   const { t } = useI18n();
   const [errors, setErrors] = useState<Errors>({});
-  const [alert, setAlert] = useState<Failure>();
+  const [alert, setAlert] = useState<string>();
   const check = (draft: Draft, account: Account | undefined): boolean => {
     const found = Object.entries(problemsOf(draft, account));
     setErrors(Object.fromEntries(found.map(([field, key]) => [field, t(key)])));
@@ -61,7 +63,7 @@ function useProblems() {
   const refuse = (failure: Failure): void => {
     const field = failure.kind === "api" ? blamed.get(failure.code) : undefined;
     if (field === undefined) {
-      setAlert(failure);
+      setAlert(failureMessage(failure, t));
     } else {
       setErrors({ [field]: failureMessage(failure, t) });
     }
@@ -74,19 +76,24 @@ function useProblems() {
     setErrors({});
     setAlert(undefined);
   };
-  return { errors, alert, check, refuse, report, clear };
+  return { errors, alert, warn: setAlert, check, refuse, report, clear };
+}
+
+// What both a new entry and a changed one send, besides its id or version.
+function bodyOf(draft: Draft, account: Account) {
+  const value = { minorUnits: draft.minorUnits ?? 0, currency: account.balance.currency };
+  const note = draft.note.trim() === "" ? null : draft.note;
+  const tagIds = [...draft.tagIds];
+  return { value, date: draft.date ?? "", accountId: account.id, note, tagIds };
 }
 
 function useSend() {
   const api = useApi();
   return (id: string, draft: Draft, account: Account): Promise<Outcome<unknown>> => {
-    const value = { minorUnits: draft.minorUnits ?? 0, currency: account.balance.currency };
-    const note = draft.note.trim() === "" ? null : draft.note;
-    const posting = { id, value, date: draft.date ?? "", accountId: account.id, note };
-    const tagIds = [...draft.tagIds];
+    const posting = { id, ...bodyOf(draft, account) };
     return draft.kind === "expense"
-      ? registerExpense(api, { ...posting, tagIds, placeId: draft.placeId ?? "" })
-      : registerIncome(api, { ...posting, tagIds, sourceId: draft.sourceId ?? "" });
+      ? registerExpense(api, { ...posting, placeId: draft.placeId ?? "" })
+      : registerIncome(api, { ...posting, sourceId: draft.sourceId ?? "" });
   };
 }
 
@@ -98,24 +105,32 @@ function accepted(outcome: Outcome<unknown>): boolean {
   return outcome.failure.kind === "api" && outcome.failure.code === "already_exists";
 }
 
+// The values once every name being created is saved and nothing is missing.
+async function settled(state: ReturnType<typeof useValues>) {
+  if (!(await state.creating.settle())) {
+    return;
+  }
+  const values = state.draft.latest.current;
+  const account = accountOf(values, state.lists.lists, state.remembered);
+  return state.problems.check(values, account) && account !== undefined
+    ? { values, account }
+    : undefined;
+}
+
 function useSubmit(
   state: ReturnType<typeof useValues>,
   { onSaved }: Callbacks,
 ): (another: boolean) => Promise<boolean> {
-  const { lists, draft, problems, remembered } = state;
   const send = useSend();
   const preferences = usePreferences();
   // One id until the server has the entry, so sending twice records it once.
   const [id, setId] = useState(() => uuidV7());
   return async (another) => {
-    if (!(await state.creating.settle())) {
+    const ready = await settled(state);
+    if (ready === undefined) {
       return false;
     }
-    const values = draft.latest.current;
-    const account = accountOf(values, lists.lists, remembered);
-    if (!problems.check(values, account) || account === undefined) {
-      return false;
-    }
+    const { values, account } = ready;
     const outcome = await send(id, values, account);
     if (!accepted(outcome)) {
       if (!outcome.ok) {
@@ -126,18 +141,30 @@ function useSubmit(
     preferences.save({ ...preferences.load(), account: account.id });
     if (another) {
       setId(uuidV7());
-      draft.change(() => ({ ...cleared, accountId: account.id }));
+      state.draft.change(() => ({ ...cleared, accountId: account.id }));
     }
     onSaved(values.kind, another);
     return true;
   };
 }
 
-function useValues() {
+// What the entry being amended already has, so that an archived one stays offered.
+function idsOf(entry: Entry | undefined): ReadonlySet<string> {
+  if (entry === undefined) {
+    return new Set();
+  }
+  const who = entry.kind === "expense" ? entry.placeId : entry.sourceId;
+  return new Set([entry.accountId, who, ...entry.tagIds]);
+}
+
+function useValues(entry?: Entry) {
   const preferences = usePreferences();
-  const [remembered] = useState(() => preferences.load().account);
-  const lists = useLists();
-  const draft = useDraft();
+  const [remembered] = useState(() =>
+    entry === undefined ? preferences.load().account : undefined,
+  );
+  const [kept] = useState(() => idsOf(entry));
+  const lists = useLists(kept);
+  const draft = useDraft(entry);
   const problems = useProblems();
   const creating = useCreate({ lists, change: draft.change, report: problems.report });
   const refuse = async (failure: Failure): Promise<void> => {
@@ -146,7 +173,7 @@ function useValues() {
     }
     problems.refuse(failure);
   };
-  return { remembered, lists, draft, problems, creating, refuse };
+  return { remembered, lists, draft, problems, creating, refuse, amending: entry };
 }
 
 // Which button sends; Enter is always Save. The form is sent before the next render, so what it
@@ -161,15 +188,16 @@ function useSender() {
   return { pressed, another, press };
 }
 
-function useEntryForm(callbacks: Callbacks) {
-  const state = useValues();
-  const submit = useSubmit(state, callbacks);
+function useEntryForm(callbacks: Callbacks, amend?: Amending) {
+  const state = useValues(amend?.entry);
+  const add = useSubmit(state, callbacks);
+  const change = useAmend(state, amend, () => settled(state), bodyOf);
   const sender = useSender();
-  const form = useForm(() => submit(sender.pressed.current));
+  const form = useForm(() => (amend === undefined ? add(sender.pressed.current) : change()));
   const account = accountOf(state.draft.draft, state.lists.lists, state.remembered);
   return { ...state, account, form, ...sender };
 }
 
 type EntryForm = ReturnType<typeof useEntryForm>;
 
-export { type EntryForm, useEntryForm };
+export { type Callbacks, type EntryForm, useEntryForm };

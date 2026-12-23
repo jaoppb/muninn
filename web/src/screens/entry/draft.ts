@@ -2,6 +2,7 @@
 import { useRef, useState } from "preact/hooks";
 import { today } from "../../i18n/date.ts";
 import type { Account } from "../accounts/requests.ts";
+import type { Entry } from "../entries/requests.ts";
 import type { Lists } from "./use-lists.ts";
 
 type Kind = "expense" | "income";
@@ -72,9 +73,23 @@ function problemsOf(draft: Draft, account: Account | undefined): Problems {
   return found;
 }
 
+// The form as an entry that exists fills it.
+function draftOf(entry: Entry): Draft {
+  return {
+    kind: entry.kind,
+    minorUnits: entry.value.minorUnits,
+    date: entry.date,
+    accountId: entry.accountId,
+    placeId: entry.kind === "expense" ? entry.placeId : undefined,
+    sourceId: entry.kind === "income" ? entry.sourceId : undefined,
+    tagIds: entry.tagIds,
+    note: entry.note ?? "",
+  };
+}
+
 // The ref is current at once: an answer may arrive between a change and the next render.
-function useDraft() {
-  const [draft, setDraft] = useState(blank);
+function useDraft(entry?: Entry) {
+  const [draft, setDraft] = useState(() => (entry === undefined ? blank() : draftOf(entry)));
   const latest = useRef(draft);
   const change = (next: (before: Draft) => Partial<Draft>): void => {
     latest.current = { ...latest.current, ...next(latest.current) };
@@ -87,6 +102,7 @@ export {
   accountOf,
   cleared,
   type Draft,
+  draftOf,
   type Errors,
   type FieldName,
   type Kind,

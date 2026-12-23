@@ -1,22 +1,38 @@
-// The "Add entry" frames: one dialog for expenses and incomes, a sheet below 768px.
+// The "Add entry" and "Amend entry" frames: one dialog for both kinds, a sheet below 768px.
 import type { ComponentChildren, VNode } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Button } from "../../components/atoms/button.tsx";
 import { Alert } from "../../components/molecules/alert.tsx";
-import { Dialog } from "../../components/organisms/dialog.tsx";
+import { Dialog, DialogActions } from "../../components/organisms/dialog.tsx";
 import { StatePanel } from "../../components/organisms/state-panel.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { OpenDialog } from "../accounts/open-dialog.tsx";
-import { failureMessage } from "../messages.ts";
 import { type Done, useNotify } from "../use-toasts.ts";
 import type { Kind } from "./draft.ts";
 import { EntryFields, KindToggle } from "./entry-fields.tsx";
+import type { Amending } from "./use-amend.ts";
 import { type EntryForm, useEntryForm } from "./use-entry-form.ts";
 
 const saved: Record<Kind, Done> = {
   expense: "entry.expense_saved",
   income: "entry.income_saved",
 };
+
+// The "Amend entry" frames keep Cancel beside Save at every width.
+function AmendActions({ state, onClose }: { state: EntryForm; onClose: () => void }): VNode {
+  const { t } = useI18n();
+  const { form, lists } = state;
+  return (
+    <DialogActions>
+      <Button variant="secondary" onClick={onClose}>
+        {t("common.cancel")}
+      </Button>
+      <Button type="submit" disabled={lists.lists.status !== "ready"} loading={form.busy}>
+        {t(form.busy ? "common.saving" : "common.save")}
+      </Button>
+    </DialogActions>
+  );
+}
 
 // Save comes first on a narrow sheet, which has no Cancel: the close button is enough there.
 function Actions({ state, onClose }: { state: EntryForm; onClose: () => void }): VNode {
@@ -67,9 +83,7 @@ function Trouble({ state }: { state: EntryForm }): VNode | null {
       </>
     );
   }
-  return problems.alert === undefined ? null : (
-    <Alert kind="error" message={failureMessage(problems.alert, t)} />
-  );
+  return problems.alert === undefined ? null : <Alert kind="error" message={problems.alert} />;
 }
 
 // Ready for the next entry once the fields are enabled again.
@@ -105,38 +119,51 @@ interface Props {
   readonly onClose: () => void;
   // Balances may have moved.
   readonly onChanged: () => void;
-  readonly toasts: ComponentChildren;
+  readonly toasts?: ComponentChildren;
+  // The entry to amend; a new one is added without it.
+  readonly amend?: Amending;
 }
 
 function EntryBody(props: Props & { onOpenAccount: () => void }): VNode {
-  const { onClose, onChanged, toasts, onOpenAccount } = props;
+  const { onClose, onChanged, toasts, onOpenAccount, amend } = props;
   const { t } = useI18n();
   const notify = useNotify();
   const [count, setCount] = useState(0);
-  const state = useEntryForm({
-    onSaved: (kind, another): void => {
-      notify(saved[kind]);
-      onChanged();
-      if (another) {
-        setCount((before) => before + 1);
-      } else {
-        onClose();
-      }
+  const state = useEntryForm(
+    {
+      onSaved: (kind, another): void => {
+        notify(saved[kind]);
+        onChanged();
+        if (another) {
+          setCount((before) => before + 1);
+        } else {
+          onClose();
+        }
+      },
     },
-  });
+    amend,
+  );
   useNextEntry(state, count);
   const { lists, form } = state;
-  const none = lists.lists.status === "ready" && lists.lists.accounts.length === 0;
+  const none =
+    amend === undefined && lists.lists.status === "ready" && lists.lists.accounts.length === 0;
   return (
-    <Dialog title={t("entry.title")} onClose={onClose}>
+    <Dialog
+      title={t(amend === undefined ? "entry.title" : "entries.amend_title")}
+      onClose={onClose}
+    >
       {none ? (
         <NoAccount onOpen={onOpenAccount} />
       ) : (
         <form ref={form.ref} noValidate={true} class="flex flex-col gap-3" onSubmit={form.onSubmit}>
-          <KindToggle state={state} />
+          {amend === undefined ? <KindToggle state={state} /> : null}
           <Trouble state={state} />
           <EntryFields state={state} />
-          <Actions state={state} onClose={onClose} />
+          {amend === undefined ? (
+            <Actions state={state} onClose={onClose} />
+          ) : (
+            <AmendActions state={state} onClose={onClose} />
+          )}
         </form>
       )}
       {toasts}

@@ -5,18 +5,24 @@ import type { Named } from "../../components/shared/use-combobox.ts";
 type Catalog = "places" | "sources" | "tags";
 type NewExpense = Schemas["RegisterExpenseBody"];
 type NewIncome = Schemas["RegisterIncomeBody"];
+type ExpenseChange = Schemas["AmendExpenseBody"];
+type IncomeChange = Schemas["AmendIncomeBody"];
+
+interface Listed extends Named {
+  archived: boolean;
+}
 
 interface Page {
-  items: Named[];
+  items: Listed[];
   next: string | null;
 }
 
 const pageSize = 100;
 
-// Every one that can still be chosen: archived ones are not offered.
-async function listNamed(api: Api, catalog: Catalog, cursor?: string): Promise<Outcome<Named[]>> {
+// Every one, archived ones included: the caller decides what to offer.
+async function listNamed(api: Api, catalog: Catalog, cursor?: string): Promise<Outcome<Listed[]>> {
   const after = cursor === undefined ? {} : { cursor };
-  const params = { query: { archived: false, limit: pageSize, ...after } };
+  const params = { query: { limit: pageSize, ...after } };
   const page = await api.send<Page>((http) => http.GET(`/${catalog}`, { params }));
   if (!page.ok) {
     return page;
@@ -33,6 +39,14 @@ function createNamed(api: Api, catalog: Catalog, body: Named): Promise<Outcome<N
   return api.send((http) => http.POST(`/${catalog}`, { body }));
 }
 
+function amendExpense(api: Api, id: string, body: ExpenseChange): Promise<Outcome<unknown>> {
+  return api.send((http) => http.POST("/expenses/{id}/amend", { params: { path: { id } }, body }));
+}
+
+function amendIncome(api: Api, id: string, body: IncomeChange): Promise<Outcome<unknown>> {
+  return api.send((http) => http.POST("/incomes/{id}/amend", { params: { path: { id } }, body }));
+}
+
 function registerExpense(api: Api, body: NewExpense): Promise<Outcome<unknown>> {
   return api.send((http) => http.POST("/expenses", { body }));
 }
@@ -41,4 +55,13 @@ function registerIncome(api: Api, body: NewIncome): Promise<Outcome<unknown>> {
   return api.send((http) => http.POST("/incomes", { body }));
 }
 
-export { type Catalog, createNamed, listNamed, registerExpense, registerIncome };
+export {
+  amendExpense,
+  amendIncome,
+  type Catalog,
+  createNamed,
+  type Listed,
+  listNamed,
+  registerExpense,
+  registerIncome,
+};
