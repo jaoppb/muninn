@@ -1,5 +1,5 @@
 import type { VNode } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { TopBar } from "../components/molecules/top-bar.tsx";
 import { BottomBar } from "../components/organisms/bottom-bar.tsx";
 import { Sidebar } from "../components/organisms/sidebar.tsx";
@@ -9,11 +9,9 @@ import { useI18n } from "../i18n/context.ts";
 import { useSession } from "../session/context.ts";
 import { sectionPaths } from "../session/destination.ts";
 import { AccountsPage } from "./accounts/accounts-page.tsx";
-
-// Adding an entry arrives with its dialog (#28).
-function addNothingYet(): void {
-  // Nothing to open.
-}
+import { EntryDialog } from "./entry/entry-dialog.tsx";
+import { Toasts } from "./toasts.tsx";
+import { NotifyContext, useToasts } from "./use-toasts.ts";
 
 function useSignOut() {
   const { signOut } = useSession();
@@ -44,25 +42,77 @@ function useRevalidation(section: Section): void {
   }, [section, revalidate]);
 }
 
+// The Add entry dialog: each opening is its own, so a late answer closes only the one it came from.
+function useAdding() {
+  const [adding, setAdding] = useState<number>();
+  const [revision, setRevision] = useState(0);
+  const opened = useRef(0);
+  const opener = useRef<Element | null>(null);
+  const open = (): void => {
+    opener.current = document.activeElement;
+    opened.current += 1;
+    setAdding(opened.current);
+  };
+  const close = (which: number): void => {
+    setAdding((shown) => (shown === which ? undefined : shown));
+  };
+  // The dialog may have been replaced on the way, losing what to give the focus back to.
+  useEffect(() => {
+    if (adding === undefined && opener.current instanceof HTMLElement) {
+      opener.current.focus();
+      opener.current = null;
+    }
+  }, [adding]);
+  const changed = useCallback((): void => setRevision((count) => count + 1), []);
+  return { adding, revision, open, close, changed };
+}
+
+interface PageProps {
+  section: Section;
+  revision: number;
+}
+
+function Page({ section, revision }: PageProps): VNode {
+  const { t } = useI18n();
+  return section === "accounts" ? (
+    <AccountsPage revision={revision} />
+  ) : (
+    <h1 class="sr-only">{t(`nav.${section}`)}</h1>
+  );
+}
+
 // The signed-in frame: navigation around the page of a section.
 function Shell({ section, email }: { section: Section; email: string }): VNode {
   const { t } = useI18n();
   const menu = { email, ...useSignOut() };
   useRevalidation(section);
-  const navigation = { current: section, hrefs: sectionPaths, onAdd: addNothingYet };
+  const { adding, revision, open, close, changed } = useAdding();
+  const toasts = useToasts();
+  const navigation = { current: section, hrefs: sectionPaths, onAdd: open };
   return (
-    <div class="flex h-dvh flex-col md:flex-row">
-      <Sidebar {...navigation}>
-        <UserMenuButton place="sidebar" {...menu} />
-      </Sidebar>
-      <TopBar title={t(`nav.${section}`)}>
-        <UserMenuButton place="top-bar" {...menu} />
-      </TopBar>
-      <main class="min-h-0 flex-1 overflow-auto">
-        {section === "accounts" ? <AccountsPage /> : <h1 class="sr-only">{t(`nav.${section}`)}</h1>}
-      </main>
-      <BottomBar {...navigation} />
-    </div>
+    <NotifyContext.Provider value={toasts.notify}>
+      <div class="flex h-dvh flex-col md:flex-row">
+        <Sidebar {...navigation}>
+          <UserMenuButton place="sidebar" {...menu} />
+        </Sidebar>
+        <TopBar title={t(`nav.${section}`)}>
+          <UserMenuButton place="top-bar" {...menu} />
+        </TopBar>
+        <main class="min-h-0 flex-1 overflow-auto">
+          <Page section={section} revision={revision} />
+        </main>
+        <BottomBar {...navigation} />
+        {adding === undefined ? null : (
+          <EntryDialog
+            key={adding}
+            onClose={(): void => close(adding)}
+            onChanged={changed}
+            toasts={<Toasts {...toasts} inDialog={true} />}
+          />
+        )}
+        <Toasts {...toasts} {...(adding === undefined ? {} : { toast: undefined })} />
+      </div>
+    </NotifyContext.Provider>
   );
 }
 

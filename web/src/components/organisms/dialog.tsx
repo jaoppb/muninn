@@ -34,6 +34,7 @@ function Dialog({ title, onClose, children }: Props): VNode {
     const element = dialog.current;
     const opener = document.activeElement;
     element?.showModal();
+    element?.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
     return (): void => {
       element?.close();
       if (opener instanceof HTMLElement) {
