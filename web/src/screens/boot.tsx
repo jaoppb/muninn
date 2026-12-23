@@ -1,18 +1,10 @@
-// Before the app knows who is using it. No frame of their own: both reuse approved pieces.
+// Before the app knows who is using it, or when it cannot find out.
 import type { VNode } from "preact";
 import { LogoMark } from "../components/atoms/logo.tsx";
 import { coin, raven } from "../components/atoms/raven-art.ts";
+import { RavenLoader } from "../components/atoms/raven-loader.tsx";
 import { StatePanel } from "../components/organisms/state-panel.tsx";
 import { useI18n } from "../i18n/context.ts";
-
-function Loading(): VNode {
-  const { t } = useI18n();
-  return (
-    <main class="flex min-h-dvh items-center justify-center p-4">
-      <output class="text-body text-text-secondary">{t("common.loading")}</output>
-    </main>
-  );
-}
 
 // The faint raven in the corner of the screen.
 function Backdrop(): VNode {
@@ -28,6 +20,18 @@ function Backdrop(): VNode {
         <circle {...coin} />
       </g>
     </svg>
+  );
+}
+
+// The Figma `App loading` frames: the raven fetching its coin over the backdrop.
+function Loading(): VNode {
+  const { t } = useI18n();
+  return (
+    <main class="relative flex min-h-dvh flex-col items-center justify-center gap-8 overflow-hidden p-4">
+      <Backdrop />
+      <RavenLoader />
+      <output class="relative text-text-secondary text-title">{t("common.loading")}</output>
+    </main>
   );
 }
 

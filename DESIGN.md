@@ -338,7 +338,9 @@ The logo mark (128px wide, 96px narrow) above the error state panel, with the la
 
 ### Motion
 
-No frame draws motion; these were agreed with the person (#127). CSS only, about 150ms, and none under reduced motion: colours ease on hover; dialogs, menus, toasts and alerts fade in while rising 4px; the month view fades when its content changes. The loading spinner turns and skeletons pulse.
+The app loading screen is the one drawn loop (Access page `118:4298`, `118:4320`): the logo mark over the large raven and coin at 5% `text-primary`, with the loading status in `title` and `text-secondary` 32px below. Over 5.6s the raven drops its coin, the view zooms out to half, the raven hops over and pecks it up, a gold ripple spreads, and the view zooms back in. The mark is 192px from 768px up and 144px below, where the hop is shorter. Under reduced motion it is the still raven holding the coin.
+
+The frames draw no other motion; the rest was agreed with the person (#127): about 150ms, colours ease on hover; dialogs, menus, toasts and alerts fade in while rising 4px; the month view fades when its content changes. The loading spinner turns and skeletons pulse. All motion is CSS only, and none runs under reduced motion.
 
 ## Do's and Don'ts
 
