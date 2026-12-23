@@ -1,0 +1,71 @@
+// The Figma `Item icon` and `Glyph/*`: the chosen icon of an item, or the default of its kind.
+// Decorative: the name is always written beside it.
+import type { VNode } from "preact";
+import {
+  brandFile,
+  glyphs,
+  type IconKey,
+  type ItemKind,
+  isBrand,
+  kinds,
+} from "../shared/icon-catalogue.ts";
+
+interface Props {
+  kind: ItemKind;
+  icon?: IconKey | null | undefined;
+  class?: string;
+}
+
+// A server newer than this build may know a key this build does not.
+function known({ kind, icon }: Props): IconKey {
+  const held = icon !== null && icon !== undefined && (isBrand(icon) || icon in glyphs);
+  return held ? icon : kinds[kind].fallback;
+}
+
+// The bare drawing, as on a tag chip or a breakdown row.
+function Glyph(props: Props): VNode {
+  const { class: extra = "size-5" } = props;
+  const key = known(props);
+  if (isBrand(key)) {
+    return (
+      <img
+        aria-hidden="true"
+        data-icon={key}
+        class={`shrink-0 rounded-sm ${extra}`}
+        width="40"
+        height="40"
+        src={`/brands/${brandFile(key)}`}
+        alt=""
+      />
+    );
+  }
+  const Drawing = glyphs[key];
+  return <Drawing aria-hidden="true" data-icon={key} class={`shrink-0 ${extra}`} />;
+}
+
+const tiles = {
+  // 40px, and the 30px one of a wide row.
+  card: { tile: "size-10", glyph: "size-5" },
+  row: { tile: "size-10 lg:size-7.5", glyph: "size-5 lg:size-4" },
+} as const;
+
+interface TileProps extends Props {
+  size?: keyof typeof tiles;
+  faded?: boolean;
+}
+
+// The drawing on its tile.
+function ItemIcon({ size = "card", faded = false, ...props }: TileProps): VNode {
+  const brand = isBrand(known(props));
+  const { tile, glyph } = tiles[size];
+  return (
+    <span
+      aria-hidden="true"
+      class={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md text-text-primary ${tile} ${brand ? "border border-border-default" : "bg-bg-subtle"} ${faded ? "opacity-60" : ""}`}
+    >
+      <Glyph {...props} class={brand ? "size-full" : glyph} />
+    </span>
+  );
+}
+
+export { Glyph, ItemIcon };
