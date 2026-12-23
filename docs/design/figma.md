@@ -20,6 +20,7 @@ There is one frame per screen state and width. `en` / `pt-BR` and light / dark a
 | Add entry | `7:74` |
 | Entries | `7:75` |
 | Month | `7:76` |
+| Cards | `100:15346` |
 
 ## Foundations
 
@@ -29,6 +30,8 @@ There is one frame per screen state and width. `en` / `pt-BR` and light / dark a
 | `Color` | Light, Dark | semantic colours, aliased to primitives |
 | `Size` | one | spacing and radius |
 | `Strings` | en, pt-BR | screen copy, and the language highlight of the user menu |
+
+`Color` holds the item tints as `color/tint/<name>/bg` and `color/tint/<name>/fg` for red, orange, amber, green, teal, blue, purple and pink, aliased to the `tint-<name>/*` primitives.
 
 Type is Inter: `display`, `title`, `body`, `body-strong`, `label`, `amount`, `amount-large`. The `amount` styles are meant to use tabular figures.
 
@@ -69,6 +72,19 @@ Grouped on the Components page in one section per Atomic Design layer: Atoms `13
 | Dialog actions | `22:136` |
 | Action menu | `22:127` |
 | State panel | `7:773` |
+| Item icon (was Place mark) | `65:1065` |
+| Item glyphs | `130:829` |
+| Icon option | `131:496` |
+| Icon field | `131:515` |
+| Tint swatch | `131:581` |
+| Payment icon | `131:599` |
+| Payment option | `131:627` |
+| Tint preview (light and dark) | `131:2253` |
+| Icon picker | `131:1656` |
+| Item row | `131:1673` |
+| Change icon dialog | `131:2252` |
+
+The item glyphs are Lucide 1.96.0 icons (ISC licence), named `Glyph/<key>` after the catalogue of [`icons.md`](icons.md); `Glyph/barcode` and `Glyph/wallet-cards` serve the payment methods only. The Pix symbol inside `Payment icon` is the vector of the Central Bank's [brand manual](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/I_manual_uso_marca_pix.pdf) 1.6, page 6.
 
 ## States per screen
 
@@ -255,6 +271,21 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | void changed elsewhere | `51:3056` | `51:3108` |
 | void already voided, income | `53:3873` | n/a |
 
+#### Create item and brand suggestion frames (section `134:33104`, page `7:74`)
+
+The create dialog of the entry form (#128), over the Add expense frame at 1440 and full screen at 390.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `134:33105` | `134:33156` |
+| picker open | `134:33183` | `134:33505` |
+| brand suggested | `134:33804` | `134:33930` |
+| tag with colour | `134:34033` | `134:34358` |
+| name in use | `134:34660` | `134:34711` |
+| submitting | `134:34738` | `134:34793` |
+
+Since #129 every screen draws accounts, cards, places, sources and tags with their icon, and the account and card dialogs have the icon button beside the name. The frames labelled v0.1.0 were updated in place too: the look v0.1.0 shipped is in the file's version history.
+
 ### Month (page `7:76`)
 
 #### Month frames (section `35:155`)
@@ -274,7 +305,7 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 
 Each of these pages has a section named `v0.1.0 states (#122)` with the states that shipped without a frame.
 
-The Month, Add expense and Amend expense frames above also hold the later card design (due dates, "Paid with"). The `v0.1.0` frames below are the record of what v0.1.0 shipped. All frames use the file's current look, not the colours and type of the v0.1.0 release.
+The Month, Add expense and Amend expense frames above also hold the later card design (due dates, "Paid with"). The `v0.1.0` frames below hold the screen states v0.1.0 shipped. All frames use the file's current look, with the item icons of #129, not the colours, type or letter tiles of the v0.1.0 release.
 
 "above" means the frame is in the tables above.
 

@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
+- Eight item tint colours in the theme tokens, for the colour of accounts, cards, places, sources and tags; nothing shows them yet (#129, #PR)
 - Transfers between bank accounts: register, amend, void, get and list them under `/api/v1/transfers` and `/api/v1/accounts/{id}/transfers`, with a note and tags. Account and month balances follow them, and month income and expense totals do not count them. After upgrading a database that already has events, run `muninn read-models rebuild --all` (#34, #148)
 - Credit cards through the API: register, edit, archive, read and list them under `/api/v1/cards`, each with a limit in its currency and nominal closing and due days, and the error codes `card_archived` and `invalid_day` (#36, #139)
 - The approved visual identity in the web app: the gold palette, Familjen Grotesk for titles and money, the raven logo and favicon, the new sign up and sign in screens, brand logos or initials before accounts and entries, a primary Try again button and a branded server-unreachable screen, and short transitions that respect reduced motion (#127, #131)
