@@ -30,9 +30,10 @@ impl<I> Default for Named<I> {
     }
 }
 
-/// The accounts and cards, tags and payment methods to keep to. An entry matches any one of
-/// each; none named means all. Accounts and cards are one filter: what an entry was paid from.
-/// A method of `None` stands for the entries that record none.
+/// The accounts and cards, tags and payment methods to keep to.
+///
+/// An entry matches any one of each; none named means all. Accounts and cards are one filter:
+/// what an entry was paid from. A method of `None` stands for the entries that record none.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Among {
     sources: Named<Source>,

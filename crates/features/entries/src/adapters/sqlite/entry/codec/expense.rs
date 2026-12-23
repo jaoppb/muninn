@@ -115,10 +115,7 @@ impl Record<ExpenseKind> for ExpenseV3 {
 
     fn read(version: u32, json: &[u8]) -> Result<Self, Cause> {
         match version {
-            1 => {
-                let old = parsed::<ExpenseV1>(json)?;
-                Ok(ExpenseV2::from(old).into())
-            }
+            1 => parsed::<ExpenseV1>(json).map(|old| ExpenseV2::from(old).into()),
             2 => parsed::<ExpenseV2>(json).map(Self::from),
             3 => parsed(json),
             _ => Err("unknown event".into()),

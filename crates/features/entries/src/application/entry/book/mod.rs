@@ -9,12 +9,16 @@ use muninn_core::ids::CorrelationId;
 use muninn_core::ownership::owned_by;
 
 use super::references::Proposed;
-use super::statements::Restated;
 use super::{
     AccountStandings, CardStandings, EntryChange, EntryRefusal, EntryRepository, References,
 };
 use crate::application::{ItemRepository, PortError, WriteError};
 use crate::domain::{Entry, EntryDetails, EntryEvent, EntryKey, EntryKind, EntryProfile, TagKind};
+
+mod statements;
+
+use statements::Restated;
+pub(in crate::application) use statements::closing_date;
 
 /// The acting person, the entry they name and the request that asks.
 #[derive(Debug, Clone, Copy)]
@@ -55,7 +59,7 @@ struct Current<K: EntryKind> {
 /// The use cases of one kind of entry.
 pub struct EntryBook<R, P, T, A> {
     entries: R,
-    pub(super) references: References<P, T, A>,
+    references: References<P, T, A>,
     clock: Arc<dyn Clock>,
 }
 

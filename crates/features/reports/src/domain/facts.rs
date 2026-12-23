@@ -177,7 +177,7 @@ impl CardTotals {
 
     /// The totals of `currency`, none without purchases.
     #[must_use]
-    pub fn of(&self, currency: Currency) -> Option<Totals> {
+    pub fn in_currency(&self, currency: Currency) -> Option<Totals> {
         self.0.get(&currency).copied()
     }
 

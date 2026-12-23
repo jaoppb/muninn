@@ -7094,37 +7094,32 @@
         "additionalProperties": false
       },
       "ChargeFields": {
-        "type": "object",
-        "description": "What moves money on an expense.",
-        "required": [
-          "id",
-          "value",
-          "date",
-          "paidFrom",
-          "statementClosingDate"
-        ],
-        "properties": {
-          "date": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`."
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Charged"
           },
-          "id": {
-            "type": "string"
-          },
-          "paidFrom": {
-            "$ref": "#/components/schemas/PaidFromBody"
-          },
-          "statementClosingDate": {
-            "type": [
-              "string",
-              "null"
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "value",
+              "date"
             ],
-            "description": "The closing date of the card statement it is on, `null` for one paid from an account."
-          },
-          "value": {
-            "$ref": "#/components/schemas/MoneyAmount"
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "`YYYY-MM-DD`."
+              },
+              "id": {
+                "type": "string"
+              },
+              "value": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
           }
-        }
+        ],
+        "description": "What moves money on an expense."
       },
       "ChargeInput": {
         "type": "object",
@@ -7146,6 +7141,26 @@
           "value": {
             "$ref": "#/components/schemas/MoneyInput",
             "description": "Above zero, in the currency of the account or card."
+          }
+        }
+      },
+      "Charged": {
+        "type": "object",
+        "description": "What paid and the statement it is on.",
+        "required": [
+          "paidFrom",
+          "statementClosingDate"
+        ],
+        "properties": {
+          "paidFrom": {
+            "$ref": "#/components/schemas/PaidFromBody"
+          },
+          "statementClosingDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The closing date of the card statement it is on, `null` for one paid from an account."
           }
         }
       },

@@ -84,7 +84,7 @@ impl From<&Posting> for PostingV1 {
         Self {
             value: posting.amount().money().into(),
             date: posting.date().to_string(),
-            account_id: account.map(|id| id.to_string()).unwrap_or_default(),
+            account_id: account.map_or_else(String::new, |found| found.to_string()),
         }
     }
 }

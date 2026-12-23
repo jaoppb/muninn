@@ -69,7 +69,7 @@ where
     let signed = K::FLOW.signed(money.minor_units());
     let tags = description.tags().iter();
     let account = posting.paid_from().account();
-    let account = account.map(|id| AccountId::from(Uuid::from(id)));
+    let account = account.map(|found| AccountId::from(Uuid::from(found)));
     let signed = Money::new(signed, money.currency());
     let tags = tags.map(|tag| TagId::from(Uuid::from(tag)));
     Posted::new(account, signed, posting.date()).tagged(tags.collect())

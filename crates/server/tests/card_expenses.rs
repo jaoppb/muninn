@@ -78,18 +78,22 @@ impl Signed<'_> {
 
     fn available(&self) -> Outcome<Value> {
         let card = self.get(&format!("/cards/{CARD}"))?;
-        Ok(card["availableLimit"]["minorUnits"].clone())
+        Ok(field(&card, "/availableLimit/minorUnits"))
     }
 
     fn balance(&self) -> Outcome<Value> {
         let account = self.get(&format!("/accounts/{ACCOUNT}"))?;
-        Ok(account["balance"]["minorUnits"].clone())
+        Ok(field(&account, "/balance/minorUnits"))
     }
 
     fn month_expenses(&self) -> Outcome<Value> {
         let month = self.get("/months/2026-02")?;
-        Ok(month["currencies"][0]["expenses"]["minorUnits"].clone())
+        Ok(field(&month, "/currencies/0/expenses/minorUnits"))
     }
+}
+
+fn field(body: &Value, path: &str) -> Value {
+    body.pointer(path).cloned().unwrap_or_default()
 }
 
 fn on_card(minor_units: i64, date: &str) -> Value {
@@ -119,17 +123,22 @@ fn a_card_expense_uses_the_limit_and_the_month_but_no_balance() {
     let made = her.post("/expenses", on_card(6_000, "2026-02-01")).unwrap();
     assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
     assert_eq!(made.body["statementClosingDate"], "2026-02-10");
-    assert_eq!(
-        made.body["paidFrom"],
-        json!({"type": "credit_card", "cardId": CARD})
-    );
+    assert_eq!(made.body["paidFrom"]["cardId"], CARD);
     assert_eq!(made.body["method"], Value::Null);
     assert_eq!(her.available().unwrap(), json!(-1_000));
     assert_eq!(her.balance().unwrap(), json!(10_000));
     assert_eq!(her.month_expenses().unwrap(), json!(6_000));
+}
+
+#[test]
+fn a_card_expense_is_listed_by_card_and_by_tag_but_not_under_an_account() {
+    let (server, _) = world().unwrap();
+    let her = signed(&server, HER).unwrap();
+    her.furnished().unwrap();
+    her.post("/expenses", on_card(100, "2026-02-01")).unwrap();
     let month = her.get("/months/2026-02").unwrap();
     let tagged = &month["currencies"][0]["tags"][0]["expenses"]["minorUnits"];
-    assert_eq!(tagged, &json!(6_000));
+    assert_eq!(tagged, &json!(100));
     let listed = her.get(&format!("/entries?cardId={CARD}")).unwrap();
     assert_eq!(listed["items"][0]["statementClosingDate"], "2026-02-10");
     let none = her.get(&format!("/accounts/{ACCOUNT}/entries")).unwrap();

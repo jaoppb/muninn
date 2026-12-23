@@ -14,7 +14,8 @@ use super::support::{Outcome, Timed, edit, ensure, register, request, run, store
 
 /// The instant a day of 2026 starts at, UTC.
 fn midnight(day_of_2026: i64) -> Instant {
-    Instant::from_unix_millis((20_454 + day_of_2026 - 1) * 86_400_000)
+    let day = 20_453_i64.saturating_add(day_of_2026);
+    Instant::from_unix_millis(day.saturating_mul(86_400_000))
 }
 
 fn date(text: &str) -> Outcome<CalendarDate> {

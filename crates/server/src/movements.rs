@@ -48,7 +48,7 @@ impl<F: AccountFlows> Movements for EntryMovements<F> {
 #[derive(Debug, Clone)]
 pub struct BookStandings {
     accounts: Arc<AccountService>,
-    pub(crate) cards: Arc<CardService>,
+    cards: Arc<CardService>,
 }
 
 impl BookStandings {
@@ -56,6 +56,11 @@ impl BookStandings {
     #[must_use]
     pub const fn new(accounts: Arc<AccountService>, cards: Arc<CardService>) -> Self {
         Self { accounts, cards }
+    }
+
+    /// The `cards` slice it asks.
+    pub(crate) fn cards(&self) -> &CardService {
+        &self.cards
     }
 }
 

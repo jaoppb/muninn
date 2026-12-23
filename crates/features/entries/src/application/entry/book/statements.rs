@@ -3,9 +3,11 @@
 use muninn_core::calendar::CalendarDate;
 use muninn_core::ids::UserId;
 
-use super::{AccountStandings, CardPurchase, CardStandings, CardStatement, EntryBook};
-use super::{EntryRefusal, EntryRepository};
+use super::EntryBook;
 use crate::application::ItemRepository;
+use crate::application::entry::{
+    AccountStandings, CardPurchase, CardStandings, CardStatement, EntryRefusal, EntryRepository,
+};
 use crate::domain::{EntryDetails, EntryKind, TagKind};
 
 /// What an amendment turns an entry into.
@@ -63,6 +65,19 @@ async fn open<C: CardStandings, K: EntryKind>(
     (!closed).then_some(()).ok_or(EntryRefusal::StatementClosed)
 }
 
+async fn kept<C: CardStandings, K: EntryKind>(
+    cards: &C,
+    change: Restated<'_, K>,
+) -> Result<(), EntryRefusal> {
+    let moved = change.before.posting() != change.after.posting();
+    let before = moved.then_some(change.before);
+    let after = moved.then_some(change.after);
+    for details in before.into_iter().chain(after) {
+        open(cards, change.owner, details).await?;
+    }
+    Ok(())
+}
+
 impl<R, P, T, A> EntryBook<R, P, T, A>
 where
     R: EntryRepository,
@@ -81,7 +96,7 @@ where
         owner: UserId,
         details: &EntryDetails<R::Kind>,
     ) -> Result<Option<CalendarDate>, EntryRefusal> {
-        closing_date(&self.references.accounts, owner, details).await
+        closing_date(self.references.payers(), owner, details).await
     }
 
     /// Refuses to change the amount, date or card of a purchase on a closed statement, and to
@@ -90,13 +105,7 @@ where
         &self,
         change: Restated<'_, R::Kind>,
     ) -> Result<(), EntryRefusal> {
-        if change.before.posting() == change.after.posting() {
-            return Ok(());
-        }
-        self.leaves_closed_statements(change.owner, change.before)
-            .await?;
-        self.leaves_closed_statements(change.owner, change.after)
-            .await
+        kept(self.references.payers(), change).await
     }
 
     /// Refuses when the entry is on a closed statement.
@@ -105,6 +114,6 @@ where
         owner: UserId,
         details: &EntryDetails<R::Kind>,
     ) -> Result<(), EntryRefusal> {
-        open(&self.references.accounts, owner, details).await
+        open(self.references.payers(), owner, details).await
     }
 }

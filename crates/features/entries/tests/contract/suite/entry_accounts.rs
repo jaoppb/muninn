@@ -7,8 +7,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use muninn_core::calendar::CalendarDate;
 use muninn_core::ids::UserId;
 use muninn_entries::application::{
-    AccountStanding, AccountStandings, CardPurchase, CardStanding, CardStandings, CardStatement,
-    PortError,
+    AccountStanding, AccountStandings, CardPurchase, CardQuery, CardStanding, CardStandings,
+    CardStatement, PortError,
 };
 use muninn_entries::domain::{AccountId, CardId};
 
@@ -16,19 +16,11 @@ use super::entry_support::Person;
 
 type Owned = (UserId, AccountId);
 
-/// A card of the test: its standing and the day its open statement starts, when the statement
-/// before it closed.
-#[derive(Debug, Clone, Copy)]
-struct Card {
-    standing: CardStanding,
-    closed_before: CalendarDate,
-}
-
 /// The accounts and cards of the test, by owner and id.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Accounts(
     Arc<Mutex<HashMap<Owned, AccountStanding>>>,
-    Arc<Mutex<HashMap<(UserId, CardId), Card>>>,
+    Arc<Mutex<HashMap<(UserId, CardId), CardStanding>>>,
 );
 
 impl Accounts {
@@ -37,56 +29,17 @@ impl Accounts {
         all.insert((person.owner, person.account), standing);
     }
 
-    /// `owner`'s `card`, whose purchases before `closed_before` are on a closed statement.
-    pub(super) fn card(
-        &self,
-        owner: UserId,
-        card: CardId,
-        standing: CardStanding,
-        closed_before: &str,
-    ) {
-        let closed_before = closed_before.parse().unwrap_or_else(|_| unreachable!());
-        let card_of = Card {
-            standing,
-            closed_before,
-        };
+    /// The card `key` names, whose purchases before [`OPEN_FROM`] are on a closed statement.
+    pub(super) fn card(&self, key: CardQuery, standing: CardStanding) {
         let mut all = self.1.lock().unwrap_or_else(PoisonError::into_inner);
-        all.insert((owner, card), card_of);
+        all.insert((key.owner(), key.card()), standing);
     }
 
-    fn found(&self, owner: UserId, card: CardId) -> Option<Card> {
+    fn found(&self, owner: UserId, card: CardId) -> Option<CardStanding> {
         let all = self.1.lock().unwrap_or_else(PoisonError::into_inner);
         all.get(&(owner, card)).copied()
     }
 }
-
-impl CardStandings for Accounts {
-    fn card_standing(
-        &self,
-        owner: UserId,
-        card: CardId,
-    ) -> impl Future<Output = Result<Option<CardStanding>, PortError>> + Send {
-        ready(Ok(self.found(owner, card).map(|card| card.standing)))
-    }
-
-    fn statement(
-        &self,
-        purchase: CardPurchase,
-    ) -> impl Future<Output = Result<Option<CardStatement>, PortError>> + Send {
-        let found = self.found(purchase.owner(), purchase.card());
-        let statement = found.map(|card| {
-            if purchase.date() < card.closed_before {
-                CardStatement::open(card.closed_before).closed()
-            } else {
-                CardStatement::open(NEXT.parse().unwrap_or_else(|_| unreachable!()))
-            }
-        });
-        ready(Ok(statement))
-    }
-}
-
-/// The closing date of every open statement of the test.
-pub(super) const NEXT: &str = "2099-12-31";
 
 impl AccountStandings for Accounts {
     fn standing(
@@ -98,3 +51,40 @@ impl AccountStandings for Accounts {
         ready(Ok(all.get(&(owner, account)).copied()))
     }
 }
+
+impl CardStandings for Accounts {
+    fn card_standing(
+        &self,
+        owner: UserId,
+        card: CardId,
+    ) -> impl Future<Output = Result<Option<CardStanding>, PortError>> + Send {
+        ready(Ok(self.found(owner, card)))
+    }
+
+    fn statement(
+        &self,
+        purchase: CardPurchase,
+    ) -> impl Future<Output = Result<Option<CardStatement>, PortError>> + Send {
+        let found = self.found(purchase.owner(), purchase.card());
+        ready(found.map(|_| statement_of(purchase.date())).transpose())
+    }
+}
+
+fn day(text: &str) -> Result<CalendarDate, PortError> {
+    let parsed = text.parse::<CalendarDate>();
+    parsed.map_err(|error| PortError::Failed(error.into()))
+}
+
+fn statement_of(purchase: CalendarDate) -> Result<CardStatement, PortError> {
+    let open_from = day(OPEN_FROM)?;
+    if purchase < open_from {
+        return Ok(CardStatement::open(open_from).closed());
+    }
+    Ok(CardStatement::open(day(NEXT)?))
+}
+
+/// The day the open statement of every test card starts: purchases before it are closed.
+pub(super) const OPEN_FROM: &str = "2026-02-10";
+
+/// The closing date of every open statement of the test.
+const NEXT: &str = "2099-12-31";

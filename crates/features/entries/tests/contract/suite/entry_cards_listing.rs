@@ -6,8 +6,8 @@ use muninn_entries::adapters::memory_entries::MemoryIncomes;
 use muninn_entries::adapters::memory_listing::MemoryListing;
 use muninn_entries::adapters::sqlite::SqliteListing;
 use muninn_entries::application::{
-    Among, CardStanding, Criteria, EntryListing, EntryQuery, EntryRepository, ItemRepository,
-    Selection,
+    Among, CardQuery, CardStanding, Criteria, EntryListing, EntryQuery, EntryRepository,
+    ItemRepository, Selection,
 };
 use muninn_entries::domain::{
     AccountId, Amount, CardId, Description, EntryDetails, EntryId, ExpenseKind, PlaceId, PlaceKind,
@@ -48,29 +48,31 @@ where
     let person = world.person().await?;
     let card: CardId = UuidV7Ids.generate();
     let standing = CardStanding::open(Currency::BRL);
-    world
-        .accounts
-        .card(person.owner, card, standing, "2000-01-01");
+    let key = CardQuery::new(person.owner, card, Currency::BRL);
+    world.accounts.card(key, standing);
     let on_account = world
         .register(person, spent(person, 1, "2026-01-01")?)
         .await?;
     let on_card = world.register(person, charge(person, card)?).await?;
-    let (first, second) = (on_account.key().entry_id(), on_card.key().entry_id());
-    let by_card = Among::default().charged_to([card]);
-    ensure!(listed(&listing, person, by_card).await? == [second], "card")?;
-    let by_account = Among::new([person.account], []);
-    ensure!(
-        listed(&listing, person, by_account).await? == [first],
-        "account"
-    )?;
-    let either = Among::new([person.account], []).charged_to([card]);
-    ensure!(
-        listed(&listing, person, either).await? == [second, first],
-        "either"
-    )?;
+    let ids = [on_account.key().entry_id(), on_card.key().entry_id()];
+    for (among, expected) in cases(person.account, card, &ids) {
+        ensure!(listed(&listing, person, among).await? == expected, "list")?;
+    }
+    Ok(())
+}
+
+/// What each filter lists of the entry on the account and the one on the card.
+fn cases(account: AccountId, card: CardId, ids: &[EntryId]) -> [(Among, Vec<EntryId>); 4] {
+    let first: Vec<EntryId> = ids.iter().copied().take(1).collect();
+    let second: Vec<EntryId> = ids.iter().copied().skip(1).collect();
+    let both = ids.iter().copied().rev().collect();
     let other: AccountId = UuidV7Ids.generate();
-    let none = Among::new([other], []);
-    ensure!(listed(&listing, person, none).await?.is_empty(), "none")
+    [
+        (Among::default().charged_to([card]), second),
+        (Among::new([account], []), first),
+        (Among::new([account], []).charged_to([card]), both),
+        (Among::new([other], []), Vec::new()),
+    ]
 }
 
 #[test]

@@ -15,7 +15,7 @@ use crate::domain::{
 pub struct References<P, T, A> {
     counterparties: P,
     tags: T,
-    pub(super) accounts: A,
+    accounts: A,
 }
 
 impl<P, T, A> fmt::Debug for References<P, T, A> {
@@ -62,6 +62,11 @@ where
             tags,
             accounts,
         }
+    }
+
+    /// Where accounts and cards are looked up.
+    pub(super) const fn payers(&self) -> &A {
+        &self.accounts
     }
 
     /// Refuses what the entry cannot point at.

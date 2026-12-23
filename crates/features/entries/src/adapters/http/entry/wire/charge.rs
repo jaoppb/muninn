@@ -5,7 +5,7 @@ use muninn_shared::http::{Failure, MoneyAmount, MoneyInput};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use super::{id_of, moved};
+use super::{amount_of, day_of, id_of};
 use crate::domain::{AccountId, CardId, EntryProfile, ExpenseKind, PaidFrom, Posting};
 
 /// What paid an expense, as sent.
@@ -78,7 +78,7 @@ impl PaidFromInput {
 
 impl ChargeInput {
     pub(super) fn posting(&self) -> Result<Posting, Failure> {
-        let (amount, date): (_, CalendarDate) = moved(&self.value, &self.date)?;
+        let (amount, date) = (amount_of(&self.value)?, day_of(&self.date)?);
         Ok(Posting::new(amount, date, self.paid_from.source()?))
     }
 }
@@ -110,6 +110,16 @@ impl From<PaidFrom> for PaidFromBody {
     }
 }
 
+/// What paid and the statement it is on.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Charged {
+    paid_from: PaidFromBody,
+    /// The closing date of the card statement it is on, `null` for one paid from an account.
+    #[schema(required = true)]
+    statement_closing_date: Option<String>,
+}
+
 /// What moves money on an expense.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -119,10 +129,8 @@ pub(super) struct ChargeFields {
     value: MoneyAmount,
     /// `YYYY-MM-DD`.
     date: String,
-    paid_from: PaidFromBody,
-    /// The closing date of the card statement it is on, `null` for one paid from an account.
-    #[schema(required = true)]
-    statement_closing_date: Option<String>,
+    #[serde(flatten)]
+    charged: Charged,
 }
 
 impl ChargeFields {
@@ -132,8 +140,10 @@ impl ChargeFields {
             entry_id: found.key().entry_id().to_string(),
             value: posting.amount().money().into(),
             date: posting.date().to_string(),
-            paid_from: posting.paid_from().into(),
-            statement_closing_date: closing.map(|date| date.to_string()),
+            charged: Charged {
+                paid_from: posting.paid_from().into(),
+                statement_closing_date: closing.map(|date| date.to_string()),
+            },
         }
     }
 }

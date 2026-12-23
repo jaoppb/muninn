@@ -21,9 +21,19 @@ fn uuid(text: &str) -> Result<Uuid, Cause> {
     Ok(Uuid::parse_str(text)?)
 }
 
-/// The account, which a card purchase has none of, then the currency and date.
-fn columns(row: &Row<'_>) -> rusqlite::Result<(Option<String>, String, String)> {
-    Ok((row.get(0)?, row.get(2)?, row.get(3)?))
+/// The text columns of a counted entry. A card purchase has no account.
+struct Columns {
+    account: Option<String>,
+    currency: String,
+    date: String,
+}
+
+fn columns(row: &Row<'_>) -> rusqlite::Result<Columns> {
+    Ok(Columns {
+        account: row.get(0)?,
+        currency: row.get(2)?,
+        date: row.get(3)?,
+    })
 }
 
 fn tags(transaction: &Transaction<'_>, target: &Target) -> Result<Vec<TagId>, Cause> {
@@ -44,7 +54,15 @@ fn counted(transaction: &Transaction<'_>, target: &Target) -> Result<Option<Post
     let found = transaction.query_row(query, [&target.kind, &target.entry_id], |row| {
         Ok((columns(row)?, row.get::<_, i64>(1)?))
     });
-    let Some(((account, currency, date), signed)) = found.optional()? else {
+    let Some((
+        Columns {
+            account,
+            currency,
+            date,
+        },
+        signed,
+    )) = found.optional()?
+    else {
         return Ok(None);
     };
     let account = account.map(|text| uuid(&text).map(AccountId::from));
@@ -59,7 +77,7 @@ fn store(transaction: &Transaction<'_>, target: &Target, posted: &Posted) -> Res
         target.kind,
         target.entry_id,
         target.owner,
-        posted.account().map(|id| id.to_string()),
+        posted.account().map(|found| found.to_string()),
         posted.signed().minor_units(),
         posted.signed().currency().code(),
         posted.date().to_string(),

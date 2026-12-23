@@ -83,7 +83,7 @@ fn put<K: SqliteEntryKind>(
         stream.stream_id().to_string(),
         stream.owner().to_string(),
         K::KIND,
-        posting.paid_from().account().map(|id| id.to_string()),
+        posting.paid_from().account().map(|found| found.to_string()),
         counterparty.to_string(),
         money.minor_units(),
         money.currency().code(),
@@ -93,7 +93,7 @@ fn put<K: SqliteEntryKind>(
         note_key.as_ref().map(SearchKey::as_str),
         method.map(|method| column(method.kind())),
         due_date.map(|date| date.to_string()),
-        posting.paid_from().card().map(|id| id.to_string()),
+        posting.paid_from().card().map(|found| found.to_string()),
     ];
     transaction.execute(PUT, row)?;
     tag(transaction, stream, details)

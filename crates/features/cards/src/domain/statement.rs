@@ -8,21 +8,21 @@ use super::DayOfMonth;
 /// The closing day a card has from a day on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CycleChange {
-    on: CalendarDate,
+    set_on: CalendarDate,
     closing: DayOfMonth,
 }
 
 impl CycleChange {
-    /// `closing`, set on `on`.
+    /// `closing`, set on `set_on`.
     #[must_use]
-    pub const fn new(on: CalendarDate, closing: DayOfMonth) -> Self {
-        Self { on, closing }
+    pub const fn new(set_on: CalendarDate, closing: DayOfMonth) -> Self {
+        Self { set_on, closing }
     }
 
     /// The day it was set.
     #[must_use]
-    pub const fn on(self) -> CalendarDate {
-        self.on
+    pub const fn set_on(self) -> CalendarDate {
+        self.set_on
     }
 
     /// The closing day.
@@ -32,9 +32,10 @@ impl CycleChange {
     }
 }
 
-/// Every closing day a card had, oldest first. The first also applies to all the time before it.
-/// A later one applies to the closing dates after the day it was set, so that a statement already
-/// closed keeps its date.
+/// Every closing day a card had, oldest first.
+///
+/// The first also applies to all the time before it. A later one applies to the closing dates
+/// after the day it was set, so that a statement already closed keeps its date.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CycleHistory(Vec<CycleChange>);
 
@@ -49,10 +50,10 @@ impl CycleHistory {
     /// `None` without a history or past the calendar.
     #[must_use]
     pub fn closing_after(&self, date: CalendarDate) -> Option<CalendarDate> {
-        let ends = self.0.iter().skip(1).map(|change| Some(change.on));
+        let ends = self.0.iter().skip(1).map(|change| Some(change.set_on));
         let segments = self.0.iter().zip(ends.chain([None])).enumerate();
         let mut segments = segments.map(|(index, (change, end))| Segment {
-            since: (index > 0).then_some(change.on),
+            since: (index > 0).then_some(change.set_on),
             closing: change.closing,
             until: end,
         });

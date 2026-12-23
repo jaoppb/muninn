@@ -31,7 +31,7 @@ impl Section {
             .iter()
             .filter(|row| row.account().currency() == currency);
         let accounts: Vec<AccountRow> = held.cloned().collect();
-        let charged = facts.cards().of(currency);
+        let charged = facts.cards().in_currency(currency);
         let held = accounts.iter().map(AccountRow::totals).chain(charged);
         let totals = added(currency, held)?;
         Ok(Self {

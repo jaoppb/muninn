@@ -2,6 +2,7 @@
 
 use std::cmp::Reverse;
 use std::fmt;
+use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use muninn_core::event_store::{
@@ -60,6 +61,15 @@ const fn stated(event: &CardEvent) -> Option<&CardDetails> {
     }
 }
 
+/// The closing day `change` gives its card, none for an archival.
+fn recorded(change: &CardChange) -> Option<Recorded> {
+    let details = stated(change.event())?;
+    let set_on = change.context().occurred_at().utc_date();
+    let card_id = change.key().card_id();
+    let change = CycleChange::new(set_on, details.cycle().closing());
+    Some(Recorded { card_id, change })
+}
+
 impl MemoryCards {
     fn registered(&self) -> MutexGuard<'_, Vec<CardKey>> {
         self.registered
@@ -73,14 +83,8 @@ impl MemoryCards {
 
     /// Notes the closing day a stored event gives the card.
     fn note(&self, change: &CardChange) {
-        let Some(details) = stated(change.event()) else {
-            return;
-        };
-        let on = change.context().occurred_at().utc_date();
-        self.cycle_changes().push(Recorded {
-            card_id: change.key().card_id(),
-            change: CycleChange::new(on, details.cycle().closing()),
-        });
+        let found = recorded(change);
+        self.cycle_changes().extend(found);
     }
 
     async fn folded(&self, key: CardKey) -> Result<Option<CardProfile>, PortError> {
@@ -137,10 +141,15 @@ impl Cards for MemoryCards {
         folded_each(self, keys).await
     }
 
-    async fn cycles(&self, card_id: CreditCardId) -> Result<CycleHistory, PortError> {
-        let changes = self.cycle_changes();
-        let own = changes.iter().filter(|found| found.card_id == card_id);
-        Ok(CycleHistory::new(own.map(|found| found.change).collect()))
+    fn cycles(
+        &self,
+        card_id: CreditCardId,
+    ) -> impl Future<Output = Result<CycleHistory, PortError>> + Send {
+        let every = self.cycle_changes().clone().into_iter();
+        let own = every.filter(|found| found.card_id == card_id);
+        ready(Ok(CycleHistory::new(
+            own.map(|found| found.change).collect(),
+        )))
     }
 
     async fn write(&self, change: CardChange) -> Result<(), WriteError> {

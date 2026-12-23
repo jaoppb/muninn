@@ -4,7 +4,6 @@ mod book;
 mod error;
 mod page;
 mod ports;
-mod standing;
 mod values;
 
 pub use book::CardBook;

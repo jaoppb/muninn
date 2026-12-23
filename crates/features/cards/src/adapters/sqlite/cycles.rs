@@ -31,10 +31,10 @@ fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
 }
 
 fn change(row: &Row<'_>) -> rusqlite::Result<CycleChange> {
-    let on = row.get::<_, String>(0)?.parse();
-    let on = on.map_err(|error| invalid(0, error))?;
+    let set_on = row.get::<_, String>(0)?.parse();
+    let set_on = set_on.map_err(|error| invalid(0, error))?;
     let closing = DayOfMonth::new(row.get(1)?).map_err(|error| invalid(1, error))?;
-    Ok(CycleChange::new(on, closing))
+    Ok(CycleChange::new(set_on, closing))
 }
 
 /// The history of the card, oldest first.

@@ -1031,13 +1031,10 @@ export interface components {
             version?: number | null;
         };
         /** @description What moves money on an expense. */
-        ChargeFields: {
+        ChargeFields: components["schemas"]["Charged"] & {
             /** @description `YYYY-MM-DD`. */
             date: string;
             id: string;
-            paidFrom: components["schemas"]["PaidFromBody"];
-            /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
-            statementClosingDate: string | null;
             value: components["schemas"]["MoneyAmount"];
         };
         /** @description What moves money on an expense, as sent. */
@@ -1048,6 +1045,12 @@ export interface components {
             paidFrom: components["schemas"]["PaidFromInput"];
             /** @description Above zero, in the currency of the account or card. */
             value: components["schemas"]["MoneyInput"];
+        };
+        /** @description What paid and the statement it is on. */
+        Charged: {
+            paidFrom: components["schemas"]["PaidFromBody"];
+            /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
+            statementClosingDate: string | null;
         };
         /** @description The opening balance and date the account should have had. */
         CorrectOpeningBody: {

@@ -88,8 +88,7 @@ impl<K: EntryKind> From<&EntryProfile<K>> for PostingFields {
             account_id: posting
                 .paid_from()
                 .account()
-                .map(|id| id.to_string())
-                .unwrap_or_default(),
+                .map_or_else(String::new, |account| account.to_string()),
         }
     }
 }
@@ -115,19 +114,22 @@ impl Unknown {
     }
 }
 
-/// The value and date sent, refusing an unknown currency, a value not above zero or no date.
-fn moved(value: &MoneyInput, date: &str) -> Result<(Amount, CalendarDate), Failure> {
+/// The value sent, refusing an unknown currency and one not above zero.
+fn amount_of(value: &MoneyInput) -> Result<Amount, Failure> {
     let money = Money::try_from(value);
     let money = money.map_err(|_| ErrorCode::UnknownCurrency.naming("value"))?;
-    let amount = Amount::new(money).map_err(|_| ErrorCode::InvalidAmount.naming("value"))?;
-    let date = date.parse();
-    let date = date.map_err(|_| ErrorCode::InvalidRequest.naming("date"))?;
-    Ok((amount, date))
+    Amount::new(money).map_err(|_| ErrorCode::InvalidAmount.naming("value"))
+}
+
+/// The date sent.
+fn day_of(date: &str) -> Result<CalendarDate, Failure> {
+    date.parse()
+        .map_err(|_| ErrorCode::InvalidRequest.naming("date"))
 }
 
 impl PostingInput {
     fn posting(&self) -> Result<Posting, Failure> {
-        let (amount, date) = moved(&self.value, &self.date)?;
+        let (amount, date) = (amount_of(&self.value)?, day_of(&self.date)?);
         let account: AccountId = id_of(&self.account_id, "accountId")?;
         Ok(Posting::new(amount, date, account))
     }

@@ -62,7 +62,7 @@ impl CardStandings for BookStandings {
         owner: UserId,
         card: CardId,
     ) -> Result<Option<CardStanding>, EntriesPortError> {
-        let found = self.cards.get(card_key(owner, card)).await;
+        let found = self.cards().get(card_key(owner, card)).await;
         let found = match found {
             Ok(found) => found,
             Err(refusal) => return absent(refusal),
@@ -80,7 +80,7 @@ impl CardStandings for BookStandings {
         purchase: CardPurchase,
     ) -> Result<Option<CardStatement>, EntriesPortError> {
         let key = card_key(purchase.owner(), purchase.card());
-        let found = self.cards.statement(key, purchase.date()).await;
+        let found = self.cards().statement(key, purchase.date()).await;
         let found = match found {
             Ok(found) => found,
             Err(refusal) => return absent(refusal),

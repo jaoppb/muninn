@@ -165,20 +165,22 @@ impl<K: EntryKind> MemoryEntries<K> {
 impl CardCharges for MemoryExpenses {
     async fn charged(&self, query: CardQuery) -> Result<Money, PortError> {
         let found = self.all(query.owner()).await?;
-        let on_card = found.iter().filter(|profile| {
-            let posting = profile.entry().details().posting();
-            profile.entry().state() == EntryState::Active
-                && posting.paid_from().card() == Some(query.card())
-        });
-        let amounts = on_card.map(|profile| profile.entry().details().posting().amount());
-        let same = amounts.map(|amount| amount.money());
-        let same = same.filter(|money| money.currency() == query.currency());
-        let sum = same
-            .map(Money::minor_units)
-            .try_fold(0_i64, i64::checked_add);
+        let mut amounts = found.iter().filter_map(|profile| charge(profile, query));
+        let sum = amounts.try_fold(0_i64, i64::checked_add);
         let sum = sum.ok_or_else(|| failed("the sum is out of range"))?;
         Ok(Money::new(sum, query.currency()))
     }
+}
+
+/// What `profile` adds to the sum of `query`.
+fn charge(profile: &EntryProfile<ExpenseKind>, query: CardQuery) -> Option<i64> {
+    let entry = profile.entry();
+    let posting = entry.details().posting();
+    let money = posting.amount().money();
+    let counts = entry.state() == EntryState::Active
+        && posting.paid_from().card() == Some(query.card())
+        && money.currency() == query.currency();
+    counts.then(|| money.minor_units())
 }
 
 impl<K: EntryKind> AccountFlows for MemoryEntries<K> {

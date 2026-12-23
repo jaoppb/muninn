@@ -3,15 +3,17 @@
 use std::fmt;
 use std::sync::Arc;
 
-use muninn_core::calendar::Clock;
+use muninn_core::calendar::{CalendarDate, Clock};
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
 use muninn_core::ids::UserId;
+use muninn_core::money::Money;
 use muninn_core::ownership::owned_by;
 
 use super::{
-    CardChange, CardRefusal, Cards, Edit, Page, PageQuery, PortError, Request, Spending, WriteError,
+    CardChange, CardRefusal, Cards, Edit, Page, PageQuery, PortError, Request, Spending,
+    SpendingQuery, WriteError,
 };
-use crate::domain::{CardDetails, CardEvent, CardKey, CardProfile, CreditCard};
+use crate::domain::{CardDetails, CardEvent, CardKey, CardProfile, CreditCard, Statement};
 
 /// A card still at the version the person saw, and the request changing it.
 struct Current {
@@ -21,9 +23,9 @@ struct Current {
 
 /// The credit card use cases.
 pub struct CardBook<R, S> {
-    pub(super) cards: R,
-    pub(super) spending: S,
-    pub(super) clock: Arc<dyn Clock>,
+    cards: R,
+    spending: S,
+    clock: Arc<dyn Clock>,
 }
 
 impl<R, S> fmt::Debug for CardBook<R, S> {
@@ -144,5 +146,36 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         let version = profile.version().advanced_by(1);
         let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
         Ok(CardProfile::new(profile.key(), card, version))
+    }
+
+    /// The limit less every purchase on the card. Below zero when they exceed it.
+    ///
+    /// # Errors
+    ///
+    /// When the purchases cannot be summed.
+    pub async fn available(&self, profile: &CardProfile) -> Result<Money, CardRefusal> {
+        let limit = profile.card().details().limit().money();
+        let query = SpendingQuery::new(profile.key(), limit.currency());
+        let spent = self.spending.spent(query).await?;
+        let left = limit.checked_sub(spent);
+        Ok(left.map_err(|error| PortError::Failed(error.into()))?)
+    }
+
+    /// The statement a purchase on `date` of the person's card is on, as of today (UTC).
+    ///
+    /// # Errors
+    ///
+    /// [`CardRefusal::Unknown`] when they have no card with this id.
+    pub async fn statement(
+        &self,
+        key: CardKey,
+        date: CalendarDate,
+    ) -> Result<Statement, CardRefusal> {
+        self.get(key).await?;
+        let history = self.cards.cycles(key.card_id()).await?;
+        let closing = history.closing_after(date);
+        let closing = closing.ok_or_else(|| PortError::Failed("no statement".into()))?;
+        let today = self.clock.now().utc_date();
+        Ok(Statement::as_of(closing, today))
     }
 }
