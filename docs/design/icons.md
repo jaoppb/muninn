@@ -149,7 +149,7 @@ The card event is not released yet, so it takes the optional icon in place, with
 
 **Entry form.** The pickers list the active items with icon and name, and search them. Nothing is created by typing alone: a typed name that matches nothing shows a `Create "name"` row, which opens a small dialog with the name filled in and the icon picker, then returns to the entry with the new item chosen.
 
-**Brand suggestion.** When the name of a new item, or of an item with no icon being edited, matches a brand alias (the institution for an account, the issuer for a card), the picker preselects that brand. The person can change it, and it never replaces a chosen icon. The web app's alias list may grow; only the upcasters' copy is frozen.
+**Brand suggestion.** When the name of a new item, or of an item with no icon being edited, matches a brand alias (the bank for an account, the issuer for a card), the picker preselects that brand. The person can change it, and it never replaces a chosen icon. The web app's alias list may grow; only the upcasters' copy is frozen.
 
 **API** (ADR [0011](../adr/0011-http-api-conventions.md)):
 

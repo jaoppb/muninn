@@ -23,6 +23,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Changed
 
+- **Breaking:** a bank account is held at a saved bank instead of a typed institution: `POST /accounts` takes `bankId` and every account answers `bank` (`id`, `name`, `icon`, `archived`) instead of `institution`, with the error codes `unknown_bank` and `archived_bank`. An account from before keeps its institution as a bank, made the first time it is read, and a name longer than 50 characters is cut. In the web app the typed institution picks the bank of that name, or creates it (#155, #PR)
 - **Breaking:** the text search of `/entries`, `/transfers` and their `/accounts/{id}/` forms is called `search` instead of `q`, which is now refused. The entries page keeps it in its address as `?search=`, so an old link with `?q=` opens without its text (#141, #164)
 
 ### Fixed
