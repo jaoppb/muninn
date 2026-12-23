@@ -991,6 +991,7 @@ dependencies = [
  "axum",
  "clap",
  "muninn-accounts",
+ "muninn-cards",
  "muninn-core",
  "muninn-entries",
  "muninn-identity",
@@ -1030,6 +1031,23 @@ name = "muninn-architecture-tests"
 version = "0.1.0"
 dependencies = [
  "arch-lint",
+]
+
+[[package]]
+name = "muninn-cards"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "muninn-core",
+ "muninn-shared",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "utoipa-axum",
 ]
 
 [[package]]

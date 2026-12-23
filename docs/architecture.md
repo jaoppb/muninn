@@ -58,6 +58,8 @@ Rules, enforced by `arch-lint.toml` (`just arch-check`):
 
 A bank account's balance is never stored. `accounts` keeps the opening balance and its date, and asks its `Movements` port, on each read, for what entered and left the account from that date on. `crates/server` answers it with the sum of the incomes on the account minus the expenses, leaving voided ones out. Transfers belong to `accounts` itself: each one that is not voided, dated on or after an account's opening date, leaves the source and enters the destination. A tag on a transfer is checked through the `TagStandings` port, which `crates/server` answers from `entries`. Transfers are never income or expense.
 
+`cards` keeps the read model `cards.credit_cards`, one row per card from the card's own events. It declares no port to another slice.
+
 ## Event sourcing
 
 Events are the source of truth for every aggregate (ADR 0002). [`event-store.md`](event-store.md) is the store's full contract.

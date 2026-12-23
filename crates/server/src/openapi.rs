@@ -2,6 +2,7 @@
 //! `routes!` cannot be missing from the document. `just openapi` commits it (ADR 0011).
 
 use muninn_accounts::adapters::http as accounts;
+use muninn_cards::adapters::http as cards;
 use muninn_entries::adapters::http as entries;
 use muninn_identity::adapters::http as identity;
 use muninn_reports::adapters::http as reports;
@@ -46,6 +47,7 @@ pub fn api() -> OpenApiRouter<AppState> {
         .merge(identity::routes())
         .merge(entries::routes())
         .merge(accounts::routes())
+        .merge(cards::routes())
         .merge(reports::routes());
     OpenApiRouter::with_openapi(Document::openapi()).merge(routes)
 }

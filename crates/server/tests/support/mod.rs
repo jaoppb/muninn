@@ -10,6 +10,7 @@ use muninn::app::{AppState, state, state_with_clock};
 use muninn::edge::Edge;
 use muninn::read_models::registry;
 use muninn_accounts::adapters::sqlite::MIGRATIONS as ACCOUNTS;
+use muninn_cards::adapters::sqlite::MIGRATIONS as CARDS;
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::sqlite::MIGRATIONS as ENTRIES;
 use muninn_identity::adapters::sqlite::MIGRATIONS;
@@ -57,6 +58,7 @@ pub fn store_in(directory: &Path) -> Result<Store, Box<dyn Error>> {
         .with_migrations(MIGRATIONS)
         .with_migrations(ENTRIES)
         .with_migrations(ACCOUNTS)
+        .with_migrations(CARDS)
         .with_migrations(REPORTS)
         .with_read_models(registry()?);
     let runtime = tokio::runtime::Runtime::new()?;

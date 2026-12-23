@@ -69,6 +69,10 @@ pub enum ErrorCode {
     TagNotArchived,
     /// The bank account is archived and takes no change.
     AccountArchived,
+    /// The credit card is archived and takes no change.
+    CardArchived,
+    /// Not a day of the month from 1 to 31.
+    InvalidDay,
     /// Not an ISO 4217 currency code.
     UnknownCurrency,
     /// The amount is not in the currency of the record.

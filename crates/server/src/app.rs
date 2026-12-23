@@ -20,6 +20,7 @@ use muninn_shared::config::Registration;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::{PASSWORD_PEPPER, Store, Subkey};
 
+use crate::cards::Records;
 use crate::entries::Entries;
 use crate::money_views::MoneyViews;
 use crate::movements::EntryMovements;
@@ -40,7 +41,7 @@ pub struct AppState {
     store: Store,
     identity: Arc<Service>,
     money: MoneyViews,
-    entries: Entries,
+    records: Records,
 }
 
 impl AppState {
@@ -55,7 +56,11 @@ impl AppState {
     }
 
     pub(crate) const fn entries(&self) -> &Entries {
-        &self.entries
+        self.records.entries()
+    }
+
+    pub(crate) const fn records(&self) -> &Records {
+        &self.records
     }
 
     pub(crate) fn shared_identity(&self) -> Arc<Service> {
@@ -119,7 +124,7 @@ pub async fn state_with_clock(
     let accounts = accounts(store.clone(), Arc::clone(&clock));
     let transfers = transfers(&store, Arc::clone(&clock));
     Ok(AppState {
-        entries: Entries::new(&store, clock, Arc::clone(&accounts)),
+        records: Records::new(&store, clock, &accounts),
         identity: Arc::new(identity.await?),
         money: MoneyViews::new(&store, accounts, transfers),
         store,

@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/core",
     "crates/features/accounts",
+    "crates/features/cards",
     "crates/features/entries",
     "crates/features/identity",
     "crates/features/reports",
@@ -31,6 +32,7 @@ clap = { version = "=4.6.10", default-features = false, features = ["error-conte
 getrandom = { version = "=0.4.4", default-features = false, features = ["std"] }
 hkdf = { version = "=0.13.0", default-features = false }
 muninn-accounts = { path = "crates/features/accounts" }
+muninn-cards = { path = "crates/features/cards" }
 muninn-core = { path = "crates/core" }
 muninn-entries = { path = "crates/features/entries" }
 muninn-identity = { path = "crates/features/identity" }

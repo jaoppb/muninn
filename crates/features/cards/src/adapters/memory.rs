@@ -1,0 +1,116 @@
+//! The in-memory fake of [`Cards`]: queries fold the in-memory events.
+
+use std::cmp::Reverse;
+use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use muninn_core::event_store::{
+    Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
+    NonEmpty, StreamRef, StreamWrite,
+};
+use muninn_core::ids::UserId;
+use muninn_shared::store::events::MemoryEventStream;
+
+use crate::application::{CardChange, Cards, PageQuery, PortError, WriteError};
+use crate::domain::{CardKey, CardProfile, CreditCard, CreditCardId};
+
+/// Cards in memory. Clones share them.
+#[derive(Clone, Default)]
+pub struct MemoryCards {
+    events: MemoryEventStream<CreditCard>,
+    registered: Arc<Mutex<Vec<CardKey>>>,
+}
+
+impl fmt::Debug for MemoryCards {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("MemoryCards")
+    }
+}
+
+fn failed(error: impl Into<Cause>) -> PortError {
+    PortError::Failed(error.into())
+}
+
+fn profile(
+    key: CardKey,
+    stream: LoadedStream<CreditCard>,
+) -> Result<Option<CardProfile>, PortError> {
+    let version = stream.version();
+    let events = stream.into_events();
+    let card = CreditCard::fold(&events).map_err(failed)?;
+    Ok(card.map(|card| CardProfile::new(key, card, version)))
+}
+
+impl MemoryCards {
+    fn registered(&self) -> MutexGuard<'_, Vec<CardKey>> {
+        self.registered
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    async fn folded(&self, key: CardKey) -> Result<Option<CardProfile>, PortError> {
+        let stream = StreamRef::new(key.owner(), key.card_id());
+        match self.events.load(stream).await {
+            Err(LoadError::NotFound) => Ok(None),
+            other => other
+                .map_err(failed)
+                .and_then(|stream| profile(key, stream)),
+        }
+    }
+}
+
+fn refused(change: &CardChange, error: AppendError) -> WriteError {
+    let new = change.expected() == ExpectedVersion::NoStream;
+    match error {
+        AppendError::VersionConflict { .. } | AppendError::NotFound if new => WriteError::IdTaken,
+        AppendError::VersionConflict { .. } => WriteError::Stale,
+        other => failed(other).into(),
+    }
+}
+
+async fn folded_each(
+    cards: &MemoryCards,
+    keys: Vec<CardKey>,
+) -> Result<Vec<CardProfile>, PortError> {
+    let mut found = Vec::new();
+    for key in keys {
+        found.extend(cards.folded(key).await?);
+    }
+    Ok(found)
+}
+
+impl Cards for MemoryCards {
+    async fn by_id(&self, card_id: CreditCardId) -> Result<Option<CardProfile>, PortError> {
+        let key = self
+            .registered()
+            .iter()
+            .find(|key| key.card_id() == card_id)
+            .copied();
+        match key {
+            Some(key) => self.folded(key).await,
+            None => Ok(None),
+        }
+    }
+
+    async fn list(&self, owner: UserId, query: PageQuery) -> Result<Vec<CardProfile>, PortError> {
+        let mut keys = self.registered().clone();
+        let after = query.cursor();
+        keys.retain(|key| key.owner() == owner);
+        keys.retain(|key| after.is_none_or(|last| key.card_id() < last));
+        keys.sort_by_key(|key| Reverse(key.card_id()));
+        keys.truncate(usize::try_from(query.reach()).unwrap_or(usize::MAX));
+        folded_each(self, keys).await
+    }
+
+    async fn write(&self, change: CardChange) -> Result<(), WriteError> {
+        let key = change.key();
+        let new = change.expected() == ExpectedVersion::NoStream;
+        let events = NonEmpty::new(change.event().clone());
+        let write = StreamWrite::new(change.expected(), events, change.context());
+        let stream = StreamRef::new(key.owner(), key.card_id());
+        let appended = self.events.append(stream, write).await;
+        appended.map_err(|error| refused(&change, error))?;
+        new.then(|| self.registered().push(key));
+        Ok(())
+    }
+}

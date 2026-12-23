@@ -21,6 +21,7 @@ web = []
 axum.workspace = true
 clap.workspace = true
 muninn-accounts.workspace = true
+muninn-cards.workspace = true
 muninn-core.workspace = true
 muninn-entries.workspace = true
 muninn-identity.workspace = true

@@ -1,0 +1,33 @@
+//! The HTTP adapter: `/cards` (ADR 0011).
+
+mod actions;
+mod cards;
+mod extract;
+mod refusal;
+mod resources;
+mod wire;
+
+use std::sync::Arc;
+
+use axum::extract::FromRef;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+
+use crate::adapters::sqlite::SqliteCards;
+use crate::application::CardBook;
+
+/// The card use cases as the server runs them.
+pub type CardService = CardBook<SqliteCards>;
+
+/// The routes, relative to the API root.
+pub fn routes<S>() -> OpenApiRouter<S>
+where
+    S: Clone + Send + Sync + 'static,
+    Arc<CardService>: FromRef<S>,
+{
+    OpenApiRouter::new()
+        .routes(routes!(cards::list, cards::register))
+        .routes(routes!(cards::get))
+        .routes(routes!(actions::edit))
+        .routes(routes!(actions::archive))
+}

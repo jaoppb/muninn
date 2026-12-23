@@ -1,0 +1,104 @@
+//! Both repositories and use cases over them.
+
+use std::error::Error;
+use std::future::Future;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use muninn_cards::adapters::memory::MemoryCards;
+use muninn_cards::adapters::sqlite::{CardsReadModel, MIGRATIONS, SqliteCards};
+use muninn_cards::application::{CardBook, CardRefusal, Cards, Edit, Request};
+use muninn_cards::domain::{
+    CardDetails, CardKey, CardLabels, CardName, CardProfile, CreditCardId, CreditLimit, Cycle,
+    DayOfMonth, Issuer,
+};
+use muninn_core::calendar::Instant;
+use muninn_core::ids::{IdGenerator as _, UserId};
+use muninn_core::money::{Currency, Money};
+use muninn_shared::clock::ManualClock;
+use muninn_shared::ids::UuidV7Ids;
+use muninn_shared::store::read_models::ReadModels;
+use muninn_shared::store::{Sources, Store, StoreSettings};
+
+pub(super) type Outcome<T> = Result<T, Box<dyn Error + Send + Sync>>;
+
+/// Fails with the message unless the condition holds.
+macro_rules! ensure {
+    ($holds:expr, $what:expr) => {
+        $holds
+            .then_some(())
+            .ok_or_else(|| Box::<dyn std::error::Error + Send + Sync>::from(String::from($what)))
+    };
+}
+
+pub(super) use ensure;
+
+pub(super) type Book<R> = CardBook<R>;
+
+pub(super) fn run<T>(future: impl Future<Output = T>) -> Outcome<T> {
+    Ok(tokio::runtime::Runtime::new()?.block_on(future))
+}
+
+pub(super) fn book<R: Cards>(cards: R) -> Book<R> {
+    let clock = ManualClock::new(Instant::from_unix_millis(1_000));
+    CardBook::new(cards, Arc::new(clock))
+}
+
+pub(super) fn memory() -> Book<MemoryCards> {
+    book(MemoryCards::default())
+}
+
+pub(super) fn store() -> Outcome<Store> {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(UuidV7Ids.next_uuid().to_string());
+    run(opened(root))?
+}
+
+async fn opened(root: PathBuf) -> Outcome<Store> {
+    tokio::fs::create_dir_all(&root).await?;
+    let settings = StoreSettings::new(root.join("muninn.db"), root.join("master.key"))
+        .with_migrations(MIGRATIONS)
+        .with_read_models(ReadModels::default().with(CardsReadModel)?);
+    let store = Store::open(settings, Sources::default())
+        .await?
+        .store()
+        .clone();
+    store.behind_read_models().await?;
+    Ok(store)
+}
+
+pub(super) fn sqlite() -> Outcome<Book<SqliteCards>> {
+    Ok(book(SqliteCards::new(store()?)))
+}
+
+pub(super) fn user() -> UserId {
+    UuidV7Ids.generate()
+}
+
+pub(super) fn request(owner: UserId, card_id: CreditCardId) -> Request {
+    Request::new(CardKey::new(owner, card_id), UuidV7Ids.generate())
+}
+
+pub(super) fn edit(found: &CardProfile) -> Edit {
+    let key = found.key();
+    let request = request(key.owner(), key.card_id());
+    Edit::new(request, found.version())
+}
+
+pub(super) fn details(text: &str) -> Outcome<CardDetails> {
+    let cycle = Cycle::new(DayOfMonth::new(3)?, DayOfMonth::new(10)?);
+    let limit = CreditLimit::new(Money::new(500_000, Currency::BRL))?;
+    let issuer = Issuer::parse("Inter")?;
+    let labels = CardLabels::new(CardName::parse(text)?, issuer);
+    Ok(CardDetails::new(labels, limit, cycle))
+}
+
+/// Registers a card of `owner` named `text`.
+pub(super) async fn register<R: Cards>(
+    book: &Book<R>,
+    owner: UserId,
+    text: &str,
+) -> Result<CardProfile, CardRefusal> {
+    let card_id: CreditCardId = UuidV7Ids.generate();
+    let details = details(text).map_err(|_| CardRefusal::Unknown)?;
+    book.register(request(owner, card_id), details).await
+}
