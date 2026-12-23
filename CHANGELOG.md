@@ -6,6 +6,8 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ## [Unreleased]
 
+## [0.1.0-rc.1] - 2026-12-23
+
 ### Added
 
 - Repository bootstrap: Nix flake devShell, justfile, Lefthook, strict lints, cargo-deny, arch-lint, `tools.toml`, CI workflows, the rulebook and the founding docs and ADRs (#1, #66)
@@ -38,4 +40,5 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - The API's base path is defined once in the server's code; no request or response changes (#95, #105)
 - The OpenAPI document states the API base once, in a `servers` entry `/api/v1`, with every path relative to it; request URLs are unchanged, but a client generated from the document has to take the base from that entry (#96, #109)
 
-[Unreleased]: https://github.com/jaoppb/muninn/compare/v0.0.0...HEAD
+[Unreleased]: https://github.com/jaoppb/muninn/compare/v0.1.0-rc.1...HEAD
+[0.1.0-rc.1]: https://github.com/jaoppb/muninn/compare/v0.0.0...v0.1.0-rc.1

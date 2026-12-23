@@ -986,7 +986,7 @@ dependencies = [
 
 [[package]]
 name = "muninn"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "axum",
  "clap",
@@ -1009,7 +1009,7 @@ dependencies = [
 
 [[package]]
 name = "muninn-accounts"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "axum",
  "muninn-core",
@@ -1026,14 +1026,14 @@ dependencies = [
 
 [[package]]
 name = "muninn-architecture-tests"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "arch-lint",
 ]
 
 [[package]]
 name = "muninn-core"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "proptest",
  "thiserror",
@@ -1043,7 +1043,7 @@ dependencies = [
 
 [[package]]
 name = "muninn-entries"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "axum",
  "muninn-core",
@@ -1061,7 +1061,7 @@ dependencies = [
 
 [[package]]
 name = "muninn-identity"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "argon2",
  "axum",
@@ -1082,7 +1082,7 @@ dependencies = [
 
 [[package]]
 name = "muninn-shared"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "axum",
  "chacha20poly1305",
