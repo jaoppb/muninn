@@ -47,6 +47,8 @@ const en = {
   "error.unknown_source": "This source no longer exists.",
   "error.unknown_tag": "This tag no longer exists.",
   "error.unknown_icon": "This icon is not available.",
+  "error.bank_already_archived": "This bank is already archived.",
+  "error.bank_not_archived": "This bank is not archived.",
   "error.place_archived": "This place is archived.",
   "error.source_archived": "This source is archived.",
   "error.tag_archived": "This tag is archived.",

@@ -1,0 +1,130 @@
+//! `banks.banks`: one row per bank, which also keeps names unique per person.
+
+use muninn_core::event_store::Cause;
+use muninn_core::icon::Icon;
+use muninn_shared::store::events::{
+    EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
+};
+use muninn_shared::store::read_models::ReadModel;
+use rusqlite::{Transaction, params};
+
+use super::EVENT_TYPES;
+use super::codec::BankCodec;
+use crate::domain::{BankDetails, BankEvent, BankName, BankState, KnownBank};
+
+/// The read model of banks.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BanksReadModel;
+
+fn decoded(event: &StoredEvent) -> Result<BankEvent, Cause> {
+    let kind = event.envelope().kind();
+    let StoredPayload::Json(json) = event.payload() else {
+        return Err("the record of the bank is gone".into());
+    };
+    let record = RecordedEvent::new(kind.event_type(), kind.schema_version(), json);
+    BankCodec.decode(record)
+}
+
+fn version(stream: &StreamPosition) -> Result<i64, Cause> {
+    Ok(i64::try_from(stream.version().get().get())?)
+}
+
+fn insert(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    details: &BankDetails,
+) -> Result<(), Cause> {
+    let name = details.label().name();
+    let key = name.key();
+    let row = params![
+        stream.stream_id().to_string(),
+        stream.owner().to_string(),
+        name.as_str(),
+        key.as_str(),
+        details.label().icon().map(Icon::key),
+        details.known().map(KnownBank::key),
+        version(stream)?,
+    ];
+    let query = "INSERT INTO banks_banks
+                 (bank_id, owner_id, name, name_key, icon, known_key, archived, version)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7)";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
+fn rename(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    name: &BankName,
+) -> Result<(), Cause> {
+    let key = name.key();
+    let row = params![
+        name.as_str(),
+        key.as_str(),
+        version(stream)?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE banks_banks SET name = ?1, name_key = ?2, version = ?3 WHERE bank_id = ?4";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
+fn set_state(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    state: BankState,
+) -> Result<(), Cause> {
+    let row = params![
+        state == BankState::Archived,
+        version(stream)?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE banks_banks SET archived = ?1, version = ?2 WHERE bank_id = ?3";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
+fn set_icon(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    icon: Option<Icon>,
+) -> Result<(), Cause> {
+    let row = params![
+        icon.map(Icon::key),
+        version(stream)?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE banks_banks SET icon = ?1, version = ?2 WHERE bank_id = ?3";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
+impl ReadModel for BanksReadModel {
+    fn name(&self) -> &'static str {
+        "banks.banks"
+    }
+
+    fn revision(&self) -> u32 {
+        1
+    }
+
+    fn event_types(&self) -> &'static [&'static str] {
+        &EVENT_TYPES
+    }
+
+    fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
+        let stream = event.envelope().stream();
+        match decoded(event)? {
+            BankEvent::Created(details) => insert(transaction, stream, &details),
+            BankEvent::Renamed(name) => rename(transaction, stream, &name),
+            BankEvent::Archived => set_state(transaction, stream, BankState::Archived),
+            BankEvent::Unarchived => set_state(transaction, stream, BankState::Active),
+            BankEvent::IconChanged(icon) => set_icon(transaction, stream, icon),
+        }
+    }
+
+    fn reset(&self, transaction: &Transaction<'_>) -> Result<(), Cause> {
+        transaction.execute("DELETE FROM banks_banks", [])?;
+        Ok(())
+    }
+}
