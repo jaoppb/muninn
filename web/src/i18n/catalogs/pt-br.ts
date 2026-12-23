@@ -1,7 +1,9 @@
 import type { Translation } from "../message.ts";
 import type { en } from "./en.ts";
+import { iconsPtBr } from "./icons-pt-br.ts";
 
 const ptBr = {
+  ...iconsPtBr,
   "error.unknown": "Algo deu errado.",
   "error.not_found": "Não foi possível encontrar isto.",
   "error.method_not_allowed": "Esta ação não está disponível.",

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Catalog } from "../../src/i18n/message.ts";
 import { glossaryProblems, glossaryTerms } from "./glossary.ts";
+import { iconProblems } from "./icons.ts";
 import { parityProblems } from "./parity.ts";
 
 interface Sources {
@@ -8,10 +9,15 @@ interface Sources {
   ptBr: Catalog;
   glossary: string;
   openapi: string;
+  // The catalogue keys the web app can draw.
+  icons: readonly string[];
 }
 
 // Just enough of the OpenAPI document to reach the error codes.
-type Node = { readonly [key: string]: Node } & { readonly "x-extensible-enum"?: string[] };
+type Node = { readonly [key: string]: Node } & {
+  readonly "x-extensible-enum"?: string[];
+  readonly enum?: string[];
+};
 
 const repository = new URL("../../../", import.meta.url);
 
@@ -31,7 +37,12 @@ function codeProblems(openapi: string, en: Catalog): string[] {
     .map((code) => `error.${code}: the API documents this code and it has no message`);
 }
 
-function catalogProblems({ en, ptBr, glossary, openapi }: Sources): string[] {
+function iconKeys(openapi: string): string[] {
+  const document = JSON.parse(openapi) as Node;
+  return document.components?.schemas?.Icon?.enum ?? [];
+}
+
+function catalogProblems({ en, ptBr, glossary, openapi, icons }: Sources): string[] {
   const terms = glossaryTerms(glossary);
   if (terms.length === 0) {
     return ["docs/glossary.md lists no never-translated term"];
@@ -40,6 +51,7 @@ function catalogProblems({ en, ptBr, glossary, openapi }: Sources): string[] {
     ...parityProblems(en, ptBr),
     ...glossaryProblems(terms, en, ptBr),
     ...codeProblems(openapi, en),
+    ...iconProblems({ keys: iconKeys(openapi), drawn: icons, catalogs: { en, "pt-BR": ptBr } }),
   ];
 }
 

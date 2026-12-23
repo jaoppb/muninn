@@ -1,5 +1,8 @@
+import { iconsEn } from "./icons-en.ts";
+
 // The source catalog: its keys and parameters type every other language.
 const en = {
+  ...iconsEn,
   "error.unknown": "Something went wrong.",
   "error.not_found": "This could not be found.",
   "error.method_not_allowed": "This action is not available.",
