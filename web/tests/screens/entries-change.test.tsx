@@ -52,13 +52,15 @@ describe("amending an entry", () => {
       placeId: "p",
       tagIds: ["t"],
       note: "bread",
+      // None recorded: Pix until the form asks (#41).
+      method: { type: "pix" },
     });
     expect(screen.getByText("Entry amended")).toBeTruthy();
     expect(await screen.findByText("− R$1.00")).toBeTruthy();
   });
 
-  it("keeps the archived account and tag the entry already has", async () => {
-    const kept = income("2", { accountId: old.id, tagIds: ["v"] });
+  it("keeps the archived account, tag and method the entry already has", async () => {
+    const kept = income("2", { accountId: old.id, tagIds: ["v"], method: { type: "ted" } });
     const { sent } = show({
       "GET /entries": listed([kept]),
       "POST /incomes/2/amend": answer(kept),
@@ -74,6 +76,7 @@ describe("amending an entry", () => {
       accountId: "z",
       sourceId: "s",
       tagIds: ["v"],
+      method: { type: "ted" },
     });
   });
 });

@@ -96,7 +96,8 @@ impl Signed<'_> {
 
     fn earn(&self, entry: &str, (minor_units, date): (i64, &str)) -> Outcome<()> {
         let body = json!({"id": entry, "value": {"minorUnits": minor_units}, "date": date,
-            "accountId": ACCOUNT, "sourceId": SOURCE});
+            "accountId": ACCOUNT, "sourceId": SOURCE,
+            "method": {"type": "pix"}});
         self.post("/incomes", body)
     }
 
@@ -127,7 +128,8 @@ fn expense((entry, account): (&str, &str), (minor_units, date): (i64, &str)) -> 
     let currency = if account == DOLLARS { "USD" } else { "BRL" };
     let value = json!({"minorUnits": minor_units, "currency": currency});
     json!({"id": entry, "value": value, "date": date, "accountId": account,
-        "placeId": PLACE, "tagIds": [TAG]})
+        "placeId": PLACE, "tagIds": [TAG],
+        "method": {"type": "pix"}})
 }
 
 fn brl(minor_units: i64) -> Value {

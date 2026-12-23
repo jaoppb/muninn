@@ -63,6 +63,7 @@ describe("adding an expense", () => {
       placeId: "p",
       tagIds: ["t"],
       note: "bread",
+      method: { type: "pix" },
     });
     expect(screen.getByText("Expense saved")).toBeTruthy();
     expect(document.activeElement).toBe(button);

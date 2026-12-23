@@ -19,6 +19,9 @@ interface Page {
 
 const pageSize = 100;
 
+// Stopgap: the API needs a payment method and the form cannot ask for one before #41.
+const unchosenMethod = { type: "pix" } as const;
+
 // Every one, archived ones included: the caller decides what to offer.
 async function listNamed(api: Api, catalog: Catalog, cursor?: string): Promise<Outcome<Listed[]>> {
   const after = cursor === undefined ? {} : { cursor };
@@ -64,4 +67,5 @@ export {
   listNamed,
   registerExpense,
   registerIncome,
+  unchosenMethod,
 };

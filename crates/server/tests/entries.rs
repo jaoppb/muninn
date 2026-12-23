@@ -72,10 +72,12 @@ impl Signed<'_> {
         self.post("/tags", json!({"id": TAG, "name": "Casa"}))?;
         self.post("/tags", json!({"id": OTHER_TAG, "name": "Lazer"}))?;
         let expense = json!({"id": EXPENSE, "value": {"minorUnits": 100}, "date": "2026-02-01",
-            "accountId": ACCOUNT, "placeId": PLACE, "tagIds": [TAG], "note": "Pão"});
+            "accountId": ACCOUNT, "placeId": PLACE, "tagIds": [TAG], "note": "Pão",
+            "method": {"type": "cash"}});
         self.post("/expenses", expense)?;
         let income = json!({"id": INCOME, "value": {"minorUnits": 200}, "date": "2026-02-02",
-            "accountId": ACCOUNT, "sourceId": SOURCE, "tagIds": [OTHER_TAG]});
+            "accountId": ACCOUNT, "sourceId": SOURCE, "tagIds": [OTHER_TAG],
+            "method": {"type": "pix"}});
         self.post("/incomes", income)
     }
 
@@ -135,6 +137,23 @@ fn the_parameters_narrow_the_list() {
 }
 
 #[test]
+fn the_method_narrows_the_list() {
+    let server = server(Registration::Open).unwrap();
+    let ana = signed(&server, HER).unwrap();
+    ana.recorded().unwrap();
+    let cases = [
+        ("method=cash", vec![EXPENSE]),
+        ("method=cash&method=pix", vec![INCOME, EXPENSE]),
+        ("method=none", Vec::new()),
+        ("method=pix&kind=expense", Vec::new()),
+    ];
+    for (query, wanted) in cases {
+        let listed = ana.listed(&format!("/entries?{query}")).unwrap();
+        assert_eq!(listed, wanted, "{query}");
+    }
+}
+
+#[test]
 fn a_cursor_continues_the_list() {
     let server = server(Registration::Open).unwrap();
     let ana = signed(&server, HER).unwrap();
@@ -160,6 +179,7 @@ fn a_query_that_cannot_be_read_names_its_parameter() {
         ("/entries?accountId=x", "accountId"),
         ("/entries?tagId=x", "tagId"),
         ("/entries?kind=transfer", "kind"),
+        ("/entries?method=credit", "method"),
         ("/entries?state=deleted", "state"),
         ("/entries?limit=0", "limit"),
         ("/entries?limit=101", "limit"),

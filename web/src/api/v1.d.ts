@@ -764,12 +764,15 @@ export interface components {
         };
         /** @description What explains it. */
         DescriptionFields: {
+            method: components["schemas"]["PaymentMethodBody"] | null;
             note: string | null;
             placeId: string;
             tagIds: string[];
         };
         /** @description What explains an expense, as sent. */
         DescriptionInput: {
+            /** @description How it was paid. */
+            method: components["schemas"]["PaymentMethodInput"];
             /** @description Up to 500 characters; absent for none. */
             note?: string | null;
             /** @description Where it was made. */
@@ -801,7 +804,7 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted";
         /** @description An expense. */
         ExpenseResource: components["schemas"]["PostingFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"];
         /** @description The answer of a passing health check. */
@@ -810,12 +813,15 @@ export interface components {
         };
         /** @description What explains it. */
         IncomeDescriptionFields: {
+            method: components["schemas"]["PaymentMethodBody"] | null;
             note: string | null;
             sourceId: string;
             tagIds: string[];
         };
         /** @description What explains an income, as sent. */
         IncomeDescriptionInput: {
+            /** @description How it was paid. */
+            method: components["schemas"]["PaymentMethodInput"];
             /** @description Up to 500 characters; absent for none. */
             note?: string | null;
             /** @description Who paid it. */
@@ -915,6 +921,44 @@ export interface components {
             balance: components["schemas"]["MoneyInput"];
             /** @description `YYYY-MM-DD`. Entries from this day on change the balance. */
             date: string;
+        };
+        /** @description How an entry was paid. */
+        PaymentMethodBody: {
+            /** @enum {string} */
+            type: "pix";
+        } | {
+            /** @description `YYYY-MM-DD`, `null` when not said. */
+            dueDate: string | null;
+            /** @enum {string} */
+            type: "boleto";
+        } | {
+            /** @enum {string} */
+            type: "debit";
+        } | {
+            /** @enum {string} */
+            type: "cash";
+        } | {
+            /** @enum {string} */
+            type: "ted";
+        };
+        /** @description How an entry was paid, as sent. Only a boleto may hold a due date. */
+        PaymentMethodInput: {
+            /** @enum {string} */
+            type: "pix";
+        } | {
+            /** @description `YYYY-MM-DD`; absent for none. */
+            dueDate?: string | null;
+            /** @enum {string} */
+            type: "boleto";
+        } | {
+            /** @enum {string} */
+            type: "debit";
+        } | {
+            /** @enum {string} */
+            type: "cash";
+        } | {
+            /** @enum {string} */
+            type: "ted";
         };
         /** @description A page of places, newest first. */
         PlaceList: {
@@ -1558,6 +1602,8 @@ export interface operations {
                 kind?: "expense" | "income";
                 /** @description `active` when absent. */
                 state?: "active" | "voided" | "all";
+                /** @description Paid by any of these; `none` for the entries that record no method. */
+                method?: ("pix" | "boleto" | "debit" | "cash" | "ted" | "none")[];
                 /** @description Found in the place or source name or in the note, ignoring case, accents and extra spaces. */
                 q?: string;
                 /** @description How many, from 1 to 100. 50 when absent. */
@@ -1765,6 +1811,8 @@ export interface operations {
                 kind?: "expense" | "income";
                 /** @description `active` when absent. */
                 state?: "active" | "voided" | "all";
+                /** @description Paid by any of these; `none` for the entries that record no method. */
+                method?: ("pix" | "boleto" | "debit" | "cash" | "ted" | "none")[];
                 /** @description Found in the place or source name or in the note, ignoring case, accents and extra spaces. */
                 q?: string;
                 /** @description How many, from 1 to 100. 50 when absent. */
@@ -2336,7 +2384,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived` */
+            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `method_not_accepted`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2506,7 +2554,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived` */
+            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `method_not_accepted`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived` */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -115,7 +115,7 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     place_already_archived place_not_archived source_already_archived source_not_archived
     unknown_account unknown_place unknown_source unknown_tag place_archived source_archived
     tag_archived entry_voided
-    invalid_amount invalid_note too_many_tags";
+    invalid_amount invalid_note too_many_tags method_not_accepted";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {
