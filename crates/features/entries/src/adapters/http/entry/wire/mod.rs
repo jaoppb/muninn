@@ -2,6 +2,7 @@
 
 mod expense;
 mod income;
+mod list;
 
 use muninn_core::money::Money;
 use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput};
@@ -16,6 +17,7 @@ use crate::domain::{
 
 pub(super) use expense::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody};
 pub(super) use income::{AmendIncomeBody, IncomeResource, RegisterIncomeBody};
+pub(super) use list::EntryList;
 
 /// What moves the balance, as sent.
 #[derive(Deserialize, ToSchema)]

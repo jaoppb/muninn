@@ -2,6 +2,7 @@
 
 mod codec;
 mod flows;
+mod listing;
 mod read_model;
 mod repository;
 mod row;
@@ -13,6 +14,7 @@ use muninn_shared::store::events::EventCodec;
 
 pub use codec::{ExpenseCodec, IncomeCodec};
 pub use flows::SqliteFlows;
+pub use listing::SqliteListing;
 pub use read_model::{EntriesReadModel, ExpensesReadModel, IncomesReadModel};
 
 use crate::domain::{EntryEvent, EntryKind, ExpenseKind, IncomeKind};

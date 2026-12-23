@@ -4,7 +4,8 @@
 use std::fmt;
 
 use unicode_normalization::UnicodeNormalization as _;
-use unicode_normalization::char::is_combining_mark;
+
+use super::search::folded;
 
 /// The most characters a name has.
 const LONGEST: usize = 50;
@@ -45,13 +46,7 @@ impl Name {
     /// What two names that count as the same share.
     #[must_use]
     pub fn key(&self) -> NameKey {
-        let lowercase = self.0.to_lowercase();
-        NameKey(
-            lowercase
-                .nfd()
-                .filter(|letter| !is_combining_mark(*letter))
-                .collect(),
-        )
+        NameKey(folded(&self.0))
     }
 }
 

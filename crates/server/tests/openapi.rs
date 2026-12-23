@@ -33,12 +33,14 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
 }
 
 /// Every path of the API, relative to the base the `servers` entry states.
-const PATHS: [&str; 36] = [
+const PATHS: [&str; 38] = [
     "/accounts",
     "/accounts/{id}",
     "/accounts/{id}/archive",
     "/accounts/{id}/correct-opening",
+    "/accounts/{id}/entries",
     "/accounts/{id}/rename",
+    "/entries",
     "/expenses",
     "/expenses/{id}",
     "/expenses/{id}/amend",

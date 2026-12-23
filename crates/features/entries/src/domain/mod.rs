@@ -6,6 +6,7 @@ mod item;
 mod kind;
 mod name;
 mod profile;
+mod search;
 
 pub use entry::{
     AccountId, Amount, CounterpartyId, Description, Entry, EntryDetails, EntryError, EntryEvent,
@@ -20,3 +21,4 @@ pub use kind::{
 };
 pub use name::{InvalidName, Name, NameKey};
 pub use profile::{ItemKey, ItemProfile};
+pub use search::SearchKey;

@@ -1,0 +1,137 @@
+//! `/entries` and `/accounts/{id}/entries`: the entries of both kinds together.
+
+use std::sync::Arc;
+
+use axum::Json;
+use axum::extract::rejection::QueryRejection;
+use axum::extract::{FromRef, FromRequestParts, Path, Query, State};
+use axum::http::request::Parts;
+use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+
+use super::super::EntryListService;
+use super::super::refusal::{port, write};
+use super::super::wire::item_id;
+use super::asked::{Asked, KindParam, StateParam};
+use super::wire::EntryList;
+use crate::application::{EntryQuery, EntryRefusal};
+use crate::domain::AccountId;
+
+type Sent = Result<Query<Asked>, QueryRejection>;
+
+/// What `actor` asks, refusing a parameter beyond those shared and `extra`.
+fn asked(sent: Sent, actor: Actor, extra: &[&str]) -> Result<EntryQuery, Failure> {
+    let sent = sent.map_err(|_| Failure::from(ErrorCode::InvalidRequest));
+    let Query(asked) = sent?;
+    asked.knowing(extra)?.query(actor.user())
+}
+
+/// The account the path names and what is asked of its entries.
+struct OnAccount {
+    account: AccountId,
+    query: EntryQuery,
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for OnAccount {
+    type Rejection = Failure;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Failure> {
+        let actor = Actor::from_request_parts(parts, state).await?;
+        let path = Path::<String>::from_request_parts(parts, state).await;
+        let account = path.ok().and_then(|Path(text)| item_id(&text));
+        let account = account.ok_or(ErrorCode::NotFound)?;
+        let sent = Query::<Asked>::from_request_parts(parts, state).await;
+        let query = asked(sent, actor, &[])?;
+        Ok(Self { account, query })
+    }
+}
+
+/// A list refuses only an unknown account and a failed port.
+fn refusal(error: &EntryRefusal) -> Failure {
+    match error {
+        EntryRefusal::Unknown => ErrorCode::NotFound.into(),
+        EntryRefusal::Port(error) => port(error),
+        EntryRefusal::Write(error) => write(error),
+        EntryRefusal::State(_) | EntryRefusal::Reference(_) => ErrorCode::InternalError.into(),
+    }
+}
+
+/// The person's expenses and incomes, newest date first. The filters combine with AND.
+#[utoipa::path(
+    get,
+    path = "/entries",
+    operation_id = "list_entries",
+    params(
+        ("from" = Option<String>, Query, description = "First day, `YYYY-MM-DD`, included."),
+        ("to" = Option<String>, Query, description = "Last day, included. Not before `from`."),
+        ("accountId" = Option<Vec<String>>, Query, description = "On any of these accounts."),
+        ("tagId" = Option<Vec<String>>, Query, description = "With any of these tags."),
+        ("kind" = inline(Option<KindParam>), Query, description = "Both when absent."),
+        ("state" = inline(Option<StateParam>), Query, description = "`active` when absent."),
+        ("q" = Option<String>, Query, description = "Found in the place or source name or in the note, ignoring case, accents and extra spaces."),
+        ("limit" = Option<u32>, Query, description = "How many, from 1 to 100. 50 when absent."),
+        ("cursor" = Option<String>, Query, description = "The `next` of the page before."),
+    ),
+    responses(
+        (status = 200, description = "One page", body = EntryList),
+        (status = 400, description = "`invalid_request`", body = ErrorBody),
+        (status = 401, description = "`unauthenticated`", body = ErrorBody),
+        (status = 503, description = "`unavailable`", body = ErrorBody),
+    )
+)]
+async fn list(
+    State(service): State<Arc<EntryListService>>,
+    actor: Actor,
+    sent: Sent,
+) -> Result<Json<EntryList>, Failure> {
+    let query = asked(sent, actor, &["accountId"])?;
+    let page = service.page(query).await;
+    Ok(Json(EntryList::from(
+        &page.map_err(|error| refusal(&error))?,
+    )))
+}
+
+/// The entries on one account, filtered as `/entries` is.
+#[utoipa::path(
+    get,
+    path = "/accounts/{id}/entries",
+    operation_id = "list_account_entries",
+    params(
+        ("id" = String, Path, description = "The bank account, archived or not"),
+        ("from" = Option<String>, Query, description = "First day, `YYYY-MM-DD`, included."),
+        ("to" = Option<String>, Query, description = "Last day, included. Not before `from`."),
+        ("tagId" = Option<Vec<String>>, Query, description = "With any of these tags."),
+        ("kind" = inline(Option<KindParam>), Query, description = "Both when absent."),
+        ("state" = inline(Option<StateParam>), Query, description = "`active` when absent."),
+        ("q" = Option<String>, Query, description = "Found in the place or source name or in the note, ignoring case, accents and extra spaces."),
+        ("limit" = Option<u32>, Query, description = "How many, from 1 to 100. 50 when absent."),
+        ("cursor" = Option<String>, Query, description = "The `next` of the page before."),
+    ),
+    responses(
+        (status = 200, description = "One page", body = EntryList),
+        (status = 400, description = "`invalid_request`", body = ErrorBody),
+        (status = 401, description = "`unauthenticated`", body = ErrorBody),
+        (status = 404, description = "`not_found`", body = ErrorBody),
+        (status = 503, description = "`unavailable`", body = ErrorBody),
+    )
+)]
+async fn list_of_account(
+    State(service): State<Arc<EntryListService>>,
+    named: OnAccount,
+) -> Result<Json<EntryList>, Failure> {
+    let page = service.page_of_account(named.account, named.query).await;
+    Ok(Json(EntryList::from(
+        &page.map_err(|error| refusal(&error))?,
+    )))
+}
+
+pub(in crate::adapters::http) fn routes<S>() -> OpenApiRouter<S>
+where
+    S: Clone + Send + Sync + 'static,
+    Arc<EntryListService>: FromRef<S>,
+{
+    OpenApiRouter::new()
+        .routes(routes!(list))
+        .routes(routes!(list_of_account))
+}

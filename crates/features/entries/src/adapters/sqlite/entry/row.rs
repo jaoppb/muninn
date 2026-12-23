@@ -15,7 +15,8 @@ use crate::domain::{
 pub(super) const SELECT: &str = "SELECT entry_id, owner_id, account_id, counterparty_id,
     minor_units, currency, date, note, voided, version,
     (SELECT group_concat(tag_id) FROM entries_entry_tags AS tags
-        WHERE tags.kind = entries.kind AND tags.entry_id = entries.entry_id)
+        WHERE tags.kind = entries.kind AND tags.entry_id = entries.entry_id),
+    kind
     FROM entries_entries AS entries";
 
 /// A column that does not hold what the adapter wrote.

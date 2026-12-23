@@ -18,9 +18,10 @@ use utoipa_axum::router::OpenApiRouter;
 
 use crate::adapters::AnyStandings;
 use crate::adapters::sqlite::{
-    SqliteExpenses, SqliteIncomes, SqliteKind, SqlitePlaces, SqliteSources, SqliteTags,
+    SqliteExpenses, SqliteIncomes, SqliteKind, SqliteListing, SqlitePlaces, SqliteSources,
+    SqliteTags,
 };
-use crate::application::{EntryBook, ItemBook};
+use crate::application::{EntryBook, EntryList, ItemBook};
 use crate::domain::{PlaceKind, SourceKind, TagKind};
 use muninn_shared::http::ErrorCode;
 
@@ -34,6 +35,9 @@ pub type SourceService = ItemBook<SqliteSources>;
 pub type ExpenseService = EntryBook<SqliteExpenses, SqlitePlaces, SqliteTags, AnyStandings>;
 /// The income use cases as the server runs them.
 pub type IncomeService = EntryBook<SqliteIncomes, SqliteSources, SqliteTags, AnyStandings>;
+
+/// The list of both kinds as the server runs it.
+pub type EntryListService = EntryList<SqliteListing, AnyStandings>;
 
 /// A kind as the API serves it.
 trait HttpKind: SqliteKind {
@@ -73,6 +77,7 @@ where
     Arc<SourceService>: FromRef<S>,
     Arc<ExpenseService>: FromRef<S>,
     Arc<IncomeService>: FromRef<S>,
+    Arc<EntryListService>: FromRef<S>,
 {
     tags::routes()
         .merge(places::routes())
