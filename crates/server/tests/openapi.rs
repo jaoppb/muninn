@@ -33,7 +33,7 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
 }
 
 /// Every path of the API, relative to the base the `servers` entry states.
-const PATHS: [&str; 51] = [
+const PATHS: [&str; 56] = [
     "/accounts",
     "/accounts/{id}",
     "/accounts/{id}/archive",
@@ -46,6 +46,11 @@ const PATHS: [&str; 51] = [
     "/cards/{id}",
     "/cards/{id}/archive",
     "/cards/{id}/edit",
+    "/cards/{id}/statements",
+    "/cards/{id}/statements/{closing}",
+    "/cards/{id}/statements/{closing}/change-due-date",
+    "/cards/{id}/statements/{closing}/pay",
+    "/cards/{id}/statements/{closing}/void-payment",
     "/entries",
     "/expenses",
     "/expenses/{id}",
@@ -130,7 +135,8 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     unknown_account unknown_card statement_closed unknown_place unknown_source unknown_tag place_archived source_archived
     tag_archived entry_voided
     invalid_amount invalid_note too_many_tags method_not_accepted same_account transfer_voided
-    unknown_icon";
+    unknown_icon statement_open payment_before_closing payment_exceeds_outstanding
+    carry_below_remainder payment_voided next_statement_paid due_date_before_closing";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {

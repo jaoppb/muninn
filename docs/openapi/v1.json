@@ -1766,6 +1766,663 @@
         }
       }
     },
+    "/cards/{id}/statements": {
+      "get": {
+        "summary": "The statements of a card with a purchase, a carried line or a payment, and the open one, the\nlatest first.",
+        "operationId": "list_statements",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many, from 1 to 100. 50 when absent.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The `next` of the page before.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/statements/{closing}": {
+      "get": {
+        "summary": "One statement, with its purchases and payments.",
+        "operationId": "get_statement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closing",
+            "in": "path",
+            "description": "The closing date, `YYYY-MM-DD`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The statement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/statements/{closing}/change-due-date": {
+      "post": {
+        "summary": "Set when one statement is due.",
+        "operationId": "change_statement_due_date",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closing",
+            "in": "path",
+            "description": "The closing date",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DueDateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The statement as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`due_date_before_closing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/statements/{closing}/pay": {
+      "post": {
+        "summary": "Pay a closed statement from a bank account, in full or in part.",
+        "operationId": "pay_statement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closing",
+            "in": "path",
+            "description": "The closing date",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayStatementBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The statement as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict` or `already_exists`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`statement_open`, `invalid_amount`, `unknown_currency`, `currency_mismatch`, `unknown_account`, `account_archived`, `payment_before_closing`, `payment_exceeds_outstanding` or `carry_below_remainder`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/statements/{closing}/void-payment": {
+      "post": {
+        "summary": "Undo a payment, for good.",
+        "operationId": "void_statement_payment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closing",
+            "in": "path",
+            "description": "The closing date",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidPaymentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The statement as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`, `payment_voided` or `next_statement_paid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/entries": {
       "get": {
         "summary": "The person's expenses and incomes, newest date first. The filters combine with AND.",
@@ -7406,6 +8063,29 @@
           }
         }
       },
+      "DueDateBody": {
+        "type": "object",
+        "description": "The due date one statement should have.",
+        "required": [
+          "dueDate"
+        ],
+        "properties": {
+          "dueDate": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, not before the closing date. Used as sent."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "EditCardBody": {
         "allOf": [
           {
@@ -7610,7 +8290,14 @@
           "method_not_accepted",
           "same_account",
           "transfer_voided",
-          "unknown_icon"
+          "unknown_icon",
+          "statement_open",
+          "payment_before_closing",
+          "payment_exceeds_outstanding",
+          "carry_below_remainder",
+          "payment_voided",
+          "next_statement_paid",
+          "due_date_before_closing"
         ]
       },
       "ExpenseResource": {
@@ -7819,6 +8506,33 @@
           "name": {
             "type": "string",
             "description": "1 to 100 characters."
+          }
+        }
+      },
+      "Lines": {
+        "type": "object",
+        "description": "What a statement is made of.",
+        "required": [
+          "purchases",
+          "carried",
+          "payments"
+        ],
+        "properties": {
+          "carried": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The line carried from the statement before, zero without one."
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentResource"
+            }
+          },
+          "purchases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseResource"
+            }
           }
         }
       },
@@ -8263,6 +8977,78 @@
         ],
         "description": "What paid an expense, as sent."
       },
+      "PaidInput": {
+        "type": "object",
+        "description": "What is paid and carried, in the card's currency.",
+        "required": [
+          "amount",
+          "date"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "Above zero, at most what is outstanding."
+          },
+          "carry": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "The whole line to put on the next statement, at least the rest. It settles this one."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "type": "string",
+            "description": "The day it is paid, `YYYY-MM-DD`, not before the closing date."
+          }
+        }
+      },
+      "PayStatementBody": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PayingInput"
+          },
+          {
+            "$ref": "#/components/schemas/PaidInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "The version the request saw, unless sent as `If-Match`.",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "A payment of a statement."
+      },
+      "PayingInput": {
+        "type": "object",
+        "description": "Which payment, from which account.",
+        "required": [
+          "id",
+          "accountId"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "The bank account that pays."
+          },
+          "id": {
+            "type": "string",
+            "description": "A UUID v7 the client chose."
+          }
+        }
+      },
       "PaymentMethodBody": {
         "oneOf": [
           {
@@ -8429,6 +9215,56 @@
         ],
         "description": "How an entry was paid, as sent. Only a boleto may hold a due date."
       },
+      "PaymentName": {
+        "type": "object",
+        "description": "Which payment, and the account it left.",
+        "required": [
+          "id",
+          "accountId"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentResource": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PaymentName"
+          },
+          {
+            "type": "object",
+            "required": [
+              "amount",
+              "date"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              },
+              "carried": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/MoneyAmount",
+                    "description": "The line it put on the next statement, `null` when it carried nothing."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "date": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "A payment of a statement."
+      },
       "PlaceList": {
         "type": "object",
         "description": "A page of places, newest first.",
@@ -8537,6 +9373,59 @@
             "description": "Above zero, in the currency of the account."
           }
         }
+      },
+      "PurchaseAbout": {
+        "type": "object",
+        "description": "Where a purchase was made and what was said about it.",
+        "required": [
+          "placeId",
+          "tagIds"
+        ],
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PurchaseResource": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PurchaseAbout"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "date",
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              },
+              "date": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string",
+                "description": "The expense."
+              }
+            }
+          }
+        ],
+        "description": "A purchase on a statement."
       },
       "RegisterBody": {
         "allOf": [
@@ -8911,6 +9800,121 @@
           }
         }
       },
+      "StatementList": {
+        "type": "object",
+        "description": "A page of statements, the latest first.",
+        "required": [
+          "items",
+          "next"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementSummaryResource"
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `cursor` of the next page, `null` on the last one."
+          }
+        }
+      },
+      "StatementResource": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/StatementSummaryResource"
+          },
+          {
+            "$ref": "#/components/schemas/Lines"
+          },
+          {
+            "type": "object",
+            "required": [
+              "suggestedAccountId",
+              "version"
+            ],
+            "properties": {
+              "suggestedAccountId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The account to suggest for paying: the one that paid this card most."
+              },
+              "version": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "One statement in full."
+      },
+      "StatementSummaryResource": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Sums"
+          },
+          {
+            "type": "object",
+            "required": [
+              "closingDate",
+              "dueDate",
+              "status"
+            ],
+            "properties": {
+              "closingDate": {
+                "type": "string",
+                "description": "The closing date, which names the statement."
+              },
+              "dueDate": {
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/components/schemas/Status"
+              }
+            }
+          }
+        ],
+        "description": "A statement of a card."
+      },
+      "Status": {
+        "type": "string",
+        "description": "Where a statement stands.",
+        "enum": [
+          "open",
+          "closed",
+          "partly_paid",
+          "paid"
+        ]
+      },
+      "Sums": {
+        "type": "object",
+        "description": "The sums of a statement.",
+        "required": [
+          "total",
+          "paid",
+          "outstanding"
+        ],
+        "properties": {
+          "outstanding": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "What is left to pay or carry."
+          },
+          "paid": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The purchases and the carried line."
+          }
+        }
+      },
       "TagList": {
         "type": "object",
         "description": "A page of tags, newest first.",
@@ -9066,6 +10070,28 @@
         "type": "object",
         "description": "The version an action saw.",
         "properties": {
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "VoidPaymentBody": {
+        "type": "object",
+        "description": "Which payment to void.",
+        "required": [
+          "paymentId"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
           "version": {
             "type": [
               "integer",

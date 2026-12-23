@@ -48,6 +48,7 @@ pub fn api() -> OpenApiRouter<AppState> {
         .merge(entries::routes())
         .merge(accounts::routes())
         .merge(cards::routes())
+        .merge(cards::statement_routes())
         .merge(reports::routes());
     OpenApiRouter::with_openapi(Document::openapi()).merge(routes)
 }
