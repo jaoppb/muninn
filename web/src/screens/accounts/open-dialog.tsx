@@ -16,6 +16,8 @@ import { useOpenForm } from "./open-form.ts";
 import type { Account } from "./requests.ts";
 
 const longestName = 100;
+// A bank's name is shorter than an account's.
+const longestBankName = 50;
 
 type OpenForm = ReturnType<typeof useOpenForm>;
 
@@ -46,7 +48,7 @@ function Labels({ state }: { state: OpenForm }): VNode {
           name: "institution",
           autocomplete: "off",
           placeholder: t("account.institution_placeholder"),
-          maxLength: longestName,
+          maxLength: longestBankName,
           disabled: form.busy,
         }}
       />

@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
 import {
   account,
+  bank,
+  banksKey,
+  createBankKey,
   dialog,
   listKey,
   main,
@@ -24,7 +27,11 @@ beforeEach(() => {
 });
 
 async function form(routes: Routes = {}) {
-  const found = visit({ [listKey]: page([main]), ...routes });
+  const found = visit({
+    [listKey]: page([main]),
+    [banksKey]: page([bank("i1", "Itaú")]),
+    ...routes,
+  });
   fireEvent.click(await screen.findByRole("button", { name: "Open account" }));
   return found;
 }
@@ -63,12 +70,53 @@ describe("opening an account", () => {
     const body = await sent(openKey)[0]?.json();
     expect(body).toMatchObject({
       name: "Poupança",
-      institution: "Itaú",
+      bankId: "i1",
       opening: { balance: { minorUnits: -150_025, currency: "BRL" }, date: "2026-12-01" },
     });
     expect(body.id).toMatch(uuidSeven);
     const [first] = screen.getAllByRole("heading", { level: 3 });
     expect(first?.textContent).toBe("Poupança");
+  });
+});
+
+describe("the bank of a new account", () => {
+  const saved = answer(account("n", "Poupança"), status.created);
+
+  it("is the saved one of that name, however it is typed", async () => {
+    const { sent } = await form({ [openKey]: saved });
+
+    type("Name", "Poupança");
+    type("Institution", "  itau ");
+    submit();
+
+    await screen.findByText("Account opened");
+    expect(await sent(openKey)[0]?.json()).toMatchObject({ bankId: "i1" });
+    expect(sent(createBankKey)).toEqual([]);
+  });
+
+  it("is created when the person has none of that name", async () => {
+    const made = answer(bank("c1", "Cooperativa"), status.created);
+    const { sent } = await form({ [createBankKey]: made, [openKey]: saved });
+
+    type("Name", "Poupança");
+    type("Institution", "  Cooperativa ");
+    submit();
+
+    await screen.findByText("Account opened");
+    const created = await sent(createBankKey)[0]?.json();
+    expect(created).toMatchObject({ name: "Cooperativa" });
+    expect(created.id).toMatch(uuidSeven);
+    expect(await sent(openKey)[0]?.json()).toMatchObject({ bankId: "c1" });
+  });
+
+  it("is named on its field when the server refuses it", async () => {
+    await form({ [openKey]: refusal(invalid, "archived_bank") });
+
+    fill();
+    submit();
+
+    expect(await screen.findByText("This bank is archived.")).toBeTruthy();
+    expect(screen.getByLabelText("Institution").getAttribute("aria-invalid")).toBe("true");
   });
 });
 

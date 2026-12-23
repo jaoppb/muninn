@@ -106,6 +106,7 @@ describe("with no open account", () => {
     await add({
       // The page behind reads first, then the form.
       "GET /accounts": [old, old, page([opened])],
+      "GET /banks": answer({ items: [{ id: "n1", name: "Cash" }], next: null }),
       [openKey]: answer(opened, status.created),
     });
     expect(await screen.findByRole("heading", { name: "Open an account first" })).toBeTruthy();

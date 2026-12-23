@@ -49,6 +49,8 @@ const en = {
   "error.unknown_icon": "This icon is not available.",
   "error.bank_already_archived": "This bank is already archived.",
   "error.bank_not_archived": "This bank is not archived.",
+  "error.archived_bank": "This bank is archived.",
+  "error.unknown_bank": "There is no such bank.",
   "error.place_archived": "This place is archived.",
   "error.source_archived": "This source is archived.",
   "error.tag_archived": "This tag is archived.",

@@ -9,7 +9,7 @@ import { today } from "../../i18n/date.ts";
 import { failureMessage } from "../messages.ts";
 import { useForm } from "../use-form.ts";
 import { usual } from "./currencies.ts";
-import { type Account, openAccount } from "./requests.ts";
+import { type Account, bankCalled, openAccount } from "./requests.ts";
 
 interface Values {
   name: string;
@@ -58,10 +58,14 @@ function blamed(failure: Failure): FieldName | undefined {
   if (failure.code === "unknown_currency") {
     return "currency";
   }
+  // The bank is picked by the name typed as the institution (#146 draws the picker).
+  if (failure.code === "unknown_bank" || failure.code === "archived_bank") {
+    return "institution";
+  }
   if (failure.code !== "invalid_name") {
     return;
   }
-  return failure.params.field === "institution" ? "institution" : "name";
+  return "name";
 }
 
 function useValues() {
@@ -92,8 +96,7 @@ function useOpenForm({ onOpened, onAlreadyOpen }: Callbacks) {
   const fields = useValues();
   const [errors, setErrors] = useState<Errors>({});
   const [alert, setAlert] = useState<Failure>();
-  const refuse = (failure: Failure): void => {
-    const field = blamed(failure);
+  const refuse = (failure: Failure, field = blamed(failure)): void => {
     if (field === undefined) {
       setAlert(failure);
     } else {
@@ -109,7 +112,14 @@ function useOpenForm({ onOpened, onAlreadyOpen }: Callbacks) {
       return false;
     }
     const opening = { balance: { minorUnits, currency }, date };
-    const outcome = await openAccount(api, { id, name, institution, opening });
+    const bank = await bankCalled(api, { id: uuidV7(), name: institution });
+    if (!bank.ok) {
+      const { failure } = bank;
+      const named = failure.kind === "api" && failure.code === "invalid_name";
+      refuse(failure, named ? "institution" : undefined);
+      return false;
+    }
+    const outcome = await openAccount(api, { id, name, bankId: bank.data, opening });
     if (outcome.ok) {
       onOpened(outcome.data);
     } else if (outcome.failure.kind === "api" && outcome.failure.code === "already_exists") {

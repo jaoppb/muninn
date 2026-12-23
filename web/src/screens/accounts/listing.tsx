@@ -77,7 +77,7 @@ function Card({ account, choices }: { account: Account; choices: Choices }): VNo
     <li class="flex flex-col *:flex-1">
       <AccountCard
         name={account.name}
-        institution={account.institution}
+        institution={account.bank.name}
         icon={account.icon}
         balance={account.balance}
         archived={account.archived}

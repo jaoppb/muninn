@@ -6,12 +6,16 @@ configure({ asyncUtilTimeout: 4000 });
 
 const listKey = "GET /accounts";
 const openKey = "POST /accounts";
+const banksKey = "GET /banks";
+const createBankKey = "POST /banks";
+
+const bank = (id: string, name: string) => ({ id, name, icon: null, archived: false });
 
 function account(id: string, name: string, more: Record<string, unknown> = {}) {
   return {
     id,
     name,
-    institution: "Nubank",
+    bank: bank("n1", "Nubank"),
     opening: { balance: { minorUnits: 100, currency: "BRL" }, date: "2026-12-22" },
     balance: { minorUnits: 421_075, currency: "BRL" },
     archived: false,
@@ -38,4 +42,17 @@ function press(name: string, scope: HTMLElement = document.body): void {
 
 const dialog = (): HTMLElement => screen.getByRole("dialog");
 
-export { account, dialog, listKey, main, openKey, page, press, type, visit };
+export {
+  account,
+  bank,
+  banksKey,
+  createBankKey,
+  dialog,
+  listKey,
+  main,
+  openKey,
+  page,
+  press,
+  type,
+  visit,
+};
