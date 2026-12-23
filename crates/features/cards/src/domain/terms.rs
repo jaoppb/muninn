@@ -111,13 +111,13 @@ impl CardDetails {
     /// What the person calls it.
     #[must_use]
     pub const fn name(&self) -> &CardName {
-        &self.labels.name
+        self.labels.name()
     }
 
     /// Who issues it.
     #[must_use]
     pub const fn issuer(&self) -> &Issuer {
-        &self.labels.issuer
+        self.labels.issuer()
     }
 
     /// Its limit.

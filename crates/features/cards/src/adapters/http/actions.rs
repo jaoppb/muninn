@@ -11,7 +11,8 @@ use muninn_shared::http::{ErrorBody, ErrorCode, Failure};
 use super::CardService;
 use super::extract::Target;
 use super::refusal::refused;
-use super::wire::{CardResource, CardVersionBody, EditCardBody, answer};
+use super::resources::{CardResource, answer};
+use super::wire::{CardVersionBody, EditCardBody};
 use crate::application::Edit;
 
 fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {

@@ -1,31 +1,51 @@
-//! The JSON and the query of requests and responses.
+//! The JSON and the query of requests.
 
-use axum::Json;
-use axum::http::header;
-use axum::response::{AppendHeaders, IntoResponse};
 use muninn_core::Uuid;
 use muninn_core::money::Money;
-use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput, etag};
-use serde::{Deserialize, Serialize};
+use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput};
+use serde::Deserialize;
+use serde_json::{Map, Value};
 use utoipa::{IntoParams, ToSchema};
 
-use crate::application::{Page, PageQuery, PageSize};
+use crate::application::{PageQuery, PageSize};
 use crate::domain::{
-    CardDetails, CardLabels, CardName, CardProfile, CardState, CreditCardId, CreditLimit, Cycle,
-    DayOfMonth, Issuer,
+    CardDetails, CardLabels, CardName, CreditCardId, CreditLimit, Cycle, DayOfMonth, Issuer,
 };
 
-/// A new credit card.
+/// What a card is called, as sent.
 #[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub(super) struct RegisterCardBody {
-    /// A UUID v7 the client chose.
-    #[serde(rename = "id")]
-    pub(super) card_id: String,
+pub(super) struct LabelsInput {
     /// 1 to 100 characters.
     name: String,
     /// The bank or company, 1 to 100 characters.
     issuer: String,
+}
+
+/// The fields a body holds that the API does not know. `deny_unknown_fields` does not work with
+/// `flatten`, so they are collected and refused.
+#[derive(Default, Deserialize)]
+pub(super) struct Unknown(Map<String, Value>);
+
+/// A new credit card.
+#[derive(Deserialize, ToSchema)]
+pub(super) struct RegisterCardBody {
+    /// A UUID v7 the client chose.
+    #[serde(rename = "id")]
+    pub(super) card_id: String,
+    #[serde(flatten)]
+    labels: LabelsInput,
+    #[serde(flatten)]
+    terms: RegisterTerms,
+    #[serde(flatten)]
+    #[schema(ignore)]
+    unknown: Unknown,
+}
+
+// No other `flatten` nests in here: its fields would be left over in `Unknown`.
+/// The limit and nominal statement days of a new card.
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct RegisterTerms {
     /// Above zero.
     limit: MoneyInput,
     /// 1 to 31. The last day of a month that lacks it.
@@ -36,20 +56,28 @@ pub(super) struct RegisterCardBody {
 
 /// Every editable value of a card.
 #[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(super) struct EditCardBody {
-    /// 1 to 100 characters.
-    name: String,
-    /// The bank or company, 1 to 100 characters.
-    issuer: String,
+    #[serde(flatten)]
+    labels: LabelsInput,
+    #[serde(flatten)]
+    terms: EditTerms,
+    /// The version the request saw, unless sent as `If-Match`.
+    pub(super) version: Option<u64>,
+    #[serde(flatten)]
+    #[schema(ignore)]
+    unknown: Unknown,
+}
+
+/// The limit and days a card should have.
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct EditTerms {
     /// Above zero, in the card's currency.
     limit: MoneyAmount,
     /// 1 to 31. The last day of a month that lacks it.
     closing_day: i64,
     /// 1 to 31. The last day of a month that lacks it.
     due_day: i64,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The version an action on a card saw.
@@ -60,146 +88,57 @@ pub(super) struct CardVersionBody {
     pub(super) version: Option<u64>,
 }
 
-/// The texts and days of a request, still unchecked.
-struct Stated<'body> {
-    texts: (&'body str, &'body str),
-    days: (i64, i64),
-}
-
-fn labels(name: &str, issuer: &str) -> Result<CardLabels, Failure> {
-    let name = CardName::parse(name).map_err(|_| ErrorCode::InvalidName.naming("name"))?;
-    let issuer = Issuer::parse(issuer).map_err(|_| ErrorCode::InvalidName.naming("issuer"))?;
-    Ok(CardLabels::new(name, issuer))
-}
-
 fn day(value: i64, field: &str) -> Result<DayOfMonth, Failure> {
     DayOfMonth::new(value).map_err(|_| ErrorCode::InvalidDay.naming(field))
 }
 
-impl Stated<'_> {
-    /// What the card is, with `limit` read from the request.
-    fn details<E>(&self, limit: Result<Money, E>) -> Result<CardDetails, Failure> {
-        let labels = labels(self.texts.0, self.texts.1)?;
-        let limit = limit.map_err(|_| ErrorCode::UnknownCurrency.naming("limit"))?;
-        let limit =
-            CreditLimit::new(limit).map_err(|_| ErrorCode::InvalidAmount.naming("limit"))?;
-        let cycle = Cycle::new(day(self.days.0, "closingDay")?, day(self.days.1, "dueDay")?);
-        Ok(CardDetails::new(labels, limit, cycle))
+impl Unknown {
+    fn refuse(&self) -> Result<(), Failure> {
+        let first = self.0.keys().next();
+        first.map_or(Ok(()), |name| Err(ErrorCode::InvalidRequest.naming(name)))
     }
+}
+
+impl LabelsInput {
+    fn labels(&self) -> Result<CardLabels, Failure> {
+        let name = CardName::parse(&self.name);
+        let name = name.map_err(|_| ErrorCode::InvalidName.naming("name"))?;
+        let issuer = Issuer::parse(&self.issuer);
+        let issuer = issuer.map_err(|_| ErrorCode::InvalidName.naming("issuer"))?;
+        Ok(CardLabels::new(name, issuer))
+    }
+}
+
+fn cycle(closing: i64, due: i64) -> Result<Cycle, Failure> {
+    let closing = day(closing, "closingDay")?;
+    Ok(Cycle::new(closing, day(due, "dueDay")?))
+}
+
+/// The limit read from the request.
+fn limit<E>(sent: Result<Money, E>) -> Result<CreditLimit, Failure> {
+    let money = sent.map_err(|_| ErrorCode::UnknownCurrency.naming("limit"))?;
+    CreditLimit::new(money).map_err(|_| ErrorCode::InvalidAmount.naming("limit"))
 }
 
 impl RegisterCardBody {
     /// What the card is registered with.
     pub(super) fn details(&self) -> Result<CardDetails, Failure> {
-        let stated = Stated {
-            texts: (&self.name, &self.issuer),
-            days: (self.closing_day, self.due_day),
-        };
-        stated.details(Money::try_from(&self.limit))
+        self.unknown.refuse()?;
+        let labels = self.labels.labels()?;
+        let limit = limit(Money::try_from(&self.terms.limit))?;
+        let cycle = cycle(self.terms.closing_day, self.terms.due_day)?;
+        Ok(CardDetails::new(labels, limit, cycle))
     }
 }
 
 impl EditCardBody {
     /// The new values.
     pub(super) fn details(&self) -> Result<CardDetails, Failure> {
-        let stated = Stated {
-            texts: (&self.name, &self.issuer),
-            days: (self.closing_day, self.due_day),
-        };
-        stated.details(Money::try_from(&self.limit))
-    }
-}
-
-/// Which card it is.
-#[derive(Serialize, ToSchema)]
-pub(super) struct CardIdentity {
-    #[serde(rename = "id")]
-    card_id: String,
-    name: String,
-    issuer: String,
-}
-
-/// The limit and the statement days.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct CardTerms {
-    limit: MoneyAmount,
-    closing_day: u8,
-    due_day: u8,
-}
-
-/// Serializes the state as the boolean `archived`.
-mod archived_flag {
-    use serde::Serializer;
-
-    use crate::domain::CardState;
-
-    pub(super) fn serialize<S: Serializer>(
-        state: impl std::borrow::Borrow<CardState>,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bool(*state.borrow() == CardState::Archived)
-    }
-}
-
-/// Where the card stands.
-#[derive(Serialize, ToSchema)]
-pub(super) struct CardStanding {
-    /// An archived card keeps its history and takes no change.
-    #[serde(rename = "archived", serialize_with = "archived_flag::serialize")]
-    #[schema(value_type = bool)]
-    state: CardState,
-    version: u64,
-}
-
-/// A credit card.
-#[derive(Serialize, ToSchema)]
-pub(super) struct CardResource {
-    #[serde(flatten)]
-    identity: CardIdentity,
-    #[serde(flatten)]
-    terms: CardTerms,
-    #[serde(flatten)]
-    standing: CardStanding,
-}
-
-impl From<&CardProfile> for CardResource {
-    fn from(profile: &CardProfile) -> Self {
-        let details = profile.card().details();
-        Self {
-            identity: CardIdentity {
-                card_id: profile.key().card_id().to_string(),
-                name: details.name().as_str().to_owned(),
-                issuer: details.issuer().as_str().to_owned(),
-            },
-            terms: CardTerms {
-                limit: details.limit().money().into(),
-                closing_day: details.cycle().closing().get(),
-                due_day: details.cycle().due().get(),
-            },
-            standing: CardStanding {
-                state: profile.card().state(),
-                version: profile.version().get().get(),
-            },
-        }
-    }
-}
-
-/// A page of cards, newest first.
-#[derive(Serialize, ToSchema)]
-pub(super) struct CardList {
-    items: Vec<CardResource>,
-    /// The `cursor` of the next page, `null` on the last one.
-    #[schema(required = true)]
-    next: Option<String>,
-}
-
-impl From<&Page<CardProfile>> for CardList {
-    fn from(page: &Page<CardProfile>) -> Self {
-        Self {
-            items: page.items().iter().map(CardResource::from).collect(),
-            next: page.next().map(|card_id| card_id.to_string()),
-        }
+        self.unknown.refuse()?;
+        let labels = self.labels.labels()?;
+        let limit = limit(Money::try_from(&self.terms.limit))?;
+        let cycle = cycle(self.terms.closing_day, self.terms.due_day)?;
+        Ok(CardDetails::new(labels, limit, cycle))
     }
 }
 
@@ -234,10 +173,4 @@ impl ListCards {
         let cursor = cursor.map(|text| card_id(text).ok_or_else(unreadable));
         Ok(PageQuery::new(size).after(cursor.transpose()?))
     }
-}
-
-/// A card as the answer to a request for it, with its `ETag`.
-pub(super) fn answer(found: &CardProfile) -> impl IntoResponse + use<> {
-    let headers = AppendHeaders([(header::ETAG, etag(found.version()))]);
-    (headers, Json(CardResource::from(found)))
 }

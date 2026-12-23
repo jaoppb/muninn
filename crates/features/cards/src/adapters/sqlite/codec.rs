@@ -24,42 +24,71 @@ struct MoneyV1 {
     currency: String,
 }
 
-/// The full values of a card, the record of both registering and editing it.
 #[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct CreditCardV1 {
+struct LabelsV1 {
     name: String,
     issuer: String,
-    limit: MoneyV1,
+}
+
+#[derive(Serialize, Deserialize)]
+struct DaysV1 {
     closing_day: u8,
     due_day: u8,
+}
+
+/// The full values of a card, the record of both registering and editing it. `flatten` rules
+/// out `deny_unknown_fields`, so what is left over is collected and refused.
+#[derive(Serialize, Deserialize)]
+struct CreditCardV1 {
+    #[serde(flatten)]
+    labels: LabelsV1,
+    limit: MoneyV1,
+    #[serde(flatten)]
+    days: DaysV1,
+    #[serde(flatten)]
+    unknown: Map<String, Value>,
 }
 
 fn values(details: &CardDetails) -> Result<Vec<u8>, serde_json::Error> {
     let limit = details.limit().money();
     serde_json::to_vec(&CreditCardV1 {
-        name: details.name().as_str().to_owned(),
-        issuer: details.issuer().as_str().to_owned(),
+        labels: LabelsV1 {
+            name: details.name().as_str().to_owned(),
+            issuer: details.issuer().as_str().to_owned(),
+        },
         limit: MoneyV1 {
             minor_units: limit.minor_units(),
             currency: limit.currency().code().to_owned(),
         },
-        closing_day: details.cycle().closing().get(),
-        due_day: details.cycle().due().get(),
+        days: DaysV1 {
+            closing_day: details.cycle().closing().get(),
+            due_day: details.cycle().due().get(),
+        },
+        unknown: Map::new(),
     })
 }
 
-fn details(json: &[u8]) -> Result<CardDetails, Cause> {
+fn record(json: &[u8]) -> Result<CreditCardV1, Cause> {
     let record: CreditCardV1 = serde_json::from_slice(json)?;
-    let labels = CardLabels::new(
-        CardName::parse(&record.name)?,
-        Issuer::parse(&record.issuer)?,
-    );
+    record
+        .unknown
+        .is_empty()
+        .then_some(record)
+        .ok_or_else(|| "the event holds an unknown field".into())
+}
+
+fn cycle(days: &DaysV1) -> Result<Cycle, Cause> {
+    let closing = DayOfMonth::new(days.closing_day.into())?;
+    Ok(Cycle::new(closing, DayOfMonth::new(days.due_day.into())?))
+}
+
+fn details(json: &[u8]) -> Result<CardDetails, Cause> {
+    let record = record(json)?;
+    let name = CardName::parse(&record.labels.name)?;
+    let labels = CardLabels::new(name, Issuer::parse(&record.labels.issuer)?);
     let currency = record.limit.currency.parse()?;
     let limit = CreditLimit::new(Money::new(record.limit.minor_units, currency))?;
-    let closing = DayOfMonth::new(record.closing_day.into())?;
-    let cycle = Cycle::new(closing, DayOfMonth::new(record.due_day.into())?);
-    Ok(CardDetails::new(labels, limit, cycle))
+    Ok(CardDetails::new(labels, limit, cycle(&record.days)?))
 }
 
 /// Archiving records nothing: its record is the empty object.

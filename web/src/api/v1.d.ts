@@ -884,7 +884,15 @@ export interface components {
             tagIds?: string[] | null;
         };
         /** @description Every editable value of a card. */
-        EditCardBody: {
+        EditCardBody: components["schemas"]["LabelsInput"] & components["schemas"]["EditTerms"] & {
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
+        /** @description The limit and days a card should have. */
+        EditTerms: {
             /**
              * Format: int64
              * @description 1 to 31. The last day of a month that lacks it.
@@ -895,17 +903,8 @@ export interface components {
              * @description 1 to 31. The last day of a month that lacks it.
              */
             dueDay: number;
-            /** @description The bank or company, 1 to 100 characters. */
-            issuer: string;
             /** @description Above zero, in the card's currency. */
             limit: components["schemas"]["MoneyAmount"];
-            /** @description 1 to 100 characters. */
-            name: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description A page of entries, newest date first. */
         EntryList: {
@@ -955,6 +954,13 @@ export interface components {
         };
         /** @description An income. */
         IncomeResource: components["schemas"]["PostingFields"] & components["schemas"]["IncomeDescriptionFields"] & components["schemas"]["StandingFields"];
+        /** @description What a card is called, as sent. */
+        LabelsInput: {
+            /** @description The bank or company, 1 to 100 characters. */
+            issuer: string;
+            /** @description 1 to 100 characters. */
+            name: string;
+        };
         /**
          * @description The person's language.
          * @enum {string}
@@ -1086,25 +1092,9 @@ export interface components {
             setupToken?: string | null;
         };
         /** @description A new credit card. */
-        RegisterCardBody: {
-            /**
-             * Format: int64
-             * @description 1 to 31. The last day of a month that lacks it.
-             */
-            closingDay: number;
-            /**
-             * Format: int64
-             * @description 1 to 31. The last day of a month that lacks it.
-             */
-            dueDay: number;
+        RegisterCardBody: components["schemas"]["LabelsInput"] & components["schemas"]["RegisterTerms"] & {
             /** @description A UUID v7 the client chose. */
             id: string;
-            /** @description The bank or company, 1 to 100 characters. */
-            issuer: string;
-            /** @description Above zero. */
-            limit: components["schemas"]["MoneyInput"];
-            /** @description 1 to 100 characters. */
-            name: string;
         };
         /** @description A new expense. */
         RegisterExpenseBody: components["schemas"]["PostingInput"] & components["schemas"]["DescriptionInput"] & {
@@ -1115,6 +1105,21 @@ export interface components {
         RegisterIncomeBody: components["schemas"]["PostingInput"] & components["schemas"]["IncomeDescriptionInput"] & {
             /** @description A UUID v7 the client chose. */
             id: string;
+        };
+        /** @description The limit and nominal statement days of a new card. */
+        RegisterTerms: {
+            /**
+             * Format: int64
+             * @description 1 to 31. The last day of a month that lacks it.
+             */
+            closingDay: number;
+            /**
+             * Format: int64
+             * @description 1 to 31. The last day of a month that lacks it.
+             */
+            dueDay: number;
+            /** @description Above zero. */
+            limit: components["schemas"]["MoneyInput"];
         };
         /** @description What a visitor may do about signing up. */
         RegistrationResource: {

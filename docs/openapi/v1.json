@@ -5651,11 +5651,34 @@
         }
       },
       "EditCardBody": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LabelsInput"
+          },
+          {
+            "$ref": "#/components/schemas/EditTerms"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "The version the request saw, unless sent as `If-Match`.",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "Every editable value of a card."
+      },
+      "EditTerms": {
         "type": "object",
-        "description": "Every editable value of a card.",
+        "description": "The limit and days a card should have.",
         "required": [
-          "name",
-          "issuer",
           "limit",
           "closingDay",
           "dueDay"
@@ -5671,29 +5694,11 @@
             "format": "int64",
             "description": "1 to 31. The last day of a month that lacks it."
           },
-          "issuer": {
-            "type": "string",
-            "description": "The bank or company, 1 to 100 characters."
-          },
           "limit": {
             "$ref": "#/components/schemas/MoneyAmount",
             "description": "Above zero, in the card's currency."
-          },
-          "name": {
-            "type": "string",
-            "description": "1 to 100 characters."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
-        },
-        "additionalProperties": false
+        }
       },
       "EntryList": {
         "type": "object",
@@ -5941,6 +5946,24 @@
           }
         ],
         "description": "An income."
+      },
+      "LabelsInput": {
+        "type": "object",
+        "description": "What a card is called, as sent.",
+        "required": [
+          "name",
+          "issuer"
+        ],
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "description": "The bank or company, 1 to 100 characters."
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 100 characters."
+          }
+        }
       },
       "LocaleTag": {
         "type": "string",
@@ -6352,45 +6375,27 @@
         "description": "A new user. The JSON is flat; unknown fields are refused."
       },
       "RegisterCardBody": {
-        "type": "object",
-        "description": "A new credit card.",
-        "required": [
-          "id",
-          "name",
-          "issuer",
-          "limit",
-          "closingDay",
-          "dueDay"
-        ],
-        "properties": {
-          "closingDay": {
-            "type": "integer",
-            "format": "int64",
-            "description": "1 to 31. The last day of a month that lacks it."
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LabelsInput"
           },
-          "dueDay": {
-            "type": "integer",
-            "format": "int64",
-            "description": "1 to 31. The last day of a month that lacks it."
+          {
+            "$ref": "#/components/schemas/RegisterTerms"
           },
-          "id": {
-            "type": "string",
-            "description": "A UUID v7 the client chose."
-          },
-          "issuer": {
-            "type": "string",
-            "description": "The bank or company, 1 to 100 characters."
-          },
-          "limit": {
-            "$ref": "#/components/schemas/MoneyInput",
-            "description": "Above zero."
-          },
-          "name": {
-            "type": "string",
-            "description": "1 to 100 characters."
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "A UUID v7 the client chose."
+              }
+            }
           }
-        },
-        "additionalProperties": false
+        ],
+        "description": "A new credit card."
       },
       "RegisterExpenseBody": {
         "allOf": [
@@ -6437,6 +6442,31 @@
           }
         ],
         "description": "A new income."
+      },
+      "RegisterTerms": {
+        "type": "object",
+        "description": "The limit and nominal statement days of a new card.",
+        "required": [
+          "limit",
+          "closingDay",
+          "dueDay"
+        ],
+        "properties": {
+          "closingDay": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1 to 31. The last day of a month that lacks it."
+          },
+          "dueDay": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1 to 31. The last day of a month that lacks it."
+          },
+          "limit": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero."
+          }
+        }
       },
       "RegistrationResource": {
         "type": "object",

@@ -12,7 +12,8 @@ use muninn_shared::http::{API_BASE, Actor, ErrorBody, ErrorCode, Failure};
 use super::CardService;
 use super::extract::{Caller, key};
 use super::refusal::refusal;
-use super::wire::{CardList, CardResource, ListCards, RegisterCardBody, answer, card_id};
+use super::resources::{CardList, CardResource, answer};
+use super::wire::{ListCards, RegisterCardBody, card_id};
 
 /// The person's credit cards, archived ones included, newest first.
 #[utoipa::path(

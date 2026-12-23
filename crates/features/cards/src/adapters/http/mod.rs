@@ -4,6 +4,7 @@ mod actions;
 mod cards;
 mod extract;
 mod refusal;
+mod resources;
 mod wire;
 
 use std::sync::Arc;

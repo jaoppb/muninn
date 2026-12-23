@@ -77,8 +77,8 @@ impl fmt::Debug for Issuer {
 /// What a card is called and who issues it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CardLabels {
-    pub(super) name: CardName,
-    pub(super) issuer: Issuer,
+    name: CardName,
+    issuer: Issuer,
 }
 
 impl CardLabels {
@@ -86,5 +86,17 @@ impl CardLabels {
     #[must_use]
     pub const fn new(name: CardName, issuer: Issuer) -> Self {
         Self { name, issuer }
+    }
+
+    /// What the person calls the card.
+    #[must_use]
+    pub const fn name(&self) -> &CardName {
+        &self.name
+    }
+
+    /// Who issues it.
+    #[must_use]
+    pub const fn issuer(&self) -> &Issuer {
+        &self.issuer
     }
 }
