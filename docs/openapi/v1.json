@@ -646,6 +646,27 @@
             }
           },
           {
+            "name": "method",
+            "in": "query",
+            "description": "Paid by any of these; `none` for the entries that record no method.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "The methods `method` names.",
+                "enum": [
+                  "pix",
+                  "boleto",
+                  "debit",
+                  "cash",
+                  "ted",
+                  "none"
+                ]
+              }
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "description": "Found in the place or source name or in the note, ignoring case, accents and extra spaces.",
@@ -1524,6 +1545,27 @@
             }
           },
           {
+            "name": "method",
+            "in": "query",
+            "description": "Paid by any of these; `none` for the entries that record no method.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "The methods `method` names.",
+                "enum": [
+                  "pix",
+                  "boleto",
+                  "debit",
+                  "cash",
+                  "ted",
+                  "none"
+                ]
+              }
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "description": "Found in the place or source name or in the note, ignoring case, accents and extra spaces.",
@@ -2208,7 +2250,7 @@
             }
           },
           "422": {
-            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived`",
+            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `method_not_accepted`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2418,7 +2460,7 @@
             }
           },
           "422": {
-            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived`",
+            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `method_not_accepted`, `unknown_account`, `account_archived`, `unknown_source`, `source_archived`, `unknown_tag` or `tag_archived`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5600,9 +5642,21 @@
         "required": [
           "placeId",
           "note",
-          "tagIds"
+          "tagIds",
+          "method"
         ],
         "properties": {
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethodBody",
+                "description": "`null` for an entry recorded before methods."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "note": {
             "type": [
               "string",
@@ -5624,9 +5678,14 @@
         "type": "object",
         "description": "What explains an expense, as sent.",
         "required": [
-          "placeId"
+          "placeId",
+          "method"
         ],
         "properties": {
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethodInput",
+            "description": "How it was paid."
+          },
           "note": {
             "type": [
               "string",
@@ -5848,7 +5907,8 @@
           "entry_voided",
           "invalid_amount",
           "invalid_note",
-          "too_many_tags"
+          "too_many_tags",
+          "method_not_accepted"
         ]
       },
       "ExpenseResource": {
@@ -5883,9 +5943,21 @@
         "required": [
           "sourceId",
           "note",
-          "tagIds"
+          "tagIds",
+          "method"
         ],
         "properties": {
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethodBody",
+                "description": "`null` for an entry recorded before methods."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "note": {
             "type": [
               "string",
@@ -5907,9 +5979,14 @@
         "type": "object",
         "description": "What explains an income, as sent.",
         "required": [
-          "sourceId"
+          "sourceId",
+          "method"
         ],
         "properties": {
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethodInput",
+            "description": "How it was paid."
+          },
           "note": {
             "type": [
               "string",
@@ -6248,6 +6325,172 @@
           }
         },
         "additionalProperties": false
+      },
+      "PaymentMethodBody": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "pix"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "dueDate",
+              "type"
+            ],
+            "properties": {
+              "dueDate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "`YYYY-MM-DD`, `null` when not said."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "boleto"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "debit"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "cash"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "ted"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "How an entry was paid."
+      },
+      "PaymentMethodInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "pix"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "dueDate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "`YYYY-MM-DD`; absent for none."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "boleto"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Expenses only.",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "debit"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "cash"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "ted"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "How an entry was paid, as sent. Only a boleto may hold a due date."
       },
       "PlaceList": {
         "type": "object",

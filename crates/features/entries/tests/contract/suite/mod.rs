@@ -11,6 +11,7 @@ mod entry_list_fixture;
 mod entry_list_isolation;
 mod entry_list_paging;
 mod entry_list_support;
+mod entry_methods;
 mod entry_references;
 mod entry_support;
 mod isolation;

@@ -50,6 +50,7 @@ const ptBr = {
   "error.invalid_amount": "Informe um valor maior que zero.",
   "error.invalid_note": "Esta observação é longa demais ou tem caracteres não permitidos.",
   "error.too_many_tags": "Use no máximo 20 etiquetas.",
+  "error.method_not_accepted": "Esta forma de pagamento não pode ser usada aqui.",
   brand: "Muninn",
   "common.close": "Fechar",
   "common.loading": "Carregando…",

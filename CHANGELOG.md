@@ -10,6 +10,11 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 - Credit cards through the API: register, edit, archive, read and list them under `/api/v1/cards`, each with a limit in its currency and nominal closing and due days, and the error codes `card_archived` and `invalid_day` (#36, #139)
 - The approved visual identity in the web app: the gold palette, Familjen Grotesk for titles and money, the raven logo and favicon, the new sign up and sign in screens, brand logos or initials before accounts and entries, a primary Try again button and a branded server-unreachable screen, and short transitions that respect reduced motion (#127, #131)
+- Payment methods on expenses and incomes: Pix, boleto (with an optional due date), debit (expenses only), cash and TED. **Breaking:** registering and amending an entry now require `method`, and the web app records new entries as Pix until it can ask. Entries can be filtered by method, `none` for those without one. Upgrading needs `muninn read-models rebuild --all` (#35, #137)
+
+### Fixed
+
+- While an entry saves or its lists load, the tag field dims as a whole and each selected tag keeps a disabled remove button, so the chips no longer change width (#133, #135)
 
 ## [0.1.0] - 2026-12-23
 

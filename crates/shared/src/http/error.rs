@@ -107,6 +107,8 @@ pub enum ErrorCode {
     InvalidNote,
     /// An entry has at most 20 tags.
     TooManyTags,
+    /// The kind of entry is not paid that way.
+    MethodNotAccepted,
 }
 
 impl ErrorCode {

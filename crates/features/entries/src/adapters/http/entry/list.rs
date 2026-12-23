@@ -13,7 +13,7 @@ use utoipa_axum::routes;
 use super::super::EntryListService;
 use super::super::refusal::{port, write};
 use super::super::wire::item_id;
-use super::asked::{Asked, KindParam, StateParam};
+use super::asked::{Asked, KindParam, MethodParam, StateParam};
 use super::wire::EntryList;
 use crate::application::{EntryQuery, EntryRefusal};
 use crate::domain::AccountId;
@@ -69,6 +69,7 @@ fn refusal(error: &EntryRefusal) -> Failure {
         ("tagId" = Option<Vec<String>>, Query, description = "With any of these tags."),
         ("kind" = inline(Option<KindParam>), Query, description = "Both when absent."),
         ("state" = inline(Option<StateParam>), Query, description = "`active` when absent."),
+        ("method" = inline(Option<Vec<MethodParam>>), Query, description = "Paid by any of these; `none` for the entries that record no method."),
         ("q" = Option<String>, Query, description = "Found in the place or source name or in the note, ignoring case, accents and extra spaces."),
         ("limit" = Option<u32>, Query, description = "How many, from 1 to 100. 50 when absent."),
         ("cursor" = Option<String>, Query, description = "The `next` of the page before."),
@@ -104,6 +105,7 @@ async fn list(
         ("tagId" = Option<Vec<String>>, Query, description = "With any of these tags."),
         ("kind" = inline(Option<KindParam>), Query, description = "Both when absent."),
         ("state" = inline(Option<StateParam>), Query, description = "`active` when absent."),
+        ("method" = inline(Option<Vec<MethodParam>>), Query, description = "Paid by any of these; `none` for the entries that record no method."),
         ("q" = Option<String>, Query, description = "Found in the place or source name or in the note, ignoring case, accents and extra spaces."),
         ("limit" = Option<u32>, Query, description = "How many, from 1 to 100. 50 when absent."),
         ("cursor" = Option<String>, Query, description = "The `next` of the page before."),

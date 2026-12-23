@@ -76,7 +76,8 @@ impl Signed<'_> {
 
 fn expense(minor_units: i64, date: &str) -> Value {
     json!({"id": EXPENSE, "value": {"minorUnits": minor_units}, "date": date,
-        "accountId": ACCOUNT, "placeId": PLACE, "tagIds": [TAG, TAG], "note": " pão "})
+        "accountId": ACCOUNT, "placeId": PLACE, "tagIds": [TAG, TAG], "note": " pão ",
+        "method": {"type": "boleto", "dueDate": "2026-02-10"}})
 }
 
 /// `value` with `field` replaced.
@@ -99,6 +100,7 @@ fn amendment(minor_units: i64, version: u64) -> Value {
 fn resource(minor_units: i64, date: &str, version: u64) -> Value {
     json!({"id": EXPENSE, "value": {"minorUnits": minor_units, "currency": "BRL"}, "date": date,
         "accountId": ACCOUNT, "placeId": PLACE, "tagIds": [TAG], "note": "pão",
+        "method": {"type": "boleto", "dueDate": "2026-02-10"},
         "voided": false, "version": version})
 }
 
@@ -161,6 +163,9 @@ fn refusals(her: &Signed<'_>) -> Outcome<Vec<(StatusCode, Value)>> {
         ("accountId", json!(OTHER)),
         ("placeId", json!(OTHER)),
         ("tagIds", json!([OTHER])),
+        ("method", Value::Null),
+        ("method", json!({"type": "pix", "dueDate": "2026-02-10"})),
+        ("method", json!({"type": "boleto", "dueDate": "2026-02-30"})),
     ];
     let answers = bad.map(|(field, value)| her.post("/expenses", with(good.clone(), field, value)));
     answers
@@ -188,6 +193,9 @@ fn a_registration_that_cannot_be_is_refused() {
         unprocessable("unknown_account"),
         unprocessable("unknown_place"),
         unprocessable("unknown_tag"),
+        (StatusCode::BAD_REQUEST, json!("invalid_request")),
+        (StatusCode::BAD_REQUEST, json!("invalid_request")),
+        (StatusCode::BAD_REQUEST, json!("invalid_request")),
     ];
     assert_eq!(refusals(&her).unwrap(), expected);
     let extra = with(expense(1, "2026-02-02"), "colour", json!("red"));

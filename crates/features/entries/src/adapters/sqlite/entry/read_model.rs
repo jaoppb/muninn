@@ -10,7 +10,8 @@ use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
 use super::SqliteEntryKind;
-use crate::domain::{EntryDetails, EntryEvent, ExpenseKind, IncomeKind, SearchKey};
+use super::method::column;
+use crate::domain::{EntryDetails, EntryEvent, ExpenseKind, IncomeKind, PaymentMethod, SearchKey};
 
 /// The read model of the entries of one kind.
 #[derive(Debug, Clone, Copy)]
@@ -58,10 +59,12 @@ fn tag<K: SqliteEntryKind>(
 }
 
 const PUT: &str = "INSERT INTO entries_entries (entry_id, owner_id, kind, account_id,
-         counterparty_id, minor_units, currency, date, note, voided, version, note_key)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11)
+         counterparty_id, minor_units, currency, date, note, voided, version, note_key, method,
+         method_due_date)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11, ?12, ?13)
      ON CONFLICT (kind, entry_id) DO UPDATE SET account_id = ?4, counterparty_id = ?5,
-         minor_units = ?6, currency = ?7, date = ?8, note = ?9, version = ?10, note_key = ?11";
+         minor_units = ?6, currency = ?7, date = ?8, note = ?9, version = ?10, note_key = ?11,
+         method = ?12, method_due_date = ?13";
 
 /// Inserts the entry or replaces its values.
 fn put<K: SqliteEntryKind>(
@@ -74,6 +77,8 @@ fn put<K: SqliteEntryKind>(
     let counterparty: muninn_core::Uuid = description.counterparty().into();
     let note = description.note().map(crate::domain::Note::as_str);
     let note_key = note.and_then(SearchKey::parse);
+    let method = description.method();
+    let due_date = method.and_then(PaymentMethod::due_date);
     let row = params![
         stream.stream_id().to_string(),
         stream.owner().to_string(),
@@ -86,6 +91,8 @@ fn put<K: SqliteEntryKind>(
         note,
         version(stream)?,
         note_key.as_ref().map(SearchKey::as_str),
+        method.map(|method| column(method.kind())),
+        due_date.map(|date| date.to_string()),
     ];
     transaction.execute(PUT, row)?;
     tag(transaction, stream, details)
@@ -120,7 +127,7 @@ impl<K: SqliteEntryKind> ReadModel for EntriesReadModel<K> {
     }
 
     fn revision(&self) -> u32 {
-        2
+        3
     }
 
     fn event_types(&self) -> &'static [&'static str] {

@@ -2,7 +2,7 @@ import type { VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
 import { TagChip } from "../atoms/tag-chip.tsx";
 import { FieldShell } from "../molecules/field-shell.tsx";
-import { bare, control } from "../shared/classes.ts";
+import { bare, frame } from "../shared/classes.ts";
 import { OptionList } from "../shared/option-list.tsx";
 import { type Choice, type Named, useCombobox } from "../shared/use-combobox.ts";
 
@@ -29,15 +29,16 @@ function TagPicker(props: Props): VNode {
   });
   const remove = (id: string): void => onChange(selected.filter((tag) => tag.id !== id));
   return (
-    <FieldShell label={t("picker.tags")} error={error}>
+    <FieldShell label={t("picker.tags")} error={error} dimmed={disabled}>
       {(described): VNode => (
         <div class="relative">
-          <div class={`${control} flex-wrap py-1`}>
+          <div class={`${frame} flex-wrap py-1`}>
             {selected.map((tag) => (
               <TagChip
                 key={tag.id}
                 name={tag.name}
-                {...(disabled ? {} : { onRemove: (): void => remove(tag.id) })}
+                onRemove={(): void => remove(tag.id)}
+                disabled={disabled}
               />
             ))}
             <input

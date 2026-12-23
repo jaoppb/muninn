@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use super::{
-    PostingFields, PostingInput, StandingFields, Unknown, annotated, id_of, note_of, tag_ids_of,
+    PaymentMethodBody, PaymentMethodInput, PostingFields, PostingInput, StandingFields, Unknown,
+    annotated, id_of, method_of, note_of, tag_ids_of,
 };
 use crate::domain::{Description, EntryDetails, EntryProfile, IncomeKind, SourceId};
 
@@ -19,6 +20,8 @@ pub(super) struct IncomeDescriptionInput {
     note: Option<String>,
     /// Up to 20 tags; absent for none.
     tag_ids: Option<Vec<String>>,
+    /// How it was paid.
+    method: PaymentMethodInput,
 }
 
 /// A new income.
@@ -70,6 +73,9 @@ pub(super) struct IncomeDescriptionFields {
     #[schema(required = true)]
     note: Option<String>,
     tag_ids: Vec<String>,
+    /// `null` for an entry recorded before methods.
+    #[schema(required = true)]
+    method: Option<PaymentMethodBody>,
 }
 
 impl From<&EntryProfile<IncomeKind>> for IncomeResource {
@@ -81,6 +87,7 @@ impl From<&EntryProfile<IncomeKind>> for IncomeResource {
                 source_id: description.counterparty().to_string(),
                 note: note_of(description),
                 tag_ids: tag_ids_of(description),
+                method: method_of(description),
             },
             standing: found.into(),
         }
@@ -91,11 +98,12 @@ impl IncomeDescriptionInput {
     fn description(&self) -> Result<Description<IncomeKind>, Failure> {
         let counterparty: SourceId = id_of(&self.source_id, "sourceId")?;
         let tag_ids = self.tag_ids.as_deref();
-        annotated(
+        let description = annotated(
             Description::new(counterparty),
             self.note.as_deref(),
             tag_ids,
-        )
+        )?;
+        self.method.paying(description)
     }
 }
 

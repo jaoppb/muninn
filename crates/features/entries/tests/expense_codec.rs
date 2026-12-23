@@ -4,13 +4,17 @@ use muninn_core::Uuid;
 use muninn_core::money::{Currency, Money};
 use muninn_entries::adapters::sqlite::ExpenseCodec;
 use muninn_entries::domain::{
-    AccountId, Amount, Description, EntryDetails, EntryEvent, ExpenseKind, Note, PlaceId, Posting,
-    TagId, TagSet,
+    AccountId, Amount, Description, EntryDetails, EntryEvent, ExpenseKind, Note, PaymentMethod,
+    PlaceId, Posting, TagId, TagSet,
 };
 use muninn_shared::store::events::{EventCodec as _, RecordedEvent};
 
 fn decoded(event_type: &str, json: &[u8]) -> Option<EntryEvent<ExpenseKind>> {
-    let record = RecordedEvent::new(event_type, 1, json);
+    decoded_at(1, event_type, json)
+}
+
+fn decoded_at(version: u32, event_type: &str, json: &[u8]) -> Option<EntryEvent<ExpenseKind>> {
+    let record = RecordedEvent::new(event_type, version, json);
     ExpenseCodec.decode(record).ok()
 }
 
@@ -70,4 +74,43 @@ fn an_unknown_field_or_version_is_refused() {
     assert!(ExpenseCodec.decode(extra).is_err());
     let later = RecordedEvent::new("entries.ExpenseVoided", 2, b"{}");
     assert!(ExpenseCodec.decode(later).is_err());
+}
+
+fn paid(
+    details: &EntryDetails<ExpenseKind>,
+    method: PaymentMethod,
+) -> Outcome<EntryDetails<ExpenseKind>> {
+    let description = details.description().clone().paid_with(Some(method))?;
+    Ok(EntryDetails::new(*details.posting(), description))
+}
+
+#[test]
+fn expense_registered_and_amended_v2_decode() {
+    let registered = include_bytes!("fixtures/entries.ExpenseRegistered.v2.json");
+    let amended = include_bytes!("fixtures/entries.ExpenseAmended.v2.json");
+    let first = paid(
+        &full().unwrap(),
+        PaymentMethod::Boleto(Some("2026-02-10".parse().unwrap())),
+    )
+    .unwrap();
+    let last = paid(&details(100, "2026-02-04").unwrap(), PaymentMethod::Debit).unwrap();
+    assert_eq!(
+        decoded_at(2, "entries.ExpenseRegistered", registered),
+        Some(EntryEvent::Registered(first))
+    );
+    assert_eq!(
+        decoded_at(2, "entries.ExpenseAmended", amended),
+        Some(EntryEvent::Amended(last))
+    );
+}
+
+#[test]
+fn a_version_two_record_of_expense_refuses_what_it_does_not_know() {
+    let fixture = include_str!("fixtures/entries.ExpenseAmended.v2.json");
+    let coloured = fixture.replacen('{', r#"{"colour":"red","#, 1);
+    let coloured = decoded_at(2, "entries.ExpenseAmended", coloured.as_bytes());
+    assert_eq!(coloured, None);
+    let stray = fixture.replacen(r#""method":{"#, r#""method":{"colour":"red","#, 1);
+    let stray = decoded_at(2, "entries.ExpenseAmended", stray.as_bytes());
+    assert_eq!(stray, None);
 }

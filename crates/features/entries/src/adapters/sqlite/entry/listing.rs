@@ -2,6 +2,7 @@
 
 use rusqlite::{Connection, Row, params};
 
+use super::method::column;
 use super::row::{SELECT, profile};
 use crate::adapters::sqlite::port_error;
 use crate::application::{
@@ -29,6 +30,7 @@ const WHERE: &str = "WHERE owner_id = ?1
         ELSE (SELECT name_key FROM entries_sources WHERE source_id = counterparty_id)
         END, ?8) > 0)
     AND (?9 IS NULL OR (date, entry_id, kind) < (?9, ?10, ?11))
+    AND (?13 IS NULL OR coalesce(method, 'none') IN (SELECT value FROM json_each(?13)))
     ORDER BY date DESC, entry_id DESC, kind DESC LIMIT ?12";
 
 /// Both kinds of entries in the database of the event store.
@@ -109,6 +111,7 @@ fn select(connection: &Connection, query: &EntryQuery) -> rusqlite::Result<Vec<L
         after.entry_id,
         after.kind,
         query.reach(),
+        array(among.methods().map(|method| method.map_or("none", column))),
     ];
     let entries = statement.query_map(values, listed)?;
     entries.collect()
