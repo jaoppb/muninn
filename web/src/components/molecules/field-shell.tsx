@@ -6,16 +6,18 @@ interface Props {
   label: string;
   error?: string | undefined;
   help?: string | undefined;
+  // Dims the whole field, label included.
+  dimmed?: boolean;
   children: (control: ControlProps) => ComponentChildren;
 }
 
 // The anatomy every input shares: label, control, then help or error.
-function FieldShell({ label, error, help, children }: Props): VNode {
+function FieldShell({ label, error, help, dimmed = false, children }: Props): VNode {
   const id = useId();
   const note = error ?? help;
   const noteId = note === undefined ? undefined : `${id}-note`;
   return (
-    <div class="relative flex w-full flex-col gap-1">
+    <div class={`relative flex w-full flex-col gap-1 ${dimmed ? "opacity-50" : ""}`}>
       <label for={id} class="text-label text-text-primary">
         {label}
       </label>
