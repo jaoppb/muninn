@@ -53,7 +53,7 @@ impl PageQuery {
         self
     }
 
-    /// The last account of the page before.
+    /// The last card of the page before.
     #[must_use]
     pub const fn cursor(&self) -> Option<CreditCardId> {
         self.after
