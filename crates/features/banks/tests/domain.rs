@@ -2,7 +2,7 @@
 
 use muninn_banks::domain::{
     Bank, BankDetails, BankError, BankEvent, BankId, BankLabel, BankName, BankState, CardProduct,
-    KnownBank,
+    Institution, KnownBank,
 };
 use muninn_core::Uuid;
 use muninn_core::event_store::Aggregate as _;
@@ -105,6 +105,17 @@ fn the_derivation_of_a_seeded_id_is_frozen() {
     let owner = UserId::from(Uuid::from_u128(1));
     let seeded: BankId = KnownBank::find("nubank").unwrap().seeded_id(owner);
     assert_eq!(seeded.to_string(), "cfd7090e-1c62-53fe-b087-89f01f103017");
+}
+
+/// The ids of adopted banks are stored for good, so the derivation never changes.
+#[test]
+fn the_derivation_of_an_adopted_id_is_frozen() {
+    let owner = UserId::from(Uuid::from_u128(1));
+    let typed = Institution::parse(" Cooperativa  AZUL ").unwrap();
+    assert_eq!(
+        typed.derived_id(owner).to_string(),
+        "17e2f9ce-07be-5c8b-b5de-bb8a818a63bf"
+    );
 }
 
 #[test]

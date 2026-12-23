@@ -1,5 +1,6 @@
 //! The bank use cases and the ports they need.
 
+mod adopt;
 mod book;
 mod error;
 mod page;
