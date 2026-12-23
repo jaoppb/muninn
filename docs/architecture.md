@@ -27,6 +27,7 @@ Dependencies point one way: `core <- shared <- features/* <- server`.
 |-------|------|
 | `identity` | Users, credentials, sessions |
 | `accounts` | Bank accounts, opening balances, transfers |
+| `banks` | Banks and the catalogue of the known ones, with their card products |
 | `cards` | Credit cards, statements, installments |
 | `entries` | Expenses, incomes, tags, places and sources |
 | `recurrences` | Recurrence rules and their occurrences |
@@ -57,6 +58,8 @@ Rules, enforced by `arch-lint.toml` (`just arch-check`):
 `reports` keeps its own read model, `reports.months`: the accounts and tags, one row per entry and monthly totals of the entries by account and by tag, so that an amendment or a void corrects past months. Balances follow the rule of `accounts`: the opening balance plus the entries and transfers dated on or after the opening date. Transfers enter no total. A purchase on a card has no account: it counts in the month's expenses of its currency and in its tags, and in no balance.
 
 A bank account's balance is never stored. `accounts` keeps the opening balance and its date, and asks its `Movements` port, on each read, for what entered and left the account from that date on. `crates/server` answers it with the sum of the incomes on the account minus the expenses, leaving voided ones out. Transfers belong to `accounts` itself: each one that is not voided, dated on or after an account's opening date, leaves the source and enters the destination. A tag on a transfer is checked through the `TagStandings` port, which `crates/server` answers from `entries`. Transfers are never income or expense.
+
+`banks` keeps the read model `banks.banks`, one row per bank. Each known bank is a bank of the person's own, with its own `banks.BankCreated`: before a person's banks are used, the use case appends the known ones they are missing, so a read can write. The id of such a bank is derived from the person and the known key (a UUID v5), which makes doing it twice harmless, and one that was renamed or archived is not made again. A known bank whose name the person already uses is skipped. The card products are part of the catalogue, not of the events.
 
 `cards` keeps the read model `cards.credit_cards`, one row per card from the card's own events, and every closing day each card had. A card's available limit is never stored: `cards` asks its `Spending` port what was charged, which `crates/server` answers from `entries`.
 

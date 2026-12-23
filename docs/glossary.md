@@ -7,6 +7,8 @@ The words below are Muninn's domain language. Code, documentation, the API and b
 | Term (code and English) | Brazilian Portuguese | Meaning |
 |-------------------------|----------------------|---------|
 | Bank account | Conta bancária | An account the person holds at a bank or wallet, with one currency |
+| Bank | Banco | A bank or company a bank account or credit card belongs to, with a name and an optional icon. Muninn makes the known ones for each person, who can add their own |
+| Card product | Produto de cartão | A named card a known bank issues, such as Nubank Ultravioleta |
 | Credit card | Cartão de crédito | A card with a limit, a closing day and a due day |
 | Statement | Fatura | The purchases of one card between two closing days, paid at once |
 | Expense | Despesa | Money leaving a bank account or charged on a credit card |
