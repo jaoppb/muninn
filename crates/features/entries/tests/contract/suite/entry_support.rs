@@ -1,63 +1,40 @@
-//! Both expense repositories with what they point at.
+//! Both entry repositories, of either kind, with what they point at.
 
-use std::collections::HashMap;
-use std::future::{Future, ready};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 
+use muninn_core::Uuid;
 use muninn_core::calendar::Instant;
 use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_core::money::{Currency, Money};
-use muninn_entries::adapters::memory::{MemoryPlaces, MemoryTags};
-use muninn_entries::adapters::memory_entries::MemoryExpenses;
+use muninn_entries::adapters::memory::{MemoryPlaces, MemorySources, MemoryTags};
+use muninn_entries::adapters::memory_entries::{MemoryExpenses, MemoryIncomes};
 use muninn_entries::adapters::sqlite::{
-    ExpensesReadModel, MIGRATIONS, PlacesReadModel, SqliteExpenses, SqliteFlows, SqlitePlaces,
-    SqliteTags, TagsReadModel,
+    ExpensesReadModel, IncomesReadModel, MIGRATIONS, PlacesReadModel, SourcesReadModel,
+    SqliteExpenses, SqliteFlows, SqliteIncomes, SqlitePlaces, SqliteSources, SqliteTags,
+    TagsReadModel,
 };
 use muninn_entries::application::{
-    AccountFlows, AccountStanding, AccountStandings, EntryBook, EntryRefusal, EntryRepository,
-    EntryRequest, FlowQuery, ItemBook, ItemRepository, ItemRequest, PortError, References,
+    AccountFlows, AccountStanding, EntryBook, EntryRefusal, EntryRepository, EntryRequest,
+    FlowQuery, ItemBook, ItemRepository, ItemRequest, References,
 };
 use muninn_entries::domain::{
-    AccountId, Amount, Description, EntryDetails, EntryId, EntryKey, EntryProfile, ExpenseKind,
-    ItemKey, Name, PlaceId, PlaceKind, Posting, TagId, TagKind, TagSet,
+    AccountId, Amount, CounterpartyId, Description, EntryDetails, EntryId, EntryKey, EntryKind,
+    EntryProfile, ItemKey, Name, Posting, TagId, TagKind, TagSet,
 };
 use muninn_shared::clock::ManualClock;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::read_models::ReadModels;
 use muninn_shared::store::{Sources, Store, StoreSettings};
 
+use super::entry_accounts::Accounts;
 use super::support::{Outcome, run, user};
-
-type Owned = (UserId, AccountId);
-
-/// The accounts of the test, by owner and id.
-#[derive(Debug, Clone, Default)]
-pub(super) struct Accounts(Arc<Mutex<HashMap<Owned, AccountStanding>>>);
-
-impl Accounts {
-    pub(super) fn set(&self, person: Person, standing: AccountStanding) {
-        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.insert((person.owner, person.account), standing);
-    }
-}
-
-impl AccountStandings for Accounts {
-    fn standing(
-        &self,
-        owner: UserId,
-        account: AccountId,
-    ) -> impl Future<Output = Result<Option<AccountStanding>, PortError>> + Send {
-        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        ready(Ok(all.get(&(owner, account)).copied()))
-    }
-}
 
 type Book<R, P, T> = EntryBook<R, P, T, Accounts>;
 
-/// Everything a test needs to record expenses.
+/// Everything a test needs to record entries of one kind.
 pub(super) struct World<R, P, T, F> {
-    pub(super) expenses: Book<R, P, T>,
-    pub(super) places: ItemBook<P>,
+    pub(super) entries: Book<R, P, T>,
+    pub(super) counterparties: ItemBook<P>,
     pub(super) tags: ItemBook<T>,
     pub(super) accounts: Accounts,
     pub(super) flows: F,
@@ -65,6 +42,8 @@ pub(super) struct World<R, P, T, F> {
 
 pub(super) type Memory = World<MemoryExpenses, MemoryPlaces, MemoryTags, MemoryExpenses>;
 pub(super) type Sqlite = World<SqliteExpenses, SqlitePlaces, SqliteTags, SqliteFlows>;
+pub(super) type MemoryIn = World<MemoryIncomes, MemorySources, MemoryTags, MemoryIncomes>;
+pub(super) type SqliteIn = World<SqliteIncomes, SqliteSources, SqliteTags, SqliteFlows>;
 
 /// The repositories a world is built over.
 pub(super) struct Parts<R, P, T, F> {
@@ -76,16 +55,17 @@ pub(super) struct Parts<R, P, T, F> {
 
 fn world<R, P, T, F>(parts: Parts<R, P, T, F>) -> World<R, P, T, F>
 where
-    R: EntryRepository<Kind = ExpenseKind>,
-    P: ItemRepository<Kind = PlaceKind> + Clone,
+    R: EntryRepository,
+    R::Kind: EntryKind<Counterparty = P::Kind>,
+    P: ItemRepository + Clone,
     T: ItemRepository<Kind = TagKind> + Clone,
 {
     let clock = Arc::new(ManualClock::new(Instant::from_unix_millis(1_000)));
     let accounts = Accounts::default();
     let references = References::new(parts.places.clone(), parts.tags.clone(), accounts.clone());
     World {
-        expenses: EntryBook::new(parts.entries, references, clock.clone()),
-        places: ItemBook::new(parts.places, clock.clone()),
+        entries: EntryBook::new(parts.entries, references, clock.clone()),
+        counterparties: ItemBook::new(parts.places, clock.clone()),
         tags: ItemBook::new(parts.tags, clock),
         accounts,
         flows: parts.flows,
@@ -102,12 +82,24 @@ pub(super) fn memory() -> Memory {
     })
 }
 
+pub(super) fn memory_incomes() -> MemoryIn {
+    let entries = MemoryIncomes::default();
+    world(Parts {
+        flows: entries.clone(),
+        entries,
+        places: MemorySources::default(),
+        tags: MemoryTags::default(),
+    })
+}
+
 async fn opened(root: std::path::PathBuf) -> Outcome<Store> {
     tokio::fs::create_dir_all(&root).await?;
     let models = ReadModels::default()
         .with(TagsReadModel)?
         .with(PlacesReadModel)?
-        .with(ExpensesReadModel::default())?;
+        .with(SourcesReadModel)?
+        .with(ExpensesReadModel::default())?
+        .with(IncomesReadModel::default())?;
     let settings = StoreSettings::new(root.join("muninn.db"), root.join("master.key"))
         .with_migrations(MIGRATIONS)
         .with_read_models(models);
@@ -135,19 +127,33 @@ pub(super) fn sqlite() -> Outcome<Sqlite> {
     Ok(sqlite_over(&store()?))
 }
 
-/// A person with an open BRL account, a place and a tag.
+pub(super) fn incomes_over(store: &Store) -> SqliteIn {
+    world(Parts {
+        entries: SqliteIncomes::new(store.clone()),
+        places: SqliteSources::new(store.clone()),
+        tags: SqliteTags::new(store.clone()),
+        flows: SqliteFlows::new(store.clone()),
+    })
+}
+
+pub(super) fn sqlite_incomes() -> Outcome<SqliteIn> {
+    Ok(incomes_over(&store()?))
+}
+
+/// A person with an open BRL account, a counterparty (a place or a source) and a tag.
 #[derive(Clone, Copy)]
 pub(super) struct Person {
     pub(super) owner: UserId,
     pub(super) account: AccountId,
-    pub(super) place: PlaceId,
+    pub(super) counterparty: Uuid,
     pub(super) tag: TagId,
 }
 
 impl<R, P, T, F> World<R, P, T, F>
 where
-    R: EntryRepository<Kind = ExpenseKind>,
-    P: ItemRepository<Kind = PlaceKind>,
+    R: EntryRepository,
+    R::Kind: EntryKind<Counterparty = P::Kind>,
+    P: ItemRepository,
     T: ItemRepository<Kind = TagKind>,
     F: AccountFlows,
 {
@@ -159,7 +165,7 @@ where
         let person = Person {
             owner,
             account: UuidV7Ids.generate(),
-            place: self.place(owner).await?,
+            counterparty: self.counterparty(owner).await?,
             tag: self.tag(owner).await?,
         };
         self.accounts
@@ -178,12 +184,12 @@ where
         other
     }
 
-    pub(super) async fn place(&self, owner: UserId) -> Outcome<PlaceId> {
-        let place: PlaceId = UuidV7Ids.generate();
-        let request = ItemRequest::new(ItemKey::new(owner, place), UuidV7Ids.generate());
-        let name = Name::parse(&place.to_string())?;
-        self.places.create(request, name).await?;
-        Ok(place)
+    pub(super) async fn counterparty(&self, owner: UserId) -> Outcome<Uuid> {
+        let item: CounterpartyId<R::Kind> = Uuid::from(UuidV7Ids.generate::<TagId>()).into();
+        let request = ItemRequest::new(ItemKey::new(owner, item), UuidV7Ids.generate());
+        let name = Name::parse(&item.to_string())?;
+        self.counterparties.create(request, name).await?;
+        Ok(item.into())
     }
 
     pub(super) async fn tag(&self, owner: UserId) -> Outcome<TagId> {
@@ -197,11 +203,11 @@ where
     pub(super) async fn register(
         &self,
         person: Person,
-        details: EntryDetails<ExpenseKind>,
-    ) -> Result<EntryProfile<ExpenseKind>, EntryRefusal> {
+        details: EntryDetails<R::Kind>,
+    ) -> Result<EntryProfile<R::Kind>, EntryRefusal> {
         let entry: EntryId = UuidV7Ids.generate();
         let request = request(person.owner, entry);
-        self.expenses.register(request, details).await
+        self.entries.register(request, details).await
     }
 
     /// What the account of `person` moved since 2026-01-01.
@@ -220,14 +226,15 @@ pub(super) fn missing() -> EntryId {
     UuidV7Ids.generate()
 }
 
-/// An expense of `minor_units` BRL on `date`, with the person's account, place and tag.
-pub(super) fn spent(
+/// An entry of `minor_units` BRL on `date`, with the person's account, counterparty and tag.
+pub(super) fn spent<K: EntryKind>(
     person: Person,
     minor_units: i64,
     date: &str,
-) -> Outcome<EntryDetails<ExpenseKind>> {
+) -> Outcome<EntryDetails<K>> {
     let amount = Amount::new(Money::new(minor_units, Currency::BRL))?;
     let posting = Posting::new(amount, date.parse()?, person.account);
-    let description = Description::new(person.place).tagged(TagSet::new([person.tag])?);
+    let counterparty: CounterpartyId<K> = person.counterparty.into();
+    let description = Description::new(counterparty).tagged(TagSet::new([person.tag])?);
     Ok(EntryDetails::new(posting, description))
 }

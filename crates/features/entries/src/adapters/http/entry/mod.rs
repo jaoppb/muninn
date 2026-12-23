@@ -1,9 +1,25 @@
-//! `/expenses`. What does not depend on the kind of entry is in `refusal` and `extract`, for the
-//! incomes to reuse (#16).
+//! `/expenses` and `/incomes`. The handlers state each kind's routes; `serve`, `refusal` and
+//! `extract` do what does not depend on the kind.
 
 mod expenses;
 mod extract;
+mod incomes;
 mod refusal;
+mod serve;
 mod wire;
 
-pub(super) use expenses::routes;
+use std::sync::Arc;
+
+use axum::extract::FromRef;
+use utoipa_axum::router::OpenApiRouter;
+
+use super::{ExpenseService, IncomeService};
+
+pub(super) fn routes<S>() -> OpenApiRouter<S>
+where
+    S: Clone + Send + Sync + 'static,
+    Arc<ExpenseService>: FromRef<S>,
+    Arc<IncomeService>: FromRef<S>,
+{
+    expenses::routes().merge(incomes::routes())
+}

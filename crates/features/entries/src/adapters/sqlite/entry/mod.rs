@@ -11,11 +11,11 @@ use std::marker::PhantomData;
 use muninn_shared::store::Store;
 use muninn_shared::store::events::EventCodec;
 
-pub use codec::ExpenseCodec;
+pub use codec::{ExpenseCodec, IncomeCodec};
 pub use flows::SqliteFlows;
-pub use read_model::{EntriesReadModel, ExpensesReadModel};
+pub use read_model::{EntriesReadModel, ExpensesReadModel, IncomesReadModel};
 
-use crate::domain::{EntryEvent, EntryKind, ExpenseKind};
+use crate::domain::{EntryEvent, EntryKind, ExpenseKind, IncomeKind};
 
 /// A kind of entry as SQLite keeps it.
 pub trait SqliteEntryKind: EntryKind {
@@ -40,6 +40,17 @@ impl SqliteEntryKind for ExpenseKind {
     type Codec = ExpenseCodec;
 }
 
+impl SqliteEntryKind for IncomeKind {
+    const KIND: &'static str = "income";
+    const READ_MODEL: &'static str = "entries.incomes";
+    const EVENTS: [&'static str; 3] = [
+        "entries.IncomeRegistered",
+        "entries.IncomeAmended",
+        "entries.IncomeVoided",
+    ];
+    type Codec = IncomeCodec;
+}
+
 /// Entries of one kind in the database of the event store.
 #[derive(Debug, Clone)]
 pub struct SqliteEntries<K> {
@@ -49,6 +60,8 @@ pub struct SqliteEntries<K> {
 
 /// Expenses in the database.
 pub type SqliteExpenses = SqliteEntries<ExpenseKind>;
+/// Incomes in the database.
+pub type SqliteIncomes = SqliteEntries<IncomeKind>;
 
 impl<K: SqliteEntryKind> SqliteEntries<K> {
     /// Over `store`, which must have the slice's migrations and the read model of the kind.

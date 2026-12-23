@@ -17,6 +17,32 @@ pub(super) const fn request(caller: &Caller, entry_id: EntryId) -> EntryRequest 
     EntryRequest::new(key, caller.correlation())
 }
 
+/// A request to create the entry the body names.
+pub(super) struct Creation {
+    request: EntryRequest,
+    entry_id: EntryId,
+}
+
+impl Creation {
+    /// The caller creating `entry_id`.
+    pub(super) const fn new(caller: &Caller, entry_id: EntryId) -> Self {
+        Self {
+            request: request(caller, entry_id),
+            entry_id,
+        }
+    }
+
+    /// The request.
+    pub(super) const fn request(&self) -> EntryRequest {
+        self.request
+    }
+
+    /// The id the client chose.
+    pub(super) const fn entry_id(&self) -> EntryId {
+        self.entry_id
+    }
+}
+
 /// The entry the path names, as the actor sees it. No entry has an id that is not a UUID v7.
 pub(super) fn key(
     actor: Actor,

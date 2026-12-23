@@ -1,4 +1,4 @@
-//! The HTTP adapter: `/tags`, `/places`, `/sources` and `/expenses` (ADR 0011).
+//! The HTTP adapter: `/tags`, `/places`, `/sources`, `/expenses` and `/incomes` (ADR 0011).
 
 mod entry;
 mod extract;
@@ -18,7 +18,7 @@ use utoipa_axum::router::OpenApiRouter;
 
 use crate::adapters::AnyStandings;
 use crate::adapters::sqlite::{
-    SqliteExpenses, SqliteKind, SqlitePlaces, SqliteSources, SqliteTags,
+    SqliteExpenses, SqliteIncomes, SqliteKind, SqlitePlaces, SqliteSources, SqliteTags,
 };
 use crate::application::{EntryBook, ItemBook};
 use crate::domain::{PlaceKind, SourceKind, TagKind};
@@ -32,6 +32,8 @@ pub type PlaceService = ItemBook<SqlitePlaces>;
 pub type SourceService = ItemBook<SqliteSources>;
 /// The expense use cases as the server runs them.
 pub type ExpenseService = EntryBook<SqliteExpenses, SqlitePlaces, SqliteTags, AnyStandings>;
+/// The income use cases as the server runs them.
+pub type IncomeService = EntryBook<SqliteIncomes, SqliteSources, SqliteTags, AnyStandings>;
 
 /// A kind as the API serves it.
 trait HttpKind: SqliteKind {
@@ -70,6 +72,7 @@ where
     Arc<PlaceService>: FromRef<S>,
     Arc<SourceService>: FromRef<S>,
     Arc<ExpenseService>: FromRef<S>,
+    Arc<IncomeService>: FromRef<S>,
 {
     tags::routes()
         .merge(places::routes())

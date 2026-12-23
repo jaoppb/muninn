@@ -5,13 +5,33 @@ use std::fmt;
 use muninn_core::event_store::AggregateId;
 use muninn_core::typed_id;
 
-use crate::domain::{ItemKind, PlaceKind};
+use crate::domain::{ItemKind, PlaceKind, SourceKind};
 
 typed_id! {
     /// The id of an entry.
     EntryId
     /// The id of a bank account, which the `accounts` slice owns.
     AccountId
+}
+
+/// Which way the money of a kind of entry goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flow {
+    /// Into the account.
+    Inflow,
+    /// Out of it.
+    Outflow,
+}
+
+impl Flow {
+    /// What `minor_units`, above zero, adds to a balance.
+    #[must_use]
+    pub const fn signed(self, minor_units: i64) -> i64 {
+        match self {
+            Self::Inflow => minor_units,
+            Self::Outflow => minor_units.saturating_neg(),
+        }
+    }
 }
 
 /// What tells one kind of entry from another.
@@ -21,6 +41,8 @@ pub trait EntryKind: Copy + fmt::Debug + Eq + Send + Sync + 'static {
 
     /// The stored stream type. It never changes.
     const STREAM_TYPE: &'static str;
+    /// Which way its money goes.
+    const FLOW: Flow;
 }
 
 /// The id of the counterparty of a kind.
@@ -34,4 +56,16 @@ impl EntryKind for ExpenseKind {
     type Counterparty = PlaceKind;
 
     const STREAM_TYPE: &'static str = "entries.expense";
+    const FLOW: Flow = Flow::Outflow;
+}
+
+/// Money entering a bank account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IncomeKind;
+
+impl EntryKind for IncomeKind {
+    type Counterparty = SourceKind;
+
+    const STREAM_TYPE: &'static str = "entries.income";
+    const FLOW: Flow = Flow::Inflow;
 }

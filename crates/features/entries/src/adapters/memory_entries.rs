@@ -14,7 +14,9 @@ use muninn_shared::store::events::MemoryEventStream;
 use crate::application::{
     AccountFlows, EntryChange, EntryRepository, FlowQuery, PortError, WriteError,
 };
-use crate::domain::{Entry, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind};
+use crate::domain::{
+    Entry, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind, IncomeKind,
+};
 
 /// Entries of one kind in memory. Clones share them.
 #[derive(Clone)]
@@ -25,6 +27,8 @@ pub struct MemoryEntries<K: EntryKind> {
 
 /// Expenses in memory.
 pub type MemoryExpenses = MemoryEntries<ExpenseKind>;
+/// Incomes in memory.
+pub type MemoryIncomes = MemoryEntries<IncomeKind>;
 
 impl<K: EntryKind> Default for MemoryEntries<K> {
     fn default() -> Self {
@@ -55,7 +59,7 @@ fn profile<K: EntryKind>(
     Ok(entry.map(|entry| EntryProfile::new(key, entry, version)))
 }
 
-/// What `entry` adds to the sum of `query`. Every kind here takes money out.
+/// What `entry` adds to the sum of `query`. Money in is positive, money out negative.
 fn flow<K: EntryKind>(entry: &Entry<K>, query: FlowQuery) -> Option<i64> {
     let posting = entry.details().posting();
     let money = posting.amount().money();
@@ -63,7 +67,7 @@ fn flow<K: EntryKind>(entry: &Entry<K>, query: FlowQuery) -> Option<i64> {
         && posting.account() == query.account()
         && posting.date() >= query.from()
         && money.currency() == query.currency();
-    counts.then(|| money.minor_units().saturating_neg())
+    counts.then(|| K::FLOW.signed(money.minor_units()))
 }
 
 impl<K: EntryKind> MemoryEntries<K> {

@@ -85,10 +85,14 @@ pub enum ErrorCode {
     UnknownAccount,
     /// The person has no place with this id.
     UnknownPlace,
+    /// The person has no source with this id.
+    UnknownSource,
     /// The person has no tag with this id.
     UnknownTag,
     /// The place is archived, so no entry can start using it.
     PlaceArchived,
+    /// The source is archived, so no entry can start using it.
+    SourceArchived,
     /// The tag is archived, so no entry can start using it.
     TagArchived,
     /// The entry is voided and takes no change.

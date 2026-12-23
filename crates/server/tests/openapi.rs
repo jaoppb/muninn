@@ -33,7 +33,7 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
 }
 
 /// Every path of the API, relative to the base the `servers` entry states.
-const PATHS: [&str; 31] = [
+const PATHS: [&str; 35] = [
     "/accounts",
     "/accounts/{id}",
     "/accounts/{id}/archive",
@@ -45,6 +45,10 @@ const PATHS: [&str; 31] = [
     "/expenses/{id}/void",
     "/health/live",
     "/health/ready",
+    "/incomes",
+    "/incomes/{id}",
+    "/incomes/{id}/amend",
+    "/incomes/{id}/void",
     "/places",
     "/places/{id}",
     "/places/{id}/archive",
@@ -106,7 +110,8 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     version_conflict precondition_failed precondition_required invalid_name name_taken
     tag_already_archived tag_not_archived account_archived unknown_currency currency_mismatch
     place_already_archived place_not_archived source_already_archived source_not_archived
-    unknown_account unknown_place unknown_tag place_archived tag_archived entry_voided
+    unknown_account unknown_place unknown_source unknown_tag place_archived source_archived
+    tag_archived entry_voided
     invalid_amount invalid_note too_many_tags";
 
 #[test]

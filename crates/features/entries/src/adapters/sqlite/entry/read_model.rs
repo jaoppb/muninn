@@ -10,7 +10,7 @@ use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
 use super::SqliteEntryKind;
-use crate::domain::{EntryDetails, EntryEvent, ExpenseKind};
+use crate::domain::{EntryDetails, EntryEvent, ExpenseKind, IncomeKind};
 
 /// The read model of the entries of one kind.
 #[derive(Debug, Clone, Copy)]
@@ -24,6 +24,8 @@ impl<K> Default for EntriesReadModel<K> {
 
 /// The read model of the expenses.
 pub type ExpensesReadModel = EntriesReadModel<ExpenseKind>;
+/// The read model of the incomes.
+pub type IncomesReadModel = EntriesReadModel<IncomeKind>;
 
 fn decoded<K: SqliteEntryKind>(event: &StoredEvent) -> Result<EntryEvent<K>, Cause> {
     let kind = event.envelope().kind();
@@ -45,12 +47,12 @@ fn tag<K: SqliteEntryKind>(
 ) -> Result<(), Cause> {
     let entry_id = stream.stream_id().to_string();
     transaction.execute(
-        "DELETE FROM entries_entry_tags WHERE entry_id = ?1",
-        [&entry_id],
+        "DELETE FROM entries_entry_tags WHERE kind = ?1 AND entry_id = ?2",
+        [K::KIND, &entry_id],
     )?;
-    let query = "INSERT INTO entries_entry_tags (entry_id, tag_id) VALUES (?1, ?2)";
+    let query = "INSERT INTO entries_entry_tags (kind, entry_id, tag_id) VALUES (?1, ?2, ?3)";
     for tag_id in details.description().tags().iter() {
-        transaction.execute(query, params![entry_id, tag_id.to_string()])?;
+        transaction.execute(query, params![K::KIND, entry_id, tag_id.to_string()])?;
     }
     Ok(())
 }
@@ -80,16 +82,20 @@ fn put<K: SqliteEntryKind>(
         "INSERT INTO entries_entries (entry_id, owner_id, kind, account_id, counterparty_id,
              minor_units, currency, date, note, voided, version)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10)
-         ON CONFLICT (entry_id) DO UPDATE SET account_id = ?4, counterparty_id = ?5,
+         ON CONFLICT (kind, entry_id) DO UPDATE SET account_id = ?4, counterparty_id = ?5,
              minor_units = ?6, currency = ?7, date = ?8, note = ?9, version = ?10",
         row,
     )?;
     tag(transaction, stream, details)
 }
 
-fn void(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(), Cause> {
-    let row = params![version(stream)?, stream.stream_id().to_string()];
-    let query = "UPDATE entries_entries SET voided = 1, version = ?1 WHERE entry_id = ?2";
+fn void<K: SqliteEntryKind>(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+) -> Result<(), Cause> {
+    let row = params![version(stream)?, K::KIND, stream.stream_id().to_string()];
+    let query =
+        "UPDATE entries_entries SET voided = 1, version = ?1 WHERE kind = ?2 AND entry_id = ?3";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -101,7 +107,7 @@ fn applied<K: SqliteEntryKind>(
     let stream = event.envelope().stream();
     let details = match decoded::<K>(event)? {
         EntryEvent::Registered(details) | EntryEvent::Amended(details) => details,
-        EntryEvent::Voided => return void(transaction, stream),
+        EntryEvent::Voided => return void::<K>(transaction, stream),
     };
     put(transaction, stream, &details)
 }
@@ -124,11 +130,7 @@ impl<K: SqliteEntryKind> ReadModel for EntriesReadModel<K> {
     }
 
     fn reset(&self, transaction: &Transaction<'_>) -> Result<(), Cause> {
-        transaction.execute(
-            "DELETE FROM entries_entry_tags WHERE entry_id IN
-                 (SELECT entry_id FROM entries_entries WHERE kind = ?1)",
-            [K::KIND],
-        )?;
+        transaction.execute("DELETE FROM entries_entry_tags WHERE kind = ?1", [K::KIND])?;
         transaction.execute("DELETE FROM entries_entries WHERE kind = ?1", [K::KIND])?;
         Ok(())
     }

@@ -2,7 +2,7 @@
 
 use muninn_accounts::adapters::sqlite::AccountsReadModel;
 use muninn_entries::adapters::sqlite::{
-    ExpensesReadModel, PlacesReadModel, SourcesReadModel, TagsReadModel,
+    ExpensesReadModel, IncomesReadModel, PlacesReadModel, SourcesReadModel, TagsReadModel,
 };
 use muninn_identity::adapters::sqlite::UsersReadModel;
 use muninn_shared::store::read_models::{DuplicateName, ReadModels};
@@ -19,5 +19,6 @@ pub fn registry() -> Result<ReadModels, DuplicateName> {
         .with(AccountsReadModel)?
         .with(PlacesReadModel)?
         .with(SourcesReadModel)?
-        .with(ExpensesReadModel::default())
+        .with(ExpensesReadModel::default())?
+        .with(IncomesReadModel::default())
 }
