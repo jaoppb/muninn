@@ -17,7 +17,7 @@ pub(super) fn section<'report>(
 }
 
 /// The start and end balances of `account`, `None` when it is not listed.
-fn balances(report: &MonthReport, account: Uuid) -> Option<[Option<i64>; 2]> {
+pub(super) fn balances(report: &MonthReport, account: Uuid) -> Option<[Option<i64>; 2]> {
     let rows = report.sections().iter().flat_map(Section::accounts);
     let mut rows = rows.filter(|row| Uuid::from(row.account().account_id()) == account);
     let row = rows.next()?;

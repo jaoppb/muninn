@@ -34,6 +34,18 @@ fn summed<'posted>(
     entries.try_fold(zero, |sum, posted| sum.checked_add(posted.signed()))
 }
 
+/// What the owner's transfers moved on `account_id`.
+fn transferred(
+    held: &Held,
+    query: MonthQuery,
+    account_id: AccountId,
+) -> impl Iterator<Item = &Posted> {
+    let transfers = held.transfers.values();
+    let transfers = transfers.filter(move |transfer| transfer.owner == query.owner());
+    let legs = transfers.flat_map(|transfer| transfer.legs.iter());
+    legs.filter(move |leg| leg.account() == account_id)
+}
+
 /// The totals of the entries, none without entries.
 fn activity<'posted>(
     zero: Totals,
@@ -76,7 +88,11 @@ fn account_facts(
     let dated = entries.iter().copied();
     let dated = dated.filter(|posted| within(month, posted));
     let totals = activity(Totals::zero(found.currency()), dated)?;
-    let counted = counted(&entries, &found, month)?;
+    let moved = entries
+        .iter()
+        .copied()
+        .chain(transferred(held, query, account_id));
+    let counted = counted(&moved.collect::<Vec<_>>(), &found, month)?;
     Ok(Some(AccountFacts::new(found, totals, counted)))
 }
 
