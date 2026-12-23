@@ -30,7 +30,39 @@
     "red/400": "#f58a8a",
     "red/700": "#b3261e",
     "red/800": "#8f1d17",
-    "red/950": "#3d1716"
+    "red/950": "#3d1716",
+    "tint-red/100": "#fbdcd3",
+    "tint-red/700": "#9a3216",
+    "tint-red/950": "#431c12",
+    "tint-red/300": "#ff9d84",
+    "tint-orange/100": "#ffe3c2",
+    "tint-orange/700": "#864700",
+    "tint-orange/950": "#3d2405",
+    "tint-orange/300": "#ffb266",
+    "tint-amber/100": "#f3edb0",
+    "tint-amber/700": "#625800",
+    "tint-amber/950": "#332f05",
+    "tint-amber/300": "#e3d35a",
+    "tint-green/100": "#e2efbf",
+    "tint-green/700": "#446208",
+    "tint-green/950": "#233209",
+    "tint-green/300": "#b3d96b",
+    "tint-teal/100": "#cdf0ec",
+    "tint-teal/700": "#0b5e58",
+    "tint-teal/950": "#06322f",
+    "tint-teal/300": "#5fd6cb",
+    "tint-blue/100": "#dbe9fd",
+    "tint-blue/700": "#1c529f",
+    "tint-blue/950": "#102a4d",
+    "tint-blue/300": "#8fbcff",
+    "tint-purple/100": "#eadffc",
+    "tint-purple/700": "#5f31a3",
+    "tint-purple/950": "#2a1b4a",
+    "tint-purple/300": "#c2a5ff",
+    "tint-pink/100": "#fcdfee",
+    "tint-pink/700": "#951d63",
+    "tint-pink/950": "#43122e",
+    "tint-pink/300": "#ff96c8"
   },
   "color": {
     "color/bg/page": {
@@ -148,6 +180,70 @@
     "color/overlay": {
       "light": "#10101280",
       "dark": "#000000b2"
+    },
+    "color/tint/red/bg": {
+      "light": "tint-red/100",
+      "dark": "tint-red/950"
+    },
+    "color/tint/red/fg": {
+      "light": "tint-red/700",
+      "dark": "tint-red/300"
+    },
+    "color/tint/orange/bg": {
+      "light": "tint-orange/100",
+      "dark": "tint-orange/950"
+    },
+    "color/tint/orange/fg": {
+      "light": "tint-orange/700",
+      "dark": "tint-orange/300"
+    },
+    "color/tint/amber/bg": {
+      "light": "tint-amber/100",
+      "dark": "tint-amber/950"
+    },
+    "color/tint/amber/fg": {
+      "light": "tint-amber/700",
+      "dark": "tint-amber/300"
+    },
+    "color/tint/green/bg": {
+      "light": "tint-green/100",
+      "dark": "tint-green/950"
+    },
+    "color/tint/green/fg": {
+      "light": "tint-green/700",
+      "dark": "tint-green/300"
+    },
+    "color/tint/teal/bg": {
+      "light": "tint-teal/100",
+      "dark": "tint-teal/950"
+    },
+    "color/tint/teal/fg": {
+      "light": "tint-teal/700",
+      "dark": "tint-teal/300"
+    },
+    "color/tint/blue/bg": {
+      "light": "tint-blue/100",
+      "dark": "tint-blue/950"
+    },
+    "color/tint/blue/fg": {
+      "light": "tint-blue/700",
+      "dark": "tint-blue/300"
+    },
+    "color/tint/purple/bg": {
+      "light": "tint-purple/100",
+      "dark": "tint-purple/950"
+    },
+    "color/tint/purple/fg": {
+      "light": "tint-purple/700",
+      "dark": "tint-purple/300"
+    },
+    "color/tint/pink/bg": {
+      "light": "tint-pink/100",
+      "dark": "tint-pink/950"
+    },
+    "color/tint/pink/fg": {
+      "light": "tint-pink/700",
+      "dark": "tint-pink/300"
     }
   },
   "size": {
