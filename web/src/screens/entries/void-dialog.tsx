@@ -1,0 +1,75 @@
+// The "Void entry" frames. Voiding appends to the history, so it asks first.
+import type { VNode } from "preact";
+import { useRef, useState } from "preact/hooks";
+import { useApi } from "../../api/context.ts";
+import { Button } from "../../components/atoms/button.tsx";
+import { Alert } from "../../components/molecules/alert.tsx";
+import { Dialog, DialogActions } from "../../components/organisms/dialog.tsx";
+import { useI18n } from "../../i18n/context.ts";
+import { failureMessage } from "../messages.ts";
+import { useForm } from "../use-form.ts";
+import { type Entry, outdated, readEntry, voidEntry } from "./requests.ts";
+
+interface Props {
+  readonly entry: Entry;
+  // The place or source, as the row names it.
+  readonly name: string;
+  readonly onClose: () => void;
+  readonly onVoided: () => void;
+  readonly onOutdated: () => void;
+}
+
+function useVoid({ entry, onVoided, onOutdated }: Props) {
+  const api = useApi();
+  const { t } = useI18n();
+  const [alert, setAlert] = useState<string>();
+  // The entry as last read: a refused void is retried from here.
+  const seen = useRef(entry);
+  const form = useForm(async () => {
+    setAlert(undefined);
+    const outcome = await voidEntry(api, seen.current);
+    if (outcome.ok) {
+      onVoided();
+      return true;
+    }
+    const { failure } = outcome;
+    if (failure.kind !== "api" || !outdated.has(failure.code)) {
+      setAlert(failureMessage(failure, t));
+      return false;
+    }
+    onOutdated();
+    const latest = await readEntry(api, seen.current);
+    if (latest.ok) {
+      seen.current = latest.data;
+    }
+    const voided = latest.ok && latest.data.voided;
+    setAlert(voided ? t("error.entry_voided") : t("entries.changed"));
+    return false;
+  });
+  return { alert, form };
+}
+
+function VoidDialog(props: Props): VNode {
+  const { entry, name, onClose } = props;
+  const { t } = useI18n();
+  const { alert, form } = useVoid(props);
+  const body = entry.kind === "expense" ? "entries.void_expense" : "entries.void_income";
+  return (
+    <Dialog title={t("entries.void_title")} onClose={onClose}>
+      {alert === undefined ? null : <Alert kind="error" message={alert} />}
+      <form ref={form.ref} class="flex flex-col gap-4" onSubmit={form.onSubmit}>
+        <p class="text-body text-text-secondary">{t(body, { name })}</p>
+        <DialogActions>
+          <Button variant="secondary" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" variant="danger" loading={form.busy}>
+            {t(form.busy ? "entries.voiding" : "entries.void")}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
+
+export { VoidDialog };

@@ -102,8 +102,10 @@ describe("switching between expense and income", () => {
 describe("with no open account", () => {
   it("opens one first and comes back to the form", async () => {
     const opened = account("new", "Carteira");
+    const old = page([account("z", "Old", { archived: true })]);
     await add({
-      "GET /accounts": [page([account("z", "Old", { archived: true })]), page([opened])],
+      // The page behind reads first, then the form.
+      "GET /accounts": [old, old, page([opened])],
       [openKey]: answer(opened, status.created),
     });
     expect(await screen.findByRole("heading", { name: "Open an account first" })).toBeTruthy();

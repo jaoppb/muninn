@@ -17,6 +17,8 @@ interface Visit {
   readonly session: Extract<Session, { status: "anonymous" | "signedIn" }>;
   readonly registration: RegistrationStatus | undefined;
   readonly path: string;
+  // The path with its query, when it has one to come back to.
+  readonly address?: string;
   // The in-app page asked for before signing in.
   readonly returnTo: string | undefined;
 }
@@ -36,7 +38,8 @@ function isAccess(path: string): boolean {
   return path === paths.signIn || path === paths.signUp;
 }
 
-function visitorRedirect({ session, registration, path }: Visit): Redirect | undefined {
+function visitorRedirect(visit: Visit): Redirect | undefined {
+  const { session, registration, path, address = path } = visit;
   // On a server with no user, nothing but the setup can succeed.
   if (registration === "setup") {
     return path === paths.signUp ? undefined : { to: paths.signUp };
@@ -46,7 +49,7 @@ function visitorRedirect({ session, registration, path }: Visit): Redirect | und
   }
   const left = session.status === "anonymous" && session.notice === "signedOut";
   const wanted = !left && sectionOf(path) !== undefined;
-  return { to: paths.signIn, ...(wanted ? { remember: path } : {}) };
+  return { to: paths.signIn, ...(wanted ? { remember: address } : {}) };
 }
 
 function destination(visit: Visit): Redirect | undefined {

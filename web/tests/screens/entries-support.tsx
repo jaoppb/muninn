@@ -1,0 +1,64 @@
+import { configure, fireEvent, screen } from "@testing-library/preact";
+import { account } from "./accounts-support.tsx";
+import { bakery, employer, market, named, page } from "./entry-support.tsx";
+import { answer, open, type Routes, signedIn } from "./support.tsx";
+
+// Role queries are slow in jsdom: on a loaded machine the default second is too short.
+configure({ asyncUtilTimeout: 4000 });
+
+const main = account("a", "Conta corrente");
+const old = account("z", "Antiga", { archived: true });
+const travel = { ...named("v", "viagem"), archived: true };
+
+const expense = (id: string, more: Record<string, unknown> = {}) => ({
+  kind: "expense",
+  id,
+  value: { minorUnits: 18_240, currency: "BRL" },
+  date: "2026-12-22",
+  accountId: "a",
+  placeId: "p",
+  note: null,
+  tagIds: ["t"],
+  voided: false,
+  version: 1,
+  ...more,
+});
+
+const income = (id: string, more: Record<string, unknown> = {}) => ({
+  kind: "income",
+  id,
+  value: { minorUnits: 850_000, currency: "BRL" },
+  date: "2026-12-20",
+  accountId: "a",
+  sourceId: "s",
+  note: "December",
+  tagIds: [],
+  voided: false,
+  version: 2,
+  ...more,
+});
+
+const listed = (items: unknown[], next: string | null = null) => answer({ items, next });
+
+const books = (): Routes => ({
+  ...signedIn(),
+  "GET /accounts": page([main, old]),
+  "GET /places": page([bakery]),
+  "GET /sources": page([employer]),
+  "GET /tags": page([market, travel]),
+  "GET /entries": listed([expense("1"), income("2")]),
+});
+
+const show = (routes: Routes = {}, path = "/entries") => open(path, { ...books(), ...routes });
+
+const queryOf = (request: Request | undefined) => new URL(request?.url ?? "").searchParams;
+
+async function choose(row: string, action: string): Promise<void> {
+  const more = await screen.findByRole("button", { name: `Actions for ${row}` });
+  // As a browser does on a press.
+  more.focus();
+  fireEvent.click(more);
+  fireEvent.click(screen.getByRole("menuitem", { name: action }));
+}
+
+export { books, choose, expense, income, listed, main, old, queryOf, show, travel };

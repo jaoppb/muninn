@@ -9,6 +9,7 @@ import { useI18n } from "../i18n/context.ts";
 import { useSession } from "../session/context.ts";
 import { sectionPaths } from "../session/destination.ts";
 import { AccountsPage } from "./accounts/accounts-page.tsx";
+import { EntriesPage } from "./entries/entries-page.tsx";
 import { EntryDialog } from "./entry/entry-dialog.tsx";
 import { MonthPage } from "./month/month-page.tsx";
 import { Toasts } from "./toasts.tsx";
@@ -75,14 +76,13 @@ interface PageProps {
 }
 
 function Page({ section, revision, onAdd }: PageProps): VNode {
-  const { t } = useI18n();
   if (section === "month") {
     return <MonthPage revision={revision} onAdd={onAdd} />;
   }
   return section === "accounts" ? (
     <AccountsPage revision={revision} />
   ) : (
-    <h1 class="sr-only">{t(`nav.${section}`)}</h1>
+    <EntriesPage revision={revision} onAdd={onAdd} />
   );
 }
 
