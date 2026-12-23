@@ -2,7 +2,7 @@
 import { useRef, useState } from "preact/hooks";
 import { today } from "../../i18n/date.ts";
 import type { Account } from "../accounts/requests.ts";
-import type { Entry } from "../entries/requests.ts";
+import { accountIdOf, type Entry } from "../entries/requests.ts";
 import type { Lists } from "./use-lists.ts";
 
 type Kind = "expense" | "income";
@@ -79,7 +79,7 @@ function draftOf(entry: Entry): Draft {
     kind: entry.kind,
     minorUnits: entry.value.minorUnits,
     date: entry.date,
-    accountId: entry.accountId,
+    accountId: accountIdOf(entry),
     placeId: entry.kind === "expense" ? entry.placeId : undefined,
     sourceId: entry.kind === "income" ? entry.sourceId : undefined,
     tagIds: entry.tagIds,

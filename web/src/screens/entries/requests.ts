@@ -53,7 +53,16 @@ const outdated: ReadonlySet<string> = new Set([
   "entry_voided",
 ]);
 
+// The account an entry is on; an expense charged on a card has none.
+function accountIdOf(entry: Entry): string | undefined {
+  if (entry.kind === "income") {
+    return entry.accountId;
+  }
+  return entry.paidFrom.type === "account" ? entry.paidFrom.accountId : undefined;
+}
+
 export {
+  accountIdOf,
   anyEntry,
   type Choices,
   type Entry,

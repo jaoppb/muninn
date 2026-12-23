@@ -6,7 +6,7 @@ import { useI18n } from "../../i18n/context.ts";
 import type { Account } from "../accounts/requests.ts";
 import { type Entry, outdated, readEntry } from "../entries/requests.ts";
 import { type Draft, draftOf } from "./draft.ts";
-import { amendExpense, amendIncome, unchosenMethod } from "./requests.ts";
+import { amendExpense, amendIncome, paidByAccount, unchosenMethod } from "./requests.ts";
 
 interface Amending {
   readonly entry: Entry;
@@ -54,7 +54,7 @@ function useAmend(
     const method = entry.method ?? unchosenMethod;
     const posting = { ...bodyOf(values, account), method, version: entry.version };
     return entry.kind === "expense"
-      ? amendExpense(api, entry.id, { ...posting, placeId: values.placeId ?? "" })
+      ? amendExpense(api, entry.id, { ...paidByAccount(posting), placeId: values.placeId ?? "" })
       : amendIncome(api, entry.id, { ...posting, sourceId: values.sourceId ?? "" });
   };
   const showLatest = async (entry: Entry, failure: Failure): Promise<void> => {

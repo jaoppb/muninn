@@ -48,7 +48,7 @@ describe("amending an entry", () => {
       version: 1,
       value: { minorUnits: 100, currency: "BRL" },
       date: "2026-12-22",
-      accountId: "a",
+      paidFrom: { type: "account", accountId: "a" },
       placeId: "p",
       tagIds: ["t"],
       note: "bread",

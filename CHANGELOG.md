@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
+- Expenses on a credit card through the API. **Breaking:** an expense names what paid it in `paidFrom` (`account` with `accountId`, or `credit_card` with `cardId`) instead of `accountId`, and `method` is only for an account. A card expense moves no balance, counts in the month's expenses, lands on the statement closing after its date (`statementClosingDate`) and uses the card's `availableLimit`; a closed statement refuses changes to its amount, date or card (`statement_closed`). `/entries` filters by `cardId`. The web app shows card expenses and can void them. Upgrading needs `muninn read-models rebuild --all` (#37, #PR)
 - Preset icons on bank accounts in the API: an optional `icon` on opening and in every account answer, and `POST /accounts/{id}/change-icon`. Accounts from before get the logo of a known institution, else none. The month view answers `icon` on its account and tag rows. Upgrading needs `muninn read-models rebuild --all` (#142, #153)
 - Eight item tint colours in the theme tokens, for the colour of accounts, cards, places, sources and tags; nothing shows them yet (#129, #152)
 - Transfers between bank accounts: register, amend, void, get and list them under `/api/v1/transfers` and `/api/v1/accounts/{id}/transfers`, with a note and tags. Account and month balances follow them, and month income and expense totals do not count them. After upgrading a database that already has events, run `muninn read-models rebuild --all` (#34, #148)
