@@ -1,6 +1,6 @@
 # Muninn Figma file
 
-The design source of truth for the v0.1.0 screens (ADR 0008): [Muninn in Figma](https://www.figma.com/design/7j1ggkeZY1LmCKRiBYrmq1). When this page and Figma disagree, Figma wins.
+The design source of truth (ADR 0008): [Muninn in Figma](https://www.figma.com/design/7j1ggkeZY1LmCKRiBYrmq1). When this page and Figma disagree, Figma wins.
 
 To open a node, add `?node-id=` to the file link with the colon replaced by a hyphen (`16:14` becomes `16-14`).
 
@@ -83,8 +83,19 @@ Grouped on the Components page in one section per Atomic Design layer: Atoms `13
 | Icon picker | `131:1656` |
 | Item row | `131:1673` |
 | Change icon dialog | `131:2252` |
+| Credit card | `67:1239` |
+| Card thumbnail | `69:1705` |
+| Card option | `69:1719` |
+| Card chip | `64:605` |
+| Due day | `62:185` |
+| Due row | `63:175` |
+| Due calendar | `75:2734` |
+| Statement status | `138:6589` |
+| Statement dates | `138:6590` |
 
 The item glyphs are Lucide 1.96.0 icons (ISC licence), named `Glyph/<key>` after the catalogue of [`icons.md`](icons.md); `Glyph/barcode` and `Glyph/wallet-cards` serve the payment methods only. The Pix symbol inside `Payment icon` is the vector of the Central Bank's [brand manual](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/I_manual_uso_marca_pix.pdf) 1.6, page 6.
+
+For v0.2.0, `Payment icon` and `Payment option` gained the credit card method (Lucide `credit-card`), `Segmented toggle` a Transfer segment (`Show transfer`, off by default), and `Entry row` the Transfer rows (wide and narrow) and the narrow Carried row of a statement.
 
 ## States per screen
 
@@ -99,13 +110,18 @@ States are drawn where they can happen.
 | Open account | pristine, submitting, field errors, server error |
 | Rename account | pristine, submitting, field error, server error |
 | Archive account | confirm, submitting, server error |
-| Add expense | pristine, filled, place create, tag create, date picker, loading, submitting, field errors, server error, saved and add another, no account |
+| Add expense | pristine, filled, place create, tag create, date picker, loading, submitting, field errors, server error, saved and add another, no account, payment method open, paid with open, card in one payment, card in installments, no card |
+| Add transfer | pristine, filled, submitting, field errors, server error |
 | Add income | pristine, filled, source create, field errors, saved and add another |
 | Entries list | default, loading, empty, no matches, error, showing voided, row menu, amended toast, voided toast, account choices, all time, date range, loading more, load more failed, voided elsewhere |
 | Filters | narrow sheet |
 | Amend entry | prefilled, submitting, field errors, server error, changed elsewhere, load failed, income |
 | Void entry | confirm, submitting, server error, changed elsewhere, already voided |
-| Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error |
+| Transfers list | default, loading, empty, error, row menu, voided toast, amend, amend field errors, amend server error, void confirm |
+| Cards | default, loading, empty, error, empty statement, statement closed, partly paid, carried balance, archived card |
+| Card dialogs | add, bank picker, new bank, edit, field error, archive confirm |
+| Statement | pay, pay part, pay error, change due date |
+| Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error, one card selected, nothing due, no card yet |
 
 The language switch is the user menu (signed in, see Sign out, menu open) and the link under the card on the signed-out screens.
 
@@ -204,6 +220,21 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | server error | `29:1450` | `29:1571` |
 | saved and add another | `29:1639` | `29:1751` |
 | no account | `29:1810` | `29:1878` |
+| payment method open | `140:11424` | `140:11673` |
+| paid with open | `105:5730` | `105:5899` |
+| card, one payment | `105:5967` | `105:6113` |
+| card, 3 installments | `105:6185` | `105:6333` |
+| no card | `140:10873` | `140:11009` |
+
+#### Add transfer frames (section `29:29`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| pristine | `140:9730` | `140:9850` |
+| filled | `140:9931` | `140:10074` |
+| submitting | `140:10178` | `140:10321` |
+| field errors | `140:10425` | `140:10541` |
+| server error | `140:10618` | `140:10765` |
 
 #### Add income frames (section `29:1894`)
 
@@ -286,6 +317,23 @@ The create dialog of the entry form (#128), over the Add expense frame at 1440 a
 
 Since #129 every screen draws accounts, cards, places, sources and tags with their icon, and the account and card dialogs have the icon button beside the name. The frames labelled v0.1.0 were updated in place too: the look v0.1.0 shipped is in the file's version history.
 
+#### Transfers frames (section `140:20476`, page `7:75`)
+
+The Entries list and its dialogs under the Transfers tab.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `140:20477` | `140:20735` |
+| loading | `140:20947` | `140:21069` |
+| empty | `140:21141` | `140:21233` |
+| error | `140:21285` | `140:21376` |
+| row menu | `140:21427` | `140:21685` |
+| voided toast | `140:21897` | `140:22198` |
+| amend | `140:22735` | `140:22865` |
+| amend, field errors | `140:22946` | `140:23073` |
+| amend, server error | `140:23151` | `140:23285` |
+| void confirm | `140:23370` | `140:23434` |
+
 ### Month (page `7:76`)
 
 #### Month frames (section `35:155`)
@@ -300,6 +348,46 @@ Since #129 every screen draws accounts, cards, places, sources and tags with the
 | empty month | `35:1261` | `35:1300` |
 | no account yet | `35:1342` | `35:1381` |
 | error | `35:1423` | `35:1462` |
+| Nubank selected | `100:14155` | `100:14479` |
+| nothing due | `106:6369` | `106:6689` |
+| no card yet | `106:7014` | `106:7323` |
+
+### Cards (page `100:15346`)
+
+#### Cards frames (section `93:4510`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `93:4511` | `94:4846` |
+| statement closed | `94:4632` | `94:4916` |
+| pay statement | `95:5132` | `95:5228` |
+| add card | `96:5799` | `95:5426` |
+| empty | `95:5537` | `95:5620` |
+| error | `95:5703` | `95:5785` |
+| loading | `96:5824` | `96:5942` |
+| default, Light, en | `96:6034` | `96:6075` |
+| empty statement | `104:4406` | `104:4912` |
+
+#### Edit and archive card frames (section `108:1745`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| edit card | `104:5239` | `104:5411` |
+| edit card, field error | `104:5486` | `104:5639` |
+| archive confirm | `104:4742` | `104:5224` |
+| archived card | `104:4572` | `104:5064` |
+
+#### Statements and banks frames (section `140:28107`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| partly paid | `140:28108` | `140:28354` |
+| carried balance | `140:28590` | `140:28858` |
+| pay part | `140:29112` | `140:29231` |
+| pay error | `140:29275` | `140:29375` |
+| change due date | `140:29400` | `140:29513` |
+| add card, bank picker | `140:30096` | `140:30267` |
+| new bank | `140:30395` | `140:30583` |
 
 ## States as shipped in v0.1.0 (#122)
 
