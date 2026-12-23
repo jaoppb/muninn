@@ -1,114 +1,101 @@
 //! Paging by cursor: no entry is repeated or skipped, whatever is added between pages.
 
-use muninn_core::ids::{IdGenerator as _, UserId};
-use muninn_entries::application::{Criteria, EntryListing, EntryPosition, EntryQuery, PageSize};
-use muninn_entries::domain::{AccountId, EntryId, ExpenseKind, PlaceKind};
-use muninn_shared::ids::UuidV7Ids;
+use muninn_core::Uuid;
+use muninn_core::ids::UserId;
+use muninn_entries::application::{Criteria, EntryPosition, EntryQuery, PageSize};
+use muninn_entries::domain::{AccountId, EntryId};
 
-use super::entry_list_support::{Both, Draft, memory_both, sqlite_both};
+use super::entry_list_both::{memory_both, sqlite_both};
+use super::entry_list_support::{Draft, Ledger, ids_of};
 use super::support::{Outcome, ensure, run, user};
+
+/// Several on one day, so the id breaks the tie.
+const DATES: [&str; 5] = [
+    "2026-01-10",
+    "2026-02-10",
+    "2026-02-10",
+    "2026-02-10",
+    "2026-03-10",
+];
 
 /// The person adding expenses.
 struct Adding {
     owner: UserId,
     account: AccountId,
-    place: muninn_core::Uuid,
+    place: Uuid,
 }
 
-async fn add<R, P, S, Q, T, L>(
-    both: &Both<R, P, S, Q, T, L>,
-    who: &Adding,
-    date: &str,
-) -> Outcome<EntryId>
-where
-    R: muninn_entries::application::EntryRepository<Kind = ExpenseKind>,
-    P: muninn_entries::application::ItemRepository<Kind = PlaceKind>,
-    T: muninn_entries::application::ItemRepository<Kind = muninn_entries::domain::TagKind>,
-    L: EntryListing,
-{
-    let draft = Draft {
-        owner: who.owner,
-        account: who.account,
-        counterparty: who.place,
-        date,
-        tags: Vec::new(),
-        note: None,
-    };
-    let id: EntryId = UuidV7Ids.generate();
-    both.spent.add(id, &draft).await?;
-    Ok(id)
+async fn adding<L: Ledger>(ledger: &L) -> Outcome<Adding> {
+    let owner = user();
+    let account = ledger.account(owner);
+    let draft = Draft::new(owner, account, DATES[0]);
+    Ok(Adding {
+        owner,
+        account,
+        place: ledger.named(&draft, "Feira").await?,
+    })
+}
+
+async fn add<L: Ledger>(ledger: &L, who: &Adding, date: &'static str) -> Outcome<EntryId> {
+    let draft = Draft::new(who.owner, who.account, date).pointing_at(who.place);
+    ledger.add(&draft).await?;
+    Ok(draft.entry_id)
+}
+
+/// The five entries, in the order of the list.
+async fn five<L: Ledger>(ledger: &L, who: &Adding) -> Outcome<Vec<EntryId>> {
+    let mut made = Vec::new();
+    for date in DATES {
+        made.push((date, add(ledger, who, date).await?));
+    }
+    made.sort_by(|left, right| right.cmp(left));
+    Ok(made.into_iter().map(|(_, entry_id)| entry_id).collect())
 }
 
 /// The pages of two after `cursor`, joined.
-async fn walk<R, P, S, Q, T, L: EntryListing>(
-    both: &Both<R, P, S, Q, T, L>,
+async fn walk<L: Ledger>(
+    ledger: &L,
     query: EntryQuery,
-    mut cursor: Option<EntryPosition>,
+    cursor: Option<EntryPosition>,
 ) -> Outcome<Vec<EntryId>> {
-    let mut seen = Vec::new();
-    loop {
-        let page = both.list.page(query.clone().after(cursor)).await?;
-        ensure!(page.items().len() <= 2, "a page holds two")?;
-        seen.extend(page.items().iter().map(super::entry_list_support::id_of));
-        cursor = page.next();
-        if cursor.is_none() {
-            return Ok(seen);
-        }
+    let mut page = ledger.page(query.clone().after(cursor)).await?;
+    let mut seen = ids_of(&page);
+    while let Some(next) = page.next() {
+        page = ledger.page(query.clone().after(Some(next))).await?;
+        seen.extend(ids_of(&page));
     }
+    ensure!(page.items().len() <= 2, "a page holds two")?;
+    Ok(seen)
 }
 
-async fn inserts_do_not_disturb_paging<R, P, S, Q, T, L>(
-    both: Both<R, P, S, Q, T, L>,
-) -> Outcome<()>
-where
-    R: muninn_entries::application::EntryRepository<Kind = ExpenseKind>,
-    P: muninn_entries::application::ItemRepository<Kind = PlaceKind>,
-    T: muninn_entries::application::ItemRepository<Kind = muninn_entries::domain::TagKind>,
-    L: EntryListing,
-{
-    let owner = user();
-    let who = Adding {
-        owner,
-        account: both.account(owner),
-        place: both.spent.named(owner, "Feira").await?,
-    };
-    // Several on one day, so the id breaks the tie.
-    let mut old = Vec::new();
-    for date in [
-        "2026-01-10",
-        "2026-02-10",
-        "2026-02-10",
-        "2026-02-10",
-        "2026-03-10",
-    ] {
-        old.push((date, add(&both, &who, date).await?));
-    }
+fn pages_of_two(owner: UserId) -> Outcome<EntryQuery> {
     let two = PageSize::new(2).ok_or("size")?;
-    let query = EntryQuery::new(owner, Criteria::default()).sized(two);
-    let mut expected = old.clone();
-    expected.sort_by(|left, right| right.cmp(left));
-    let expected: Vec<_> = expected.into_iter().map(|(_, id)| id).collect();
-    ensure!(
-        walk(&both, query.clone(), None).await? == expected,
-        "no gap, no repeat"
-    )?;
+    Ok(EntryQuery::new(owner, Criteria::default()).sized(two))
+}
 
-    let first = both.list.page(query.clone()).await?;
-    let mut seen: Vec<_> = first
-        .items()
-        .iter()
-        .map(super::entry_list_support::id_of)
-        .collect();
-    // Newer than the cursor, on the cursor's day, in the middle and older.
-    add(&both, &who, "2026-04-01").await?;
-    add(&both, &who, "2026-02-10").await?;
-    let middle = add(&both, &who, "2026-02-01").await?;
-    let oldest = add(&both, &who, "2025-12-01").await?;
-    seen.extend(walk(&both, query, first.next()).await?);
-    let mut wanted = expected.clone();
-    wanted.insert(4, middle);
-    wanted.push(oldest);
-    ensure!(seen == wanted, "inserts do not disturb the rest")
+/// Adds one newer than the cursor, one on its day, one in the middle and one older; answers the
+/// last two, which the pages still to come must show.
+async fn add_between<L: Ledger>(ledger: &L, who: &Adding) -> Outcome<[EntryId; 2]> {
+    add(ledger, who, "2026-04-01").await?;
+    add(ledger, who, "2026-02-10").await?;
+    let middle = add(ledger, who, "2026-02-01").await?;
+    let oldest = add(ledger, who, "2025-12-01").await?;
+    Ok([middle, oldest])
+}
+
+async fn inserts_do_not_disturb_paging<L: Ledger>(ledger: L) -> Outcome<()> {
+    let who = adding(&ledger).await?;
+    let mut expected = five(&ledger, &who).await?;
+    let query = pages_of_two(who.owner)?;
+    let all = walk(&ledger, query.clone(), None).await?;
+    ensure!(all == expected, "no gap, no repeat")?;
+    let first = ledger.page(query.clone()).await?;
+    let mut seen = ids_of(&first);
+    let [middle, oldest] = add_between(&ledger, &who).await?;
+    seen.extend(walk(&ledger, query, first.next()).await?);
+    expected.insert(4, middle);
+    expected.push(oldest);
+    ensure!(seen == expected, "inserts do not disturb the rest")
 }
 
 #[test]

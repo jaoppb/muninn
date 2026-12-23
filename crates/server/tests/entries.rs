@@ -57,8 +57,9 @@ impl Signed<'_> {
 
     fn post(&self, path: &str, body: Value) -> Outcome<()> {
         let answer = self.send(format!("POST {path}"), body)?;
-        assert!(answer.status.is_success(), "{path}: {:?}", answer.body);
-        Ok(())
+        let accepted = answer.status.is_success();
+        let refused = || format!("{path}: {:?}", answer.body);
+        Ok(accepted.then_some(()).ok_or_else(refused)?)
     }
 
     /// An expense on 2026-02-01 and an income on 2026-02-02 on one account.
@@ -81,9 +82,10 @@ impl Signed<'_> {
     /// The ids listed at `path`.
     fn listed(&self, path: &str) -> Outcome<Vec<String>> {
         let answer = self.get(path)?;
-        assert_eq!(answer.status, StatusCode::OK, "{path}: {:?}", answer.body);
-        let items = answer.body["items"].as_array().ok_or("no items")?;
-        let ids = items.iter().filter_map(|item| item["id"].as_str());
+        let items = answer.body.get("items").and_then(Value::as_array);
+        let refused = || format!("{path}: {:?}", answer.body);
+        let ids = items.ok_or_else(refused)?.iter();
+        let ids = ids.filter_map(|item| item.get("id").and_then(Value::as_str));
         Ok(ids.map(str::to_owned).collect())
     }
 }

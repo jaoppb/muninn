@@ -6,6 +6,8 @@ mod entry_behaviours;
 mod entry_ids;
 mod entry_isolation;
 mod entry_list;
+mod entry_list_both;
+mod entry_list_fixture;
 mod entry_list_isolation;
 mod entry_list_paging;
 mod entry_list_support;
