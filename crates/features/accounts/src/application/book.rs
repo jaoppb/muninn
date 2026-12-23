@@ -10,11 +10,10 @@ use muninn_core::ownership::owned_by;
 
 use super::{
     AccountBalance, AccountChange, AccountRefusal, Accounts, Edit, MovementWindow, Movements, Page,
-    PageQuery, PortError, Request, WriteError,
+    PageQuery, PortError, Request, Standing, WriteError,
 };
 use crate::domain::{
-    AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile, AccountState,
-    BankAccount, Opening,
+    AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile, BankAccount, Opening,
 };
 
 /// An account still at the version the person saw, and the request changing it.
@@ -59,15 +58,16 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
         self.balanced(profile).await
     }
 
-    /// Whether the person has the account and whether it is open: what a new entry needs to know.
+    /// Whether the person has the account, whether it is open and its currency: what an entry
+    /// needs to know.
     ///
     /// # Errors
     ///
     /// When the store fails.
-    pub async fn standing(&self, key: AccountKey) -> Result<Option<AccountState>, PortError> {
+    pub async fn standing(&self, key: AccountKey) -> Result<Option<Standing>, PortError> {
         let found = self.accounts.by_id(key.account_id()).await?;
         let own = owned_by(found, key.owner());
-        Ok(own.map(|profile| profile.account().state()))
+        Ok(own.as_ref().map(standing_of))
     }
 
     /// One page of the person's accounts, archived ones included.
@@ -208,6 +208,12 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
         let profile = AccountProfile::new(profile.key(), account, version);
         self.balanced(profile).await
     }
+}
+
+const fn standing_of(profile: &AccountProfile) -> Standing {
+    let account = profile.account();
+    let currency = account.details().opening().balance().currency();
+    Standing::new(account.state(), currency)
 }
 
 async fn all_balanced<R: Accounts, M: Movements>(

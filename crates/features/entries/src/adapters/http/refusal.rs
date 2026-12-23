@@ -8,7 +8,7 @@ use super::HttpKind;
 use crate::application::{ItemRefusal, PortError, WriteError};
 use crate::domain::ItemError;
 
-fn port(error: &PortError) -> Failure {
+pub(super) fn port(error: &PortError) -> Failure {
     let cause = error.source().map(ToString::to_string);
     tracing::error!(error = %error, cause, "entries failed");
     let code = match error {
@@ -27,7 +27,7 @@ fn state<K: HttpKind>(error: ItemError) -> Failure {
     code.into()
 }
 
-fn write(error: &WriteError) -> Failure {
+pub(super) fn write(error: &WriteError) -> Failure {
     match error {
         WriteError::IdTaken => ErrorCode::AlreadyExists.naming("id"),
         WriteError::NameTaken => ErrorCode::NameTaken.naming("name"),

@@ -32,12 +32,16 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
 }
 
 /// Every path of the API.
-const PATHS: [&str; 27] = [
+const PATHS: [&str; 31] = [
     "/api/v1/accounts",
     "/api/v1/accounts/{id}",
     "/api/v1/accounts/{id}/archive",
     "/api/v1/accounts/{id}/correct-opening",
     "/api/v1/accounts/{id}/rename",
+    "/api/v1/expenses",
+    "/api/v1/expenses/{id}",
+    "/api/v1/expenses/{id}/amend",
+    "/api/v1/expenses/{id}/void",
     "/api/v1/health/live",
     "/api/v1/health/ready",
     "/api/v1/places",
@@ -91,7 +95,9 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     origin_refused invalid_csrf_token unsupported_media_type too_many_requests payload_too_large
     version_conflict precondition_failed precondition_required invalid_name name_taken
     tag_already_archived tag_not_archived account_archived unknown_currency currency_mismatch
-    place_already_archived place_not_archived source_already_archived source_not_archived";
+    place_already_archived place_not_archived source_already_archived source_not_archived
+    unknown_account unknown_place unknown_tag place_archived tag_archived entry_voided
+    invalid_amount invalid_note too_many_tags";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {

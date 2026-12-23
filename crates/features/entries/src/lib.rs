@@ -1,5 +1,5 @@
-//! The `entries` slice. It holds the named items a person picks from on their entries: tags,
-//! places and sources.
+//! The `entries` slice. It holds a person's entries and the named items they pick from on them:
+//! tags, places and sources.
 
 pub mod adapters;
 pub mod application;

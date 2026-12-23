@@ -18,6 +18,16 @@ pub(super) struct Caller {
 }
 
 impl Caller {
+    /// The signed-in person.
+    pub(super) const fn actor(&self) -> Actor {
+        self.actor
+    }
+
+    /// The request they make.
+    pub(super) const fn correlation(&self) -> CorrelationId {
+        self.correlation
+    }
+
     /// This request, about their item `item_id`.
     pub(super) const fn about<K: ItemKind>(&self, item_id: K::ItemId) -> ItemRequest<K> {
         ItemRequest::new(ItemKey::new(self.actor.user(), item_id), self.correlation)

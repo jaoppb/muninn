@@ -81,6 +81,24 @@ pub enum ErrorCode {
     SourceAlreadyArchived,
     /// The source is not archived.
     SourceNotArchived,
+    /// The person has no bank account with this id.
+    UnknownAccount,
+    /// The person has no place with this id.
+    UnknownPlace,
+    /// The person has no tag with this id.
+    UnknownTag,
+    /// The place is archived, so no entry can start using it.
+    PlaceArchived,
+    /// The tag is archived, so no entry can start using it.
+    TagArchived,
+    /// The entry is voided and takes no change.
+    EntryVoided,
+    /// The value of an entry is above zero.
+    InvalidAmount,
+    /// The note is too long or holds a control character.
+    InvalidNote,
+    /// An entry has at most 20 tags.
+    TooManyTags,
 }
 
 impl ErrorCode {
@@ -101,6 +119,7 @@ impl ErrorCode {
             Self::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Self::PreconditionFailed => StatusCode::PRECONDITION_FAILED,
             Self::PreconditionRequired => StatusCode::PRECONDITION_REQUIRED,
+            Self::EntryVoided => StatusCode::CONFLICT,
             other => other.refused_record_status(),
         }
     }

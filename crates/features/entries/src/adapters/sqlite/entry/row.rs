@@ -1,0 +1,79 @@
+//! A row of the read model back into the domain.
+
+use muninn_core::Uuid;
+use muninn_core::event_store::{Cause, StreamVersion};
+use muninn_core::ids::UserId;
+use muninn_core::money::Money;
+use rusqlite::Row;
+
+use crate::domain::{
+    AccountId, Amount, CounterpartyId, Description, Entry, EntryDetails, EntryEvent, EntryId,
+    EntryKey, EntryKind, EntryProfile, Note, Posting, TagId, TagSet,
+};
+
+/// What [`profile`] reads, to follow with a `WHERE`.
+pub(super) const SELECT: &str = "SELECT entry_id, owner_id, account_id, counterparty_id,
+    minor_units, currency, date, note, voided, version,
+    (SELECT group_concat(tag_id) FROM entries_entry_tags AS tags
+        WHERE tags.entry_id = entries.entry_id)
+    FROM entries_entries AS entries";
+
+/// A column that does not hold what the adapter wrote.
+fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
+    rusqlite::Error::FromSqlConversionFailure(column, rusqlite::types::Type::Text, error.into())
+}
+
+fn uuid(row: &Row<'_>, column: usize) -> rusqlite::Result<Uuid> {
+    let text: String = row.get(column)?;
+    Uuid::parse_str(&text).map_err(|error| invalid(column, error))
+}
+
+fn posting(row: &Row<'_>) -> rusqlite::Result<Posting> {
+    let currency = row.get::<_, String>(5)?.parse();
+    let currency = currency.map_err(|error| invalid(5, error))?;
+    let money = Money::new(row.get(4)?, currency);
+    let amount = Amount::new(money).map_err(|error| invalid(4, error))?;
+    let date = row.get::<_, String>(6)?.parse();
+    let date = date.map_err(|error| invalid(6, error))?;
+    Ok(Posting::new(amount, date, AccountId::from(uuid(row, 2)?)))
+}
+
+fn tags(row: &Row<'_>) -> rusqlite::Result<TagSet> {
+    let joined: Option<String> = row.get(10)?;
+    let ids = joined.iter().flat_map(|text| text.split(','));
+    let ids: Result<Vec<_>, _> = ids.map(Uuid::parse_str).collect();
+    let ids = ids.map_err(|error| invalid(10, error))?;
+    TagSet::new(ids.into_iter().map(TagId::from)).map_err(|error| invalid(10, error))
+}
+
+fn details<K: EntryKind>(row: &Row<'_>) -> rusqlite::Result<EntryDetails<K>> {
+    let counterparty: CounterpartyId<K> = uuid(row, 3)?.into();
+    let note: Option<String> = row.get(7)?;
+    let note = note.map(|text| Note::parse(&text)).transpose();
+    let note = note.map_err(|error| invalid(7, error))?.flatten();
+    let description = Description::new(counterparty)
+        .noted(note)
+        .tagged(tags(row)?);
+    Ok(EntryDetails::new(posting(row)?, description))
+}
+
+fn entry<K: EntryKind>(row: &Row<'_>) -> rusqlite::Result<Entry<K>> {
+    let entry = Entry::new(details(row)?);
+    if !row.get::<_, bool>(8)? {
+        return Ok(entry);
+    }
+    let voided = entry.after(&EntryEvent::Voided);
+    voided.map_err(|error| invalid(8, error))
+}
+
+/// The entry in a row of [`SELECT`].
+pub(super) fn profile<K: EntryKind>(row: &Row<'_>) -> rusqlite::Result<EntryProfile<K>> {
+    let key = EntryKey::new(UserId::from(uuid(row, 1)?), EntryId::from(uuid(row, 0)?));
+    let version = u64::try_from(row.get::<_, i64>(9)?).map_err(|error| invalid(9, error))?;
+    let version = version.try_into().map_err(|error| invalid(9, error))?;
+    Ok(EntryProfile::new(
+        key,
+        entry(row)?,
+        StreamVersion::new(version),
+    ))
+}

@@ -1,0 +1,145 @@
+//! The in-memory fake of [`EntryRepository`] and [`AccountFlows`]: queries fold the in-memory
+//! events.
+
+use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use muninn_core::event_store::{
+    Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
+    NonEmpty, StreamRef, StreamWrite,
+};
+use muninn_core::money::Money;
+use muninn_shared::store::events::MemoryEventStream;
+
+use crate::application::{
+    AccountFlows, EntryChange, EntryRepository, FlowQuery, PortError, WriteError,
+};
+use crate::domain::{Entry, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind};
+
+/// Entries of one kind in memory. Clones share them.
+#[derive(Clone)]
+pub struct MemoryEntries<K: EntryKind> {
+    events: MemoryEventStream<Entry<K>>,
+    registered: Arc<Mutex<Vec<EntryKey>>>,
+}
+
+/// Expenses in memory.
+pub type MemoryExpenses = MemoryEntries<ExpenseKind>;
+
+impl<K: EntryKind> Default for MemoryEntries<K> {
+    fn default() -> Self {
+        Self {
+            events: MemoryEventStream::default(),
+            registered: Arc::default(),
+        }
+    }
+}
+
+impl<K: EntryKind> fmt::Debug for MemoryEntries<K> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("MemoryEntries")
+    }
+}
+
+fn failed(error: impl Into<Cause>) -> PortError {
+    PortError::Failed(error.into())
+}
+
+fn profile<K: EntryKind>(
+    key: EntryKey,
+    stream: LoadedStream<Entry<K>>,
+) -> Result<Option<EntryProfile<K>>, PortError> {
+    let version = stream.version();
+    let events = stream.into_events();
+    let entry = Entry::fold(&events).map_err(failed)?;
+    Ok(entry.map(|entry| EntryProfile::new(key, entry, version)))
+}
+
+/// What `entry` adds to the sum of `query`. Every kind here takes money out.
+fn flow<K: EntryKind>(entry: &Entry<K>, query: FlowQuery) -> Option<i64> {
+    let posting = entry.details().posting();
+    let money = posting.amount().money();
+    let counts = entry.state() == EntryState::Active
+        && posting.account() == query.account()
+        && posting.date() >= query.from()
+        && money.currency() == query.currency();
+    counts.then(|| money.minor_units().saturating_neg())
+}
+
+impl<K: EntryKind> MemoryEntries<K> {
+    fn registered(&self) -> MutexGuard<'_, Vec<EntryKey>> {
+        self.registered
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    async fn folded(&self, key: EntryKey) -> Result<Option<EntryProfile<K>>, PortError> {
+        let stream = StreamRef::new(key.owner(), key.entry_id());
+        match self.events.load(stream).await {
+            Err(LoadError::NotFound) => Ok(None),
+            other => other
+                .map_err(failed)
+                .and_then(|stream| profile(key, stream)),
+        }
+    }
+}
+
+async fn summed<K: EntryKind>(
+    entries: &MemoryEntries<K>,
+    keys: Vec<EntryKey>,
+    query: FlowQuery,
+) -> Result<Money, PortError> {
+    let mut moved = Vec::new();
+    for key in keys {
+        let found = entries.folded(key).await?;
+        moved.extend(found.and_then(|profile| flow(profile.entry(), query)));
+    }
+    let sum = moved.into_iter().try_fold(0_i64, i64::checked_add);
+    let sum = sum.ok_or_else(|| failed("the sum is out of range"))?;
+    Ok(Money::new(sum, query.currency()))
+}
+
+fn refused(expected: ExpectedVersion, error: AppendError) -> WriteError {
+    let new = expected == ExpectedVersion::NoStream;
+    match error {
+        AppendError::VersionConflict { .. } | AppendError::NotFound if new => WriteError::IdTaken,
+        AppendError::VersionConflict { .. } => WriteError::Stale,
+        other => failed(other).into(),
+    }
+}
+
+impl<K: EntryKind> EntryRepository for MemoryEntries<K> {
+    type Kind = K;
+
+    async fn by_id(&self, entry_id: EntryId) -> Result<Option<EntryProfile<K>>, PortError> {
+        let key = self
+            .registered()
+            .iter()
+            .find(|key| key.entry_id() == entry_id)
+            .copied();
+        match key {
+            Some(key) => self.folded(key).await,
+            None => Ok(None),
+        }
+    }
+
+    async fn write(&self, change: EntryChange<K>) -> Result<(), WriteError> {
+        let key = change.key();
+        let events = NonEmpty::new(change.event().clone());
+        let write = StreamWrite::new(change.expected(), events, change.context());
+        let stream = StreamRef::new(key.owner(), key.entry_id());
+        let appended = self.events.append(stream, write).await;
+        appended.map_err(|error| refused(change.expected(), error))?;
+        let new = change.expected() == ExpectedVersion::NoStream;
+        new.then(|| self.registered().push(key));
+        Ok(())
+    }
+}
+
+impl<K: EntryKind> AccountFlows for MemoryEntries<K> {
+    async fn net(&self, query: FlowQuery) -> Result<Money, PortError> {
+        let mut keys = self.registered().clone();
+        keys.retain(|key| key.owner() == query.owner());
+        summed(self, keys, query).await
+    }
+}

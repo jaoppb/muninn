@@ -1,11 +1,17 @@
-//! What a person's named items are (tags, places and sources), what happens to them and how
-//! their names compare.
+//! What a person's named items are (tags, places and sources), what an entry is and what happens
+//! to both.
 
+mod entry;
 mod item;
 mod kind;
 mod name;
 mod profile;
 
+pub use entry::{
+    AccountId, Amount, CounterpartyId, Description, Entry, EntryDetails, EntryError, EntryEvent,
+    EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind, InvalidAmount,
+    InvalidNote, Note, Posting, TagSet, TooManyTags,
+};
 pub use item::{Item, ItemError, ItemEvent, ItemState};
 pub use kind::{
     ItemKind, Place, PlaceError, PlaceEvent, PlaceId, PlaceKey, PlaceKind, PlaceProfile,
