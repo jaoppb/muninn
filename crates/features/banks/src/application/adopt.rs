@@ -3,7 +3,18 @@
 use muninn_core::event_store::EventContext;
 
 use super::{Asking, BankBook, BankChange, BankRefusal, Banks, PortError, WriteError};
-use crate::domain::{BankDetails, BankEvent, BankId, BankKey, BankLabel, BankProfile, Institution};
+use crate::domain::{
+    BankDetails, BankEvent, BankId, BankKey, BankLabel, BankName, BankProfile, Institution,
+    KnownBank,
+};
+
+/// A creation refused because the bank or its name is there is no failure here.
+fn unless_held(written: Result<(), WriteError>) -> Result<(), WriteError> {
+    match written {
+        Err(WriteError::IdTaken | WriteError::NameTaken) => Ok(()),
+        other => other,
+    }
+}
 
 impl<R: Banks> BankBook<R> {
     /// The bank that stands for `typed`: the one made from it, the known one it names, the
@@ -15,33 +26,46 @@ impl<R: Banks> BankBook<R> {
     pub async fn adopt(&self, asking: Asking, typed: &str) -> Result<BankProfile, BankRefusal> {
         let institution = Institution::parse(typed).map_err(|_| BankRefusal::Unknown)?;
         self.ensure_known(asking).await?;
-        if let Some(found) = self.standing_for(asking, &institution).await? {
-            return Ok(found);
+        match self.standing_for(asking, &institution).await? {
+            Some(found) => Ok(found),
+            None => self.made(asking, &institution).await,
         }
-        self.make(asking, &institution).await?;
-        let found = self.standing_for(asking, &institution).await?;
-        found.ok_or_else(|| PortError::Failed("the adopted bank is gone".into()).into())
     }
 
+    /// The bank `institution` already stands for, if any.
     async fn standing_for(
         &self,
         asking: Asking,
         institution: &Institution,
     ) -> Result<Option<BankProfile>, BankRefusal> {
-        let owner = asking.owner();
-        if let Some(found) = self.owned(asking, institution.derived_id(owner)).await? {
-            return Ok(Some(found));
+        let derived = institution.derived_id(asking.owner());
+        match (self.owned(asking, derived).await?, institution.known()) {
+            (Some(found), _) => Ok(Some(found)),
+            (None, Some(known)) => self.of_known(asking, known).await,
+            (None, None) => self.holder(asking, institution.name()).await,
         }
-        let Some(known) = institution.known() else {
-            let key = institution.name().key();
-            return Ok(self.banks().named(owner, &key).await?);
-        };
-        if let Some(found) = self.owned(asking, known.seeded_id(owner)).await? {
-            return Ok(Some(found));
+    }
+
+    /// The known bank, or the person's own that holds its name, so it was never made.
+    async fn of_known(
+        &self,
+        asking: Asking,
+        known: &KnownBank,
+    ) -> Result<Option<BankProfile>, BankRefusal> {
+        let seeded = self.owned(asking, known.seeded_id(asking.owner())).await?;
+        let name = BankName::parse(known.name()).map_err(|_| BankRefusal::Unknown)?;
+        match seeded {
+            Some(found) => Ok(Some(found)),
+            None => self.holder(asking, &name).await,
         }
-        // The person's own bank holds the known name, so the known one was never made.
-        let key = Institution::parse(known.name()).map_err(|_| BankRefusal::Unknown)?;
-        Ok(self.banks().named(owner, &key.name().key()).await?)
+    }
+
+    async fn holder(
+        &self,
+        asking: Asking,
+        name: &BankName,
+    ) -> Result<Option<BankProfile>, BankRefusal> {
+        Ok(self.banks().named(asking.owner(), &name.key()).await?)
     }
 
     async fn owned(
@@ -53,16 +77,22 @@ impl<R: Banks> BankBook<R> {
         Ok(muninn_core::ownership::owned_by(found, asking.owner()))
     }
 
-    /// Another request may have made it since it was looked for.
-    async fn make(&self, asking: Asking, institution: &Institution) -> Result<(), BankRefusal> {
+    /// Another request may have made it since it was looked for, so it is read back.
+    async fn made(
+        &self,
+        asking: Asking,
+        institution: &Institution,
+    ) -> Result<BankProfile, BankRefusal> {
         let key = BankKey::new(asking.owner(), institution.derived_id(asking.owner()));
         let label = BankLabel::new(institution.name().clone(), None);
         let event = BankEvent::Created(BankDetails::new(label, None));
         let context = EventContext::new(asking.owner(), self.now(), asking.correlation());
-        let change = BankChange::new(key, event, context);
-        match self.banks().write(change).await {
-            Ok(()) | Err(WriteError::IdTaken | WriteError::NameTaken) => Ok(()),
-            Err(error) => Err(error.into()),
-        }
+        let written = self
+            .banks()
+            .write(BankChange::new(key, event, context))
+            .await;
+        unless_held(written)?;
+        let found = self.standing_for(asking, institution).await?;
+        found.ok_or_else(|| PortError::Failed("the adopted bank is gone".into()).into())
     }
 }

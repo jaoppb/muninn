@@ -37,6 +37,8 @@ pub(super) fn write(error: &WriteError) -> Failure {
 pub(super) fn refusal(error: &AccountRefusal) -> Failure {
     match error {
         AccountRefusal::Unknown => ErrorCode::NotFound.into(),
+        AccountRefusal::UnknownBank => ErrorCode::UnknownBank.naming("bankId"),
+        AccountRefusal::ArchivedBank => ErrorCode::ArchivedBank.naming("bankId"),
         AccountRefusal::State(error) => state(*error),
         AccountRefusal::Write(error) => write(error),
         AccountRefusal::Port(error) => port(error),

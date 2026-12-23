@@ -9,8 +9,8 @@ use muninn_accounts::adapters::memory::MemoryAccounts;
 use muninn_accounts::adapters::memory_transfers::MemoryTransfers;
 use muninn_accounts::adapters::sqlite::{SqliteAccounts, SqliteTransfers};
 use muninn_accounts::application::{
-    AccountBook, Accounts, Movements, PortError, TagStanding, TagStandings, Targets, TransferBook,
-    TransferEdit, TransferRequest, Transfers,
+    AccountBook, Accounts, Movements, Neighbours, PortError, TagStanding, TagStandings, Targets,
+    TransferBook, TransferEdit, TransferRequest, Transfers,
 };
 use muninn_accounts::domain::{
     AccountKey, Annotation, BankAccountId, Movement as Moved, Note, Route, TagId, TagSet,
@@ -22,7 +22,7 @@ use muninn_core::money::{Currency, Money};
 use muninn_shared::clock::ManualClock;
 use muninn_shared::ids::UuidV7Ids;
 
-use super::support::{Ledger, Outcome, day, store};
+use super::support::{Directory, Ledger, Outcome, day, seen, store};
 
 /// Tags as the `entries` slice would hold them. Clones share them.
 #[derive(Debug, Clone, Default)]
@@ -67,7 +67,7 @@ impl TagStandings for Tags {
 
 /// The accounts and transfers of one repository pair.
 pub(super) struct World<R, T> {
-    pub(super) accounts: AccountBook<R, Summed<Ledger, T>>,
+    pub(super) accounts: AccountBook<R, Summed<Ledger, T>, Directory>,
     pub(super) transfers: TransferBook<T, R, Tags>,
     pub(super) tags: Tags,
 }
@@ -82,7 +82,11 @@ where
     let movements = Summed::new(Ledger::default(), transfers.clone());
     let targets = Targets::new(accounts.clone(), tags.clone());
     World {
-        accounts: AccountBook::new(accounts, movements, clock.clone()),
+        accounts: AccountBook::new(
+            accounts,
+            Neighbours::new(movements, Directory::default()),
+            clock.clone(),
+        ),
         transfers: TransferBook::new(transfers, targets, clock),
         tags,
     }
@@ -149,6 +153,9 @@ pub(super) async fn balance<R: Accounts, T: Transfers + Movements>(
     owner: UserId,
     account: BankAccountId,
 ) -> Outcome<i64> {
-    let found = world.accounts.get(AccountKey::new(owner, account)).await?;
+    let found = world
+        .accounts
+        .get(seen(AccountKey::new(owner, account)))
+        .await?;
     Ok(found.balance().minor_units())
 }

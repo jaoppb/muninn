@@ -6,7 +6,8 @@ use muninn_accounts::application::{
 use muninn_accounts::domain::{AccountError, AccountKey, AccountState};
 
 use super::support::{
-    Book, Outcome, details, edit, ensure, memory, name, open, opening, request, run, sqlite, user,
+    Book, Outcome, details, edit, ensure, memory, name, open, opening, request, run, seen, sqlite,
+    user,
 };
 
 fn archived(result: &Result<AccountBalance, AccountRefusal>) -> Outcome<()> {
@@ -20,7 +21,7 @@ fn state_of(standing: Option<Standing>) -> Option<AccountState> {
 
 async fn an_opened_account_reads_back<R: Accounts>(book: Book<R>) -> Outcome<()> {
     let opened = open(&book, user(), "Conta").await?;
-    let read = book.get(opened.profile().key()).await?;
+    let read = book.get(seen(opened.profile().key())).await?;
     ensure!(read == opened, "not stored")?;
     ensure!(
         read.balance().minor_units() == 1_000,
@@ -44,7 +45,7 @@ async fn a_rename_and_a_correction_are_stored<R: Accounts>(book: Book<R>) -> Out
     let renamed = book.rename(edit(&opened), name("Nova")?).await?;
     let wanted = opening(-500, "2026-02-01")?;
     let corrected = book.correct_opening(edit(&renamed), wanted).await?;
-    let read = book.get(opened.profile().key()).await?;
+    let read = book.get(seen(opened.profile().key())).await?;
     ensure!(read == corrected, "not stored")?;
     ensure!(
         read.balance().minor_units() == -500,
@@ -60,7 +61,7 @@ async fn the_same_values_again_record_nothing<R: Accounts>(book: Book<R>) -> Out
     let corrected = book.correct_opening(edit(&renamed), wanted).await?;
     ensure!(corrected == opened, "the account changed")?;
     ensure!(
-        book.get(opened.profile().key()).await? == opened,
+        book.get(seen(opened.profile().key())).await? == opened,
         "an event"
     )
 }
@@ -69,7 +70,7 @@ async fn an_archived_account_is_readable_and_final<R: Accounts>(book: Book<R>) -
     let opened = open(&book, user(), "Conta").await?;
     let closed = book.archive(edit(&opened)).await?;
     ensure!(
-        book.get(opened.profile().key()).await? == closed,
+        book.get(seen(opened.profile().key())).await? == closed,
         "not read"
     )?;
     archived(&book.rename(edit(&closed), name("Nova")?).await)?;

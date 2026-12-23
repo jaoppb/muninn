@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{HER, HIM, PASSWORD, Person, Server, refused, server_timed};
+use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -65,7 +65,7 @@ impl Signed<'_> {
 
     /// An account holding 100.00, a card of limit 50.00 closing on the 10th, a place and a tag.
     fn furnished(&self) -> Outcome<()> {
-        let account = json!({"id": ACCOUNT, "name": "Conta", "institution": "Inter",
+        let account = json!({"id": ACCOUNT, "name": "Conta", "bankId": HER_INTER,
             "opening": {"balance": {"minorUnits": 10_000}, "date": "2026-01-01"}});
         self.post("/accounts", account)?;
         let card = json!({"id": CARD, "name": "Roxinho", "issuer": "Nubank",

@@ -40,6 +40,12 @@ pub enum AccountRefusal {
     /// The person has no such account.
     #[error("there is no such account")]
     Unknown,
+    /// The person has no bank with the id an opening names.
+    #[error("there is no such bank")]
+    UnknownBank,
+    /// The bank an opening names is archived.
+    #[error("the bank is archived")]
+    ArchivedBank,
     /// The account refuses the change.
     #[error(transparent)]
     State(#[from] AccountError),

@@ -136,7 +136,8 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     unknown_account unknown_card statement_closed unknown_place unknown_source unknown_tag place_archived source_archived
     tag_archived entry_voided
     invalid_amount invalid_note too_many_tags method_not_accepted same_account transfer_voided
-    unknown_icon bank_already_archived bank_not_archived";
+    unknown_icon bank_already_archived bank_not_archived
+    unknown_bank archived_bank";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {

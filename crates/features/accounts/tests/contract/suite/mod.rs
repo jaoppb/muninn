@@ -1,6 +1,7 @@
 //! The suite, one module per concern.
 
 mod balances;
+mod banks;
 mod behaviours;
 mod icons;
 mod isolation;

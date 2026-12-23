@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{HER, HIM, PASSWORD, Person, Server, refused, server};
+use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -64,7 +64,7 @@ fn opening(account_id: &str) -> Value {
     json!({
         "id": account_id,
         "name": " Conta ",
-        "institution": "Inter",
+        "bankId": HER_INTER,
         "opening": {"balance": {"minorUnits": -2500}, "date": "2026-01-31"},
     })
 }
@@ -90,7 +90,7 @@ fn resource(version: u64, name: &str, balance: i64) -> Value {
     json!({
         "id": FIRST,
         "name": name,
-        "institution": "Inter",
+        "bank": {"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "archived": false},
         "icon": null,
         "opening": opened(&brl(balance)),
         "balance": brl(balance),
@@ -163,12 +163,12 @@ fn opening_with(field: &str, value: Value) -> Value {
 fn refused_openings(ana: &Signed<'_>) -> Outcome<Refusals> {
     let unknown = json!({"minorUnits": 1, "currency": "ZZZ"});
     let blank = opening_with("name", json!("  "));
-    let nowhere = opening_with("institution", json!(""));
+    let nowhere = opening_with("bankId", json!(FIRST));
     let currency = opening_with("opening", opened(&unknown));
     Ok(vec![
         (ana.open(opening(FIRST))?, 409, "already_exists"),
         (ana.open(blank)?, 422, "invalid_name"),
-        (ana.open(nowhere)?, 422, "invalid_name"),
+        (ana.open(nowhere)?, 422, "unknown_bank"),
         (ana.open(currency)?, 422, "unknown_currency"),
     ])
 }

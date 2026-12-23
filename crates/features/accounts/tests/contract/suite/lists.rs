@@ -3,7 +3,7 @@
 use muninn_accounts::application::{Accounts, PageQuery, PageSize};
 use muninn_accounts::domain::AccountState;
 
-use super::support::{Book, Outcome, edit, ensure, memory, open, run, sqlite, user};
+use super::support::{Book, Outcome, asking, edit, ensure, memory, open, run, sqlite, user};
 
 async fn pages_hold_every_account_newest_first<R: Accounts>(book: Book<R>) -> Outcome<()> {
     let ana = user();
@@ -12,14 +12,16 @@ async fn pages_hold_every_account_newest_first<R: Accounts>(book: Book<R>) -> Ou
     open(&book, user(), "Alheia").await?;
     let first = book.archive(edit(&first)).await?;
     let one = PageSize::new(1).ok_or("size")?;
-    let page = book.list(ana, PageQuery::new(one)).await?;
+    let page = book.list(asking(ana), PageQuery::new(one)).await?;
     ensure!(page.items() == [second.clone()], "the newest first")?;
     let cursor = page.next();
     ensure!(
         cursor == Some(second.profile().key().account_id()),
         "cursor"
     )?;
-    let rest = book.list(ana, PageQuery::new(one).after(cursor)).await?;
+    let rest = book
+        .list(asking(ana), PageQuery::new(one).after(cursor))
+        .await?;
     ensure!(rest.items() == [first.clone()], "then the older one")?;
     ensure!(rest.next().is_none(), "no more")?;
     let state = first.profile().account().state();

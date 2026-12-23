@@ -8,8 +8,8 @@ use muninn_shared::http::{ErrorCode, Failure, IconKey, MoneyAmount, MoneyInput, 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::application::{AccountBalance, Page};
-use crate::domain::{AccountName, AccountState, Icon, Opening};
+use crate::application::{AccountBalance, LinkedBank, Page};
+use crate::domain::{AccountName, AccountState, BankState, Icon, Opening};
 
 /// The opening of a new account.
 #[derive(Deserialize, ToSchema)]
@@ -85,13 +85,53 @@ mod archived_flag {
     }
 }
 
+/// Serializes the state of a bank as the boolean `archived`.
+mod archived_bank {
+    use serde::Serializer;
+
+    use crate::domain::BankState;
+
+    pub(super) fn serialize<S: Serializer>(
+        state: impl std::borrow::Borrow<BankState>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bool(*state.borrow() == BankState::Archived)
+    }
+}
+
+/// The bank an account is held at.
+#[derive(Serialize, ToSchema)]
+pub(super) struct AccountBankResource {
+    #[serde(rename = "id")]
+    bank_id: String,
+    name: String,
+    /// What an account with no icon of its own is drawn as.
+    #[schema(required = true, value_type = Option<IconKey>)]
+    icon: Option<&'static str>,
+    /// An archived bank takes no new account.
+    #[serde(rename = "archived", serialize_with = "archived_bank::serialize")]
+    #[schema(value_type = bool)]
+    state: BankState,
+}
+
+impl From<&LinkedBank> for AccountBankResource {
+    fn from(bank: &LinkedBank) -> Self {
+        Self {
+            bank_id: bank.bank_id().to_string(),
+            name: bank.title().as_str().to_owned(),
+            icon: bank.icon().map(Icon::key),
+            state: bank.state(),
+        }
+    }
+}
+
 /// Which account it is.
 #[derive(Serialize, ToSchema)]
 pub(super) struct AccountLabels {
     #[serde(rename = "id")]
     account_id: String,
     name: String,
-    institution: String,
+    bank: AccountBankResource,
     #[schema(required = true, value_type = Option<IconKey>)]
     icon: Option<&'static str>,
 }
@@ -126,7 +166,7 @@ impl From<&AccountBalance> for AccountResource {
             labels: AccountLabels {
                 account_id: profile.key().account_id().to_string(),
                 name: details.name().as_str().to_owned(),
-                institution: details.institution().as_str().to_owned(),
+                bank: found.bank().into(),
                 icon: details.icon().map(Icon::key),
             },
             opening: OpeningBalance {

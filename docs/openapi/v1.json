@@ -169,7 +169,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name` or `unknown_currency`",
+            "description": "`invalid_name`, `unknown_currency`, `unknown_bank` or `archived_bank`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7570,6 +7570,39 @@
   },
   "components": {
     "schemas": {
+      "AccountBankResource": {
+        "type": "object",
+        "description": "The bank an account is held at.",
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "archived"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean",
+            "description": "An archived bank takes no new account."
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon",
+                "description": "What an account with no icon of its own is drawn as."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "AccountBody": {
         "type": "object",
         "description": "The new user's id, sign-in name and password.",
@@ -7599,10 +7632,13 @@
         "required": [
           "id",
           "name",
-          "institution",
+          "bank",
           "icon"
         ],
         "properties": {
+          "bank": {
+            "$ref": "#/components/schemas/AccountBankResource"
+          },
           "icon": {
             "oneOf": [
               {
@@ -7614,9 +7650,6 @@
             ]
           },
           "id": {
-            "type": "string"
-          },
-          "institution": {
             "type": "string"
           },
           "name": {
@@ -8709,7 +8742,9 @@
           "transfer_voided",
           "unknown_icon",
           "bank_already_archived",
-          "bank_not_archived"
+          "bank_not_archived",
+          "unknown_bank",
+          "archived_bank"
         ]
       },
       "ExpenseResource": {
@@ -9208,10 +9243,14 @@
         "required": [
           "id",
           "name",
-          "institution",
+          "bankId",
           "opening"
         ],
         "properties": {
+          "bankId": {
+            "type": "string",
+            "description": "The id of one of the person's active banks."
+          },
           "icon": {
             "oneOf": [
               {
@@ -9225,10 +9264,6 @@
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
-          },
-          "institution": {
-            "type": "string",
-            "description": "The bank or wallet, 1 to 100 characters."
           },
           "name": {
             "type": "string",

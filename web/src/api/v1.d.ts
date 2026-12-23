@@ -996,6 +996,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description The bank an account is held at. */
+        AccountBankResource: {
+            /** @description An archived bank takes no new account. */
+            archived: boolean;
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
+            name: string;
+        };
         /** @description The new user's id, sign-in name and password. */
         AccountBody: {
             /** @description The sign-in name. */
@@ -1007,9 +1015,9 @@ export interface components {
         };
         /** @description Which account it is. */
         AccountLabels: {
+            bank: components["schemas"]["AccountBankResource"];
             icon: components["schemas"]["Icon"] | null;
             id: string;
-            institution: string;
             name: string;
         };
         /** @description A page of accounts, newest first. */
@@ -1322,7 +1330,7 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "bank_already_archived" | "bank_not_archived";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "bank_already_archived" | "bank_not_archived" | "unknown_bank" | "archived_bank";
         /** @description An expense. */
         ExpenseResource: components["schemas"]["ChargeFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"];
         /** @description The answer of a passing health check. */
@@ -1449,11 +1457,11 @@ export interface components {
         };
         /** @description A new bank account. */
         OpenAccountBody: {
+            /** @description The id of one of the person's active banks. */
+            bankId: string;
             icon?: null | components["schemas"]["Icon"];
             /** @description A UUID v7 the client chose. */
             id: string;
-            /** @description The bank or wallet, 1 to 100 characters. */
-            institution: string;
             /** @description 1 to 100 characters. */
             name: string;
             opening: components["schemas"]["OpeningInput"];
@@ -1887,7 +1895,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_name` or `unknown_currency` */
+            /** @description `invalid_name`, `unknown_currency`, `unknown_bank` or `archived_bank` */
             422: {
                 headers: {
                     [name: string]: unknown;

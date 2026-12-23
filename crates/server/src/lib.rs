@@ -1,6 +1,7 @@
 //! The composition root of Muninn: the HTTP router, its error bodies and the server's life cycle.
 
 pub mod app;
+pub mod bank_directory;
 pub mod cards;
 pub mod charges;
 pub mod cli;

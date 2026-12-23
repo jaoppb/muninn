@@ -1,10 +1,38 @@
 //! What a use case is asked with and answers.
 
 use muninn_core::event_store::StreamVersion;
-use muninn_core::ids::CorrelationId;
+use muninn_core::ids::{CorrelationId, UserId};
 use muninn_core::money::{Currency, Money};
 
+use super::LinkedBank;
 use crate::domain::{AccountKey, AccountProfile, AccountState};
+
+/// The acting person and the request they make.
+#[derive(Debug, Clone, Copy)]
+pub struct Asking {
+    owner: UserId,
+    correlation: CorrelationId,
+}
+
+impl Asking {
+    /// The request `correlation` of `owner`.
+    #[must_use]
+    pub const fn new(owner: UserId, correlation: CorrelationId) -> Self {
+        Self { owner, correlation }
+    }
+
+    /// The person.
+    #[must_use]
+    pub const fn owner(&self) -> UserId {
+        self.owner
+    }
+
+    /// The request.
+    #[must_use]
+    pub const fn correlation(&self) -> CorrelationId {
+        self.correlation
+    }
+}
 
 /// The acting person, the account they name and the request that asks.
 #[derive(Debug, Clone, Copy)]
@@ -30,6 +58,12 @@ impl Request {
     #[must_use]
     pub const fn correlation(&self) -> CorrelationId {
         self.correlation
+    }
+
+    /// Who asks.
+    #[must_use]
+    pub const fn asking(&self) -> Asking {
+        Asking::new(self.key.owner(), self.correlation)
     }
 }
 
@@ -60,16 +94,27 @@ impl Edit {
     }
 }
 
-/// An account with its derived balance.
+/// An account with its derived balance and its bank.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccountBalance {
     profile: AccountProfile,
     balance: Money,
+    bank: LinkedBank,
 }
 
 impl AccountBalance {
-    pub(super) const fn new(profile: AccountProfile, balance: Money) -> Self {
-        Self { profile, balance }
+    pub(super) const fn new(profile: AccountProfile, balance: Money, bank: LinkedBank) -> Self {
+        Self {
+            profile,
+            balance,
+            bank,
+        }
+    }
+
+    /// Where it is held.
+    #[must_use]
+    pub const fn bank(&self) -> &LinkedBank {
+        &self.bank
     }
 
     /// The account.

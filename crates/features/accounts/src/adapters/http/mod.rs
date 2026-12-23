@@ -16,13 +16,13 @@ use axum::extract::FromRef;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use crate::adapters::AnyMovements;
 use crate::adapters::sqlite::SqliteAccounts;
+use crate::adapters::{AnyBankDirectory, AnyMovements};
 use crate::application::AccountBook;
 pub use transfer::TransferService;
 
 /// The account use cases as the server runs them.
-pub type AccountService = AccountBook<SqliteAccounts, AnyMovements>;
+pub type AccountService = AccountBook<SqliteAccounts, AnyMovements, AnyBankDirectory>;
 
 /// The routes, relative to the API root.
 pub fn routes<S>() -> OpenApiRouter<S>

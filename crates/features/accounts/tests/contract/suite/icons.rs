@@ -3,7 +3,7 @@
 use muninn_accounts::application::{
     AccountBalance, AccountRefusal, Accounts, Edit, PageQuery, WriteError,
 };
-use muninn_accounts::domain::{AccountKey, BankAccountId, Icon};
+use muninn_accounts::domain::{BankAccountId, Icon};
 use muninn_core::event_store::{Cause, StreamVersion};
 use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_core::testing::isolation::{Subject, check};
@@ -11,7 +11,8 @@ use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::read_models::Selection;
 
 use super::support::{
-    Book, Ledger, Outcome, book, details, edit, ensure, memory, request, run, sqlite, store, user,
+    Book, Ledger, Outcome, asking, book, details, edit, ensure, memory, request, run, seen, sqlite,
+    store, user,
 };
 use muninn_accounts::adapters::sqlite::SqliteAccounts;
 
@@ -37,12 +38,12 @@ async fn an_icon_is_kept_from_the_opening<R: Accounts>(book: Book<R>) -> Outcome
     let starred = drawn(&book, user(), icon("star")).await?;
     ensure!(icon_of(&starred) == icon("star"), "not answered")?;
     ensure!(
-        book.get(starred.profile().key()).await? == starred,
+        book.get(seen(starred.profile().key())).await? == starred,
         "not stored"
     )?;
     let plain = drawn(&book, user(), None).await?;
     ensure!(
-        icon_of(&book.get(plain.profile().key()).await?).is_none(),
+        icon_of(&book.get(seen(plain.profile().key())).await?).is_none(),
         "an icon appeared"
     )
 }
@@ -52,10 +53,10 @@ async fn an_icon_is_changed_and_cleared<R: Accounts>(book: Book<R>) -> Outcome<(
     let key = first.profile().key();
     let gifted = book.change_icon(edit(&first), icon("gift")).await?;
     ensure!(icon_of(&gifted) == icon("gift"), "not changed")?;
-    ensure!(book.get(key).await? == gifted, "not stored")?;
+    ensure!(book.get(seen(key)).await? == gifted, "not stored")?;
     let cleared = book.change_icon(edit(&gifted), None).await?;
     ensure!(icon_of(&cleared).is_none(), "not cleared")?;
-    ensure!(book.get(key).await? == cleared, "not stored cleared")
+    ensure!(book.get(seen(key)).await? == cleared, "not stored cleared")
 }
 
 async fn the_same_icon_records_nothing<R: Accounts>(book: Book<R>) -> Outcome<()> {
@@ -63,7 +64,7 @@ async fn the_same_icon_records_nothing<R: Accounts>(book: Book<R>) -> Outcome<()
     let same = book.change_icon(edit(&first), icon("gift")).await?;
     ensure!(same == first, "an identical icon changed it")?;
     ensure!(
-        book.get(first.profile().key()).await? == first,
+        book.get(seen(first.profile().key())).await? == first,
         "something was recorded"
     )
 }
@@ -74,7 +75,7 @@ async fn an_archived_account_can_change_its_icon<R: Accounts>(book: Book<R>) -> 
     let changed = book.change_icon(edit(&archived), icon("pet")).await?;
     ensure!(icon_of(&changed) == icon("pet"), "not changed")?;
     ensure!(
-        book.get(first.profile().key()).await? == changed,
+        book.get(seen(first.profile().key())).await? == changed,
         "not stored"
     )
 }
@@ -105,12 +106,12 @@ impl<R: Accounts> Subject for Drawing<R> {
     }
 
     async fn read(&self, actor: UserId, record: BankAccountId) -> Result<Self::Answer, Cause> {
-        let found = self.0.get(AccountKey::new(actor, record)).await;
+        let found = self.0.get(request(actor, record)).await;
         Ok(found.map_err(|refusal| refusal.to_string()))
     }
 
     async fn change(&self, actor: UserId, record: BankAccountId) -> Result<Self::Answer, Cause> {
-        let found = self.0.get(AccountKey::new(actor, record)).await;
+        let found = self.0.get(request(actor, record)).await;
         let seen = found.map_or(StreamVersion::FIRST, |found| found.profile().version());
         let change = Edit::new(request(actor, record), seen);
         let changed = self.0.change_icon(change, icon("gas")).await;
@@ -118,7 +119,7 @@ impl<R: Accounts> Subject for Drawing<R> {
     }
 
     async fn list(&self, actor: UserId) -> Result<Vec<BankAccountId>, Cause> {
-        let page = self.0.list(actor, PageQuery::default()).await?;
+        let page = self.0.list(asking(actor), PageQuery::default()).await?;
         let ids = page.items().iter();
         Ok(ids
             .map(|found| found.profile().key().account_id())
@@ -165,9 +166,9 @@ async fn kept_across_a_rebuild(store: muninn_shared::store::Store) -> Outcome<()
     let first = drawn(&accounts, ana, icon("star")).await?;
     accounts.change_icon(edit(&first), icon("gas")).await?;
     drawn(&accounts, ana, None).await?;
-    let before = accounts.list(ana, PageQuery::default()).await?;
+    let before = accounts.list(asking(ana), PageQuery::default()).await?;
     store.rebuild(&Selection::All).await?;
-    let after = accounts.list(ana, PageQuery::default()).await?;
+    let after = accounts.list(asking(ana), PageQuery::default()).await?;
     ensure!(after == before, "the rebuild changed the icons")
 }
 

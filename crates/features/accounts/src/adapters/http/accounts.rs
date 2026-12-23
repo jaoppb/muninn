@@ -3,14 +3,14 @@
 use std::sync::Arc;
 
 use axum::Json;
-use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
-use axum::extract::{Path, Query, State};
+use axum::extract::rejection::{JsonRejection, QueryRejection};
+use axum::extract::{Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{API_BASE, Actor, ErrorBody, ErrorCode, Failure};
+use muninn_shared::http::{API_BASE, ErrorBody, ErrorCode, Failure};
 
 use super::AccountService;
-use super::extract::{Caller, key};
+use super::extract::{Caller, Target};
 use super::listing::{ListAccounts, account_id};
 use super::open_body::OpenAccountBody;
 use super::refusal::refusal;
@@ -31,11 +31,11 @@ use super::wire::{AccountList, AccountResource, answer};
 )]
 pub(super) async fn list(
     State(service): State<Arc<AccountService>>,
-    actor: Actor,
+    caller: Caller,
     asked: Result<Query<ListAccounts>, QueryRejection>,
 ) -> Result<Json<AccountList>, Failure> {
     let Query(asked) = asked.map_err(|_| Failure::from(ErrorCode::InvalidRequest))?;
-    let page = service.list(actor.user(), asked.query()?).await;
+    let page = service.list(caller.asking(), asked.query()?).await;
     let page = page.map_err(|error| refusal(&error))?;
     Ok(Json(AccountList::from(&page)))
 }
@@ -54,7 +54,7 @@ pub(super) async fn list(
         (status = 409, description = "`already_exists`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`invalid_name` or `unknown_currency`", body = ErrorBody),
+        (status = 422, description = "`invalid_name`, `unknown_currency`, `unknown_bank` or `archived_bank`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )
 )]
@@ -89,10 +89,9 @@ pub(super) async fn open(
 )]
 pub(super) async fn get(
     State(service): State<Arc<AccountService>>,
-    actor: Actor,
-    path: Result<Path<String>, PathRejection>,
+    target: Target,
 ) -> Result<impl IntoResponse, Failure> {
-    let found = service.get(key(actor, path)?).await;
+    let found = service.get(target.request()).await;
     let found = found.map_err(|error| refusal(&error))?;
     Ok(answer(&found))
 }

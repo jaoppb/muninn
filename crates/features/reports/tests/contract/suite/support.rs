@@ -7,8 +7,8 @@ use std::pin::Pin;
 
 use super::entries::{Act, Spec, event};
 use muninn_accounts::events::{
-    AccountCodec, AccountDetails, AccountEvent, AccountName, BankAccount, BankAccountId,
-    Institution, Opening, Transfer, TransferCodec, TransferEvent, TransferId,
+    AccountBank, AccountCodec, AccountDetails, AccountEvent, AccountName, BankAccount,
+    BankAccountId, Institution, Opening, Transfer, TransferCodec, TransferEvent, TransferId,
 };
 use muninn_core::Uuid;
 use muninn_core::calendar::Instant;
@@ -145,7 +145,7 @@ impl Person {
     /// Opens an account with this balance, currency and date.
     pub(super) async fn open(&self, name: &str, held: Opening) -> Outcome<Uuid> {
         let account = new_id();
-        let institution = Institution::parse("Inter")?;
+        let institution = AccountBank::Institution(Institution::parse("Inter")?);
         let details = AccountDetails::new(AccountName::parse(name)?, institution, held);
         self.account(account, AccountEvent::Opened(details)).await?;
         Ok(account)

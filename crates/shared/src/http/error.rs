@@ -123,6 +123,10 @@ pub enum ErrorCode {
     BankAlreadyArchived,
     /// The bank is not archived.
     BankNotArchived,
+    /// The person has no bank with this id.
+    UnknownBank,
+    /// The bank is archived, so no account can start using it.
+    ArchivedBank,
 }
 
 impl ErrorCode {

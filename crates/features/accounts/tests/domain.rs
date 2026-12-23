@@ -1,8 +1,8 @@
 //! The rules of names and of the account itself.
 
 use muninn_accounts::domain::{
-    AccountDetails, AccountError, AccountEvent, AccountName, AccountState, BankAccount, Icon,
-    Institution, Opening,
+    AccountBank, AccountDetails, AccountError, AccountEvent, AccountName, AccountState,
+    BankAccount, Icon, Institution, Opening,
 };
 use muninn_core::event_store::Aggregate as _;
 use muninn_core::money::{Currency, Money};
@@ -17,7 +17,7 @@ fn opening(minor_units: i64, currency: Currency) -> Option<Opening> {
 }
 
 fn account() -> Option<BankAccount> {
-    let institution = Institution::parse("Inter").ok()?;
+    let institution = AccountBank::Institution(Institution::parse("Inter").ok()?);
     let opening = opening(10, Currency::BRL)?;
     let details = AccountDetails::new(name("Conta")?, institution, opening);
     Some(BankAccount::new(details))

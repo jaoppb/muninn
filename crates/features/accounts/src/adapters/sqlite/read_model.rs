@@ -8,6 +8,7 @@ use muninn_shared::store::events::{
 use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
+use super::bank_columns::{saved, typed};
 use super::codec::{ARCHIVED, AccountCodec, CORRECTED, OPENED, REDRAWN, RENAMED};
 use crate::domain::{AccountDetails, AccountEvent, AccountName, Opening};
 
@@ -34,16 +35,17 @@ fn insert(
         stream.stream_id().to_string(),
         stream.owner().to_string(),
         details.name().as_str(),
-        details.institution().as_str(),
+        typed(details.bank()),
         opening.balance().minor_units(),
         opening.balance().currency().code(),
         opening.date().to_string(),
         i64::try_from(stream.version().get().get())?,
         details.icon().map(Icon::key),
+        saved(details.bank()),
     ];
     let query = "INSERT INTO accounts_bank_accounts (account_id, owner_id, name, institution,
-                 opening_minor_units, currency, opening_date, archived, version, icon)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9)";
+                 opening_minor_units, currency, opening_date, archived, version, icon, bank_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9, ?10)";
     transaction.execute(query, row)?;
     Ok(())
 }

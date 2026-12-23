@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{HER, PASSWORD, Server, refused, server};
+use support::server::{HER, HER_INTER, PASSWORD, Server, refused, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -37,7 +37,7 @@ impl Signed<'_> {
         let body = json!({
             "id": ACCOUNT,
             "name": "Conta",
-            "institution": "Itaú",
+            "bankId": HER_INTER,
             "opening": {
                 "balance": {"minorUnits": 100, "currency": "BRL"},
                 "date": "2026-01-01",
@@ -125,7 +125,7 @@ fn an_opening_with_an_unknown_field_is_refused() {
     let body = json!({
         "id": ACCOUNT,
         "name": "Conta",
-        "institution": "Inter",
+        "bankId": HER_INTER,
         "opening": {"balance": {"minorUnits": 1, "currency": "BRL"}, "date": "2026-01-01"},
         "colour": "red",
     });
