@@ -48,6 +48,8 @@ const ptBr = {
   "error.unknown_source": "Esta fonte não existe mais.",
   "error.unknown_tag": "Esta etiqueta não existe mais.",
   "error.unknown_icon": "Este ícone não está disponível.",
+  "error.bank_already_archived": "Este banco já está arquivado.",
+  "error.bank_not_archived": "Este banco não está arquivado.",
   "error.place_archived": "Este local está arquivado.",
   "error.source_archived": "Esta fonte está arquivada.",
   "error.tag_archived": "Esta etiqueta está arquivada.",

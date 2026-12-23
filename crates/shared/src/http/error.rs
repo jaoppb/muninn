@@ -119,6 +119,10 @@ pub enum ErrorCode {
     TransferVoided,
     /// Not a key of the icon catalogue.
     UnknownIcon,
+    /// The bank is archived already.
+    BankAlreadyArchived,
+    /// The bank is not archived.
+    BankNotArchived,
     /// The statement has not closed, so it cannot be paid.
     StatementOpen,
     /// A statement payment is not dated before the closing date.

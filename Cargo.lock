@@ -991,6 +991,7 @@ dependencies = [
  "axum",
  "clap",
  "muninn-accounts",
+ "muninn-banks",
  "muninn-cards",
  "muninn-core",
  "muninn-entries",
@@ -1031,6 +1032,24 @@ name = "muninn-architecture-tests"
 version = "0.1.0"
 dependencies = [
  "arch-lint",
+]
+
+[[package]]
+name = "muninn-banks"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "muninn-core",
+ "muninn-shared",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "unicode-normalization",
+ "utoipa",
+ "utoipa-axum",
 ]
 
 [[package]]
@@ -1525,6 +1544,12 @@ dependencies = [
  "ryu",
  "serde",
 ]
+
+[[package]]
+name = "sha1_smol"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
 
 [[package]]
 name = "sha2"
@@ -2034,6 +2059,7 @@ checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
 dependencies = [
  "getrandom",
  "js-sys",
+ "sha1_smol",
  "wasm-bindgen",
 ]
 

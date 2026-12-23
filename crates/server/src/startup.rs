@@ -4,6 +4,7 @@
 use std::io;
 
 use muninn_accounts::adapters::sqlite::MIGRATIONS as ACCOUNTS;
+use muninn_banks::adapters::sqlite::MIGRATIONS as BANKS;
 use muninn_cards::adapters::sqlite::MIGRATIONS as CARDS;
 use muninn_entries::adapters::sqlite::MIGRATIONS as ENTRIES;
 use muninn_identity::adapters::sqlite::MIGRATIONS as IDENTITY;
@@ -50,6 +51,7 @@ async fn open(server: &ServerConfig, read_models: ReadModels) -> Result<Store, O
         .with_migrations(ENTRIES)
         .with_migrations(ACCOUNTS)
         .with_migrations(CARDS)
+        .with_migrations(BANKS)
         .with_migrations(REPORTS)
         .with_read_models(read_models);
     let opened = Store::open(settings, Sources::default()).await?;
