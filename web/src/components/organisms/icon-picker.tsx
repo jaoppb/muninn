@@ -31,6 +31,12 @@ function IconPicker({ kind, value, suggested, onPick }: Props): VNode {
           placeholder={t("icon.search")}
           value={query}
           onInput={(event): void => setQuery(event.currentTarget.value)}
+          // The picker may sit inside a form, which Enter would otherwise submit.
+          onKeyDown={(event): void => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+            }
+          }}
         />
       </div>
       {/* The inset keeps the check badge and the focus ring of the outer options unclipped. */}
