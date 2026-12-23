@@ -9,7 +9,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 ### Added
 
 - The approved visual identity in the web app: the gold palette, Familjen Grotesk for titles and money, the raven logo and favicon, the new sign up and sign in screens, brand logos or initials before accounts and entries, a primary Try again button and a branded server-unreachable screen, and short transitions that respect reduced motion (#127, #131)
-- An animated loading screen in which the raven drops its coin and fetches it back, still under reduced motion (#132, #PR)
+- An animated loading screen in which the raven drops its coin and fetches it back, still under reduced motion (#132, #136)
 
 ## [0.1.0] - 2026-12-23
 
