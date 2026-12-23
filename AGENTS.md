@@ -54,7 +54,7 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
 3. Image tags: a final release gets `X.Y.Z`, `X.Y` and `latest`; a candidate only `X.Y.Z-rc.N`, and its GitHub release is a pre-release.
 4. After the first publication only, the person makes the `muninn` package public in its settings on GitHub.
 
-A tag is never moved: fix a broken release with the next version. If the workflow fails, re-run its failed jobs. To release a tag again, or a bump that was not tagged, run the workflow by hand from `main` with the tag. That run moves `X.Y` and `latest` to that tag, so use it for the newest release only, and it does not sync the milestones: run `just milestones-sync` yourself.
+The tag `v0.0.0` on the initial commit is not a release: it was made by hand as the base of the first changelog compare links and must stay. A tag is never moved: fix a broken release with the next version. If the workflow fails, re-run its failed jobs. To release a tag again, or a bump that was not tagged, run the workflow by hand from `main` with the tag. That run moves `X.Y` and `latest` to that tag, so use it for the newest release only, and it does not sync the milestones: run `just milestones-sync` yourself.
 
 ## 3. Developer setup and Git hooks
 
