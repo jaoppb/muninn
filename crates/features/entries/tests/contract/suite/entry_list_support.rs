@@ -8,7 +8,7 @@ use muninn_core::money::{Currency, Money};
 use muninn_entries::application::{EntryPage, EntryQuery, EntryRefusal, ListedKind};
 use muninn_entries::domain::{
     AccountId, Amount, CounterpartyId, Description, EntryDetails, EntryId, EntryKey, EntryKind,
-    Note, Posting, TagId, TagSet,
+    Note, PaymentMethod, Posting, TagId, TagSet,
 };
 use muninn_shared::ids::UuidV7Ids;
 
@@ -25,6 +25,7 @@ pub(super) struct Draft {
     pub(super) date: &'static str,
     pub(super) tags: Vec<TagId>,
     pub(super) note: Option<&'static str>,
+    pub(super) method: Option<PaymentMethod>,
 }
 
 impl Draft {
@@ -39,6 +40,7 @@ impl Draft {
             date,
             tags: Vec::new(),
             note: None,
+            method: None,
         }
     }
 
@@ -53,7 +55,10 @@ impl Draft {
         let counterparty: CounterpartyId<K> = self.counterparty.into();
         let note = self.note.map(Note::parse).transpose()?.flatten();
         let tags = TagSet::new(self.tags.iter().copied())?;
-        let description = Description::new(counterparty).noted(note).tagged(tags);
+        let description = Description::new(counterparty)
+            .noted(note)
+            .tagged(tags)
+            .paid_with(self.method)?;
         Ok(EntryDetails::new(posting, description))
     }
 }

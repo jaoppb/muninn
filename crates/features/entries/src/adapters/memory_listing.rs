@@ -51,6 +51,9 @@ fn admitted<K: Listable>(found: &EntryProfile<K>, criteria: &Criteria) -> bool {
         && criteria
             .accounts_and_tags()
             .admits(posting.account(), description.tags())
+        && criteria
+            .accounts_and_tags()
+            .admits_method(description.method())
 }
 
 /// Whether the text is in the note or in the name of the counterparty.

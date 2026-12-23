@@ -3,6 +3,7 @@
 mod expense;
 mod income;
 mod list;
+mod method;
 
 use muninn_core::money::Money;
 use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput};
@@ -18,6 +19,7 @@ use crate::domain::{
 pub(super) use expense::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody};
 pub(super) use income::{AmendIncomeBody, IncomeResource, RegisterIncomeBody};
 pub(super) use list::EntryList;
+use method::{PaymentMethodBody, PaymentMethodInput};
 
 /// What moves the balance, as sent.
 #[derive(Deserialize, ToSchema)]
@@ -130,6 +132,11 @@ fn annotated<K: EntryKind>(
     let tags = TagSet::new(tags.collect::<Result<Vec<_>, _>>()?);
     let tags = tags.map_err(|_| ErrorCode::TooManyTags.naming("tagIds"))?;
     Ok(description.noted(note.flatten()).tagged(tags))
+}
+
+/// The method of a description, as sent back.
+fn method_of<K: EntryKind>(description: &Description<K>) -> Option<PaymentMethodBody> {
+    description.method().map(PaymentMethodBody::from)
 }
 
 /// The note of a description, as sent back.

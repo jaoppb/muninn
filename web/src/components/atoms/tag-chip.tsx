@@ -10,12 +10,15 @@ interface Props {
   name: string;
   // Makes the chip removable.
   onRemove?: () => void;
+  // Keeps the remove button in place but inert.
+  disabled?: boolean;
   // Makes the chip a toggle, such as a filter.
   onToggle?: () => void;
   selected?: boolean;
 }
 
-function TagChip({ name, onRemove, onToggle, selected = false }: Props): VNode {
+function TagChip(props: Props): VNode {
+  const { name, onRemove, onToggle, selected = false, disabled = false } = props;
   const { t } = useI18n();
   if (onToggle !== undefined) {
     return (
@@ -35,9 +38,10 @@ function TagChip({ name, onRemove, onToggle, selected = false }: Props): VNode {
       {onRemove === undefined ? null : (
         <button
           type="button"
-          class={`inline-flex size-6 cursor-pointer items-center justify-center rounded-full ${focusRing}`}
+          class={`inline-flex size-6 cursor-pointer items-center justify-center rounded-full disabled:cursor-default ${focusRing}`}
           aria-label={t("picker.tags_remove", { name })}
           onClick={onRemove}
+          disabled={disabled}
         >
           <Icon name="close" class="!size-3.5" />
         </button>

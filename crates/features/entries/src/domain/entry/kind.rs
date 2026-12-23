@@ -5,6 +5,7 @@ use std::fmt;
 use muninn_core::event_store::AggregateId;
 use muninn_core::typed_id;
 
+use super::MethodKind;
 use crate::domain::{ItemKind, PlaceKind, SourceKind};
 
 typed_id! {
@@ -43,6 +44,9 @@ pub trait EntryKind: Copy + fmt::Debug + Eq + Send + Sync + 'static {
     const STREAM_TYPE: &'static str;
     /// Which way its money goes.
     const FLOW: Flow;
+
+    /// Whether such an entry can be paid by `method`.
+    fn accepts(method: MethodKind) -> bool;
 }
 
 /// The id of the counterparty of a kind.
@@ -57,6 +61,10 @@ impl EntryKind for ExpenseKind {
 
     const STREAM_TYPE: &'static str = "entries.expense";
     const FLOW: Flow = Flow::Outflow;
+
+    fn accepts(_method: MethodKind) -> bool {
+        true
+    }
 }
 
 /// Money entering a bank account.
@@ -68,4 +76,9 @@ impl EntryKind for IncomeKind {
 
     const STREAM_TYPE: &'static str = "entries.income";
     const FLOW: Flow = Flow::Inflow;
+
+    /// A debit card pays, it does not receive.
+    fn accepts(method: MethodKind) -> bool {
+        method != MethodKind::Debit
+    }
 }

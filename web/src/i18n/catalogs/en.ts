@@ -46,6 +46,7 @@ const en = {
   "error.invalid_amount": "Enter an amount above zero.",
   "error.invalid_note": "This note is too long or has characters that are not allowed.",
   "error.too_many_tags": "Use at most 20 tags.",
+  "error.method_not_accepted": "This payment method cannot be used here.",
   brand: "Muninn",
   "common.close": "Close",
   "common.loading": "Loading…",

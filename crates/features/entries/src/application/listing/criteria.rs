@@ -1,10 +1,9 @@
 //! Which entries a list shows. The conditions combine with AND.
 
-use std::collections::BTreeSet;
-
 use muninn_core::calendar::CalendarDate;
 
-use crate::domain::{AccountId, EntryState, SearchKey, TagId, TagSet};
+use super::Among;
+use crate::domain::{AccountId, EntryState, SearchKey};
 
 /// The days a list covers, both ends included.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -97,63 +96,6 @@ impl Selection {
     #[must_use]
     pub const fn state(&self) -> ListedState {
         self.state
-    }
-}
-
-/// Some ids, none meaning no restriction.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Named<I>(BTreeSet<I>);
-
-impl<I> Default for Named<I> {
-    fn default() -> Self {
-        Self(BTreeSet::new())
-    }
-}
-
-/// The accounts and tags to keep to. An entry matches any one of each; none named means all.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Among {
-    accounts: Named<AccountId>,
-    tags: Named<TagId>,
-}
-
-impl Among {
-    /// Keeping to `accounts` and `tags`.
-    #[must_use]
-    pub fn new(
-        accounts: impl IntoIterator<Item = AccountId>,
-        tags: impl IntoIterator<Item = TagId>,
-    ) -> Self {
-        Self {
-            accounts: Named(accounts.into_iter().collect()),
-            tags: Named(tags.into_iter().collect()),
-        }
-    }
-
-    /// The accounts named.
-    pub fn accounts(&self) -> impl Iterator<Item = AccountId> + '_ {
-        self.accounts.0.iter().copied()
-    }
-
-    /// The tags named.
-    pub fn tags(&self) -> impl Iterator<Item = TagId> + '_ {
-        self.tags.0.iter().copied()
-    }
-
-    /// Whether an entry on `account` with `tags` matches.
-    #[must_use]
-    pub fn admits(&self, account: AccountId, tags: &TagSet) -> bool {
-        let accounts = &self.accounts.0;
-        let on_account = accounts.is_empty() || accounts.contains(&account);
-        let tagged = self.tags.0.is_empty() || self.tags().any(|tag| tags.contains(tag));
-        on_account && tagged
-    }
-
-    /// The same, on `account` alone.
-    #[must_use]
-    pub fn restricted_to(mut self, account: AccountId) -> Self {
-        self.accounts = Named(BTreeSet::from([account]));
-        self
     }
 }
 

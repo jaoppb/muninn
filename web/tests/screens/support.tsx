@@ -8,6 +8,8 @@ interface Reply {
   readonly status: number;
   readonly body: unknown;
   readonly headers?: Record<string, string>;
+  // Holds the reply back until this settles.
+  readonly after?: Promise<void>;
 }
 
 // One reply, or one per call with the last repeated. `unreachable` answers nothing.
@@ -58,9 +60,8 @@ function open(path: string, routes: Routes) {
         return Promise.reject(new TypeError(`no answer to ${key}`));
       }
       const headers = found.headers ?? {};
-      return Promise.resolve(
-        new Response(JSON.stringify(found.body), { status: found.status, headers }),
-      );
+      const response = new Response(JSON.stringify(found.body), { status: found.status, headers });
+      return (found.after ?? Promise.resolve()).then(() => response);
     },
   });
   const sent = (key: string) => requests.filter((request) => keyOf(request) === key);

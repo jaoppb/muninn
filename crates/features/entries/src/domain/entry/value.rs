@@ -6,7 +6,7 @@ use std::fmt;
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
 
-use super::{AccountId, CounterpartyId, EntryKind};
+use super::{AccountId, Description, EntryKind};
 use crate::domain::TagId;
 
 /// The most characters a note has.
@@ -149,58 +149,6 @@ impl Posting {
     #[must_use]
     pub const fn account(&self) -> AccountId {
         self.account
-    }
-}
-
-/// What explains an entry: who is on the other side, a note and tags.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Description<K: EntryKind> {
-    counterparty: CounterpartyId<K>,
-    note: Option<Note>,
-    tags: TagSet,
-}
-
-impl<K: EntryKind> Description<K> {
-    /// An entry with `counterparty`, without note or tags.
-    #[must_use]
-    pub fn new(counterparty: CounterpartyId<K>) -> Self {
-        Self {
-            counterparty,
-            note: None,
-            tags: TagSet::default(),
-        }
-    }
-
-    /// The same with `note`.
-    #[must_use]
-    pub fn noted(mut self, note: Option<Note>) -> Self {
-        self.note = note;
-        self
-    }
-
-    /// The same with `tags`.
-    #[must_use]
-    pub fn tagged(mut self, tags: TagSet) -> Self {
-        self.tags = tags;
-        self
-    }
-
-    /// The place or source.
-    #[must_use]
-    pub const fn counterparty(&self) -> CounterpartyId<K> {
-        self.counterparty
-    }
-
-    /// The note.
-    #[must_use]
-    pub const fn note(&self) -> Option<&Note> {
-        self.note.as_ref()
-    }
-
-    /// The tags.
-    #[must_use]
-    pub const fn tags(&self) -> &TagSet {
-        &self.tags
     }
 }
 

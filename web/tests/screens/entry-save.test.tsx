@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/preact";
+import { fireEvent, screen, waitFor } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { today } from "../../src/i18n/date.ts";
 import { violations } from "../components/support.tsx";
@@ -63,6 +63,7 @@ describe("adding an expense", () => {
       placeId: "p",
       tagIds: ["t"],
       note: "bread",
+      method: { type: "pix" },
     });
     expect(screen.getByText("Expense saved")).toBeTruthy();
     expect(document.activeElement).toBe(button);
@@ -184,6 +185,28 @@ describe("a save the server refuses", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("This place is archived.");
     await waitFor(() => expect(picker("Place").value).toBe(""));
     expect(sent("GET /places")).toHaveLength(2);
+  });
+});
+
+describe("a save in flight", () => {
+  it("keeps each tag's remove button, disabled until the save ends", async () => {
+    const held = Promise.withResolvers<void>();
+    const refused = { ...refusal(unavailable, "unavailable"), after: held.promise };
+    await add({ "POST /expenses": refused });
+    await fill();
+    await choose("Tags", "merc");
+    const remove = () =>
+      screen.getByRole<HTMLButtonElement>("button", { name: "Remove tag mercado" });
+
+    press("Save");
+
+    await waitFor(() => expect(remove().disabled).toBe(true));
+    held.resolve();
+    await waitFor(() => expect(remove().disabled).toBe(false));
+    fireEvent.click(remove());
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Remove tag mercado" })).toBeNull(),
+    );
   });
 });
 

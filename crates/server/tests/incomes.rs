@@ -78,7 +78,8 @@ impl Signed<'_> {
 
 fn income(minor_units: i64, date: &str) -> Value {
     json!({"id": INCOME, "value": {"minorUnits": minor_units}, "date": date,
-        "accountId": ACCOUNT, "sourceId": SOURCE, "tagIds": [TAG, TAG], "note": " salário "})
+        "accountId": ACCOUNT, "sourceId": SOURCE, "tagIds": [TAG, TAG], "note": " salário ",
+        "method": {"type": "ted"}})
 }
 
 /// `value` with `field` replaced.
@@ -101,6 +102,7 @@ fn amendment(minor_units: i64, version: u64) -> Value {
 fn resource(minor_units: i64, date: &str, version: u64) -> Value {
     json!({"id": INCOME, "value": {"minorUnits": minor_units, "currency": "BRL"}, "date": date,
         "accountId": ACCOUNT, "sourceId": SOURCE, "tagIds": [TAG], "note": "salário",
+        "method": {"type": "ted"},
         "voided": false, "version": version})
 }
 
@@ -147,6 +149,7 @@ fn refusals(her: &Signed<'_>) -> Outcome<Vec<(StatusCode, Value)>> {
         ("sourceId", json!(OTHER)),
         ("sourceId", json!(PLACE)),
         ("placeId", json!(PLACE)),
+        ("method", json!({"type": "debit"})),
     ];
     let answers = bad.map(|(field, value)| her.post("/incomes", with(good.clone(), field, value)));
     answers
@@ -169,6 +172,10 @@ fn a_registration_that_cannot_be_is_refused() {
         unknown.clone(),
         unknown,
         (StatusCode::BAD_REQUEST, json!("invalid_request")),
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            json!("method_not_accepted"),
+        ),
     ];
     assert_eq!(refusals(&her).unwrap(), expected);
     let archive = format!("/sources/{SOURCE}/archive");
@@ -185,7 +192,7 @@ fn a_registration_that_cannot_be_is_refused() {
 /// An expense under the id of the income.
 fn expense_with_the_same_id(minor_units: i64) -> Value {
     json!({"id": INCOME, "value": {"minorUnits": minor_units}, "date": "2026-02-02",
-        "accountId": ACCOUNT, "placeId": PLACE})
+        "accountId": ACCOUNT, "placeId": PLACE, "method": {"type": "debit"}})
 }
 
 #[test]

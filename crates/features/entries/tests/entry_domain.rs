@@ -5,7 +5,8 @@ use muninn_core::event_store::Aggregate as _;
 use muninn_core::money::{Currency, Money};
 use muninn_entries::domain::{
     AccountId, Amount, Description, Entry, EntryDetails, EntryError, EntryEvent, EntryState,
-    ExpenseKind, InvalidNote, Note, PlaceId, Posting, TagId, TagSet, TooManyTags,
+    ExpenseKind, IncomeKind, InvalidNote, MethodNotAccepted, Note, PaymentMethod, PlaceId, Posting,
+    SourceId, TagId, TagSet, TooManyTags,
 };
 
 fn details(minor_units: i64) -> Option<EntryDetails<ExpenseKind>> {
@@ -83,4 +84,31 @@ fn a_voided_entry_takes_no_change() {
 fn nothing_happens_before_the_registration() {
     let history = [EntryEvent::<ExpenseKind>::Voided];
     assert_eq!(Entry::fold(&history), Err(EntryError::Unregistered));
+}
+
+const METHODS: [PaymentMethod; 5] = [
+    PaymentMethod::Pix,
+    PaymentMethod::Boleto(None),
+    PaymentMethod::Debit,
+    PaymentMethod::Cash,
+    PaymentMethod::Ted,
+];
+
+#[test]
+fn an_expense_takes_every_payment_method() {
+    let description = Description::<ExpenseKind>::new(PlaceId::from(Uuid::from_u128(2)));
+    for method in METHODS {
+        let paid = description.clone().paid_with(Some(method)).unwrap();
+        assert_eq!(paid.method(), Some(method));
+    }
+}
+
+#[test]
+fn an_income_takes_every_method_but_debit() {
+    let description = Description::<IncomeKind>::new(SourceId::from(Uuid::from_u128(2)));
+    for method in METHODS {
+        let paid = description.clone().paid_with(Some(method));
+        let refused = paid == Err(MethodNotAccepted);
+        assert_eq!(refused, method == PaymentMethod::Debit);
+    }
 }

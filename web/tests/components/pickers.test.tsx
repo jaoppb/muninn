@@ -97,12 +97,12 @@ describe("a place or source picker", () => {
   });
 });
 
-describe("the tag picker", () => {
-  const tags = [
-    { id: "1", name: "mercado" },
-    { id: "2", name: "viagem" },
-  ];
+const tags = [
+  { id: "1", name: "mercado" },
+  { id: "2", name: "viagem" },
+];
 
+describe("the tag picker", () => {
   function tagPicker() {
     const onChange = vi.fn();
     const onCreate = vi.fn();
@@ -144,6 +144,35 @@ describe("the tag picker", () => {
     fireEvent.keyDown(input, { key: "Backspace" });
 
     expect(onChange.mock.calls).toEqual([[[]], [[]]]);
+  });
+});
+
+describe("the tag picker while disabled", () => {
+  it("dims as a whole and keeps a disabled remove button on each tag while disabled", () => {
+    const onChange = vi.fn();
+    show(
+      <TagPicker
+        options={tags}
+        selected={tags}
+        onChange={onChange}
+        onCreate={vi.fn()}
+        disabled={true}
+      />,
+    );
+    const buttons = tags.map(({ name }) =>
+      screen.getByRole<HTMLButtonElement>("button", { name: `Remove tag ${name}` }),
+    );
+
+    for (const button of buttons) {
+      button.focus();
+      button.click();
+      expect(button.disabled).toBe(true);
+      expect(document.activeElement).not.toBe(button);
+    }
+
+    expect(onChange).not.toHaveBeenCalled();
+    const label = screen.getByText("Tags", { selector: "label" });
+    expect(label.parentElement?.classList.contains("opacity-50")).toBe(true);
   });
 });
 
