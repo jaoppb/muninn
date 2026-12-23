@@ -6,15 +6,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ## [Unreleased]
 
-### Added
-
-- The month view, `GET /months/{YYYY-MM}`: income, expenses, net, totals by tag and by bank account with balances at the start and end of the month, one section per currency, from the new read-only `reports` slice. An existing database must be rebuilt once with `muninn read-models rebuild reports.months` before the server starts (#18, #116)
-- `GET /entries` and `GET /accounts/{id}/entries` list expenses and incomes together, filtered by period, account, tag, kind, state and text in the place, source or note, newest date first with cursor paging. An existing database must run `muninn read-models rebuild --all` once after upgrading, or the server refuses to start (#17, #118)
-- Registering expenses and incomes in the web app: the Add entry dialog behind the Add button, with an Expense/Income toggle, places, sources and tags created by typing their name, the last used bank account preselected, and "Save and add another" (#28, #119)
-- The month view as the home screen of the web app: income, expenses and balance per currency, totals by tag and by bank account with balances at the start and end of the month, previous and next months kept in the address, and links from each total to its entries (#30, #121)
-- The entries list in the web app: search and filters by period, accounts, kind and tags kept in the address, pages loaded on demand, voided entries on request, and amending or voiding an entry from its row (#29, #126)
-
-## [0.1.0-rc.1] - 2026-12-23
+## [0.1.0] - 2026-12-23
 
 ### Added
 
@@ -42,11 +34,16 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - Expenses through the API: register, amend, void and get one, paid from a bank account at one of the person's places with an optional note and tags; account balances now follow them (#15, #108)
 - A release pipeline: merging the pull request of `just release-bump` tags the version, publishes the multi-arch image `ghcr.io/jaoppb/muninn` with a build provenance attestation and creates the GitHub release from the changelog; the self-hosting guide now pulls that image (#32, #110)
 - Incomes through the API: register, amend, void and get one, received into a bank account from one of the person's sources with an optional note and tags; account balances follow them. **Upgrade note** (pre-release, development databases only): the `entries` migration 3 changed in place, so a database that already applied it refuses to start; delete the database file (#16, #112)
+- The month view, `GET /months/{YYYY-MM}`: income, expenses, net, totals by tag and by bank account with balances at the start and end of the month, one section per currency, from the new read-only `reports` slice. An existing database must be rebuilt once with `muninn read-models rebuild reports.months` before the server starts (#18, #116)
+- `GET /entries` and `GET /accounts/{id}/entries` list expenses and incomes together, filtered by period, account, tag, kind, state and text in the place, source or note, newest date first with cursor paging. An existing database must run `muninn read-models rebuild --all` once after upgrading, or the server refuses to start (#17, #118)
+- Registering expenses and incomes in the web app: the Add entry dialog behind the Add button, with an Expense/Income toggle, places, sources and tags created by typing their name, the last used bank account preselected, and "Save and add another" (#28, #119)
+- The month view as the home screen of the web app: income, expenses and balance per currency, totals by tag and by bank account with balances at the start and end of the month, previous and next months kept in the address, and links from each total to its entries (#30, #121)
+- The entries list in the web app: search and filters by period, accounts, kind and tags kept in the address, pages loaded on demand, voided entries on request, and amending or voiding an entry from its row (#29, #126)
 
 ### Changed
 
 - The API's base path is defined once in the server's code; no request or response changes (#95, #105)
 - The OpenAPI document states the API base once, in a `servers` entry `/api/v1`, with every path relative to it; request URLs are unchanged, but a client generated from the document has to take the base from that entry (#96, #109)
 
-[Unreleased]: https://github.com/jaoppb/muninn/compare/v0.1.0-rc.1...HEAD
-[0.1.0-rc.1]: https://github.com/jaoppb/muninn/compare/v0.0.0...v0.1.0-rc.1
+[Unreleased]: https://github.com/jaoppb/muninn/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/jaoppb/muninn/compare/v0.0.0...v0.1.0
