@@ -5,28 +5,26 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::rejection::{JsonRejection, PathRejection};
 use axum::extract::{FromRef, Path, State};
-use axum::http::{StatusCode, header};
-use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{API_BASE, Actor, ErrorBody, ErrorCode, Failure, etag};
+use axum::response::IntoResponse;
+use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use super::super::ExpenseService;
 use super::super::extract::Caller;
 use super::super::serve::read;
-use super::super::wire::{VersionBody, item_id};
+use super::super::wire::VersionBody;
 use super::extract::{Target, key, request};
-use super::refusal::{Counterparty, refusal, refused};
+use super::refusal::Counterparty;
+use super::serve::{HttpEntry, amended, chosen, registered, shown, voided};
 use super::wire::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody};
-use crate::domain::{EntryProfile, ExpenseKind};
+use crate::domain::ExpenseKind;
 
-const PLACE: Counterparty =
-    Counterparty::new("placeId", ErrorCode::UnknownPlace).archived_as(ErrorCode::PlaceArchived);
-
-/// An expense as the answer to a request for it, with its `ETag`.
-fn answer(found: &EntryProfile<ExpenseKind>) -> impl IntoResponse + use<> {
-    let headers = AppendHeaders([(header::ETAG, etag(found.version()))]);
-    (headers, Json(ExpenseResource::from(found)))
+impl HttpEntry for ExpenseKind {
+    const COLLECTION: &'static str = "expenses";
+    const COUNTERPARTY: Counterparty =
+        Counterparty::new("placeId", ErrorCode::UnknownPlace).archived_as(ErrorCode::PlaceArchived);
+    type Resource = ExpenseResource;
 }
 
 /// Register an expense. It lowers the balance of the account.
@@ -53,14 +51,9 @@ async fn register(
     body: Result<Json<RegisterExpenseBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let unreadable = || ErrorCode::InvalidRequest.naming("id");
-    let entry_id = item_id(&body.entry_id).ok_or_else(unreadable)?;
-    let details = body.details()?;
-    let found = service.register(request(&caller, entry_id), details).await;
-    let found = found.map_err(|error| refusal(&error, PLACE))?;
-    let location = format!("{API_BASE}/expenses/{entry_id}");
-    let headers = AppendHeaders([(header::LOCATION, location)]);
-    Ok((StatusCode::CREATED, headers, answer(&found)))
+    let entry_id = chosen(&body.entry_id)?;
+    let request = (request(&caller, entry_id), entry_id);
+    registered(&service, request, body.details()?).await
 }
 
 /// One expense, voided or not.
@@ -81,9 +74,7 @@ async fn get(
     actor: Actor,
     path: Result<Path<String>, PathRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let found = service.get(key(actor, path)?).await;
-    let found = found.map_err(|error| refusal(&error, PLACE))?;
-    Ok(answer(&found))
+    shown(&service, key(actor, path)?).await
 }
 
 /// Replace the values of an expense. The same values again record nothing. Archived records the
@@ -119,10 +110,7 @@ async fn amend(
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
     let seen = target.seen(body.version)?;
-    let details = body.details()?;
-    let found = service.amend(seen.edit(), details).await;
-    let found = found.map_err(|error| refused(&error, seen.precondition(), PLACE))?;
-    Ok(answer(&found))
+    amended(&service, seen, body.details()?).await
 }
 
 /// Void an expense: the balance is restored and the expense takes no change. There is no way back.
@@ -155,9 +143,7 @@ async fn void(
     body: Result<Json<VersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let seen = target.seen(read(body)?.version)?;
-    let found = service.void(seen.edit()).await;
-    let found = found.map_err(|error| refused(&error, seen.precondition(), PLACE))?;
-    Ok(answer(&found))
+    voided(&service, seen).await
 }
 
 pub(in crate::adapters::http) fn routes<S>() -> OpenApiRouter<S>

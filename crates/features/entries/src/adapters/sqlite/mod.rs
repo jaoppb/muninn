@@ -14,8 +14,8 @@ use muninn_shared::store::Store;
 use muninn_shared::store::migrations::{Migration, SliceMigrations};
 
 pub use entry::{
-    EntriesReadModel, ExpenseCodec, ExpensesReadModel, SqliteEntries, SqliteEntryKind,
-    SqliteExpenses, SqliteFlows,
+    EntriesReadModel, ExpenseCodec, ExpensesReadModel, IncomeCodec, IncomesReadModel,
+    SqliteEntries, SqliteEntryKind, SqliteExpenses, SqliteFlows, SqliteIncomes,
 };
 pub use kinds::{
     PlaceCodec, PlacesReadModel, SourceCodec, SourcesReadModel, SqliteKind, TagCodec, TagsReadModel,

@@ -9,9 +9,11 @@ use muninn_accounts::adapters::sqlite::SqliteAccounts;
 use muninn_accounts::application::AccountBook;
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::AnyStandings;
-use muninn_entries::adapters::http::{ExpenseService, PlaceService, SourceService, TagService};
+use muninn_entries::adapters::http::{
+    ExpenseService, IncomeService, PlaceService, SourceService, TagService,
+};
 use muninn_entries::adapters::sqlite::{
-    SqliteExpenses, SqliteFlows, SqlitePlaces, SqliteSources, SqliteTags,
+    SqliteExpenses, SqliteFlows, SqliteIncomes, SqlitePlaces, SqliteSources, SqliteTags,
 };
 use muninn_entries::application::{EntryBook, ItemBook, References};
 use muninn_identity::adapters::http::Service;
@@ -36,56 +38,84 @@ impl Pepper for StorePepper {
     }
 }
 
-/// The use cases of the `entries` slice over the store.
+/// The named items of the `entries` slice.
 #[derive(Debug, Clone)]
-struct Entries {
+struct Items {
     tags: Arc<TagService>,
     places: Arc<PlaceService>,
     sources: Arc<SourceService>,
+}
+
+/// The books of each kind of entry.
+#[derive(Debug, Clone)]
+struct Books {
     expenses: Arc<ExpenseService>,
+    incomes: Arc<IncomeService>,
+}
+
+/// The use cases of the `entries` slice over the store.
+#[derive(Debug, Clone)]
+struct Entries {
+    items: Items,
+    books: Books,
 }
 
 impl Entries {
     fn new(store: &Store, clock: Arc<dyn Clock>, accounts: Arc<AccountService>) -> Self {
-        let expenses = expenses(store, clock.clone(), accounts);
-        let tags = SqliteTags::new(store.clone());
-        let places = SqlitePlaces::new(store.clone());
-        let sources = SqliteSources::new(store.clone());
+        let standings = AnyStandings::new(BookStandings::new(accounts));
         Self {
-            tags: Arc::new(ItemBook::new(tags, clock.clone())),
-            places: Arc::new(ItemBook::new(places, clock.clone())),
-            sources: Arc::new(ItemBook::new(sources, clock)),
-            expenses,
+            items: items(store, &clock),
+            books: Books {
+                expenses: expenses(store, Arc::clone(&clock), standings.clone()),
+                incomes: incomes(store, clock, standings),
+            },
         }
     }
 
     fn tags(&self) -> Arc<TagService> {
-        Arc::clone(&self.tags)
+        Arc::clone(&self.items.tags)
     }
 
     fn places(&self) -> Arc<PlaceService> {
-        Arc::clone(&self.places)
+        Arc::clone(&self.items.places)
     }
 
     fn sources(&self) -> Arc<SourceService> {
-        Arc::clone(&self.sources)
+        Arc::clone(&self.items.sources)
     }
 
     fn expenses(&self) -> Arc<ExpenseService> {
-        Arc::clone(&self.expenses)
+        Arc::clone(&self.books.expenses)
+    }
+
+    fn incomes(&self) -> Arc<IncomeService> {
+        Arc::clone(&self.books.incomes)
     }
 }
 
-fn expenses(
-    store: &Store,
-    clock: Arc<dyn Clock>,
-    accounts: Arc<AccountService>,
-) -> Arc<ExpenseService> {
-    let standings = AnyStandings::new(BookStandings::new(accounts));
+fn items(store: &Store, clock: &Arc<dyn Clock>) -> Items {
+    let tags = SqliteTags::new(store.clone());
+    let places = SqlitePlaces::new(store.clone());
+    let sources = SqliteSources::new(store.clone());
+    Items {
+        tags: Arc::new(ItemBook::new(tags, Arc::clone(clock))),
+        places: Arc::new(ItemBook::new(places, Arc::clone(clock))),
+        sources: Arc::new(ItemBook::new(sources, Arc::clone(clock))),
+    }
+}
+
+fn expenses(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Arc<ExpenseService> {
     let places = SqlitePlaces::new(store.clone());
     let references = References::new(places, SqliteTags::new(store.clone()), standings);
     let expenses = SqliteExpenses::new(store.clone());
     Arc::new(EntryBook::new(expenses, references, clock))
+}
+
+fn incomes(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Arc<IncomeService> {
+    let sources = SqliteSources::new(store.clone());
+    let references = References::new(sources, SqliteTags::new(store.clone()), standings);
+    let incomes = SqliteIncomes::new(store.clone());
+    Arc::new(EntryBook::new(incomes, references, clock))
 }
 
 /// The state of the router.
@@ -142,6 +172,12 @@ impl FromRef<AppState> for Arc<SourceService> {
 impl FromRef<AppState> for Arc<ExpenseService> {
     fn from_ref(state: &AppState) -> Self {
         state.entries.expenses()
+    }
+}
+
+impl FromRef<AppState> for Arc<IncomeService> {
+    fn from_ref(state: &AppState) -> Self {
+        state.entries.incomes()
     }
 }
 

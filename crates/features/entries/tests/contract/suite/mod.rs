@@ -2,6 +2,7 @@
 
 mod behaviours;
 mod entry_behaviours;
+mod entry_ids;
 mod entry_isolation;
 mod entry_references;
 mod entry_support;
