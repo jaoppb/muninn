@@ -60,6 +60,38 @@ colors:
   theme-dark-text-dark: "#f5f5f3"
   overlay: "#10101280"
   overlay-dark: "#000000b2"
+  tint-red-bg: "#fbdcd3"
+  tint-red-bg-dark: "#431c12"
+  tint-red-fg: "#9a3216"
+  tint-red-fg-dark: "#ff9d84"
+  tint-orange-bg: "#ffe3c2"
+  tint-orange-bg-dark: "#3d2405"
+  tint-orange-fg: "#864700"
+  tint-orange-fg-dark: "#ffb266"
+  tint-amber-bg: "#f3edb0"
+  tint-amber-bg-dark: "#332f05"
+  tint-amber-fg: "#625800"
+  tint-amber-fg-dark: "#e3d35a"
+  tint-green-bg: "#e2efbf"
+  tint-green-bg-dark: "#233209"
+  tint-green-fg: "#446208"
+  tint-green-fg-dark: "#b3d96b"
+  tint-teal-bg: "#cdf0ec"
+  tint-teal-bg-dark: "#06322f"
+  tint-teal-fg: "#0b5e58"
+  tint-teal-fg-dark: "#5fd6cb"
+  tint-blue-bg: "#dbe9fd"
+  tint-blue-bg-dark: "#102a4d"
+  tint-blue-fg: "#1c529f"
+  tint-blue-fg-dark: "#8fbcff"
+  tint-purple-bg: "#eadffc"
+  tint-purple-bg-dark: "#2a1b4a"
+  tint-purple-fg: "#5f31a3"
+  tint-purple-fg-dark: "#c2a5ff"
+  tint-pink-bg: "#fcdfee"
+  tint-pink-bg-dark: "#43122e"
+  tint-pink-fg: "#951d63"
+  tint-pink-fg-dark: "#ff96c8"
 typography:
   display:
     fontFamily: "Familjen Grotesk"
@@ -198,7 +230,7 @@ Colour keys are the Figma `Color` variables without the `color/` prefix and with
 
 To open a node, add `?node-id=` to the file link with the colon replaced by a hyphen.
 
-Pages: Cover `0:1`, Brand `58:2`, Foundations `7:70`, Components `7:71`, Access `7:72`, Bank accounts `7:73`, Add entry `7:74`, Entries `7:75`, Month `7:76`.
+Pages: Cover `0:1`, Brand `58:2`, Foundations `7:70`, Components `7:71`, Access `7:72`, Bank accounts `7:73`, Add entry `7:74`, Entries `7:75`, Month `7:76`, Cards `100:15346`.
 
 Screen frames, each state as `1440` then `390` wide:
 
@@ -215,6 +247,7 @@ Screen frames, each state as `1440` then `390` wide:
 - **Filters** (section `33:1636`): narrow sheet n/a `33:1637`.
 - **Amend entry** (section `33:1682`): prefilled `33:1683` `33:1874`; submitting `33:1935` `33:2120`; field errors `33:2184` `33:2363`; server error `33:2424` `33:2607`.
 - **Void entry** (section `33:2672`): confirm `33:2673` `33:2806`; submitting `33:2822` `33:2958`; server error `33:2976` `33:3113`.
+- **Create item and brand suggestion** (section `134:33104`, Add entry page): default `134:33105` `134:33156`; picker open `134:33183` `134:33505`; brand suggested `134:33804` `134:33930`; tag with colour `134:34033` `134:34358`; name in use `134:34660` `134:34711`; submitting `134:34738` `134:34793`.
 - **Month** (section `35:155`): default `35:156` `35:267`; income by tag `35:399` `35:486`; previous month `35:594` `35:705`; two currencies `35:837` `35:963`; loading `35:1110` `35:1197`; empty month `35:1261` `35:1300`; no account yet `35:1342` `35:1381`; error `35:1423` `35:1462`.
 
 ## Overview
@@ -248,6 +281,10 @@ Warm neutral greys with one gold accent and semantic colours for money and feedb
 - **Borders** (`border-default` for cards and dividers, `border-control` for inputs, secondary buttons and menus).
 - **Inverse** (`bg-inverse`, `text-inverse`): toasts.
 
+### Item tints
+
+Eight tints a person may give a bank account, credit card, place, source or tag: red, orange, amber, green, teal, blue, purple and pink. Each is a soft fill (`tint-<name>-bg`) with a strong foreground (`tint-<name>-fg`) for the glyph and the chip text, deep fill and pale foreground in Dark. They tint item tiles and tag chips only, never a brand logo, a control, money or feedback; a selected chip stays gold. No tint is the default: a `bg-subtle` tile with a `text-primary` glyph.
+
 ### Money and feedback
 
 - **Income** (`money-income`) is green. **Expense** (`money-expense`) is the primary text colour; the minus sign carries it.
@@ -260,7 +297,7 @@ The `theme-light-*` and `theme-dark-*` colours paint the theme choices of the us
 
 ### Named Rules
 
-**The One Accent Rule.** Gold is the only accent hue; do not add another. Brand logos keep their own colours and are never used as interface colour.
+**The One Accent Rule.** Gold is the only accent hue; do not add another. The item tints are identity, not accent: a person chooses them for their own items, and nothing else in the interface uses them. Brand logos keep their own colours and are never used as interface colour.
 
 **The Money Colour Rule.** Green means income. An expense is written in the text colour with its sign.
 
@@ -302,7 +339,7 @@ Primary, secondary, ghost and danger, 40px high. Try again is always primary, in
 
 ### Chips
 
-Tag chips are 24px pills: default, removable and selected.
+Tag chips are 24px pills with a 14px glyph before the name (`tag` when none is chosen): default, removable and selected. A tinted chip takes the tint fill and foreground; a selected chip stays `accent-subtle` with `accent-text`.
 
 ### Cards / Containers
 
@@ -310,7 +347,7 @@ Surface background, 1px `border-default`, 12px radius. Stat cards, account cards
 
 ### Inputs / Fields
 
-A label above a 40px control with 12px side padding and a 1px `border-control` outline. Focus is a 2px `accent-graphic` outline, error a 2px `danger-solid` outline with a message below, disabled a `bg-subtle` fill. Money input, select, date picker, tag picker and entity picker (place, source) share this anatomy. The tag and entity pickers search, and create a new item by typing its name.
+A label above a 40px control with 12px side padding and a 1px `border-control` outline. Focus is a 2px `accent-graphic` outline, error a 2px `danger-solid` outline with a message below, disabled a `bg-subtle` fill. Money input, select, date picker, tag picker and entity picker (place, source) share this anatomy. The tag and entity pickers search and pick existing items, each shown with its icon and name. A typed name that matches nothing shows a `Create "name"` row, which opens a create dialog with the name filled in and the icon picker; nothing is created by typing alone. An account or card chosen in a select shows its icon before the name.
 
 ### Navigation
 
@@ -326,7 +363,21 @@ Table rows under a header when wide, stacked rows when narrow, each as expense, 
 
 ### Logo and marks
 
-The logo is the raven with a gold coin (Brand page `58:2`): a lockup with the wordmark in the sidebar, the mark alone on empty states and a gold tile as the favicon. A place mark is a square tile before a place, source or account: the brand's logo on its own colours for Nubank, Itaú, Inter, Banco do Brasil, Bradesco, Flash, Netflix, Spotify and iCloud, else the first letter on `bg-subtle`.
+The logo is the raven with a gold coin (Brand page `58:2`): a lockup with the wordmark in the sidebar, the mark alone on empty states and a gold tile as the favicon.
+
+### Item icons
+
+Every bank account, credit card, place, source and tag is shown with an icon and its written name; there is no letter tile. The `Item icon` tile (`65:1065`) is 40, 30, 20 or 16px: a Lucide glyph on `bg-subtle`, or a brand logo on its own colours for Nubank, Itaú, Inter, Banco do Brasil, Bradesco, Flash, Netflix, Spotify and iCloud. The glyphs are components on the Components page (`130:829`), grouped as money, places, people and general; with no icon chosen an account draws `bank`, a card `card`, a place `store`, a source `payer` and a tag `tag`. The icon is decorative: the name is the label. A card face stays as drawn, and the card's icon shows where the card is an icon and a name.
+
+The interface icons (`Icon/*`) are a separate set and do not change.
+
+### Icon picker
+
+A 40px `Icon field` button (`131:515`) beside the name field, in the create, account and card dialogs, opens the `Icon picker` (`131:1656`): a popover at 1440, a sheet at 390. It holds a search field, the row of tint swatches (`131:581`), a Default option that clears the icon, and a scrolling grid in named groups, the kind's own group first. The selected glyph has a gold border and a check badge, the selected swatch a ring and a check: selection is never colour alone. A matching brand is preselected under Suggested. The change-icon dialog (`131:2252`) holds the same panel. In management screens an item is an `Item row` (`131:1673`): icon, name and action menu.
+
+### Payment methods
+
+A fixed icon per method, always beside its name (`Payment icon` `131:599`, `Payment option` `131:627`): the official Pix symbol, and Lucide `barcode` (boleto), `wallet-cards` (debit), `banknote` (cash) and `arrow-left-right` (TED), all 24px. The Pix symbol comes from the Central Bank's brand manual: never redraw it or add effects, keep it at 24px or more, in its own green, black or, on dark surfaces, white.
 
 ### Signed-out screens
 
