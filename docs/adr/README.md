@@ -21,3 +21,4 @@ Copy `TEMPLATE.md` to `NNNN-slug.md` with the next number.
 | [0013](0013-request-protection.md) | Request protection |
 | [0014](0014-client-rendered-app-served-by-the-server.md) | A client-rendered web app, embedded in the server |
 | [0015](0015-public-registration-status.md) | A public registration status |
+| [0016](0016-preset-icons-picked-not-typed.md) | Preset icons from a closed catalogue, picked instead of typed |
