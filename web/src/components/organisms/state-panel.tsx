@@ -27,7 +27,7 @@ function StatePanel({ kind, title, body, action, plain = false }: Props): VNode 
       <h2 class="text-title text-text-primary">{title}</h2>
       <p class="text-body text-text-secondary">{body}</p>
       {action === undefined ? null : (
-        <Button variant="secondary" onClick={action.onSelect}>
+        <Button variant={error ? "primary" : "secondary"} onClick={action.onSelect}>
           {action.label ?? t("common.retry")}
         </Button>
       )}

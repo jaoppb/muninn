@@ -1,5 +1,7 @@
 // Before the app knows who is using it. No frame of their own: both reuse approved pieces.
 import type { VNode } from "preact";
+import { LogoMark } from "../components/atoms/logo.tsx";
+import { coin, raven } from "../components/atoms/raven-art.ts";
 import { StatePanel } from "../components/organisms/state-panel.tsx";
 import { useI18n } from "../i18n/context.ts";
 
@@ -12,11 +14,30 @@ function Loading(): VNode {
   );
 }
 
+// The faint raven in the corner of the screen.
+function Backdrop(): VNode {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      class="-right-39.25 -bottom-36.5 md:-right-63 md:-bottom-58.5 pointer-events-none absolute size-140 fill-text-primary opacity-5 md:size-225"
+      viewBox="0 0 922 922"
+    >
+      <g transform="translate(145 0)">
+        <path fill-rule="evenodd" d={raven} />
+        <circle {...coin} />
+      </g>
+    </svg>
+  );
+}
+
 function Unreachable({ onRetry }: { onRetry: () => void }): VNode {
   const { t } = useI18n();
   return (
-    <main class="flex min-h-dvh items-center justify-center p-4">
-      <div class="w-full max-w-100">
+    <main class="relative flex min-h-dvh flex-col items-center justify-center gap-8 overflow-hidden p-4">
+      <Backdrop />
+      <LogoMark class="relative size-24 md:size-32" />
+      <div class="relative w-full max-w-100">
         <StatePanel
           kind="error"
           title={t("error.unknown")}

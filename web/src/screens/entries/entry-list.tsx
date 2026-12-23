@@ -66,7 +66,11 @@ function NextPage({ more, onMore }: { more: More; onMore: () => void }): VNode {
   return (
     <div class="flex flex-col items-center gap-3">
       {failed ? <Alert kind="error" message={t("entries.more_failed")} /> : null}
-      <Button variant="secondary" loading={more === "loading"} onClick={onMore}>
+      <Button
+        variant={failed ? "primary" : "secondary"}
+        loading={more === "loading"}
+        onClick={onMore}
+      >
         {t(failed ? "common.retry" : "entries.load_more")}
       </Button>
     </div>

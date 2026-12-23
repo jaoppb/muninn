@@ -298,7 +298,7 @@ Components are built from scratch in Figma and grouped by Atomic Design layer: a
 
 ### Buttons
 
-Primary, secondary, ghost and danger, 40px high. Each has default, hover, focus (2px `accent-graphic` outline), disabled (45% opacity) and loading states. Icon buttons are 32px, or 44px for touch.
+Primary, secondary, ghost and danger, 40px high. Try again is always primary, in state panels and inline. Each has default, hover, focus (2px `accent-graphic` outline), disabled (45% opacity) and loading states. Icon buttons are 32px, or 44px for touch.
 
 ### Chips
 
@@ -331,6 +331,10 @@ The logo is the raven with a gold coin (Brand page `58:2`): a lockup with the wo
 ### Signed-out screens
 
 A gold panel with the raven, beside the form from 768px up and above it below (`Access panel`). The raven is counterchanged at the seam: `accent-on` on gold in the panel, `accent-solid` on the page. Wide, the raven and its coin cross the seam; narrow, only the coin does. The art is decorative and hidden from assistive technology.
+
+### Server unreachable
+
+The logo mark (128px wide, 96px narrow) above the error state panel, with the large raven and coin at 5% `text-primary` bleeding off the bottom right (Access page `118:4342`, `118:4371`).
 
 ### Motion
 
