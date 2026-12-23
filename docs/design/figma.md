@@ -21,6 +21,7 @@ There is one frame per screen state and width. `en` / `pt-BR` and light / dark a
 | Entries | `7:75` |
 | Month | `7:76` |
 | Cards | `100:15346` |
+| Organize | `145:8` |
 
 ## Foundations
 
@@ -93,6 +94,8 @@ Grouped on the Components page in one section per Atomic Design layer: Atoms `13
 | Statement status | `138:6589` |
 | Statement dates | `138:6590` |
 
+For the Organize section (#71), `Sidebar` gained the Organize item and a `Current=Organize` variant (`144:16803`), `Bottom bar` a variant with nothing current (`144:16836`), `User menu` an optional Organize row (`144:16859`, `Show organize`), `Action menu` an optional Change icon item (`144:16919`, `Show change icon`), and `Icon/tag` (`144:16781`) is the navigation icon.
+
 The item glyphs are Lucide 1.96.0 icons (ISC licence), named `Glyph/<key>` after the catalogue of [`icons.md`](icons.md); `Glyph/barcode` and `Glyph/wallet-cards` serve the payment methods only. The Pix symbol inside `Payment icon` is the vector of the Central Bank's [brand manual](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/I_manual_uso_marca_pix.pdf) 1.6, page 6.
 
 For v0.2.0, `Payment icon` and `Payment option` gained the credit card method (Lucide `credit-card`), `Segmented toggle` a Transfer segment (`Show transfer`, off by default), and `Entry row` the Transfer rows (wide and narrow) and the narrow Carried row of a statement.
@@ -121,6 +124,7 @@ States are drawn where they can happen.
 | Cards | default, loading, empty, error, empty statement, statement closed, partly paid, carried balance, archived card |
 | Card dialogs | add, bank picker, new bank, edit, field error, archive confirm |
 | Statement | pay, pay part, pay error, change due date |
+| Tags (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast, user menu; new tag, rename and change icon dialogs |
 | Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error, one card selected, nothing due, no card yet |
 
 The language switch is the user menu (signed in, see Sign out, menu open) and the link under the card on the signed-out screens.
@@ -388,6 +392,40 @@ The Entries list and its dialogs under the Transfers tab.
 | change due date | `140:29400` | `140:29513` |
 | add card, bank picker | `140:30096` | `140:30267` |
 | new bank | `140:30395` | `140:30583` |
+
+### Organize (page `145:8`)
+
+The management screens. #117 adds its tabs and states beside the Tags ones. Created, renamed, icon changed and unarchived toasts look like the archived one, and "changed elsewhere" like the server error.
+
+#### Tags list frames (section `145:11`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `145:12` | `145:199` |
+| loading | `145:334` | `145:465` |
+| empty | `145:559` | `145:673` |
+| error | `145:751` | `145:863` |
+| row menu | `145:940` | `145:1097` |
+| archived row menu | `145:1222` | `145:1379` |
+| archived toast | `145:1504` | `145:1659` |
+| action failed toast | `145:1781` | `145:1936` |
+| user menu, Organize entry | n/a | `145:2058` |
+
+#### Tags dialogs frames (section `145:7717`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| new tag | `145:7718` | `145:7760` |
+| new tag, name in use | `145:7787` | `145:7829` |
+| new tag, submitting | `145:7856` | `145:7899` |
+| new tag, server error | `145:7927` | `145:7973` |
+| rename, pristine | `145:8004` | `145:8045` |
+| rename, name in use | `145:8071` | `145:8112` |
+| rename, submitting | `145:8138` | `145:8180` |
+| rename, server error | `145:8207` | `145:8252` |
+| change icon | `145:8282` | `145:8858` |
+| change icon, submitting | `145:9419` | `145:9998` |
+| change icon, server error | `145:10562` | `145:11430` |
 
 ## States as shipped in v0.1.0 (#122)
 
