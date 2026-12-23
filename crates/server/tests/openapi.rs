@@ -33,7 +33,7 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
 }
 
 /// Every path of the API, relative to the base the `servers` entry states.
-const PATHS: [&str; 47] = [
+const PATHS: [&str; 50] = [
     "/accounts",
     "/accounts/{id}",
     "/accounts/{id}/archive",
@@ -60,6 +60,7 @@ const PATHS: [&str; 47] = [
     "/places",
     "/places/{id}",
     "/places/{id}/archive",
+    "/places/{id}/change-icon",
     "/places/{id}/rename",
     "/places/{id}/unarchive",
     "/registration",
@@ -69,11 +70,13 @@ const PATHS: [&str; 47] = [
     "/sources",
     "/sources/{id}",
     "/sources/{id}/archive",
+    "/sources/{id}/change-icon",
     "/sources/{id}/rename",
     "/sources/{id}/unarchive",
     "/tags",
     "/tags/{id}",
     "/tags/{id}/archive",
+    "/tags/{id}/change-icon",
     "/tags/{id}/rename",
     "/tags/{id}/unarchive",
     "/transfers",
@@ -125,7 +128,8 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     place_already_archived place_not_archived source_already_archived source_not_archived
     unknown_account unknown_place unknown_source unknown_tag place_archived source_archived
     tag_archived entry_voided
-    invalid_amount invalid_note too_many_tags method_not_accepted same_account transfer_voided";
+    invalid_amount invalid_note too_many_tags method_not_accepted same_account transfer_voided
+    unknown_icon";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {

@@ -3002,7 +3002,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name`",
+            "description": "`invalid_name` or `unknown_icon`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3213,6 +3213,167 @@
           },
           "422": {
             "description": "`place_already_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/places/{id}/change-icon": {
+      "post": {
+        "summary": "Pick another icon for a place, or none.",
+        "operationId": "change_place_icon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The place",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeIconBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The place as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_icon`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3971,7 +4132,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name`",
+            "description": "`invalid_name` or `unknown_icon`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4182,6 +4343,167 @@
           },
           "422": {
             "description": "`source_already_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{id}/change-icon": {
+      "post": {
+        "summary": "Pick another icon for a source, or none.",
+        "operationId": "change_source_icon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeIconBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The source as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_icon`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4698,7 +5020,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name`",
+            "description": "`invalid_name` or `unknown_icon`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4909,6 +5231,167 @@
           },
           "422": {
             "description": "`tag_already_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tags/{id}/change-icon": {
+      "post": {
+        "summary": "Pick another icon for a tag, or none.",
+        "operationId": "change_icon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The tag",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeIconBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The tag as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_icon`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6344,6 +6827,36 @@
         },
         "additionalProperties": false
       },
+      "ChangeIconBody": {
+        "type": "object",
+        "description": "The icon to draw an item with, `null` for none. The field has to be there.",
+        "required": [
+          "icon"
+        ],
+        "properties": {
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon",
+                "description": "The icon, or `null` to clear it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "CorrectOpeningBody": {
         "type": "object",
         "description": "The opening balance and date the account should have had.",
@@ -6375,6 +6888,16 @@
           "name"
         ],
         "properties": {
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
@@ -6394,6 +6917,16 @@
           "name"
         ],
         "properties": {
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
@@ -6413,6 +6946,16 @@
           "name"
         ],
         "properties": {
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
@@ -6724,7 +7267,8 @@
           "too_many_tags",
           "method_not_accepted",
           "same_account",
-          "transfer_voided"
+          "transfer_voided",
+          "unknown_icon"
         ]
       },
       "ExpenseResource": {
@@ -6752,6 +7296,84 @@
             "type": "string"
           }
         }
+      },
+      "Icon": {
+        "type": "string",
+        "description": "A preset icon.",
+        "enum": [
+          "bank",
+          "wallet",
+          "savings",
+          "cash",
+          "coins",
+          "payer",
+          "dollar",
+          "card",
+          "vault",
+          "investment",
+          "chart",
+          "receipt",
+          "percent",
+          "crypto",
+          "exchange",
+          "store",
+          "supermarket",
+          "shopping",
+          "restaurant",
+          "cafe",
+          "bakery",
+          "fast-food",
+          "bar",
+          "fuel",
+          "car",
+          "bus",
+          "train",
+          "plane",
+          "home",
+          "hospital",
+          "pharmacy",
+          "gym",
+          "school",
+          "hotel",
+          "person",
+          "people",
+          "child",
+          "family",
+          "work",
+          "company",
+          "industry",
+          "partner",
+          "care",
+          "government",
+          "tag",
+          "heart",
+          "star",
+          "gift",
+          "book",
+          "games",
+          "music",
+          "movies",
+          "tv",
+          "phone",
+          "internet",
+          "energy",
+          "water",
+          "gas",
+          "repairs",
+          "clothing",
+          "pet",
+          "travel",
+          "recurring",
+          "brand-banco-do-brasil",
+          "brand-bradesco",
+          "brand-flash",
+          "brand-icloud",
+          "brand-inter",
+          "brand-itau",
+          "brand-netflix",
+          "brand-nubank",
+          "brand-spotify"
+        ]
       },
       "IncomeDescriptionFields": {
         "type": "object",
@@ -7390,6 +8012,7 @@
         "required": [
           "id",
           "name",
+          "icon",
           "archived",
           "version"
         ],
@@ -7397,6 +8020,16 @@
           "archived": {
             "type": "boolean",
             "description": "An archived place stays on old expenses and is not offered for new ones."
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "type": "string"
@@ -7781,6 +8414,7 @@
         "required": [
           "id",
           "name",
+          "icon",
           "archived",
           "version"
         ],
@@ -7788,6 +8422,16 @@
           "archived": {
             "type": "boolean",
             "description": "An archived source stays on old incomes and is not offered for new ones."
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "type": "string"
@@ -7850,6 +8494,7 @@
         "required": [
           "id",
           "name",
+          "icon",
           "archived",
           "version"
         ],
@@ -7857,6 +8502,16 @@
           "archived": {
             "type": "boolean",
             "description": "An archived tag stays on old entries and is not offered for new ones."
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "type": "string"

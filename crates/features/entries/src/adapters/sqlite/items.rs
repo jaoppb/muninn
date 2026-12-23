@@ -9,11 +9,11 @@ use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
 use super::{SqliteItems, SqliteKind, port_error};
 use crate::application::{Filter, ItemChange, ItemRepository, PageQuery, PortError, WriteError};
-use crate::domain::{Item, ItemEvent, ItemKey, ItemProfile, ItemState, Name, NameKey};
+use crate::domain::{Icon, Item, ItemEvent, ItemKey, ItemProfile, ItemState, Label, Name, NameKey};
 
 fn select<K: SqliteKind>() -> String {
     let (column, table) = (K::ID_COLUMN, K::TABLE);
-    format!("SELECT {column}, owner_id, name, archived, version FROM {table}")
+    format!("SELECT {column}, owner_id, name, archived, version, icon FROM {table}")
 }
 
 /// A column that does not hold what the adapter wrote.
@@ -28,7 +28,10 @@ fn uuid(row: &Row<'_>, column: usize) -> rusqlite::Result<Uuid> {
 
 fn item<K: SqliteKind>(row: &Row<'_>) -> rusqlite::Result<Item<K>> {
     let name = Name::parse(&row.get::<_, String>(2)?).map_err(|error| invalid(2, error))?;
-    let item = Item::new(name);
+    let icon: Option<String> = row.get(5)?;
+    let icon = icon.map(|key| Icon::parse(&key)).transpose();
+    let icon = icon.map_err(|error| invalid(5, error))?;
+    let item = Item::new(Label::new(name, icon));
     if !row.get::<_, bool>(3)? {
         return Ok(item);
     }
@@ -97,8 +100,9 @@ fn select_page<K: SqliteKind>(
 
 const fn name_of(event: &ItemEvent) -> Option<&Name> {
     match event {
-        ItemEvent::Created(name) | ItemEvent::Renamed(name) => Some(name),
-        ItemEvent::Archived | ItemEvent::Unarchived => None,
+        ItemEvent::Created(label) => Some(label.name()),
+        ItemEvent::Renamed(name) => Some(name),
+        ItemEvent::Archived | ItemEvent::Unarchived | ItemEvent::IconChanged(_) => None,
     }
 }
 

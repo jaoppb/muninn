@@ -16,7 +16,7 @@ fn name(text: &str) -> Option<Name> {
 #[test]
 fn tag_created_v1_decodes() {
     let fixture = include_bytes!("fixtures/entries.TagCreated.v1.json");
-    let expected = TagEvent::Created(name("Alimentação").unwrap());
+    let expected = TagEvent::Created(name("Alimentação").unwrap().into());
     assert_eq!(decoded("entries.TagCreated", fixture), Some(expected));
 }
 

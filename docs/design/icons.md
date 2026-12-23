@@ -141,7 +141,7 @@ The card event is not released yet, so it takes the optional icon in place, with
 
 **Existing items.** No event is written at upgrade. The upcaster of a version 1 creation event gives the brand key whose alias matches the stored name (the institution, for a bank account), compared with the name normalization of #14, else no icon. Its copy of the alias table is frozen in the codec forever; `accounts` and `entries` are isolated from each other, so each is bound by it.
 
-**Read models.** A SQL migration per slice adds the column and fills it with the same match, and must give what a replay gives. The `entries` item tables have `name_key` for this. The bank account table has no folded column, and SQLite folds only ASCII case, so #142 has to settle how `Itaú` becomes `brand-itau` there.
+**Read models.** A SQL migration per slice adds the column. The `entries` item tables are filled by a replay, not by the migration: the upcaster matches the name an item was created with, which a renamed item no longer has in its table and SQL cannot read from the encrypted event. So the tag, place and source read models have a new revision, and upgrading needs `muninn read-models rebuild --all`. The bank account follow-up (#142) settles how its table is filled.
 
 **Colour** is reserved beside the icon: an optional stable key from a closed palette in `crates/core`, never a hex value, on every kind, in the same creation events, changed by its own event and action. It tints non-brand glyphs and tag chips only. #147 decides the palette with #129 and amends the One Accent Rule of `DESIGN.md`. It extends the version 2 events while they are unreleased, so it too merges before v0.2.0.
 

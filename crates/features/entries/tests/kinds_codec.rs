@@ -17,7 +17,7 @@ macro_rules! fixture {
 fn check(codec: &impl EventCodec<ItemEvent>, records: [(&str, &[u8]); 4]) {
     let named = |text: &str| Name::parse(text).ok();
     let expected = [
-        named("Alimentação").map(ItemEvent::Created),
+        named("Alimentação").map(|name| ItemEvent::Created(name.into())),
         named("Viagem").map(ItemEvent::Renamed),
         Some(ItemEvent::Archived),
         Some(ItemEvent::Unarchived),

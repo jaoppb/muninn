@@ -1,6 +1,7 @@
 //! An item as read back.
 
 use muninn_core::event_store::StreamVersion;
+use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
 use muninn_core::ownership::Owned;
 
@@ -66,6 +67,12 @@ impl<K: ItemKind> ItemProfile<K> {
     #[must_use]
     pub const fn name(&self) -> &Name {
         self.item.name()
+    }
+
+    /// Its icon.
+    #[must_use]
+    pub const fn icon(&self) -> Option<Icon> {
+        self.item.icon()
     }
 
     /// Whether it is archived.

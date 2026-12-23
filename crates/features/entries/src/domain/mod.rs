@@ -4,6 +4,7 @@
 mod entry;
 mod item;
 mod kind;
+mod label;
 mod name;
 mod profile;
 
@@ -18,6 +19,8 @@ pub use kind::{
     PlaceState, Source, SourceError, SourceEvent, SourceId, SourceKey, SourceKind, SourceProfile,
     SourceState, Tag, TagError, TagEvent, TagId, TagKey, TagKind, TagProfile, TagState,
 };
+pub use label::Label;
+pub use muninn_core::icon::{Icon, UnknownIcon};
 pub use muninn_core::text::{InvalidNote, Note, SearchKey};
 pub use name::{InvalidName, Name, NameKey};
 pub use profile::{ItemKey, ItemProfile};

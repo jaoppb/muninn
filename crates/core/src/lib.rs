@@ -3,6 +3,7 @@
 
 pub mod calendar;
 pub mod event_store;
+pub mod icon;
 pub mod ids;
 pub mod money;
 pub mod ownership;

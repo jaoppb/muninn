@@ -14,6 +14,7 @@ mod entry_list_support;
 mod entry_methods;
 mod entry_references;
 mod entry_support;
+mod icons;
 mod isolation;
 mod kinds;
 mod lists;

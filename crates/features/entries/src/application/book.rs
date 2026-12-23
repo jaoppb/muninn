@@ -5,11 +5,12 @@ use std::sync::Arc;
 
 use muninn_core::calendar::Clock;
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
+use muninn_core::icon::Icon;
 use muninn_core::ids::{CorrelationId, UserId};
 use muninn_core::ownership::owned_by;
 
 use super::{ItemChange, ItemRefusal, ItemRepository, Page, PageQuery, PortError, WriteError};
-use crate::domain::{Item, ItemEvent, ItemKey, ItemKind, ItemProfile, Name, TagKind};
+use crate::domain::{Item, ItemEvent, ItemKey, ItemKind, ItemProfile, Label, Name, TagKind};
 
 /// The acting person, the item they name and the request that asks.
 #[derive(Debug, Clone, Copy)]
@@ -105,15 +106,16 @@ impl<R: ItemRepository> ItemBook<R> {
     pub async fn create(
         &self,
         request: ItemRequest<R::Kind>,
-        name: Name,
+        label: impl Into<Label> + Send,
     ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
+        let label = label.into();
         let taken = self.items.by_id(request.key.item_id()).await?;
         taken.is_none().then_some(()).ok_or(WriteError::IdTaken)?;
-        self.ensure_free(request.key, &name).await?;
-        let event = ItemEvent::Created(name.clone());
+        self.ensure_free(request.key, label.name()).await?;
+        let event = ItemEvent::Created(label.clone());
         self.items.write(self.change(request, event)).await?;
         let version = StreamVersion::FIRST;
-        Ok(ItemProfile::new(request.key, Item::new(name), version))
+        Ok(ItemProfile::new(request.key, Item::new(label), version))
     }
 
     /// Another name. The same name again changes nothing and records nothing.
@@ -141,6 +143,24 @@ impl<R: ItemRepository> ItemBook<R> {
     ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
         self.ensure_free(current.profile.key(), &name).await?;
         self.record(current, ItemEvent::Renamed(name)).await
+    }
+
+    /// Another icon, or none. The same one again changes nothing and records nothing.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such item or it changed meanwhile.
+    pub async fn change_icon(
+        &self,
+        edit: ItemEdit<R::Kind>,
+        icon: Option<Icon>,
+    ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
+        let current = self.current(edit).await?;
+        let changed = (current.profile.icon() != icon).then_some(icon);
+        match changed {
+            Some(icon) => self.record(current, ItemEvent::IconChanged(icon)).await,
+            None => Ok(current.profile),
+        }
     }
 
     /// Stops offering the item.

@@ -18,7 +18,8 @@ const TYPES: [&str; 17] = {
     let [moved, remade, unmoved] = muninn_accounts::events::TRANSFER_TYPES;
     let [spent, respent, unspent] = muninn_entries::events::EXPENSE_TYPES;
     let [earned, reearned, unearned] = muninn_entries::events::INCOME_TYPES;
-    let [created, retitled, shelved, unshelved] = muninn_entries::events::TAG_TYPES;
+    // No month shows an icon, so the change of one is left out.
+    let [created, retitled, shelved, unshelved, _] = muninn_entries::events::TAG_TYPES;
     [
         opened, renamed, corrected, archived, spent, respent, unspent, earned, reearned, unearned,
         created, retitled, shelved, unshelved, moved, remade, unmoved,

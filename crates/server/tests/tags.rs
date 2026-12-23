@@ -81,7 +81,7 @@ impl Signed<'_> {
 /// Casa as a resource, at `version`.
 fn resource(version: u64, name: &str, state: &str) -> Value {
     let archived = state == "archived";
-    json!({"id": CASA, "name": name, "archived": archived, "version": version})
+    json!({"id": CASA, "name": name, "icon": null, "archived": archived, "version": version})
 }
 
 fn renamed_and_archived(ana: &Signed<'_>) -> Outcome<[Value; 4]> {
