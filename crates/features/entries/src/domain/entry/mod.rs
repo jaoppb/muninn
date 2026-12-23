@@ -13,6 +13,4 @@ pub use description::Description;
 pub use kind::{AccountId, CounterpartyId, EntryId, EntryKind, ExpenseKind, Flow, IncomeKind};
 pub use method::{MethodKind, MethodNotAccepted, PaymentMethod};
 pub use profile::{EntryKey, EntryProfile};
-pub use value::{
-    Amount, EntryDetails, InvalidAmount, InvalidNote, Note, Posting, TagSet, TooManyTags,
-};
+pub use value::{Amount, EntryDetails, InvalidAmount, Posting, TagSet, TooManyTags};
