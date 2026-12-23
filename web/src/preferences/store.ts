@@ -3,11 +3,18 @@
 import { isLocale, type Locale } from "../i18n/locale.ts";
 import { isTheme, type Theme } from "../theme/theme.ts";
 
+// The method of the last saved entry of each kind.
+interface Methods {
+  expense?: string;
+  income?: string;
+}
+
 interface Preferences {
   locale?: Locale;
   theme?: Theme;
   // The bank account of the last saved entry.
   account?: string;
+  methods?: Methods;
 }
 
 interface PreferencesStore {
@@ -16,6 +23,20 @@ interface PreferencesStore {
 }
 
 const key = "muninn.preferences";
+
+function methodsOf(value: unknown): Methods {
+  const methods: Methods = {};
+  if (typeof value !== "object" || value === null) {
+    return methods;
+  }
+  if ("expense" in value && typeof value.expense === "string") {
+    methods.expense = value.expense;
+  }
+  if ("income" in value && typeof value.income === "string") {
+    methods.income = value.income;
+  }
+  return methods;
+}
 
 // Each choice is read on its own: a damaged one does not discard the other.
 function parse(text: string): Preferences {
@@ -32,6 +53,9 @@ function parse(text: string): Preferences {
   }
   if ("account" in value && typeof value.account === "string") {
     preferences.account = value.account;
+  }
+  if ("methods" in value) {
+    preferences.methods = methodsOf(value.methods);
   }
   return preferences;
 }
@@ -57,4 +81,4 @@ function browserStore(storage: () => Storage): PreferencesStore {
   };
 }
 
-export { browserStore, type Preferences, type PreferencesStore };
+export { browserStore, type Methods, type Preferences, type PreferencesStore };

@@ -1,5 +1,6 @@
 import type { VNode } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useLocation } from "preact-iso";
 import { TopBar } from "../components/molecules/top-bar.tsx";
 import { BottomBar } from "../components/organisms/bottom-bar.tsx";
 import { Sidebar } from "../components/organisms/sidebar.tsx";
@@ -10,6 +11,7 @@ import { useSession } from "../session/context.ts";
 import { sectionPaths } from "../session/destination.ts";
 import { AccountsPage } from "./accounts/accounts-page.tsx";
 import { EntriesPage } from "./entries/entries-page.tsx";
+import type { Kind } from "./entry/draft.ts";
 import { EntryDialog } from "./entry/entry-dialog.tsx";
 import { MonthPage } from "./month/month-page.tsx";
 import { Toasts } from "./toasts.tsx";
@@ -46,12 +48,19 @@ function useRevalidation(section: Section): void {
 
 // The Add entry dialog: each opening is its own, so a late answer closes only the one it came from.
 function useAdding() {
+  const { url } = useLocation();
   const [adding, setAdding] = useState<number>();
+  // Adding from the transfers starts on a transfer.
+  const [start, setStart] = useState<Kind>("expense");
   const [revision, setRevision] = useState(0);
   const opened = useRef(0);
   const opener = useRef<Element | null>(null);
   const open = (): void => {
     opener.current = document.activeElement;
+    const asked = new URL(url, "http://local");
+    const transfers =
+      asked.pathname === sectionPaths.entries && asked.searchParams.get("tab") === "transfers";
+    setStart(transfers ? "transfer" : "expense");
     opened.current += 1;
     setAdding(opened.current);
   };
@@ -66,7 +75,7 @@ function useAdding() {
     }
   }, [adding]);
   const changed = useCallback((): void => setRevision((count) => count + 1), []);
-  return { adding, revision, open, close, changed };
+  return { adding, start, revision, open, close, changed };
 }
 
 interface PageProps {
@@ -91,7 +100,7 @@ function Shell({ section, email }: { section: Section; email: string }): VNode {
   const { t } = useI18n();
   const menu = { email, ...useSignOut() };
   useRevalidation(section);
-  const { adding, revision, open, close, changed } = useAdding();
+  const { adding, start, revision, open, close, changed } = useAdding();
   const toasts = useToasts();
   const navigation = { current: section, hrefs: sectionPaths, onAdd: open };
   return (
@@ -110,6 +119,7 @@ function Shell({ section, email }: { section: Section; email: string }): VNode {
         {adding === undefined ? null : (
           <EntryDialog
             key={adding}
+            start={start}
             onClose={(): void => close(adding)}
             onChanged={changed}
             toasts={<Toasts {...toasts} inDialog={true} />}

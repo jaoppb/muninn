@@ -8,7 +8,7 @@ import { StatePanel } from "../../components/organisms/state-panel.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { OpenDialog } from "../accounts/open-dialog.tsx";
 import { type Done, useNotify } from "../use-toasts.ts";
-import type { Kind } from "./draft.ts";
+import { type Kind, payers } from "./draft.ts";
 import { EntryFields, KindToggle } from "./entry-fields.tsx";
 import type { Amending } from "./use-amend.ts";
 import { type EntryForm, useEntryForm } from "./use-entry-form.ts";
@@ -16,6 +16,7 @@ import { type EntryForm, useEntryForm } from "./use-entry-form.ts";
 const saved: Record<Kind, Done> = {
   expense: "entry.expense_saved",
   income: "entry.income_saved",
+  transfer: "entry.transfer_saved",
 };
 
 // The "Amend entry" frames keep Cancel beside Save at every width.
@@ -94,19 +95,24 @@ function useNextEntry(state: EntryForm, count: number): void {
   }, [count, busy, ref]);
 }
 
-function NoAccount({ onOpen }: { onOpen: () => void }): VNode {
+// Why there is nothing to fill in: no account, or no two a transfer can join.
+function NoAccount({ pair, onOpen }: { pair: boolean; onOpen: () => void }): VNode {
   const { t } = useI18n();
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    panel.current?.querySelector("button")?.focus();
+    // Reached from the kind toggle, the focus stays on it.
+    const { activeElement } = document;
+    if (!(activeElement instanceof HTMLInputElement && activeElement.type === "radio")) {
+      panel.current?.querySelector("button")?.focus();
+    }
   }, []);
   return (
     <div ref={panel}>
       <StatePanel
         kind="empty"
         plain={true}
-        title={t("entry.no_account_title")}
-        body={t("entry.no_account_body")}
+        title={t(pair ? "entry.no_pair_title" : "entry.no_account_title")}
+        body={t(pair ? "entry.no_pair_body" : "entry.no_account_body")}
         action={{ label: t("account.open"), onSelect: onOpen }}
       />
     </div>
@@ -120,11 +126,15 @@ interface Props {
   readonly toasts?: ComponentChildren;
   // The entry to amend; a new one is added without it.
   readonly amend?: Amending;
+  // The kind a new entry starts on.
+  readonly start?: Kind;
 }
 
-function EntryBody(props: Props & { onOpenAccount: () => void }): VNode {
-  const { onClose, onChanged, toasts, onOpenAccount, amend } = props;
-  const { t } = useI18n();
+interface BodyProps extends Props {
+  readonly onOpenAccount: (kind: Kind) => void;
+}
+
+function useForm({ onClose, onChanged, amend, start }: Props): EntryForm {
   const notify = useNotify();
   const [count, setCount] = useState(0);
   const state = useEntryForm(
@@ -139,47 +149,82 @@ function EntryBody(props: Props & { onOpenAccount: () => void }): VNode {
         }
       },
     },
-    amend,
+    { amend, start },
   );
   useNextEntry(state, count);
-  const { lists, form } = state;
-  const none =
-    amend === undefined && lists.lists.status === "ready" && lists.lists.accounts.length === 0;
+  return state;
+}
+
+// The accounts a new entry of the shown kind lacks.
+function lacking({ lists, draft, amending }: EntryForm): "account" | "pair" | undefined {
+  const { status, accounts } = lists.lists;
+  if (amending !== undefined || status !== "ready") {
+    return;
+  }
+  if (accounts.length === 0) {
+    return "account";
+  }
+  return payers(draft.draft.kind, accounts).length === 0 ? "pair" : undefined;
+}
+
+function Form({ state, onClose }: { state: EntryForm; onClose: () => void }): VNode {
+  const { form, amending } = state;
   return (
-    <Dialog
-      title={t(amend === undefined ? "entry.title" : "entries.amend_title")}
-      onClose={onClose}
-    >
-      {none ? (
-        <NoAccount onOpen={onOpenAccount} />
+    <form ref={form.ref} noValidate={true} class="flex flex-col gap-3" onSubmit={form.onSubmit}>
+      <Trouble state={state} />
+      <EntryFields state={state} />
+      {amending === undefined ? (
+        <Actions state={state} onClose={onClose} />
       ) : (
-        <form ref={form.ref} noValidate={true} class="flex flex-col gap-3" onSubmit={form.onSubmit}>
-          {amend === undefined ? <KindToggle state={state} /> : null}
-          <Trouble state={state} />
-          <EntryFields state={state} />
-          {amend === undefined ? (
-            <Actions state={state} onClose={onClose} />
-          ) : (
-            <AmendActions state={state} onClose={onClose} />
-          )}
-        </form>
+        <AmendActions state={state} onClose={onClose} />
       )}
+    </form>
+  );
+}
+
+function titleOf(amend: Amending | undefined) {
+  if (amend === undefined) {
+    return "entry.title";
+  }
+  return amend.entry.kind === "transfer" ? "transfers.amend_title" : "entries.amend_title";
+}
+
+function EntryBody(props: BodyProps): VNode {
+  const { onClose, toasts, onOpenAccount, amend } = props;
+  const { t } = useI18n();
+  const state = useForm(props);
+  const lack = lacking(state);
+  return (
+    <Dialog title={t(titleOf(amend))} onClose={onClose}>
+      <div class="flex flex-col gap-3">
+        {amend === undefined && lack !== "account" ? <KindToggle state={state} /> : null}
+        {lack === undefined ? (
+          <Form state={state} onClose={onClose} />
+        ) : (
+          <NoAccount pair={lack === "pair"} onOpen={() => onOpenAccount(state.draft.draft.kind)} />
+        )}
+      </div>
       {toasts}
     </Dialog>
   );
 }
 
-// With no account yet, opening one comes first; then the form returns.
+// With no account to use, opening one comes first; then the form returns on the same kind.
 function EntryDialog(props: Props): VNode {
   const [opening, setOpening] = useState(false);
+  const [start, setStart] = useState(props.start);
   const opened = (): void => {
     props.onChanged();
     setOpening(false);
   };
+  const openAccount = (kind: Kind): void => {
+    setStart(kind);
+    setOpening(true);
+  };
   return opening ? (
     <OpenDialog onClose={() => setOpening(false)} onOpened={opened} onAlreadyOpen={opened} />
   ) : (
-    <EntryBody {...props} onOpenAccount={() => setOpening(true)} />
+    <EntryBody {...props} {...(start === undefined ? {} : { start })} onOpenAccount={openAccount} />
   );
 }
 

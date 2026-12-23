@@ -1,10 +1,18 @@
 // The filters of the entries list, kept in the address with the names of the entries API.
 import { addDays, addMonths, monthOf, today } from "../../i18n/date.ts";
 import { sectionPaths } from "../../session/destination.ts";
+import { expenseMethods } from "../entry/method.ts";
 
 type Kind = "expense" | "income";
+type Tab = "entries" | "transfers";
+// `none` stands for the entries that record no method.
+type MethodAsked = (typeof expenseMethods)[number] | "none";
+
+const askable: readonly MethodAsked[] = [...expenseMethods, "none"];
 
 interface Filters {
+  // Which list: the transfers have no kind and no method.
+  readonly tab: Tab;
   // Without either, the list shows the current month, or everything when `allTime`.
   readonly from: string | undefined;
   readonly to: string | undefined;
@@ -13,6 +21,7 @@ interface Filters {
   readonly accountIds: readonly string[];
   readonly tagIds: readonly string[];
   readonly search: string;
+  readonly methods: readonly MethodAsked[];
   readonly voided: boolean;
 }
 
@@ -21,6 +30,7 @@ const longestSearch = 100;
 
 // What "Clear filters" leaves: everything.
 const cleared: Filters = {
+  tab: "entries",
   from: undefined,
   to: undefined,
   allTime: true,
@@ -28,6 +38,7 @@ const cleared: Filters = {
   accountIds: [],
   tagIds: [],
   search: "",
+  methods: [],
   voided: false,
 };
 
@@ -44,8 +55,13 @@ function readFilters(address: URLSearchParams): Filters {
   const asked = dateAsked(address.get("to"));
   // The server refuses a range that ends before it starts.
   const to = from !== undefined && asked !== undefined && asked < from ? undefined : asked;
-  const kind = address.get("kind");
+  const tab = address.get("tab") === "transfers" ? "transfers" : "entries";
+  const entries = tab === "entries";
+  const kind = entries ? address.get("kind") : null;
+  const methods = entries ? address.getAll("method") : [];
   return {
+    tab,
+    methods: askable.filter((method) => methods.includes(method)),
     from,
     to,
     allTime: address.get("period") === "all" && from === undefined && to === undefined,
@@ -58,8 +74,9 @@ function readFilters(address: URLSearchParams): Filters {
 }
 
 function searchOf(filters: Filters): URLSearchParams {
-  const { from, to, allTime, kind, accountIds, tagIds, search, voided } = filters;
+  const { tab, from, to, allTime, kind, accountIds, tagIds, methods, search, voided } = filters;
   const single = {
+    tab: tab === "transfers" ? tab : undefined,
     from,
     to,
     period: allTime ? "all" : undefined,
@@ -79,7 +96,15 @@ function searchOf(filters: Filters): URLSearchParams {
   for (const id of accountIds) {
     address.append("accountId", id);
   }
+  for (const method of methods) {
+    address.append("method", method);
+  }
   return address;
+}
+
+// The other tab keeps the filters both have.
+function switchTab(filters: Filters, tab: Tab): Filters {
+  return { ...filters, tab, kind: undefined, methods: [] };
 }
 
 function hrefOf(filters: Filters): string {
@@ -125,7 +150,7 @@ function withPeriod(filters: Filters, period: string): Filters {
 
 // The query of `GET /entries`: absent parts are left out, the server refuses empty ones.
 function queryOf(filters: Filters) {
-  const { from, to, allTime, kind, accountIds, tagIds, search, voided } = filters;
+  const { from, to, allTime, kind, accountIds, tagIds, methods, search, voided } = filters;
   const unset = from === undefined && to === undefined;
   const dates = unset && !allTime ? monthRange(currentMonth()) : { from, to };
   const text = search.trim();
@@ -135,6 +160,7 @@ function queryOf(filters: Filters) {
     ...(kind === undefined ? {} : { kind }),
     ...(accountIds.length === 0 ? {} : { accountId: [...accountIds] }),
     ...(tagIds.length === 0 ? {} : { tagId: [...tagIds] }),
+    ...(methods.length === 0 ? {} : { method: [...methods] }),
     ...(text === "" ? {} : { search: text }),
     ...(voided ? { state: "all" as const } : {}),
   };
@@ -150,5 +176,6 @@ export {
   queryOf,
   readFilters,
   searchOf,
+  switchTab,
   withPeriod,
 };

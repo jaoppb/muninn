@@ -3,12 +3,13 @@ import type { VNode } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { Alert } from "../../components/molecules/alert.tsx";
+import { SegmentedToggle } from "../../components/molecules/segmented-toggle.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { Dialogs } from "./dialogs.tsx";
 import { NextPage, Rows } from "./entry-list.tsx";
 import { FilterBar } from "./filter-bar.tsx";
-import { cleared, type Filters, hrefOf, readFilters } from "./filters.ts";
-import type { Choices } from "./requests.ts";
+import { cleared, type Filters, hrefOf, readFilters, switchTab } from "./filters.ts";
+import type { Choices, Item } from "./requests.ts";
 import { Empty, Failed, Skeletons } from "./states.tsx";
 import { useDialogs } from "./use-dialogs.ts";
 import { type Listing, useEntries } from "./use-entries.ts";
@@ -35,9 +36,10 @@ interface BodyProps {
   choices: Choices;
   onAdd: () => void;
   onClear: () => void;
+  tab: Filters["tab"];
 }
 
-function Body({ entries, names, choices, onAdd, onClear }: BodyProps): VNode {
+function Body({ entries, names, choices, onAdd, onClear, tab }: BodyProps): VNode {
   const { listing, more, loadMore } = entries;
   const { known } = names;
   if (listing.status === "failed" || known.status === "failed") {
@@ -45,18 +47,25 @@ function Body({ entries, names, choices, onAdd, onClear }: BodyProps): VNode {
       entries.retry();
       names.retry();
     };
-    return <Failed onRetry={retry} />;
+    return <Failed tab={tab} onRetry={retry} />;
   }
   if (listing.status === "loading" || known.status !== "ready") {
     return <Skeletons />;
   }
   if (listing.items.length === 0) {
-    return <Empty recorded={listing.recorded} onAdd={onAdd} onClear={onClear} />;
+    return <Empty tab={tab} recorded={listing.recorded} onAdd={onAdd} onClear={onClear} />;
   }
   return (
     <>
-      <Rows items={listing.items} names={known.names} choices={choices} />
-      {listing.next === null ? null : <NextPage more={more} onMore={loadMore} />}
+      <Rows
+        items={listing.items}
+        transfers={tab === "transfers"}
+        names={known.names}
+        choices={choices}
+      />
+      {listing.next === null ? null : (
+        <NextPage more={more} transfers={tab === "transfers"} onMore={loadMore} />
+      )}
     </>
   );
 }
@@ -76,16 +85,44 @@ function useKeptFocus(after: number, listing: Listing) {
 }
 
 // The choices of a row, naming the entry as the row does.
-function choicesOf(dialogs: ReturnType<typeof useDialogs>, names: Names): Choices {
-  const nameOf = (entry: Parameters<Choices["onVoid"]>[0]): string => {
-    const id = entry.kind === "expense" ? entry.placeId : entry.sourceId;
-    const list = entry.kind === "expense" ? names.places : names.sources;
-    return list.find((item) => item.id === id)?.name ?? "";
+function choicesOf(
+  dialogs: ReturnType<typeof useDialogs>,
+  names: Names,
+  t: ReturnType<typeof useI18n>["t"],
+): Choices {
+  const named = (list: Names["places"], id: string): string =>
+    list.find((item) => item.id === id)?.name ?? "";
+  const nameOf = (entry: Item): string => {
+    if (entry.kind === "transfer") {
+      const from = named(names.accounts, entry.sourceAccountId);
+      return t("transfers.name", { from, to: named(names.accounts, entry.destinationAccountId) });
+    }
+    return entry.kind === "expense"
+      ? named(names.places, entry.placeId)
+      : named(names.sources, entry.sourceId);
   };
   return {
     onAmend: (entry) => dialogs.setOpen({ kind: "amend", entry, name: nameOf(entry) }),
     onVoid: (entry) => dialogs.setOpen({ kind: "void", entry, name: nameOf(entry) }),
   };
+}
+
+function Tabs({ tab, onChange }: { tab: Filters["tab"]; onChange: (tab: Filters["tab"]) => void }) {
+  const { t } = useI18n();
+  return (
+    <div class="w-fit">
+      <SegmentedToggle
+        label={t("transfers.tabs")}
+        hideLabel={true}
+        options={[
+          { value: "entries", label: t("nav.entries") },
+          { value: "transfers", label: t("transfers.tab") },
+        ]}
+        value={tab}
+        onChange={onChange}
+      />
+    </div>
+  );
 }
 
 function EntriesPage({ revision, onAdd }: Props): VNode {
@@ -97,7 +134,7 @@ function EntriesPage({ revision, onAdd }: Props): VNode {
   const dialogs = useDialogs();
   const heading = useKeptFocus(dialogs.done, entries.listing);
   const listed = names.known.status === "ready" ? names.known.names : noNames;
-  const choices = choicesOf(dialogs, listed);
+  const choices = choicesOf(dialogs, listed, t);
   const filter = (next: Filters): void => {
     setGone(false);
     change(next);
@@ -115,14 +152,23 @@ function EntriesPage({ revision, onAdd }: Props): VNode {
       >
         {t("nav.entries")}
       </h1>
+      <Tabs tab={filters.tab} onChange={(tab): void => filter(switchTab(filters, tab))} />
       <FilterBar filters={filters} names={listed} onChange={filter} />
-      {gone ? <Alert kind="error" message={t("entries.voided_elsewhere")} /> : null}
+      {gone ? (
+        <Alert
+          kind="error"
+          message={t(
+            filters.tab === "transfers" ? "transfers.voided_elsewhere" : "entries.voided_elsewhere",
+          )}
+        />
+      ) : null}
       <Body
         entries={entries}
         names={names}
         choices={choices}
         onAdd={onAdd}
-        onClear={(): void => filter(cleared)}
+        onClear={(): void => filter({ ...cleared, tab: filters.tab })}
+        tab={filters.tab}
       />
       <Dialogs
         dialogs={dialogs}

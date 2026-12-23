@@ -118,7 +118,7 @@ describe("with no open account", () => {
 
     await screen.findByRole("dialog", { name: "Add entry" });
     await ready();
-    expect(field("Account").value).toBe("new");
+    expect(field("Paid with").value).toBe("new");
     expect(document.activeElement).toBe(field("Amount"));
   });
 });
