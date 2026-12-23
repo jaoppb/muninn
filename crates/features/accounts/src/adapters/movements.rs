@@ -44,3 +44,25 @@ impl Movements for AnyMovements {
         self.0.boxed(window)
     }
 }
+
+/// The sum of what two sources of movements say: the entries of another slice and the
+/// transfers of this one.
+#[derive(Debug, Clone)]
+pub struct Summed<A, B>(A, B);
+
+impl<A, B> Summed<A, B> {
+    /// Adding what `first` and `second` say.
+    #[must_use]
+    pub const fn new(first: A, second: B) -> Self {
+        Self(first, second)
+    }
+}
+
+impl<A: Movements, B: Movements> Movements for Summed<A, B> {
+    async fn net(&self, window: MovementWindow) -> Result<Money, PortError> {
+        let first = self.0.net(window).await?;
+        let second = self.1.net(window).await?;
+        let sum = first.checked_add(second);
+        sum.map_err(|error| PortError::Failed(error.into()))
+    }
+}

@@ -7,7 +7,7 @@ use muninn_shared::http::{ErrorCode, Failure, Precondition};
 use crate::application::{AccountRefusal, PortError, WriteError};
 use crate::domain::AccountError;
 
-fn port(error: &PortError) -> Failure {
+pub(super) fn port(error: &PortError) -> Failure {
     let cause = error.source().map(ToString::to_string);
     tracing::error!(error = %error, cause, "accounts failed");
     let code = match error {
@@ -25,7 +25,7 @@ fn state(error: AccountError) -> Failure {
     }
 }
 
-fn write(error: &WriteError) -> Failure {
+pub(super) fn write(error: &WriteError) -> Failure {
     match error {
         WriteError::IdTaken => ErrorCode::AlreadyExists.naming("id"),
         WriteError::Stale => ErrorCode::VersionConflict.into(),

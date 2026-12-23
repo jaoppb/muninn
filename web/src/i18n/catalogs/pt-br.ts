@@ -49,6 +49,8 @@ const ptBr = {
   "error.invalid_note": "Esta observação é longa demais ou tem caracteres não permitidos.",
   "error.too_many_tags": "Use no máximo 20 etiquetas.",
   "error.method_not_accepted": "Esta forma de pagamento não pode ser usada aqui.",
+  "error.same_account": "Escolha duas contas diferentes.",
+  "error.transfer_voided": "Esta transferência foi anulada e não pode mais mudar.",
   brand: "Muninn",
   "common.close": "Fechar",
   "common.loading": "Carregando…",
