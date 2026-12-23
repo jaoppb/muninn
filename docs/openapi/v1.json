@@ -1427,7 +1427,7 @@
     },
     "/incomes/{id}/amend": {
       "post": {
-        "summary": "Replace the values of an income. The same values again record nothing. Archived records the\nexpense already uses may stay.",
+        "summary": "Replace the values of an income. The same values again record nothing. Archived records the\nincome already uses may stay.",
         "operationId": "amend_income",
         "parameters": [
           {

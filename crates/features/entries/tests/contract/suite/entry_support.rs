@@ -1,8 +1,6 @@
 //! Both entry repositories, of either kind, with what they point at.
 
-use std::collections::HashMap;
-use std::future::{Future, ready};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 
 use muninn_core::Uuid;
 use muninn_core::calendar::Instant;
@@ -16,8 +14,8 @@ use muninn_entries::adapters::sqlite::{
     TagsReadModel,
 };
 use muninn_entries::application::{
-    AccountFlows, AccountStanding, AccountStandings, EntryBook, EntryRefusal, EntryRepository,
-    EntryRequest, FlowQuery, ItemBook, ItemRepository, ItemRequest, PortError, References,
+    AccountFlows, AccountStanding, EntryBook, EntryRefusal, EntryRepository, EntryRequest,
+    FlowQuery, ItemBook, ItemRepository, ItemRequest, References,
 };
 use muninn_entries::domain::{
     AccountId, Amount, CounterpartyId, Description, EntryDetails, EntryId, EntryKey, EntryKind,
@@ -28,31 +26,8 @@ use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::read_models::ReadModels;
 use muninn_shared::store::{Sources, Store, StoreSettings};
 
+use super::entry_accounts::Accounts;
 use super::support::{Outcome, run, user};
-
-type Owned = (UserId, AccountId);
-
-/// The accounts of the test, by owner and id.
-#[derive(Debug, Clone, Default)]
-pub(super) struct Accounts(Arc<Mutex<HashMap<Owned, AccountStanding>>>);
-
-impl Accounts {
-    pub(super) fn set(&self, person: Person, standing: AccountStanding) {
-        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.insert((person.owner, person.account), standing);
-    }
-}
-
-impl AccountStandings for Accounts {
-    fn standing(
-        &self,
-        owner: UserId,
-        account: AccountId,
-    ) -> impl Future<Output = Result<Option<AccountStanding>, PortError>> + Send {
-        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        ready(Ok(all.get(&(owner, account)).copied()))
-    }
-}
 
 type Book<R, P, T> = EntryBook<R, P, T, Accounts>;
 

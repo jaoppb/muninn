@@ -14,7 +14,7 @@ use super::super::IncomeService;
 use super::super::extract::Caller;
 use super::super::serve::read;
 use super::super::wire::VersionBody;
-use super::extract::{Target, key, request};
+use super::extract::{Creation, Target, key};
 use super::refusal::Counterparty;
 use super::serve::{HttpEntry, amended, chosen, registered, shown, voided};
 use super::wire::{AmendIncomeBody, IncomeResource, RegisterIncomeBody};
@@ -52,8 +52,8 @@ async fn register(
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
     let entry_id = chosen(&body.entry_id)?;
-    let request = (request(&caller, entry_id), entry_id);
-    registered(&service, request, body.details()?).await
+    let creation = Creation::new(&caller, entry_id);
+    registered(&service, creation, body.details()?).await
 }
 
 /// One income, voided or not.
@@ -78,7 +78,7 @@ async fn get(
 }
 
 /// Replace the values of an income. The same values again record nothing. Archived records the
-/// expense already uses may stay.
+/// income already uses may stay.
 #[utoipa::path(
     post,
     path = "/incomes/{id}/amend",

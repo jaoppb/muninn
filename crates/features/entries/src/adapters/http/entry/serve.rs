@@ -6,11 +6,11 @@ use axum::response::{AppendHeaders, IntoResponse};
 use muninn_shared::http::{API_BASE, ErrorCode, Failure, etag};
 use serde::Serialize;
 
-use super::extract::Seen;
+use super::extract::{Creation, Seen};
 use super::refusal::{Counterparty, refusal, refused};
 use crate::adapters::AnyStandings;
 use crate::adapters::sqlite::{SqliteEntries, SqliteEntryKind, SqliteTags};
-use crate::application::{EntryBook, EntryRequest, ItemRepository};
+use crate::application::{EntryBook, ItemRepository};
 use crate::domain::{EntryDetails, EntryId, EntryKey, EntryProfile};
 
 /// A kind of entry as the API serves it.
@@ -40,17 +40,16 @@ pub(super) fn chosen(text: &str) -> Result<EntryId, Failure> {
 /// Registers the entry and answers it with where it is.
 pub(super) async fn registered<K, P>(
     service: &Service<K, P>,
-    request: (EntryRequest, EntryId),
+    creation: Creation,
     details: EntryDetails<K>,
 ) -> Result<impl IntoResponse + use<K, P>, Failure>
 where
     K: HttpEntry,
     P: ItemRepository<Kind = K::Counterparty>,
 {
-    let (request, entry_id) = request;
-    let found = service.register(request, details).await;
+    let found = service.register(creation.request(), details).await;
     let found = found.map_err(|error| refusal(&error, K::COUNTERPARTY))?;
-    let location = format!("{API_BASE}/{}/{entry_id}", K::COLLECTION);
+    let location = format!("{API_BASE}/{}/{}", K::COLLECTION, creation.entry_id());
     let headers = AppendHeaders([(header::LOCATION, location)]);
     Ok((StatusCode::CREATED, headers, answer(&found)))
 }

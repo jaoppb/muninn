@@ -240,7 +240,7 @@ export interface paths {
         put?: never;
         /**
          * Replace the values of an income. The same values again record nothing. Archived records the
-         *     expense already uses may stay.
+         *     income already uses may stay.
          */
         post: operations["amend_income"];
         delete?: never;
