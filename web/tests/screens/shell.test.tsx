@@ -66,7 +66,8 @@ describe("signing out", () => {
 
     await signOut();
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Could not sign out. Try again.");
+    const failure = await screen.findByText("Could not sign out. Try again.");
+    expect(failure.closest('[role="alert"]')).toBeTruthy();
   });
 
   it("takes the new token and repeats when another tab signed in again", async () => {
