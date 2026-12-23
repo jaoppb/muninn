@@ -1,6 +1,7 @@
 //! What the events of the other slices mean to a report. Both adapters read them through this.
 
 use muninn_accounts::events::{Opening as RecordedOpening, TransferDetails};
+use muninn_cards::events::Payment;
 use muninn_core::Uuid;
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
@@ -109,4 +110,13 @@ pub(super) fn legs(details: &TransferDetails) -> [Posted; 2] {
         leg(route.source(), out),
         leg(route.destination(), money.minor_units()),
     ]
+}
+
+/// What a statement payment moved: out of its account, in no total.
+pub(super) fn paid(payment: &Payment) -> Posted {
+    let account = AccountId::from(Uuid::from(payment.funding().account()));
+    let money = payment.settlement().amount();
+    let out = money.minor_units().saturating_neg();
+    let signed = Money::new(out, money.currency());
+    Posted::new(Some(account), signed, payment.funding().date())
 }

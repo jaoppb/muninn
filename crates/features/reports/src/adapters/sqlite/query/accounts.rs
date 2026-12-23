@@ -81,7 +81,10 @@ const BEFORE: &str = "SELECT
     + (SELECT COALESCE(SUM(CASE destination_account_id WHEN ?2 THEN minor_units
            ELSE -minor_units END), 0) FROM reports_transfers
        WHERE owner_id = ?1 AND (source_account_id = ?2 OR destination_account_id = ?2)
-         AND voided = 0 AND date >= ?3 AND date < ?5 || '-01')";
+         AND voided = 0 AND date >= ?3 AND date < ?5 || '-01')
+    + (SELECT COALESCE(SUM(minor_units), 0) FROM reports_card_payments
+       WHERE owner_id = ?1 AND account_id = ?2 AND voided = 0 AND date >= ?3
+         AND date < ?5 || '-01')";
 
 const WITHIN: &str = "SELECT
     (SELECT COALESCE(SUM(signed_minor_units), 0) FROM reports_entries
@@ -90,7 +93,10 @@ const WITHIN: &str = "SELECT
     + (SELECT COALESCE(SUM(CASE destination_account_id WHEN ?2 THEN minor_units
            ELSE -minor_units END), 0) FROM reports_transfers
        WHERE owner_id = ?1 AND (source_account_id = ?2 OR destination_account_id = ?2)
-         AND voided = 0 AND date >= ?3 AND date >= ?4 || '-01' AND date <= ?4 || '-31')";
+         AND voided = 0 AND date >= ?3 AND date >= ?4 || '-01' AND date <= ?4 || '-31')
+    + (SELECT COALESCE(SUM(minor_units), 0) FROM reports_card_payments
+       WHERE owner_id = ?1 AND account_id = ?2 AND voided = 0 AND date >= ?3
+         AND date >= ?4 || '-01' AND date <= ?4 || '-31')";
 
 fn counted(
     connection: &Connection,

@@ -41,10 +41,18 @@ fn transferred(
     query: MonthQuery,
     account_id: AccountId,
 ) -> impl Iterator<Item = &Posted> {
-    let transfers = held.transfers.values();
+    let transfers = held.moves.transfers.values();
     let transfers = transfers.filter(move |transfer| transfer.owner == query.owner());
     let legs = transfers.flat_map(|transfer| transfer.legs.iter());
     legs.filter(move |leg| leg.account() == Some(account_id))
+}
+
+/// What the owner's statement payments took from `account_id`.
+fn settled(held: &Held, query: MonthQuery, account_id: AccountId) -> impl Iterator<Item = &Posted> {
+    let payments = held.moves.payments.values();
+    let payments = payments.filter(move |payment| payment.owner == query.owner());
+    let posted = payments.map(|payment| &payment.posted);
+    posted.filter(move |posted| posted.account() == Some(account_id))
 }
 
 /// The totals of the entries, none without entries.
@@ -92,7 +100,8 @@ fn account_facts(
     let moved = entries
         .iter()
         .copied()
-        .chain(transferred(held, query, account_id));
+        .chain(transferred(held, query, account_id))
+        .chain(settled(held, query, account_id));
     let counted = counted(&moved.collect::<Vec<_>>(), &found, month)?;
     Ok(Some(AccountFacts::new(found, totals, counted)))
 }

@@ -8,10 +8,11 @@ use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use muninn_accounts::events::{AccountDetails, AccountEvent, TransferEvent, TransferId};
+use muninn_cards::events::{CreditCardId, LedgerEvent, PaymentId};
 use muninn_core::ids::UserId;
 use muninn_entries::events::{CounterpartyId, EntryEvent, EntryId, EntryKind, ItemEvent};
 
-use super::changes::{EntryChange, Posted, entry_change, legs, opening};
+use super::changes::{EntryChange, Posted, entry_change, legs, opening, paid};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
 
@@ -63,14 +64,33 @@ struct HeldTransfer {
     legs: [Posted; 2],
 }
 
+/// A payment id is unique within its card only.
+#[derive(Debug, PartialEq, Eq, Hash)]
+struct PaymentRef {
+    card_id: CreditCardId,
+    payment_id: PaymentId,
+}
+
+#[derive(Debug)]
+struct HeldPayment {
+    owner: UserId,
+    posted: Posted,
+}
+
+/// What moves a balance and no total. A voided one is gone.
+#[derive(Debug, Default)]
+struct Moves {
+    transfers: HashMap<TransferId, HeldTransfer>,
+    payments: HashMap<PaymentRef, HeldPayment>,
+}
+
 #[derive(Debug, Default)]
 struct Held {
     accounts: HashMap<AccountId, HeldAccount>,
     tags: HashMap<TagId, HeldTag>,
     /// A voided entry is gone.
     entries: HashMap<EntryRef, HeldEntry>,
-    /// A voided transfer is gone.
-    transfers: HashMap<TransferId, HeldTransfer>,
+    moves: Moves,
 }
 
 /// Months in memory. Clones share them. It takes the events the other slices record.
@@ -144,16 +164,43 @@ fn take_transfer(held: &mut Held, stream: Stream<TransferId>, event: &TransferEv
     let details = match event {
         TransferEvent::Registered(details) | TransferEvent::Amended(details) => details,
         TransferEvent::Voided => {
-            held.transfers.remove(&transfer_id);
+            held.moves.transfers.remove(&transfer_id);
             return;
         }
     };
     let legs = legs(details);
-    held.transfers
+    held.moves
+        .transfers
         .insert(transfer_id, HeldTransfer { owner, legs });
 }
 
+fn take_ledger(held: &mut Held, stream: Stream<CreditCardId>, event: &LedgerEvent) {
+    let (card_id, owner) = (stream.id_in_slice, stream.owner);
+    let keyed = |payment_id| PaymentRef {
+        card_id,
+        payment_id,
+    };
+    match event {
+        LedgerEvent::PaymentRecorded(payment) => {
+            let posted = paid(payment);
+            let key = keyed(payment.payment_id());
+            held.moves
+                .payments
+                .insert(key, HeldPayment { owner, posted });
+        }
+        LedgerEvent::PaymentVoided(payment_id) => {
+            held.moves.payments.remove(&keyed(*payment_id));
+        }
+        LedgerEvent::DueDateChanged(_) => {}
+    }
+}
+
 impl MemoryMonths {
+    /// Takes an event of a card's statements.
+    pub fn ledger(&self, stream: Stream<CreditCardId>, event: &LedgerEvent) {
+        take_ledger(&mut self.held(), stream, event);
+    }
+
     fn held(&self) -> MutexGuard<'_, Held> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
