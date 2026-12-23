@@ -33,15 +33,24 @@ const signedOut = (registration: "setup" | "open" | "closed" = "open"): Routes =
 
 const signedIn = (): Routes => ({ "GET /sessions/current": answer(session) });
 
+// The method and path below the API base. A request outside the base matches no route.
+function keyOf({ method, url }: Request): string {
+  const { pathname } = new URL(url);
+  const below = pathname.startsWith("/api/v1/")
+    ? pathname.slice("/api/v1".length)
+    : `outside the API: ${pathname}`;
+  return `${method} ${below}`;
+}
+
 // The app over a server that answers from `routes`, opened at `path`.
 function open(path: string, routes: Routes) {
   globalThis.history.pushState(null, "", path);
   const requests: Request[] = [];
   const api = createApi({
-    baseUrl: "https://muninn.test",
+    origin: "https://muninn.test",
     fetch: (request) => {
       requests.push(request.clone());
-      const key = `${request.method} ${new URL(request.url).pathname.replace("/api/v1", "")}`;
+      const key = keyOf(request);
       const route = routes[key];
       const reply = Array.isArray(route) && route.length > 1 ? route.shift() : route;
       const found = Array.isArray(reply) ? reply[0] : reply;
@@ -54,11 +63,7 @@ function open(path: string, routes: Routes) {
       );
     },
   });
-  const sent = (key: string) =>
-    requests.filter(
-      (request) =>
-        `${request.method} ${new URL(request.url).pathname.replace("/api/v1", "")}` === key,
-    );
+  const sent = (key: string) => requests.filter((request) => keyOf(request) === key);
   return { ...render(<App api={api} />), requests, sent };
 }
 

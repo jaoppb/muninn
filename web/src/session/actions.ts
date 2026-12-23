@@ -27,7 +27,7 @@ function enter(
 
 // Reads who is signed in and keeps the CSRF token of the answer.
 async function current(api: Api, state: State): Promise<Failure | undefined> {
-  const outcome = await api.send((http) => http.GET("/api/v1/sessions/current"));
+  const outcome = await api.send((http) => http.GET("/sessions/current"));
   if (!outcome.ok) {
     return outcome.failure;
   }
@@ -36,7 +36,7 @@ async function current(api: Api, state: State): Promise<Failure | undefined> {
 }
 
 async function readRegistration(api: Api, { setRegistration }: State): Promise<boolean> {
-  const outcome = await api.send((http) => http.GET("/api/v1/registration"));
+  const outcome = await api.send((http) => http.GET("/registration"));
   if (outcome.ok) {
     setRegistration(outcome.data.status);
   }
@@ -54,7 +54,7 @@ async function start(api: Api, state: State): Promise<void> {
 }
 
 async function signIn(api: Api, state: State, body: Credentials): Promise<Failure | undefined> {
-  const outcome = await api.send((http) => http.POST("/api/v1/sessions", { body }));
+  const outcome = await api.send((http) => http.POST("/sessions", { body }));
   if (!outcome.ok) {
     return outcome.failure;
   }
@@ -65,7 +65,7 @@ async function signIn(api: Api, state: State, body: Credentials): Promise<Failur
 type Registered = Awaited<ReturnType<Sessions["register"]>>;
 
 async function register(api: Api, state: State, body: NewUser): Promise<Registered> {
-  const outcome = await api.send((http) => http.POST("/api/v1/users", { body }));
+  const outcome = await api.send((http) => http.POST("/users", { body }));
   // `already_exists` is the answer to repeating a registration whose first answer was lost.
   if (!(outcome.ok || hasCode(outcome.failure, "already_exists"))) {
     return outcome.failure;
@@ -81,7 +81,7 @@ async function register(api: Api, state: State, body: NewUser): Promise<Register
 }
 
 function postSignOut(api: Api) {
-  return api.send((http) => http.POST("/api/v1/sessions/current/sign-out"));
+  return api.send((http) => http.POST("/sessions/current/sign-out"));
 }
 
 async function signOut(api: Api, state: State): Promise<boolean> {

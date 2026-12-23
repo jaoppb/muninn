@@ -9,8 +9,13 @@
     },
     "version": "1"
   },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
   "paths": {
-    "/api/v1/accounts": {
+    "/accounts": {
       "get": {
         "summary": "The person's bank accounts, archived ones included, newest first.",
         "operationId": "list_accounts",
@@ -186,7 +191,7 @@
         }
       }
     },
-    "/api/v1/accounts/{id}": {
+    "/accounts/{id}": {
       "get": {
         "summary": "One bank account and its balance.",
         "operationId": "get_account",
@@ -245,7 +250,7 @@
         }
       }
     },
-    "/api/v1/accounts/{id}/archive": {
+    "/accounts/{id}/archive": {
       "post": {
         "summary": "Close an account to new entries, for good.",
         "operationId": "archive_account",
@@ -406,7 +411,7 @@
         }
       }
     },
-    "/api/v1/accounts/{id}/correct-opening": {
+    "/accounts/{id}/correct-opening": {
       "post": {
         "summary": "Replace a mistyped opening balance or date.",
         "operationId": "correct_account_opening",
@@ -567,7 +572,7 @@
         }
       }
     },
-    "/api/v1/accounts/{id}/rename": {
+    "/accounts/{id}/rename": {
       "post": {
         "summary": "Rename an account.",
         "operationId": "rename_account",
@@ -728,7 +733,7 @@
         }
       }
     },
-    "/api/v1/expenses": {
+    "/expenses": {
       "post": {
         "summary": "Register an expense. It lowers the balance of the account.",
         "operationId": "register_expense",
@@ -836,7 +841,7 @@
         }
       }
     },
-    "/api/v1/expenses/{id}": {
+    "/expenses/{id}": {
       "get": {
         "summary": "One expense, voided or not.",
         "operationId": "get_expense",
@@ -895,7 +900,7 @@
         }
       }
     },
-    "/api/v1/expenses/{id}/amend": {
+    "/expenses/{id}/amend": {
       "post": {
         "summary": "Replace the values of an expense. The same values again record nothing. Archived records the\nexpense already uses may stay.",
         "operationId": "amend_expense",
@@ -1056,7 +1061,7 @@
         }
       }
     },
-    "/api/v1/expenses/{id}/void": {
+    "/expenses/{id}/void": {
       "post": {
         "summary": "Void an expense: the balance is restored and the expense takes no change. There is no way back.",
         "operationId": "void_expense",
@@ -1207,7 +1212,7 @@
         }
       }
     },
-    "/api/v1/health/live": {
+    "/health/live": {
       "get": {
         "summary": "The process is serving.",
         "operationId": "live",
@@ -1225,7 +1230,7 @@
         }
       }
     },
-    "/api/v1/health/ready": {
+    "/health/ready": {
       "get": {
         "summary": "The server can do its work: the database answers.",
         "operationId": "ready",
@@ -1253,7 +1258,7 @@
         }
       }
     },
-    "/api/v1/places": {
+    "/places": {
       "get": {
         "summary": "The person's places, newest first.",
         "operationId": "list_places",
@@ -1438,7 +1443,7 @@
         }
       }
     },
-    "/api/v1/places/{id}": {
+    "/places/{id}": {
       "get": {
         "summary": "One place.",
         "operationId": "get_place",
@@ -1497,7 +1502,7 @@
         }
       }
     },
-    "/api/v1/places/{id}/archive": {
+    "/places/{id}/archive": {
       "post": {
         "summary": "Stop offering a place for new expenses. It stays on old ones.",
         "operationId": "archive_place",
@@ -1658,7 +1663,7 @@
         }
       }
     },
-    "/api/v1/places/{id}/rename": {
+    "/places/{id}/rename": {
       "post": {
         "summary": "Rename a place, everywhere it is used.",
         "operationId": "rename_place",
@@ -1819,7 +1824,7 @@
         }
       }
     },
-    "/api/v1/places/{id}/unarchive": {
+    "/places/{id}/unarchive": {
       "post": {
         "summary": "Offer an archived place again.",
         "operationId": "unarchive_place",
@@ -1980,7 +1985,7 @@
         }
       }
     },
-    "/api/v1/registration": {
+    "/registration": {
       "get": {
         "summary": "Who can register right now.",
         "operationId": "status",
@@ -2018,7 +2023,7 @@
         }
       }
     },
-    "/api/v1/sessions": {
+    "/sessions": {
       "post": {
         "summary": "Sign in.",
         "operationId": "sign_in",
@@ -2116,7 +2121,7 @@
         }
       }
     },
-    "/api/v1/sessions/current": {
+    "/sessions/current": {
       "get": {
         "summary": "Who is signed in.",
         "operationId": "current",
@@ -2154,7 +2159,7 @@
         }
       }
     },
-    "/api/v1/sessions/current/sign-out": {
+    "/sessions/current/sign-out": {
       "post": {
         "summary": "Sign out: the session is deleted on the server and the cookie cleared.",
         "operationId": "sign_out",
@@ -2222,7 +2227,7 @@
         }
       }
     },
-    "/api/v1/sources": {
+    "/sources": {
       "get": {
         "summary": "The person's sources, newest first.",
         "operationId": "list_sources",
@@ -2407,7 +2412,7 @@
         }
       }
     },
-    "/api/v1/sources/{id}": {
+    "/sources/{id}": {
       "get": {
         "summary": "One source.",
         "operationId": "get_source",
@@ -2466,7 +2471,7 @@
         }
       }
     },
-    "/api/v1/sources/{id}/archive": {
+    "/sources/{id}/archive": {
       "post": {
         "summary": "Stop offering a source for new incomes. It stays on old ones.",
         "operationId": "archive_source",
@@ -2627,7 +2632,7 @@
         }
       }
     },
-    "/api/v1/sources/{id}/rename": {
+    "/sources/{id}/rename": {
       "post": {
         "summary": "Rename a source, everywhere it is used.",
         "operationId": "rename_source",
@@ -2788,7 +2793,7 @@
         }
       }
     },
-    "/api/v1/sources/{id}/unarchive": {
+    "/sources/{id}/unarchive": {
       "post": {
         "summary": "Offer an archived source again.",
         "operationId": "unarchive_source",
@@ -2949,7 +2954,7 @@
         }
       }
     },
-    "/api/v1/tags": {
+    "/tags": {
       "get": {
         "summary": "The person's tags, newest first.",
         "operationId": "list",
@@ -3134,7 +3139,7 @@
         }
       }
     },
-    "/api/v1/tags/{id}": {
+    "/tags/{id}": {
       "get": {
         "summary": "One tag.",
         "operationId": "get",
@@ -3193,7 +3198,7 @@
         }
       }
     },
-    "/api/v1/tags/{id}/archive": {
+    "/tags/{id}/archive": {
       "post": {
         "summary": "Stop offering a tag for new entries. It stays on old ones.",
         "operationId": "archive",
@@ -3354,7 +3359,7 @@
         }
       }
     },
-    "/api/v1/tags/{id}/rename": {
+    "/tags/{id}/rename": {
       "post": {
         "summary": "Rename a tag, everywhere it is used.",
         "operationId": "rename",
@@ -3515,7 +3520,7 @@
         }
       }
     },
-    "/api/v1/tags/{id}/unarchive": {
+    "/tags/{id}/unarchive": {
       "post": {
         "summary": "Offer an archived tag again.",
         "operationId": "unarchive",
@@ -3676,7 +3681,7 @@
         }
       }
     },
-    "/api/v1/users": {
+    "/users": {
       "post": {
         "summary": "Register a user. It does not sign them in.",
         "operationId": "register",

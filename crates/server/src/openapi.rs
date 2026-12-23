@@ -7,6 +7,7 @@ use muninn_identity::adapters::http as identity;
 use muninn_shared::http::API_BASE;
 use utoipa::OpenApi;
 use utoipa::openapi::extensions::Extensions;
+use utoipa::openapi::server::Server;
 use utoipa::openapi::{RefOr, Schema};
 use utoipa_axum::router::OpenApiRouter;
 
@@ -37,14 +38,14 @@ fn open_error_codes(openapi: &mut utoipa::openapi::OpenApi) {
     }
 }
 
-/// Every route of the API under its root, still waiting for its state.
+/// Every route of the API, relative to [`API_BASE`], still waiting for its state.
 #[must_use]
 pub fn api() -> OpenApiRouter<AppState> {
     let routes = health::routes()
         .merge(identity::routes())
         .merge(entries::routes())
         .merge(accounts::routes());
-    OpenApiRouter::with_openapi(Document::openapi()).nest(API_BASE, routes)
+    OpenApiRouter::with_openapi(Document::openapi()).merge(routes)
 }
 
 /// The `OpenAPI` document as committed in `docs/openapi/v1.json`, without the final newline.
@@ -55,5 +56,6 @@ pub fn api() -> OpenApiRouter<AppState> {
 pub fn document() -> Result<String, impl std::error::Error> {
     let mut openapi = api().into_openapi();
     open_error_codes(&mut openapi);
+    openapi.servers = Some(vec![Server::new(API_BASE)]);
     openapi.to_pretty_json()
 }

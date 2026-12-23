@@ -29,9 +29,11 @@ fn documented() -> Outcome<Vec<(Method, String)>> {
     let document: Value = serde_json::from_str(&document()?)?;
     let paths = document.get("paths").and_then(Value::as_object);
     let paths = paths.ok_or("no paths")?;
+    let base = document.pointer("/servers/0/url").and_then(Value::as_str);
+    let base = base.ok_or("no server")?;
     let operations = paths.iter().flat_map(|(path, methods)| {
         let methods = methods.as_object().into_iter().flatten();
-        methods.map(move |(method, _)| operation(method, path))
+        methods.map(move |(method, _)| operation(method, &format!("{base}{path}")))
     });
     operations.collect()
 }
