@@ -13,6 +13,7 @@ use super::CardService;
 use super::extract::{Caller, key};
 use super::refusal::refusal;
 use super::resources::{CardList, CardResource, answer};
+use super::shown::{each, shown};
 use super::wire::{ListCards, RegisterCardBody, card_id};
 
 /// The person's credit cards, archived ones included, newest first.
@@ -36,7 +37,8 @@ pub(super) async fn list(
     let Query(asked) = asked.map_err(|_| Failure::from(ErrorCode::InvalidRequest))?;
     let page = service.list(actor.user(), asked.query()?).await;
     let page = page.map_err(|error| refusal(&error))?;
-    Ok(Json(CardList::from(&page)))
+    let items = each(&service, page.items()).await?;
+    Ok(Json(CardList::new(&items, page.next())))
 }
 
 /// Register a credit card.
@@ -69,6 +71,7 @@ pub(super) async fn register(
     let found = found.map_err(|error| refusal(&error))?;
     let location = format!("{API_BASE}/cards/{card_id}");
     let headers = AppendHeaders([(header::LOCATION, location)]);
+    let found = shown(&service, found).await?;
     Ok((StatusCode::CREATED, headers, answer(&found)))
 }
 
@@ -92,5 +95,5 @@ pub(super) async fn get(
 ) -> Result<impl IntoResponse, Failure> {
     let found = service.get(key(actor, path)?).await;
     let found = found.map_err(|error| refusal(&error))?;
-    Ok(answer(&found))
+    Ok(answer(&shown(&service, found).await?))
 }

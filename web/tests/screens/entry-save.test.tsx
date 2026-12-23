@@ -59,7 +59,7 @@ describe("adding an expense", () => {
       id: expect.stringMatching(uuidSeven),
       value: { minorUnits: 18_240, currency: "BRL" },
       date: today(),
-      accountId: "a",
+      paidFrom: { type: "account", accountId: "a" },
       placeId: "p",
       tagIds: ["t"],
       note: "bread",

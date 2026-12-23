@@ -192,7 +192,7 @@ fn a_registration_that_cannot_be_is_refused() {
 /// An expense under the id of the income.
 fn expense_with_the_same_id(minor_units: i64) -> Value {
     json!({"id": INCOME, "value": {"minorUnits": minor_units}, "date": "2026-02-02",
-        "accountId": ACCOUNT, "placeId": PLACE, "method": {"type": "debit"}})
+        "paidFrom": {"type": "account", "accountId": ACCOUNT}, "placeId": PLACE, "method": {"type": "debit"}})
 }
 
 #[test]

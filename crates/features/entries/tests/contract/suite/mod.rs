@@ -3,6 +3,10 @@
 mod behaviours;
 mod entry_accounts;
 mod entry_behaviours;
+mod entry_cards;
+mod entry_cards_desk;
+mod entry_cards_listing;
+mod entry_cards_refusals;
 mod entry_ids;
 mod entry_isolation;
 mod entry_list;

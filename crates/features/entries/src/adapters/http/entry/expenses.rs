@@ -6,6 +6,7 @@ use axum::Json;
 use axum::extract::rejection::{JsonRejection, PathRejection};
 use axum::extract::{FromRef, Path, State};
 use axum::response::IntoResponse;
+use muninn_core::calendar::CalendarDate;
 use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -18,16 +19,21 @@ use super::extract::{Creation, Target, key};
 use super::refusal::Counterparty;
 use super::serve::{HttpEntry, amended, chosen, registered, shown, voided};
 use super::wire::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody};
-use crate::domain::ExpenseKind;
+use crate::domain::{EntryProfile, ExpenseKind};
 
 impl HttpEntry for ExpenseKind {
     const COLLECTION: &'static str = "expenses";
     const COUNTERPARTY: Counterparty =
         Counterparty::new("placeId", ErrorCode::UnknownPlace).archived_as(ErrorCode::PlaceArchived);
     type Resource = ExpenseResource;
+
+    fn resource(found: &EntryProfile<Self>, closing: Option<CalendarDate>) -> ExpenseResource {
+        ExpenseResource::new(found, closing)
+    }
 }
 
-/// Register an expense. It lowers the balance of the account.
+/// Register an expense. One paid from an account lowers its balance; one charged on a card
+/// uses its limit and lands on the statement open on its date.
 #[utoipa::path(
     post,
     path = "/expenses",
@@ -41,7 +47,7 @@ impl HttpEntry for ExpenseKind {
         (status = 409, description = "`already_exists`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag` or `tag_archived`", body = ErrorBody),
+        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived` or `method_not_accepted`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )
 )]
@@ -98,7 +104,7 @@ async fn get(
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag` or `tag_archived`", body = ErrorBody),
+        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived`, `method_not_accepted` or `statement_closed`", body = ErrorBody),
         (status = 428, description = "`precondition_required`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )
@@ -113,7 +119,8 @@ async fn amend(
     amended(&service, seen, body.details()?).await
 }
 
-/// Void an expense: the balance is restored and the expense takes no change. There is no way back.
+/// Void an expense: the balance or limit is restored and the expense takes no change. There is
+/// no way back. One on a closed card statement cannot be voided.
 #[utoipa::path(
     post,
     path = "/expenses/{id}/void",
@@ -133,6 +140,7 @@ async fn amend(
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
+        (status = 422, description = "`statement_closed`", body = ErrorBody),
         (status = 428, description = "`precondition_required`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )

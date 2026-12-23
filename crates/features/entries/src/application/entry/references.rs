@@ -5,9 +5,11 @@ use std::fmt;
 
 use muninn_core::ids::UserId;
 
-use super::{AccountStanding, AccountStandings, Reference, ReferenceRefusal};
+use super::{AccountStanding, AccountStandings, CardStandings, Reference, ReferenceRefusal};
 use crate::application::{EntryRefusal, ItemRepository};
-use crate::domain::{CounterpartyId, EntryDetails, EntryKind, ItemKind, ItemState, TagId, TagKind};
+use crate::domain::{
+    CounterpartyId, EntryDetails, EntryKind, ItemKind, ItemState, PaidFrom, TagId, TagKind,
+};
 
 /// Where the references of entries are looked up.
 pub struct References<P, T, A> {
@@ -50,9 +52,9 @@ impl<P, T, A> References<P, T, A>
 where
     P: ItemRepository,
     T: ItemRepository<Kind = TagKind>,
-    A: AccountStandings,
+    A: AccountStandings + CardStandings,
 {
-    /// Over the places or sources, the tags and the accounts.
+    /// Over the places or sources, the tags and the accounts and cards.
     #[must_use]
     pub const fn new(counterparties: P, tags: T, accounts: A) -> Self {
         Self {
@@ -62,21 +64,38 @@ where
         }
     }
 
+    /// Where accounts and cards are looked up.
+    pub(super) const fn payers(&self) -> &A {
+        &self.accounts
+    }
+
     /// Refuses what the entry cannot point at.
     pub(super) async fn check<K>(&self, proposed: Proposed<'_, K>) -> Result<(), EntryRefusal>
     where
         K: EntryKind<Counterparty = P::Kind>,
     {
-        self.account(&proposed).await?;
+        self.paid_from(&proposed).await?;
         self.counterparty(&proposed).await?;
         self.tagged(&proposed).await
     }
 
-    async fn account<K: EntryKind>(&self, proposed: &Proposed<'_, K>) -> Result<(), EntryRefusal> {
-        let posting = proposed.details.posting();
-        let found = self.accounts.standing(proposed.owner, posting.account());
-        let standing = found.await?;
-        Ok(accepts(standing, proposed)?)
+    async fn paid_from<K: EntryKind>(
+        &self,
+        proposed: &Proposed<'_, K>,
+    ) -> Result<(), EntryRefusal> {
+        let (owner, source) = (proposed.owner, proposed.details.posting().paid_from());
+        let standing = match source {
+            PaidFrom::Account(account) => self.accounts.standing(owner, account).await?,
+            PaidFrom::CreditCard(card) => self.accounts.card_standing(owner, card).await?,
+        };
+        let reference = match source {
+            PaidFrom::Account(_) => Reference::Account,
+            PaidFrom::CreditCard(_) => Reference::Card,
+        };
+        Ok(accepts(
+            standing.ok_or(ReferenceRefusal::Unknown(reference))?,
+            proposed,
+        )?)
     }
 
     async fn counterparty<K>(&self, proposed: &Proposed<'_, K>) -> Result<(), EntryRefusal>
@@ -108,18 +127,22 @@ async fn all_usable<T: ItemRepository<Kind = TagKind>>(
     Ok(())
 }
 
-/// Refuses an account the person lacks, one the entry starts to use after it was archived, and
-/// one in another currency.
+/// Refuses an account or card the entry starts to use after it was archived, and one in
+/// another currency.
 fn accepts<K: EntryKind>(
-    standing: Option<AccountStanding>,
+    standing: AccountStanding,
     proposed: &Proposed<'_, K>,
 ) -> Result<(), ReferenceRefusal> {
     let posting = proposed.details.posting();
-    let standing = standing.ok_or(ReferenceRefusal::Unknown(Reference::Account))?;
-    let kept = proposed.kept.map(|details| details.posting().account());
-    let closed = standing.is_archived() && kept != Some(posting.account());
+    let kept = proposed.kept.map(|details| details.posting().paid_from());
+    let closed = standing.is_archived() && kept != Some(posting.paid_from());
+    let reference = if posting.paid_from().card().is_some() {
+        Reference::Card
+    } else {
+        Reference::Account
+    };
     let open = (!closed).then_some(standing);
-    let open = open.ok_or(ReferenceRefusal::Archived(Reference::Account))?;
+    let open = open.ok_or(ReferenceRefusal::Archived(reference))?;
     let same = open.currency() == posting.amount().money().currency();
     same.then_some(()).ok_or(ReferenceRefusal::Currency)
 }

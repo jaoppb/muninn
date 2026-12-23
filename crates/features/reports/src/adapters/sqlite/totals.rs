@@ -120,9 +120,22 @@ fn overlap(transaction: &Transaction<'_>, delta: &Delta<'_>) -> rusqlite::Result
     Ok(())
 }
 
+fn cards(transaction: &Transaction<'_>, delta: &Delta<'_>) -> rusqlite::Result<()> {
+    let [_, expenses, count] = delta.amounts;
+    let row = params![delta.owner, delta.month, delta.currency, expenses, count];
+    transaction.execute(
+        "INSERT INTO reports_card_totals VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT (owner_id, month, currency) DO UPDATE SET
+             expenses = expenses + ?4, entries = entries + ?5",
+        row,
+    )?;
+    Ok(())
+}
+
 fn prune(transaction: &Transaction<'_>, delta: &Delta<'_>) -> rusqlite::Result<()> {
     for table in [
         "reports_account_totals",
+        "reports_card_totals",
         "reports_tag_totals",
         "reports_overlaps",
     ] {
@@ -141,7 +154,10 @@ pub(super) fn post(
 ) -> rusqlite::Result<()> {
     let posted = posting.posted;
     let delta = delta(owner, posting);
-    account(transaction, &delta, &posted.account().to_string())?;
+    match posted.account() {
+        Some(held) => account(transaction, &delta, &held.to_string())?,
+        None => cards(transaction, &delta)?,
+    }
     if posted.tags().is_empty() {
         tag(transaction, &delta, "")?;
     }

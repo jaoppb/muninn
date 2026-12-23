@@ -11,7 +11,8 @@ use crate::domain::{AccountId, Opening, TagId};
 /// The values of an entry that a report needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Posted {
-    account: AccountId,
+    /// None for a purchase on a card, which moves no account.
+    account: Option<AccountId>,
     /// Above zero for income, below it for an expense.
     signed: Money,
     date: CalendarDate,
@@ -20,7 +21,7 @@ pub(super) struct Posted {
 
 impl Posted {
     /// `signed` on `account` on `date`, without tags.
-    pub(super) const fn new(account: AccountId, signed: Money, date: CalendarDate) -> Self {
+    pub(super) const fn new(account: Option<AccountId>, signed: Money, date: CalendarDate) -> Self {
         Self {
             account,
             signed,
@@ -34,7 +35,7 @@ impl Posted {
         self
     }
 
-    pub(super) const fn account(&self) -> AccountId {
+    pub(super) const fn account(&self) -> Option<AccountId> {
         self.account
     }
 
@@ -67,7 +68,8 @@ where
     let money = posting.amount().money();
     let signed = K::FLOW.signed(money.minor_units());
     let tags = description.tags().iter();
-    let account = AccountId::from(Uuid::from(posting.account()));
+    let account = posting.paid_from().account();
+    let account = account.map(|found| AccountId::from(Uuid::from(found)));
     let signed = Money::new(signed, money.currency());
     let tags = tags.map(|tag| TagId::from(Uuid::from(tag)));
     Posted::new(account, signed, posting.date()).tagged(tags.collect())
@@ -96,7 +98,7 @@ pub(super) fn legs(details: &TransferDetails) -> [Posted; 2] {
     let leg = |account: muninn_accounts::events::BankAccountId, signed: i64| {
         let account = AccountId::from(Uuid::from(account));
         Posted::new(
-            account,
+            Some(account),
             Money::new(signed, money.currency()),
             movement.date(),
         )

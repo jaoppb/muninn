@@ -1,5 +1,6 @@
 //! The JSON of a page of entries of both kinds.
 
+use muninn_core::calendar::CalendarDate;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -17,10 +18,14 @@ pub(in crate::adapters::http::entry) enum EntryResource {
     Income(IncomeResource),
 }
 
-impl From<&ListedEntry> for EntryResource {
-    fn from(listed: &ListedEntry) -> Self {
+impl EntryResource {
+    /// `listed`, on the statement closing on `closing` when a card paid it.
+    pub(in crate::adapters::http::entry) fn new(
+        listed: &ListedEntry,
+        closing: Option<CalendarDate>,
+    ) -> Self {
         match listed {
-            ListedEntry::Expense(found) => Self::Expense(found.into()),
+            ListedEntry::Expense(found) => Self::Expense(ExpenseResource::new(found, closing)),
             ListedEntry::Income(found) => Self::Income(found.into()),
         }
     }
@@ -35,10 +40,14 @@ pub(in crate::adapters::http::entry) struct EntryList {
     next: Option<String>,
 }
 
-impl From<&EntryPage> for EntryList {
-    fn from(page: &EntryPage) -> Self {
+impl EntryList {
+    /// The `items` of `page`.
+    pub(in crate::adapters::http::entry) fn new(
+        items: Vec<EntryResource>,
+        page: &EntryPage,
+    ) -> Self {
         Self {
-            items: page.items().iter().map(EntryResource::from).collect(),
+            items,
             next: page.next().map(cursor::write),
         }
     }

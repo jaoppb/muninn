@@ -36,6 +36,8 @@ fn reference(refusal: ReferenceRefusal, counterparty: Counterparty) -> Failure {
     match refusal {
         Unknown(Reference::Account) => ErrorCode::UnknownAccount.naming("accountId"),
         Archived(Reference::Account) => ErrorCode::AccountArchived.naming("accountId"),
+        Unknown(Reference::Card) => ErrorCode::UnknownCard.naming("cardId"),
+        Archived(Reference::Card) => ErrorCode::CardArchived.naming("cardId"),
         Unknown(Reference::Counterparty) => counterparty.unknown.naming(counterparty.field),
         Archived(Reference::Counterparty) => counterparty.archived.naming(counterparty.field),
         Unknown(Reference::Tag) => ErrorCode::UnknownTag.naming("tagIds"),
@@ -51,6 +53,7 @@ pub(super) fn refusal(error: &EntryRefusal, counterparty: Counterparty) -> Failu
         EntryRefusal::State(EntryError::Voided) => ErrorCode::EntryVoided.into(),
         EntryRefusal::State(_) => ErrorCode::InternalError.into(),
         EntryRefusal::Reference(refused) => reference(*refused, counterparty),
+        EntryRefusal::StatementClosed => ErrorCode::StatementClosed.into(),
         EntryRefusal::Write(error) => write(error),
         EntryRefusal::Port(error) => port(error),
     }

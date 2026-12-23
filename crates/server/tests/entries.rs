@@ -72,7 +72,7 @@ impl Signed<'_> {
         self.post("/tags", json!({"id": TAG, "name": "Casa"}))?;
         self.post("/tags", json!({"id": OTHER_TAG, "name": "Lazer"}))?;
         let expense = json!({"id": EXPENSE, "value": {"minorUnits": 100}, "date": "2026-02-01",
-            "accountId": ACCOUNT, "placeId": PLACE, "tagIds": [TAG], "note": "Pão",
+            "paidFrom": {"type": "account", "accountId": ACCOUNT}, "placeId": PLACE, "tagIds": [TAG], "note": "Pão",
             "method": {"type": "cash"}});
         self.post("/expenses", expense)?;
         let income = json!({"id": INCOME, "value": {"minorUnits": 200}, "date": "2026-02-02",

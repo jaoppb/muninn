@@ -38,6 +38,8 @@ const en = {
   "error.source_already_archived": "This source is already archived.",
   "error.source_not_archived": "This source is not archived.",
   "error.unknown_account": "This account no longer exists.",
+  "error.unknown_card": "This card no longer exists.",
+  "error.statement_closed": "This card statement is closed, so this cannot change.",
   "error.unknown_place": "This place no longer exists.",
   "error.unknown_source": "This source no longer exists.",
   "error.unknown_tag": "This tag no longer exists.",
@@ -181,6 +183,7 @@ const en = {
   "entries.voided_elsewhere": "This entry was voided somewhere else.",
   "entries.amended_toast": "Entry amended",
   "entries.voided_toast": "Entry voided",
+  "entries.credit_card": "Credit card",
   "entries.accounts_selected": {
     one: "{count} account",
     other: "{count} accounts",

@@ -6,22 +6,23 @@ import { EntryRow } from "../../components/organisms/entry-row.tsx";
 import { TableHeader } from "../../components/organisms/table-header.tsx";
 import type { Entry as Row } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
-import type { Choices, Entry } from "./requests.ts";
+import { accountIdOf, type Choices, type Entry } from "./requests.ts";
 import type { More } from "./use-entries.ts";
 import type { Names } from "./use-names.ts";
 
-function rowOf(entry: Entry, names: Names): Row {
+function rowOf(entry: Entry, names: Names, onCard: string): Row {
   const nameIn = (list: readonly { id: string; name: string }[], id: string): string =>
     list.find((item) => item.id === id)?.name ?? "";
   const who =
     entry.kind === "expense"
       ? nameIn(names.places, entry.placeId)
       : nameIn(names.sources, entry.sourceId);
+  const accountId = accountIdOf(entry);
   return {
     kind: entry.kind,
     date: entry.date,
     name: who,
-    account: nameIn(names.accounts, entry.accountId),
+    account: accountId === undefined ? onCard : nameIn(names.accounts, accountId),
     tags: entry.tagIds.map((id) => nameIn(names.tags, id)).filter((name) => name !== ""),
     amount: entry.value,
     voided: entry.voided,
@@ -34,6 +35,17 @@ interface Props {
   choices: Choices;
 }
 
+// A voided entry accepts no further change. The form cannot choose a card before #42, so a card
+// expense is only voided.
+function actionsOf(entry: Entry, choices: Choices, t: ReturnType<typeof useI18n>["t"]) {
+  if (entry.voided) {
+    return [];
+  }
+  const amend = { label: t("entries.amend"), onSelect: () => choices.onAmend(entry) };
+  const cancel = { label: t("entries.void"), onSelect: () => choices.onVoid(entry) };
+  return accountIdOf(entry) === undefined ? [cancel] : [amend, cancel];
+}
+
 function Rows({ items, names, choices }: Props): VNode {
   const { t } = useI18n();
   return (
@@ -43,16 +55,8 @@ function Rows({ items, names, choices }: Props): VNode {
         {items.map((entry) => (
           <EntryRow
             key={`${entry.kind}:${entry.id}`}
-            entry={rowOf(entry, names)}
-            // A voided entry accepts no further change, so it offers none.
-            actions={
-              entry.voided
-                ? []
-                : [
-                    { label: t("entries.amend"), onSelect: () => choices.onAmend(entry) },
-                    { label: t("entries.void"), onSelect: () => choices.onVoid(entry) },
-                  ]
-            }
+            entry={rowOf(entry, names, t("entries.credit_card"))}
+            actions={actionsOf(entry, choices, t)}
           />
         ))}
       </ul>

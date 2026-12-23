@@ -8,7 +8,7 @@ mod rows;
 mod totals;
 
 pub use account::{Account, AccountId, Label, Opening, Standing, Title};
-pub use facts::{AccountFacts, Counted, MonthFacts, Overlaps, Tag, TagFacts, TagId};
+pub use facts::{AccountFacts, CardTotals, Counted, MonthFacts, Overlaps, Tag, TagFacts, TagId};
 pub use month::{InvalidMonth, Month};
 pub use report::{MonthReport, Section};
 pub use rows::{AccountRow, Balances, ByTag, Overlap, TagRow};

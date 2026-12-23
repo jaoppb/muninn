@@ -4,8 +4,8 @@ use muninn_core::Uuid;
 use muninn_core::money::{Currency, Money};
 use muninn_entries::adapters::sqlite::ExpenseCodec;
 use muninn_entries::domain::{
-    AccountId, Amount, Description, EntryDetails, EntryEvent, ExpenseKind, Note, PaymentMethod,
-    PlaceId, Posting, TagId, TagSet,
+    AccountId, Amount, CardId, Description, EntryDetails, EntryEvent, ExpenseKind, Note,
+    PaymentMethod, PlaceId, Posting, TagId, TagSet,
 };
 use muninn_shared::store::events::{EventCodec as _, RecordedEvent};
 
@@ -113,4 +113,35 @@ fn a_version_two_record_of_expense_refuses_what_it_does_not_know() {
     let stray = fixture.replacen(r#""method":{"#, r#""method":{"colour":"red","#, 1);
     let stray = decoded_at(2, "entries.ExpenseAmended", stray.as_bytes());
     assert_eq!(stray, None);
+}
+
+#[test]
+fn expense_registered_and_amended_v3_decode() {
+    let registered = include_bytes!("fixtures/entries.ExpenseRegistered.v3.json");
+    let amended = include_bytes!("fixtures/entries.ExpenseAmended.v3.json");
+    let plain = full().unwrap();
+    let card: CardId = typed("d1").unwrap();
+    let posting = *plain.posting();
+    let carded = Posting::new(posting.amount(), posting.date(), card);
+    let first = EntryDetails::new(carded, plain.description().clone());
+    let last = paid(&details(100, "2026-02-04").unwrap(), PaymentMethod::Debit).unwrap();
+    assert_eq!(
+        decoded_at(3, "entries.ExpenseRegistered", registered),
+        Some(EntryEvent::Registered(first))
+    );
+    assert_eq!(
+        decoded_at(3, "entries.ExpenseAmended", amended),
+        Some(EntryEvent::Amended(last))
+    );
+}
+
+#[test]
+fn a_version_three_record_refuses_a_card_with_a_method_and_what_it_does_not_know() {
+    let fixture = include_str!("fixtures/entries.ExpenseRegistered.v3.json");
+    let method = fixture.replacen(r#""method":null"#, r#""method":{"type":"pix"}"#, 1);
+    let stray = fixture.replacen(r#""card_id""#, r#""colour":"red","card_id""#, 1);
+    for text in [method, stray] {
+        let found = decoded_at(3, "entries.ExpenseRegistered", text.as_bytes());
+        assert_eq!(found, None);
+    }
 }

@@ -8,6 +8,7 @@ use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
 use super::codec::{ARCHIVED, CardCodec, EDITED, REGISTERED};
+use super::cycles;
 use crate::domain::{CardDetails, CardEvent};
 
 /// The read model of credit cards.
@@ -78,13 +79,31 @@ fn archive(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(),
     Ok(())
 }
 
+fn registered(
+    transaction: &Transaction<'_>,
+    event: &StoredEvent,
+    details: &CardDetails,
+) -> Result<(), Cause> {
+    insert(transaction, event.envelope().stream(), details)?;
+    cycles::record(transaction, event, details)
+}
+
+fn edited(
+    transaction: &Transaction<'_>,
+    event: &StoredEvent,
+    details: &CardDetails,
+) -> Result<(), Cause> {
+    replace(transaction, event.envelope().stream(), details)?;
+    cycles::record(transaction, event, details)
+}
+
 impl ReadModel for CardsReadModel {
     fn name(&self) -> &'static str {
         "cards.credit_cards"
     }
 
     fn revision(&self) -> u32 {
-        1
+        2
     }
 
     fn event_types(&self) -> &'static [&'static str] {
@@ -94,13 +113,14 @@ impl ReadModel for CardsReadModel {
     fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
         let stream = event.envelope().stream();
         match decoded(event)? {
-            CardEvent::Registered(details) => insert(transaction, stream, &details),
-            CardEvent::Edited(details) => replace(transaction, stream, &details),
+            CardEvent::Registered(details) => registered(transaction, event, &details),
+            CardEvent::Edited(details) => edited(transaction, event, &details),
             CardEvent::Archived => archive(transaction, stream),
         }
     }
 
     fn reset(&self, transaction: &Transaction<'_>) -> Result<(), Cause> {
+        transaction.execute("DELETE FROM cards_cycles", [])?;
         transaction.execute("DELETE FROM cards_credit_cards", [])?;
         Ok(())
     }

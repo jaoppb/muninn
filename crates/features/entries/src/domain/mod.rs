@@ -9,9 +9,10 @@ mod name;
 mod profile;
 
 pub use entry::{
-    AccountId, Amount, CounterpartyId, Description, Entry, EntryDetails, EntryError, EntryEvent,
-    EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind, Flow, IncomeKind,
-    InvalidAmount, MethodKind, MethodNotAccepted, PaymentMethod, Posting, TagSet, TooManyTags,
+    AccountId, Amount, CardId, CounterpartyId, Description, Entry, EntryDetails, EntryError,
+    EntryEvent, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind, Flow,
+    IncomeKind, InvalidAmount, MethodKind, MethodNotAccepted, PaidFrom, PaymentMethod, Posting,
+    TagSet, TooManyTags,
 };
 pub use item::{Item, ItemError, ItemEvent, ItemState};
 pub use kind::{

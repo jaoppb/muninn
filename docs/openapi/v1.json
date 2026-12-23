@@ -1792,7 +1792,19 @@
           {
             "name": "accountId",
             "in": "query",
-            "description": "On any of these accounts.",
+            "description": "Paid from any of these accounts or of the `cardId` cards.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "cardId",
+            "in": "query",
+            "description": "Charged on any of these cards, or paid from an `accountId` account.",
             "required": false,
             "schema": {
               "type": "array",
@@ -1939,7 +1951,7 @@
     },
     "/expenses": {
       "post": {
-        "summary": "Register an expense. It lowers the balance of the account.",
+        "summary": "Register an expense. One paid from an account lowers its balance; one charged on a card\nuses its limit and lands on the statement open on its date.",
         "operationId": "register_expense",
         "requestBody": {
           "content": {
@@ -2023,7 +2035,7 @@
             }
           },
           "422": {
-            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag` or `tag_archived`",
+            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived` or `method_not_accepted`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2233,7 +2245,7 @@
             }
           },
           "422": {
-            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag` or `tag_archived`",
+            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived`, `method_not_accepted` or `statement_closed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2267,7 +2279,7 @@
     },
     "/expenses/{id}/void": {
       "post": {
-        "summary": "Void an expense: the balance is restored and the expense takes no change. There is no way back.",
+        "summary": "Void an expense: the balance or limit is restored and the expense takes no change. There is\nno way back. One on a closed card statement cannot be voided.",
         "operationId": "void_expense",
         "parameters": [
           {
@@ -2385,6 +2397,16 @@
           },
           "415": {
             "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`statement_closed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6766,7 +6788,7 @@
       "AmendExpenseBody": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/PostingInput"
+            "$ref": "#/components/schemas/ChargeInput"
           },
           {
             "$ref": "#/components/schemas/DescriptionInput"
@@ -6936,6 +6958,18 @@
           },
           {
             "$ref": "#/components/schemas/CardStanding"
+          },
+          {
+            "type": "object",
+            "required": [
+              "availableLimit"
+            ],
+            "properties": {
+              "availableLimit": {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "The limit less every purchase on the card; below zero when they exceed it."
+              }
+            }
           }
         ],
         "description": "A credit card."
@@ -7058,6 +7092,77 @@
           }
         },
         "additionalProperties": false
+      },
+      "ChargeFields": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Charged"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "value",
+              "date"
+            ],
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "`YYYY-MM-DD`."
+              },
+              "id": {
+                "type": "string"
+              },
+              "value": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
+          }
+        ],
+        "description": "What moves money on an expense."
+      },
+      "ChargeInput": {
+        "type": "object",
+        "description": "What moves money on an expense, as sent.",
+        "required": [
+          "value",
+          "date",
+          "paidFrom"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "paidFrom": {
+            "$ref": "#/components/schemas/PaidFromInput",
+            "description": "The bank account or credit card that paid."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of the account or card."
+          }
+        }
+      },
+      "Charged": {
+        "type": "object",
+        "description": "What paid and the statement it is on.",
+        "required": [
+          "paidFrom",
+          "statementClosingDate"
+        ],
+        "properties": {
+          "paidFrom": {
+            "$ref": "#/components/schemas/PaidFromBody"
+          },
+          "statementClosingDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The closing date of the card statement it is on, `null` for one paid from an account."
+          }
+        }
       },
       "CorrectOpeningBody": {
         "type": "object",
@@ -7237,13 +7342,19 @@
         "type": "object",
         "description": "What explains an expense, as sent.",
         "required": [
-          "placeId",
-          "method"
+          "placeId"
         ],
         "properties": {
           "method": {
-            "$ref": "#/components/schemas/PaymentMethodInput",
-            "description": "How it was paid."
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethodInput",
+                "description": "How an account paid. Required for one, refused for a card."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "note": {
             "type": [
@@ -7457,6 +7568,8 @@
           "source_already_archived",
           "source_not_archived",
           "unknown_account",
+          "unknown_card",
+          "statement_closed",
           "unknown_place",
           "unknown_source",
           "unknown_tag",
@@ -7476,7 +7589,7 @@
       "ExpenseResource": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/PostingFields"
+            "$ref": "#/components/schemas/ChargeFields"
           },
           {
             "$ref": "#/components/schemas/DescriptionFields"
@@ -8039,6 +8152,90 @@
         },
         "additionalProperties": false
       },
+      "PaidFromBody": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "accountId",
+              "type"
+            ],
+            "properties": {
+              "accountId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "account"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "cardId",
+              "type"
+            ],
+            "properties": {
+              "cardId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "credit_card"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "What paid an expense."
+      },
+      "PaidFromInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A bank account, whose balance the expense lowers.",
+            "required": [
+              "accountId",
+              "type"
+            ],
+            "properties": {
+              "accountId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "account"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A credit card, whose limit the expense uses. No balance changes.",
+            "required": [
+              "cardId",
+              "type"
+            ],
+            "properties": {
+              "cardId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "credit_card"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "What paid an expense, as sent."
+      },
       "PaymentMethodBody": {
         "oneOf": [
           {
@@ -8367,7 +8564,7 @@
       "RegisterExpenseBody": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/PostingInput"
+            "$ref": "#/components/schemas/ChargeInput"
           },
           {
             "$ref": "#/components/schemas/DescriptionInput"

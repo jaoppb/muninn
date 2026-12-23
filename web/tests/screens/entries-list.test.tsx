@@ -71,6 +71,24 @@ describe("the entries list", () => {
   });
 });
 
+describe("an expense charged on a card", () => {
+  const carded = expense("1", {
+    paidFrom: { type: "credit_card", cardId: "c" },
+    statementClosingDate: "2027-01-10",
+  });
+
+  it("is named as such and can be voided but not amended", async () => {
+    show({ "GET /entries": listed([carded]) });
+
+    await screen.findByText("Padaria Central");
+
+    expect(rows()[0]).toContain("Credit card");
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Padaria Central" }));
+    expect(screen.getByRole("menuitem", { name: "Void" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Amend" })).toBeNull();
+  });
+});
+
 describe("filtering the entries", () => {
   it("writes each filter to the address and sends it", async () => {
     const { sent } = show();

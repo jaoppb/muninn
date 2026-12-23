@@ -9,11 +9,11 @@ use muninn_core::ids::UserId;
 use muninn_core::money::Money;
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
-use super::{CardCodec, SqliteCards, port_error};
+use super::{CardCodec, SqliteCards, cycles, port_error};
 use crate::application::{CardChange, Cards, PageQuery, PortError, WriteError};
 use crate::domain::{
     CardDetails, CardEvent, CardKey, CardLabels, CardName, CardProfile, CreditCard, CreditCardId,
-    CreditLimit, Cycle, DayOfMonth, Issuer,
+    CreditLimit, Cycle, CycleHistory, DayOfMonth, Issuer,
 };
 
 const SELECT: &str = "SELECT card_id, owner_id, name, issuer, limit_minor_units, currency,
@@ -128,6 +128,11 @@ impl Cards for SqliteCards {
 
     async fn list(&self, owner: UserId, query: PageQuery) -> Result<Vec<CardProfile>, PortError> {
         self.read(move |connection| select_page(connection, owner, query))
+            .await
+    }
+
+    async fn cycles(&self, card_id: CreditCardId) -> Result<CycleHistory, PortError> {
+        self.read(move |connection| cycles::history(connection, card_id))
             .await
     }
 

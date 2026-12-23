@@ -1,0 +1,144 @@
+//! Which statement a purchase is on. A statement is named by its closing date and covers the
+//! closing date before it up to the day before its own.
+
+use muninn_core::calendar::CalendarDate;
+
+use super::DayOfMonth;
+
+/// The closing day a card has from a day on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CycleChange {
+    set_on: CalendarDate,
+    closing: DayOfMonth,
+}
+
+impl CycleChange {
+    /// `closing`, set on `set_on`.
+    #[must_use]
+    pub const fn new(set_on: CalendarDate, closing: DayOfMonth) -> Self {
+        Self { set_on, closing }
+    }
+
+    /// The day it was set.
+    #[must_use]
+    pub const fn set_on(self) -> CalendarDate {
+        self.set_on
+    }
+
+    /// The closing day.
+    #[must_use]
+    pub const fn closing(self) -> DayOfMonth {
+        self.closing
+    }
+}
+
+/// Every closing day a card had, oldest first.
+///
+/// The first also applies to all the time before it. A later one applies to the closing dates
+/// after the day it was set, so that a statement already closed keeps its date.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CycleHistory(Vec<CycleChange>);
+
+impl CycleHistory {
+    /// The history of `changes`, oldest first.
+    #[must_use]
+    pub const fn new(changes: Vec<CycleChange>) -> Self {
+        Self(changes)
+    }
+
+    /// The closing date of the statement a purchase on `date` is on: the first one after it.
+    /// `None` without a history or past the calendar.
+    #[must_use]
+    pub fn closing_after(&self, date: CalendarDate) -> Option<CalendarDate> {
+        let ends = self.0.iter().skip(1).map(|change| Some(change.set_on));
+        let segments = self.0.iter().zip(ends.chain([None])).enumerate();
+        let mut segments = segments.map(|(index, (change, end))| Segment {
+            since: (index > 0).then_some(change.set_on),
+            closing: change.closing,
+            until: end,
+        });
+        segments.find_map(|segment| segment.closing_after(date))
+    }
+}
+
+/// The time one closing day applied: to closing dates after `since`, the first one to all
+/// before it, and up to `until`.
+#[derive(Debug, Clone, Copy)]
+struct Segment {
+    since: Option<CalendarDate>,
+    closing: DayOfMonth,
+    until: Option<CalendarDate>,
+}
+
+impl Segment {
+    fn closing_after(self, date: CalendarDate) -> Option<CalendarDate> {
+        let after = self.since.map_or(date, |since| date.max(since));
+        let found = next_closing(self.closing, after)?;
+        self.until
+            .is_none_or(|until| found <= until)
+            .then_some(found)
+    }
+}
+
+/// The first day after `date` that is `day` of its month, or the last day of a month without it.
+fn next_closing(day: DayOfMonth, date: CalendarDate) -> Option<CalendarDate> {
+    let this = closing_of(day, date.year(), date.month())?;
+    if this > date {
+        return Some(this);
+    }
+    match date.month() {
+        12 => closing_of(day, date.year().checked_add(1)?, 1),
+        month => closing_of(day, date.year(), month.checked_add(1)?),
+    }
+}
+
+fn closing_of(day: DayOfMonth, year: u16, month: u8) -> Option<CalendarDate> {
+    let mut days = (1..=day.get()).rev();
+    days.find_map(|day| CalendarDate::new(year, month, day).ok())
+}
+
+/// Whether a statement still takes changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatementState {
+    /// It does.
+    Open,
+    /// Its closing date came: nothing that moves money changes on it.
+    Closed,
+}
+
+fn state_on(closing: CalendarDate, today: CalendarDate) -> StatementState {
+    if today >= closing {
+        return StatementState::Closed;
+    }
+    StatementState::Open
+}
+
+/// The statement a purchase is on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Statement {
+    closing: CalendarDate,
+    state: StatementState,
+}
+
+impl Statement {
+    /// The statement closing on `closing`, as of `today`. It is closed from that day on.
+    #[must_use]
+    pub fn as_of(closing: CalendarDate, today: CalendarDate) -> Self {
+        Self {
+            closing,
+            state: state_on(closing, today),
+        }
+    }
+
+    /// Its closing date.
+    #[must_use]
+    pub const fn closing(self) -> CalendarDate {
+        self.closing
+    }
+
+    /// Whether it is closed.
+    #[must_use]
+    pub const fn state(self) -> StatementState {
+        self.state
+    }
+}

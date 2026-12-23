@@ -22,7 +22,11 @@ where
     CounterpartyId<K>: From<Uuid>,
 {
     let amount = Amount::new(money(spec.minor_units, spec.currency)?)?;
-    let posting = Posting::new(amount, spec.date.parse()?, spec.account.into());
+    let posting = Posting::new(
+        amount,
+        spec.date.parse()?,
+        muninn_entries::events::AccountId::from(spec.account),
+    );
     let tags = TagSet::new(tags.iter().copied().map(TagId::from))?;
     let counterparty: CounterpartyId<K> = new_id().into();
     Ok(EntryDetails::new(

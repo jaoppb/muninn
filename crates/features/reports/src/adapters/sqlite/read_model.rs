@@ -25,7 +25,7 @@ const TYPES: [&str; 19] = {
     ]
 };
 
-const TABLES: [&str; 8] = [
+const TABLES: [&str; 9] = [
     "reports_accounts",
     "reports_tags",
     "reports_entries",
@@ -34,6 +34,7 @@ const TABLES: [&str; 8] = [
     "reports_tag_totals",
     "reports_overlaps",
     "reports_transfers",
+    "reports_card_totals",
 ];
 
 /// The read model of the months.
@@ -79,7 +80,7 @@ impl ReadModel for MonthsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        2
+        3
     }
 
     fn event_types(&self) -> &'static [&'static str] {

@@ -3,7 +3,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use time::{Date, Month};
+use time::{Date, Month, OffsetDateTime};
 
 /// Why a calendar date was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -33,6 +33,16 @@ impl CalendarDate {
             .filter(|_| year <= 9999)
             .map(Self)
             .ok_or(DateError::OutOfRange)
+    }
+
+    /// The day `seconds` after the Unix epoch falls on, or 1970-01-01 when it is outside the
+    /// calendar.
+    pub(crate) fn from_unix_seconds(seconds: i64) -> Self {
+        let found = OffsetDateTime::from_unix_timestamp(seconds)
+            .map(OffsetDateTime::date)
+            .ok()
+            .filter(|date| (0..=9999).contains(&date.year()));
+        Self(found.unwrap_or(OffsetDateTime::UNIX_EPOCH.date()))
     }
 
     /// The year.

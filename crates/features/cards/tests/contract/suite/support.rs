@@ -2,12 +2,16 @@
 
 use std::error::Error;
 use std::future::Future;
+use std::future::ready;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 use muninn_cards::adapters::memory::MemoryCards;
 use muninn_cards::adapters::sqlite::{CardsReadModel, MIGRATIONS, SqliteCards};
-use muninn_cards::application::{CardBook, CardRefusal, Cards, Edit, Request};
+use muninn_cards::application::{
+    CardBook, CardRefusal, Cards, Edit, PortError, Request, Spending, SpendingQuery,
+};
 use muninn_cards::domain::{
     CardDetails, CardKey, CardLabels, CardName, CardProfile, CreditCardId, CreditLimit, Cycle,
     DayOfMonth, Issuer,
@@ -33,15 +37,45 @@ macro_rules! ensure {
 
 pub(super) use ensure;
 
-pub(super) type Book<R> = CardBook<R>;
+pub(super) type Book<R> = CardBook<R, Spent>;
+
+/// What the test says was spent on every card.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Spent(Arc<AtomicI64>);
+
+impl Spent {
+    pub(super) fn set(&self, minor_units: i64) {
+        self.0.store(minor_units, Ordering::SeqCst);
+    }
+}
+
+impl Spending for Spent {
+    fn spent(&self, query: SpendingQuery) -> impl Future<Output = Result<Money, PortError>> + Send {
+        let spent = self.0.load(Ordering::SeqCst);
+        ready(Ok(Money::new(spent, query.currency())))
+    }
+}
 
 pub(super) fn run<T>(future: impl Future<Output = T>) -> Outcome<T> {
     Ok(tokio::runtime::Runtime::new()?.block_on(future))
 }
 
 pub(super) fn book<R: Cards>(cards: R) -> Book<R> {
+    timed(cards).book
+}
+
+/// A book with the clock and the spending a test moves.
+pub(super) struct Timed<R> {
+    pub(super) book: Book<R>,
+    pub(super) clock: ManualClock,
+    pub(super) spent: Spent,
+}
+
+pub(super) fn timed<R: Cards>(cards: R) -> Timed<R> {
     let clock = ManualClock::new(Instant::from_unix_millis(1_000));
-    CardBook::new(cards, Arc::new(clock))
+    let spent = Spent::default();
+    let book = CardBook::new(cards, spent.clone(), Arc::new(clock.clone()));
+    Timed { book, clock, spent }
 }
 
 pub(super) fn memory() -> Book<MemoryCards> {

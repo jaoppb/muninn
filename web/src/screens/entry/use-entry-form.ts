@@ -6,7 +6,7 @@ import { uuidV7 } from "../../api/uuid.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { usePreferences } from "../../preferences/context.ts";
 import type { Account } from "../accounts/requests.ts";
-import type { Entry } from "../entries/requests.ts";
+import { accountIdOf, type Entry } from "../entries/requests.ts";
 import { failureMessage } from "../messages.ts";
 import { useForm } from "../use-form.ts";
 import {
@@ -19,7 +19,13 @@ import {
   problemsOf,
   useDraft,
 } from "./draft.ts";
-import { type Catalog, registerExpense, registerIncome, unchosenMethod } from "./requests.ts";
+import {
+  type Catalog,
+  paidByAccount,
+  registerExpense,
+  registerIncome,
+  unchosenMethod,
+} from "./requests.ts";
 import { type Amending, useAmend } from "./use-amend.ts";
 import { useCreate } from "./use-create.ts";
 import { useLists } from "./use-lists.ts";
@@ -92,7 +98,7 @@ function useSend() {
   return (id: string, draft: Draft, account: Account): Promise<Outcome<unknown>> => {
     const posting = { id, ...bodyOf(draft, account), method: unchosenMethod };
     return draft.kind === "expense"
-      ? registerExpense(api, { ...posting, placeId: draft.placeId ?? "" })
+      ? registerExpense(api, { ...paidByAccount(posting), placeId: draft.placeId ?? "" })
       : registerIncome(api, { ...posting, sourceId: draft.sourceId ?? "" });
   };
 }
@@ -154,7 +160,9 @@ function idsOf(entry: Entry | undefined): ReadonlySet<string> {
     return new Set();
   }
   const who = entry.kind === "expense" ? entry.placeId : entry.sourceId;
-  return new Set([entry.accountId, who, ...entry.tagIds]);
+  const accountId = accountIdOf(entry);
+  const paid = accountId === undefined ? [] : [accountId];
+  return new Set([...paid, who, ...entry.tagIds]);
 }
 
 function useValues(entry?: Entry) {

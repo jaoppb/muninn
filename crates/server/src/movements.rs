@@ -1,10 +1,11 @@
-//! What the slices `accounts` and `entries` need from each other.
+//! What the slices `accounts`, `cards` and `entries` need from each other.
 
 use std::sync::Arc;
 
 use muninn_accounts::adapters::http::AccountService;
 use muninn_accounts::application::{MovementWindow, Movements, PortError, Standing};
 use muninn_accounts::domain::{AccountKey, AccountState, BankAccountId};
+use muninn_cards::adapters::http::CardService;
 use muninn_core::Uuid;
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
@@ -42,15 +43,24 @@ impl<F: AccountFlows> Movements for EntryMovements<F> {
     }
 }
 
-/// Whether a person's account takes entries, asked of the `accounts` slice.
+/// Whether a person's account or card takes entries, asked of the `accounts` and `cards`
+/// slices.
 #[derive(Debug, Clone)]
-pub struct BookStandings(Arc<AccountService>);
+pub struct BookStandings {
+    accounts: Arc<AccountService>,
+    cards: Arc<CardService>,
+}
 
 impl BookStandings {
-    /// Asking `accounts`.
+    /// Asking `accounts` and `cards`.
     #[must_use]
-    pub const fn new(accounts: Arc<AccountService>) -> Self {
-        Self(accounts)
+    pub const fn new(accounts: Arc<AccountService>, cards: Arc<CardService>) -> Self {
+        Self { accounts, cards }
+    }
+
+    /// The `cards` slice it asks.
+    pub(crate) fn cards(&self) -> &CardService {
+        &self.cards
     }
 }
 
@@ -76,7 +86,10 @@ impl AccountStandings for BookStandings {
         account: AccountId,
     ) -> Result<Option<AccountStanding>, EntriesPortError> {
         let account = BankAccountId::from(Uuid::from(account));
-        let found = self.0.standing(AccountKey::new(owner, account)).await;
+        let found = self
+            .accounts
+            .standing(AccountKey::new(owner, account))
+            .await;
         Ok(found.map_err(to_entries)?.map(translated))
     }
 }

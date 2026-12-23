@@ -2,6 +2,7 @@
 
 use std::cmp::Reverse;
 use std::fmt;
+use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use muninn_core::event_store::{
@@ -12,13 +13,24 @@ use muninn_core::ids::UserId;
 use muninn_shared::store::events::MemoryEventStream;
 
 use crate::application::{CardChange, Cards, PageQuery, PortError, WriteError};
-use crate::domain::{CardKey, CardProfile, CreditCard, CreditCardId};
+use crate::domain::{
+    CardDetails, CardEvent, CardKey, CardProfile, CreditCard, CreditCardId, CycleChange,
+    CycleHistory,
+};
 
 /// Cards in memory. Clones share them.
 #[derive(Clone, Default)]
 pub struct MemoryCards {
     events: MemoryEventStream<CreditCard>,
     registered: Arc<Mutex<Vec<CardKey>>>,
+    cycles: Arc<Mutex<Vec<Recorded>>>,
+}
+
+/// A closing day of one card.
+#[derive(Debug, Clone, Copy)]
+struct Recorded {
+    card_id: CreditCardId,
+    change: CycleChange,
 }
 
 impl fmt::Debug for MemoryCards {
@@ -41,11 +53,38 @@ fn profile(
     Ok(card.map(|card| CardProfile::new(key, card, version)))
 }
 
+/// The values an event gives the card, none for an archival.
+const fn stated(event: &CardEvent) -> Option<&CardDetails> {
+    match event {
+        CardEvent::Registered(details) | CardEvent::Edited(details) => Some(details),
+        CardEvent::Archived => None,
+    }
+}
+
+/// The closing day `change` gives its card, none for an archival.
+fn recorded(change: &CardChange) -> Option<Recorded> {
+    let details = stated(change.event())?;
+    let set_on = change.context().occurred_at().utc_date();
+    let card_id = change.key().card_id();
+    let change = CycleChange::new(set_on, details.cycle().closing());
+    Some(Recorded { card_id, change })
+}
+
 impl MemoryCards {
     fn registered(&self) -> MutexGuard<'_, Vec<CardKey>> {
         self.registered
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn cycle_changes(&self) -> MutexGuard<'_, Vec<Recorded>> {
+        self.cycles.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Notes the closing day a stored event gives the card.
+    fn note(&self, change: &CardChange) {
+        let found = recorded(change);
+        self.cycle_changes().extend(found);
     }
 
     async fn folded(&self, key: CardKey) -> Result<Option<CardProfile>, PortError> {
@@ -102,6 +141,17 @@ impl Cards for MemoryCards {
         folded_each(self, keys).await
     }
 
+    fn cycles(
+        &self,
+        card_id: CreditCardId,
+    ) -> impl Future<Output = Result<CycleHistory, PortError>> + Send {
+        let every = self.cycle_changes().clone().into_iter();
+        let own = every.filter(|found| found.card_id == card_id);
+        ready(Ok(CycleHistory::new(
+            own.map(|found| found.change).collect(),
+        )))
+    }
+
     async fn write(&self, change: CardChange) -> Result<(), WriteError> {
         let key = change.key();
         let new = change.expected() == ExpectedVersion::NoStream;
@@ -110,6 +160,7 @@ impl Cards for MemoryCards {
         let stream = StreamRef::new(key.owner(), key.card_id());
         let appended = self.events.append(stream, write).await;
         appended.map_err(|error| refused(&change, error))?;
+        self.note(&change);
         new.then(|| self.registered().push(key));
         Ok(())
     }

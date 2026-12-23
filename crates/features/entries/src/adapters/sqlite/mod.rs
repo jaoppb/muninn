@@ -16,7 +16,8 @@ use muninn_shared::store::migrations::{Migration, SliceMigrations};
 
 pub use entry::{
     EntriesReadModel, ExpenseCodec, ExpensesReadModel, IncomeCodec, IncomesReadModel,
-    SqliteEntries, SqliteEntryKind, SqliteExpenses, SqliteFlows, SqliteIncomes, SqliteListing,
+    SqliteCardCharges, SqliteEntries, SqliteEntryKind, SqliteExpenses, SqliteFlows, SqliteIncomes,
+    SqliteListing,
 };
 pub use kinds::{
     PlaceCodec, PlacesReadModel, SourceCodec, SourcesReadModel, SqliteKind, TagCodec, TagsReadModel,
@@ -35,6 +36,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(4, include_str!("0004_entry_search.sql")),
         Migration::new(5, include_str!("0005_entry_method.sql")),
         Migration::new(6, include_str!("0006_item_icons.sql")),
+        Migration::new(7, include_str!("0007_entry_card.sql")),
     ],
 );
 

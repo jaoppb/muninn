@@ -13,6 +13,49 @@ typed_id! {
     EntryId
     /// The id of a bank account, which the `accounts` slice owns.
     AccountId
+    /// The id of a credit card, which the `cards` slice owns.
+    CardId
+}
+
+/// What an entry was paid from, or received into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaidFrom {
+    /// A bank account, whose balance the entry moves.
+    Account(AccountId),
+    /// A credit card, whose limit an expense uses. It moves no balance.
+    CreditCard(CardId),
+}
+
+impl From<AccountId> for PaidFrom {
+    fn from(account: AccountId) -> Self {
+        Self::Account(account)
+    }
+}
+
+impl From<CardId> for PaidFrom {
+    fn from(card: CardId) -> Self {
+        Self::CreditCard(card)
+    }
+}
+
+impl PaidFrom {
+    /// The bank account, if it was one.
+    #[must_use]
+    pub const fn account(self) -> Option<AccountId> {
+        match self {
+            Self::Account(account) => Some(account),
+            Self::CreditCard(_) => None,
+        }
+    }
+
+    /// The card, if it was one.
+    #[must_use]
+    pub const fn card(self) -> Option<CardId> {
+        match self {
+            Self::CreditCard(card) => Some(card),
+            Self::Account(_) => None,
+        }
+    }
 }
 
 /// Which way the money of a kind of entry goes.

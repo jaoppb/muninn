@@ -60,11 +60,11 @@ fn tag<K: SqliteEntryKind>(
 
 const PUT: &str = "INSERT INTO entries_entries (entry_id, owner_id, kind, account_id,
          counterparty_id, minor_units, currency, date, note, voided, version, note_key, method,
-         method_due_date)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11, ?12, ?13)
+         method_due_date, card_id)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11, ?12, ?13, ?14)
      ON CONFLICT (kind, entry_id) DO UPDATE SET account_id = ?4, counterparty_id = ?5,
          minor_units = ?6, currency = ?7, date = ?8, note = ?9, version = ?10, note_key = ?11,
-         method = ?12, method_due_date = ?13";
+         method = ?12, method_due_date = ?13, card_id = ?14";
 
 /// Inserts the entry or replaces its values.
 fn put<K: SqliteEntryKind>(
@@ -83,7 +83,7 @@ fn put<K: SqliteEntryKind>(
         stream.stream_id().to_string(),
         stream.owner().to_string(),
         K::KIND,
-        posting.account().to_string(),
+        posting.paid_from().account().map(|found| found.to_string()),
         counterparty.to_string(),
         money.minor_units(),
         money.currency().code(),
@@ -93,6 +93,7 @@ fn put<K: SqliteEntryKind>(
         note_key.as_ref().map(SearchKey::as_str),
         method.map(|method| column(method.kind())),
         due_date.map(|date| date.to_string()),
+        posting.paid_from().card().map(|found| found.to_string()),
     ];
     transaction.execute(PUT, row)?;
     tag(transaction, stream, details)
@@ -127,7 +128,7 @@ impl<K: SqliteEntryKind> ReadModel for EntriesReadModel<K> {
     }
 
     fn revision(&self) -> u32 {
-        3
+        4
     }
 
     fn event_types(&self) -> &'static [&'static str] {

@@ -2,6 +2,7 @@
 
 mod cards;
 mod codec;
+mod cycles;
 mod read_model;
 
 use muninn_core::event_store::Cause;
@@ -16,7 +17,10 @@ use crate::application::{Busy, PortError};
 /// The slice's tables.
 pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
     "cards",
-    &[Migration::new(1, include_str!("0001_credit_cards.sql"))],
+    &[
+        Migration::new(1, include_str!("0001_credit_cards.sql")),
+        Migration::new(2, include_str!("0002_cycles.sql")),
+    ],
 );
 
 /// Cards in the database of the event store.

@@ -5,7 +5,7 @@ use muninn_shared::store::events::{EncodedEvent, EventCodec, RecordedEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::{MethodV2, PostingV1, Record, decode, described, encode, known, tag_ids};
+use super::{MethodV2, PostingV1, Record, decode, described, encode, known, parsed, tag_ids};
 use crate::domain::{Description, EntryDetails, EntryEvent, IncomeKind};
 
 /// What explains an income, as stored.
@@ -86,7 +86,17 @@ impl TryFrom<IncomeV2> for EntryDetails<IncomeKind> {
     }
 }
 
-impl Record<IncomeKind> for IncomeV2 {}
+impl Record<IncomeKind> for IncomeV2 {
+    const VERSION: u32 = 2;
+
+    fn read(version: u32, json: &[u8]) -> Result<Self, Cause> {
+        match version {
+            1 => parsed::<IncomeV1>(json).map(Self::from),
+            2 => parsed(json),
+            _ => Err("unknown event".into()),
+        }
+    }
+}
 
 /// The codec of the income events.
 #[derive(Debug, Clone, Copy, Default)]
@@ -98,6 +108,6 @@ impl EventCodec<EntryEvent<IncomeKind>> for IncomeCodec {
     }
 
     fn decode(&self, record: RecordedEvent<'_>) -> Result<EntryEvent<IncomeKind>, Cause> {
-        decode::<_, IncomeV1, IncomeV2>(record)
+        decode::<_, IncomeV2>(record)
     }
 }

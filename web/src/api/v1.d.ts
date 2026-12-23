@@ -236,7 +236,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register an expense. It lowers the balance of the account. */
+        /**
+         * Register an expense. One paid from an account lowers its balance; one charged on a card
+         *     uses its limit and lands on the statement open on its date.
+         */
         post: operations["register_expense"];
         delete?: never;
         options?: never;
@@ -290,7 +293,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Void an expense: the balance is restored and the expense takes no change. There is no way back. */
+        /**
+         * Void an expense: the balance or limit is restored and the expense takes no change. There is
+         *     no way back. One on a closed card statement cannot be voided.
+         */
         post: operations["void_expense"];
         delete?: never;
         options?: never;
@@ -931,7 +937,7 @@ export interface components {
             version?: number | null;
         };
         /** @description The new values of an expense. They replace all the old ones. */
-        AmendExpenseBody: components["schemas"]["PostingInput"] & components["schemas"]["DescriptionInput"] & {
+        AmendExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"] & {
             /**
              * Format: int64
              * @description The version the request saw, unless sent as `If-Match`.
@@ -979,7 +985,10 @@ export interface components {
             next: string | null;
         };
         /** @description A credit card. */
-        CardResource: components["schemas"]["CardIdentity"] & components["schemas"]["CardTerms"] & components["schemas"]["CardStanding"];
+        CardResource: components["schemas"]["CardIdentity"] & components["schemas"]["CardTerms"] & components["schemas"]["CardStanding"] & {
+            /** @description The limit less every purchase on the card; below zero when they exceed it. */
+            availableLimit: components["schemas"]["MoneyAmount"];
+        };
         /** @description Where the card stands. */
         CardStanding: {
             /** @description An archived card keeps its history and takes no change. */
@@ -1020,6 +1029,28 @@ export interface components {
              * @description The version the request saw, unless sent as `If-Match`.
              */
             version?: number | null;
+        };
+        /** @description What moves money on an expense. */
+        ChargeFields: components["schemas"]["Charged"] & {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            id: string;
+            value: components["schemas"]["MoneyAmount"];
+        };
+        /** @description What moves money on an expense, as sent. */
+        ChargeInput: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            /** @description The bank account or credit card that paid. */
+            paidFrom: components["schemas"]["PaidFromInput"];
+            /** @description Above zero, in the currency of the account or card. */
+            value: components["schemas"]["MoneyInput"];
+        };
+        /** @description What paid and the statement it is on. */
+        Charged: {
+            paidFrom: components["schemas"]["PaidFromBody"];
+            /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
+            statementClosingDate: string | null;
         };
         /** @description The opening balance and date the account should have had. */
         CorrectOpeningBody: {
@@ -1073,8 +1104,7 @@ export interface components {
         };
         /** @description What explains an expense, as sent. */
         DescriptionInput: {
-            /** @description How it was paid. */
-            method: components["schemas"]["PaymentMethodInput"];
+            method?: components["schemas"]["PaymentMethodInput"] | null;
             /** @description Up to 500 characters; absent for none. */
             note?: string | null;
             /** @description Where it was made. */
@@ -1129,9 +1159,9 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon";
         /** @description An expense. */
-        ExpenseResource: components["schemas"]["PostingFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"];
+        ExpenseResource: components["schemas"]["ChargeFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"];
         /** @description The answer of a passing health check. */
         Health: {
             status: string;
@@ -1279,6 +1309,26 @@ export interface components {
             /** @description `YYYY-MM-DD`. Entries from this day on change the balance. */
             date: string;
         };
+        /** @description What paid an expense. */
+        PaidFromBody: {
+            accountId: string;
+            /** @enum {string} */
+            type: "account";
+        } | {
+            cardId: string;
+            /** @enum {string} */
+            type: "credit_card";
+        };
+        /** @description What paid an expense, as sent. */
+        PaidFromInput: {
+            accountId: string;
+            /** @enum {string} */
+            type: "account";
+        } | {
+            cardId: string;
+            /** @enum {string} */
+            type: "credit_card";
+        };
         /** @description How an entry was paid. */
         PaymentMethodBody: {
             /** @enum {string} */
@@ -1363,7 +1413,7 @@ export interface components {
             id: string;
         };
         /** @description A new expense. */
-        RegisterExpenseBody: components["schemas"]["PostingInput"] & components["schemas"]["DescriptionInput"] & {
+        RegisterExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"] & {
             /** @description A UUID v7 the client chose. */
             id: string;
         };
@@ -2865,8 +2915,10 @@ export interface operations {
                 from?: string;
                 /** @description Last day, included. Not before `from`. */
                 to?: string;
-                /** @description On any of these accounts. */
+                /** @description Paid from any of these accounts or of the `cardId` cards. */
                 accountId?: string[];
+                /** @description Charged on any of these cards, or paid from an `accountId` account. */
+                cardId?: string[];
                 /** @description With any of these tags. */
                 tagId?: string[];
                 /** @description Both when absent. */
@@ -3002,7 +3054,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag` or `tag_archived` */
+            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived` or `method_not_accepted` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3172,7 +3224,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag` or `tag_archived` */
+            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived`, `method_not_accepted` or `statement_closed` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3294,6 +3346,15 @@ export interface operations {
             };
             /** @description `unsupported_media_type` */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `statement_closed` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

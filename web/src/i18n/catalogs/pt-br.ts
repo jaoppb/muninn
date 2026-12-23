@@ -40,6 +40,8 @@ const ptBr = {
   "error.source_already_archived": "Esta fonte já está arquivada.",
   "error.source_not_archived": "Esta fonte não está arquivada.",
   "error.unknown_account": "Esta conta não existe mais.",
+  "error.unknown_card": "Este cartão não existe mais.",
+  "error.statement_closed": "A fatura do cartão está fechada, então isto não pode mudar.",
   "error.unknown_place": "Este local não existe mais.",
   "error.unknown_source": "Esta fonte não existe mais.",
   "error.unknown_tag": "Esta etiqueta não existe mais.",
@@ -183,6 +185,7 @@ const ptBr = {
   "entries.voided_elsewhere": "Este lançamento foi estornado em outro lugar.",
   "entries.amended_toast": "Lançamento corrigido",
   "entries.voided_toast": "Lançamento estornado",
+  "entries.credit_card": "Cartão de crédito",
   "entries.accounts_selected": {
     one: "{count} conta",
     other: "{count} contas",
