@@ -24,3 +24,8 @@ node_modules/
 **/.impeccable/hook.pending.json
 .impeccable/live/
 dist/
+
+# Output of browser checks: profiles hold cookies and login data, and never enter the repository.
+/undefined/
+/profile*/
+/*.png
