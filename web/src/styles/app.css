@@ -2,6 +2,7 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/familjen-grotesk";
 @import "./tokens.css";
+@import "./raven-loader.css";
 
 @layer base {
   body {
@@ -9,7 +10,8 @@
   }
 }
 
-/* Motion. No Figma frame draws it (#127): colours ease on hover, what appears fades in. */
+/* Motion. No Figma frame draws it (#127): colours ease on hover, what appears fades in. The
+   loading loop, which the frames do draw, is in raven-loader.css. */
 @layer base {
   :root {
     --motion-time: 150ms;

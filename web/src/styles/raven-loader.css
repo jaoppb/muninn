@@ -1,0 +1,260 @@
+/* The loading loop of the Figma Access page (`118:4298` at 1440, `118:4320` at 390), 5.6s. The
+   drawing is in the units of the 64px logo mark. Without motion it is the first frame. */
+.raven-loader {
+  --reach: 97.78px;
+  --nudge: 7.82px;
+  --ripple-width: 1.333px;
+}
+
+@media (min-width: 48rem) {
+  .raven-loader {
+    --reach: 126.67px;
+    --nudge: 10.13px;
+    --ripple-width: 1px;
+  }
+}
+
+.loader-raven-turn,
+.loader-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.loader-ripple {
+  opacity: 0;
+  stroke-width: var(--ripple-width);
+  translate: var(--reach) 16.5px;
+}
+
+/* Each easing leads to the next step. */
+@media (prefers-reduced-motion: no-preference) {
+  .raven-loader *,
+  .raven-loader {
+    animation-duration: 5.6s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+
+  .loader-zoom {
+    animation-name: loader-zoom;
+  }
+
+  .loader-raven-x {
+    animation-name: loader-raven-x;
+  }
+
+  .loader-raven-y {
+    animation-name: loader-raven-y;
+  }
+
+  .loader-raven-turn {
+    animation-name: loader-raven-turn;
+  }
+
+  .loader-coin-x {
+    animation-name: loader-coin-x;
+  }
+
+  .loader-coin-y {
+    animation-name: loader-coin-y;
+  }
+
+  .loader-ripple {
+    animation-name: loader-ripple;
+  }
+}
+
+@keyframes loader-zoom {
+  0%,
+  17.86%,
+  87.5%,
+  100% {
+    scale: 1;
+  }
+
+  35.71%,
+  69.64% {
+    scale: 0.5;
+  }
+}
+
+@keyframes loader-raven-x {
+  0%,
+  19.64%,
+  48.21%,
+  87.5%,
+  100% {
+    translate: 0;
+  }
+
+  35.71%,
+  39.29% {
+    translate: calc(-1 * var(--reach));
+  }
+
+  43.75% {
+    translate: calc(-0.5 * var(--reach));
+  }
+
+  52.68% {
+    animation-timing-function: ease-out;
+    translate: calc(0.5 * var(--reach));
+  }
+
+  57.14%,
+  69.64% {
+    translate: var(--reach);
+  }
+}
+
+@keyframes loader-raven-y {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  39.29%,
+  48.21% {
+    animation-timing-function: ease-out;
+    translate: 0 0;
+  }
+
+  41.61%,
+  46.07%,
+  50.54%,
+  55% {
+    animation-timing-function: ease-in;
+    translate: 0 -11.52px;
+  }
+
+  43.75%,
+  52.68% {
+    animation-timing-function: ease-out;
+    translate: 0 0;
+  }
+
+  57.14% {
+    translate: 0 0;
+  }
+
+  60.71% {
+    animation-timing-function: ease-out;
+    translate: 0 9.9px;
+  }
+
+  66.07% {
+    translate: 0 0;
+  }
+}
+
+@keyframes loader-raven-turn {
+  0%,
+  8.93%,
+  25%,
+  57.14%,
+  66.07%,
+  100% {
+    rotate: 0deg;
+  }
+
+  14.29%,
+  20.54% {
+    rotate: 10deg;
+  }
+
+  60.71% {
+    rotate: 22deg;
+  }
+}
+
+@keyframes loader-coin-x {
+  0%,
+  87.5%,
+  100% {
+    translate: 0;
+  }
+
+  8.93% {
+    animation-timing-function: ease-in;
+    translate: 0;
+  }
+
+  15.18% {
+    animation-timing-function: ease-out;
+    translate: var(--nudge);
+  }
+
+  35.71%,
+  69.64% {
+    translate: var(--reach);
+  }
+}
+
+@keyframes loader-coin-y {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  8.93% {
+    animation-timing-function: ease-in;
+    translate: 0 0;
+  }
+
+  15.18% {
+    animation-timing-function: ease-out;
+    translate: 0 16.5px;
+  }
+
+  18.75% {
+    animation-timing-function: ease-in;
+    translate: 0 4.98px;
+  }
+
+  22.32%,
+  28.57% {
+    animation-timing-function: ease-out;
+    translate: 0 16.5px;
+  }
+
+  25.36% {
+    animation-timing-function: ease-in;
+    translate: 0 11.32px;
+  }
+
+  60.71% {
+    animation-timing-function: ease-out;
+    translate: 0 16.5px;
+  }
+
+  66.07% {
+    translate: 0 0;
+  }
+}
+
+@keyframes loader-ripple {
+  0%,
+  59.82% {
+    opacity: 0;
+    scale: 1;
+  }
+
+  60.71% {
+    animation-timing-function: ease-out;
+    scale: 1;
+  }
+
+  61.61% {
+    opacity: 0.8;
+  }
+
+  68.75% {
+    opacity: 0;
+    scale: 2.2;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 2.2;
+  }
+}

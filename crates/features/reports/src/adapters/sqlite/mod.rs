@@ -6,6 +6,7 @@ mod query;
 mod read_model;
 mod tags;
 mod totals;
+mod transfers;
 
 use muninn_core::event_store::Cause;
 use muninn_shared::store::Store;
@@ -18,7 +19,10 @@ use crate::application::{Busy, PortError};
 /// The slice's tables.
 pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
     "reports",
-    &[Migration::new(1, include_str!("0001_months.sql"))],
+    &[
+        Migration::new(1, include_str!("0001_months.sql")),
+        Migration::new(2, include_str!("0002_transfers.sql")),
+    ],
 );
 
 /// Months in the database of the event store.

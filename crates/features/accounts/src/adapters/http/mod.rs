@@ -1,9 +1,10 @@
-//! The HTTP adapter: `/accounts` (ADR 0011).
+//! The HTTP adapter: `/accounts` and `/transfers` (ADR 0011).
 
 mod accounts;
 mod actions;
 mod extract;
 mod refusal;
+mod transfer;
 mod wire;
 
 use std::sync::Arc;
@@ -15,6 +16,7 @@ use utoipa_axum::routes;
 use crate::adapters::AnyMovements;
 use crate::adapters::sqlite::SqliteAccounts;
 use crate::application::AccountBook;
+pub use transfer::TransferService;
 
 /// The account use cases as the server runs them.
 pub type AccountService = AccountBook<SqliteAccounts, AnyMovements>;
@@ -24,6 +26,7 @@ pub fn routes<S>() -> OpenApiRouter<S>
 where
     S: Clone + Send + Sync + 'static,
     Arc<AccountService>: FromRef<S>,
+    Arc<TransferService>: FromRef<S>,
 {
     OpenApiRouter::new()
         .routes(routes!(accounts::list, accounts::open))
@@ -31,4 +34,5 @@ where
         .routes(routes!(actions::rename))
         .routes(routes!(actions::correct_opening))
         .routes(routes!(actions::archive))
+        .merge(transfer::routes())
 }

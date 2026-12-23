@@ -7,11 +7,11 @@ use std::collections::HashMap;
 use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use muninn_accounts::events::{AccountDetails, AccountEvent};
+use muninn_accounts::events::{AccountDetails, AccountEvent, TransferEvent, TransferId};
 use muninn_core::ids::UserId;
 use muninn_entries::events::{CounterpartyId, EntryEvent, EntryId, EntryKind, ItemEvent};
 
-use super::changes::{EntryChange, Posted, entry_change, opening};
+use super::changes::{EntryChange, Posted, entry_change, legs, opening};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
 
@@ -57,12 +57,20 @@ struct EntryRef {
     entry_id: muninn_core::Uuid,
 }
 
+#[derive(Debug)]
+struct HeldTransfer {
+    owner: UserId,
+    legs: [Posted; 2],
+}
+
 #[derive(Debug, Default)]
 struct Held {
     accounts: HashMap<AccountId, HeldAccount>,
     tags: HashMap<TagId, HeldTag>,
     /// A voided entry is gone.
     entries: HashMap<EntryRef, HeldEntry>,
+    /// A voided transfer is gone.
+    transfers: HashMap<TransferId, HeldTransfer>,
 }
 
 /// Months in memory. Clones share them. It takes the events the other slices record.
@@ -127,6 +135,20 @@ fn take_tag(held: &mut Held, stream: Stream<TagId>, event: &ItemEvent) {
     let _ = found.map(|tag| tag.label = relabelled(&tag.label, event));
 }
 
+fn take_transfer(held: &mut Held, stream: Stream<TransferId>, event: &TransferEvent) {
+    let (transfer_id, owner) = (stream.id_in_slice, stream.owner);
+    let details = match event {
+        TransferEvent::Registered(details) | TransferEvent::Amended(details) => details,
+        TransferEvent::Voided => {
+            held.transfers.remove(&transfer_id);
+            return;
+        }
+    };
+    let legs = legs(details);
+    held.transfers
+        .insert(transfer_id, HeldTransfer { owner, legs });
+}
+
 impl MemoryMonths {
     fn held(&self) -> MutexGuard<'_, Held> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
@@ -140,6 +162,11 @@ impl MemoryMonths {
     /// Takes an event of a tag.
     pub fn tag(&self, stream: Stream<TagId>, event: &ItemEvent) {
         take_tag(&mut self.held(), stream, event);
+    }
+
+    /// Takes an event of a transfer.
+    pub fn transfer(&self, stream: Stream<TransferId>, event: &TransferEvent) {
+        take_transfer(&mut self.held(), stream, event);
     }
 
     /// Takes an event of an entry.

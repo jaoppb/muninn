@@ -1,6 +1,8 @@
 //! What explains an entry.
 
-use super::{CounterpartyId, EntryKind, MethodNotAccepted, Note, PaymentMethod, TagSet};
+use muninn_core::text::Note;
+
+use super::{CounterpartyId, EntryKind, MethodNotAccepted, PaymentMethod, TagSet};
 
 /// What explains an entry: who is on the other side, a note, tags and how it was paid.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use axum::extract::FromRef;
-use muninn_accounts::adapters::AnyMovements;
 use muninn_accounts::adapters::http::AccountService;
-use muninn_accounts::adapters::sqlite::SqliteAccounts;
+use muninn_accounts::adapters::sqlite::{SqliteAccounts, SqliteTransfers};
+use muninn_accounts::adapters::{AnyMovements, Summed};
 use muninn_accounts::application::AccountBook;
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::sqlite::SqliteFlows;
@@ -24,6 +24,7 @@ use crate::cards::Records;
 use crate::entries::Entries;
 use crate::money_views::MoneyViews;
 use crate::movements::EntryMovements;
+use crate::transfers::transfers;
 
 /// The password pepper port over the store's subkey (ADR 0010).
 struct StorePepper(Subkey);
@@ -80,7 +81,8 @@ impl FromRef<AppState> for Arc<Service> {
 }
 
 fn accounts(store: Store, clock: Arc<dyn Clock>) -> Arc<AccountService> {
-    let movements = AnyMovements::new(EntryMovements::new(SqliteFlows::new(store.clone())));
+    let entries = EntryMovements::new(SqliteFlows::new(store.clone()));
+    let movements = AnyMovements::new(Summed::new(entries, SqliteTransfers::new(store.clone())));
     let accounts = SqliteAccounts::new(store);
     Arc::new(AccountBook::new(accounts, movements, clock))
 }
@@ -120,10 +122,11 @@ pub async fn state_with_clock(
         Settings::new(tools, mode(registration)),
     );
     let accounts = accounts(store.clone(), Arc::clone(&clock));
+    let transfers = transfers(&store, Arc::clone(&clock));
     Ok(AppState {
         records: Records::new(&store, clock, &accounts),
         identity: Arc::new(identity.await?),
-        money: MoneyViews::new(&store, accounts),
+        money: MoneyViews::new(&store, accounts, transfers),
         store,
     })
 }

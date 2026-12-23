@@ -1,7 +1,6 @@
 //! What an entry says.
 
 use std::collections::BTreeSet;
-use std::fmt;
 
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
@@ -9,8 +8,6 @@ use muninn_core::money::Money;
 use super::{AccountId, Description, EntryKind};
 use crate::domain::TagId;
 
-/// The most characters a note has.
-const LONGEST_NOTE: usize = 500;
 /// The most tags an entry has.
 const MOST_TAGS: usize = 20;
 
@@ -39,44 +36,6 @@ impl Amount {
     #[must_use]
     pub const fn money(self) -> Money {
         self.0
-    }
-}
-
-/// Longer than 500 characters or holding a control character other than a line break.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("not a note")]
-pub struct InvalidNote;
-
-/// Free text on an entry: trimmed, with `\n` line breaks. It never prints in `Debug`, because it
-/// is personal data.
-#[derive(Clone, PartialEq, Eq)]
-pub struct Note(String);
-
-impl Note {
-    /// Tidies `raw`. A blank one is no note.
-    ///
-    /// # Errors
-    ///
-    /// [`InvalidNote`].
-    pub fn parse(raw: &str) -> Result<Option<Self>, InvalidNote> {
-        let text = raw.replace("\r\n", "\n");
-        let text = text.trim();
-        let controlled = text.chars().any(|one| one.is_control() && one != '\n');
-        let fits = text.chars().count() <= LONGEST_NOTE && !controlled;
-        fits.then(|| (!text.is_empty()).then(|| Self(text.to_owned())))
-            .ok_or(InvalidNote)
-    }
-
-    /// The text.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl fmt::Debug for Note {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("Note(redacted)")
     }
 }
 

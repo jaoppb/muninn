@@ -8,5 +8,6 @@ pub mod money;
 pub mod ownership;
 #[cfg(feature = "testing")]
 pub mod testing;
+pub mod text;
 
 pub use uuid::Uuid;

@@ -6,13 +6,11 @@ mod item;
 mod kind;
 mod name;
 mod profile;
-mod search;
 
 pub use entry::{
     AccountId, Amount, CounterpartyId, Description, Entry, EntryDetails, EntryError, EntryEvent,
     EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind, Flow, IncomeKind,
-    InvalidAmount, InvalidNote, MethodKind, MethodNotAccepted, Note, PaymentMethod, Posting,
-    TagSet, TooManyTags,
+    InvalidAmount, MethodKind, MethodNotAccepted, PaymentMethod, Posting, TagSet, TooManyTags,
 };
 pub use item::{Item, ItemError, ItemEvent, ItemState};
 pub use kind::{
@@ -20,6 +18,6 @@ pub use kind::{
     PlaceState, Source, SourceError, SourceEvent, SourceId, SourceKey, SourceKind, SourceProfile,
     SourceState, Tag, TagError, TagEvent, TagId, TagKey, TagKind, TagProfile, TagState,
 };
+pub use muninn_core::text::{InvalidNote, Note, SearchKey};
 pub use name::{InvalidName, Name, NameKey};
 pub use profile::{ItemKey, ItemProfile};
-pub use search::SearchKey;

@@ -49,6 +49,8 @@ const en = {
   "error.invalid_note": "This note is too long or has characters that are not allowed.",
   "error.too_many_tags": "Use at most 20 tags.",
   "error.method_not_accepted": "This payment method cannot be used here.",
+  "error.same_account": "Choose two different accounts.",
+  "error.transfer_voided": "This transfer is voided and can no longer change.",
   brand: "Muninn",
   "common.close": "Close",
   "common.loading": "Loading…",

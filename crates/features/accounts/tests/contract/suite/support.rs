@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use muninn_accounts::adapters::memory::MemoryAccounts;
-use muninn_accounts::adapters::sqlite::{AccountsReadModel, MIGRATIONS, SqliteAccounts};
+use muninn_accounts::adapters::sqlite::{
+    AccountsReadModel, MIGRATIONS, SqliteAccounts, TransfersReadModel,
+};
 use muninn_accounts::application::{
     AccountBalance, AccountBook, AccountRefusal, Accounts, Edit, MovementWindow, Movements,
     PortError, Request,
@@ -96,7 +98,11 @@ async fn opened(root: PathBuf) -> Outcome<Store> {
     tokio::fs::create_dir_all(&root).await?;
     let settings = StoreSettings::new(root.join("muninn.db"), root.join("master.key"))
         .with_migrations(MIGRATIONS)
-        .with_read_models(ReadModels::default().with(AccountsReadModel)?);
+        .with_read_models(
+            ReadModels::default()
+                .with(AccountsReadModel)?
+                .with(TransfersReadModel)?,
+        );
     let store = Store::open(settings, Sources::default())
         .await?
         .store()

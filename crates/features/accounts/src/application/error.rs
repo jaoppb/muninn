@@ -24,10 +24,10 @@ pub struct Busy;
 #[derive(Debug, thiserror::Error)]
 pub enum WriteError {
     /// A new account with an id that is used.
-    #[error("an account with this id exists")]
+    #[error("a record with this id exists")]
     IdTaken,
     /// Someone else changed the account first.
-    #[error("the account changed meanwhile")]
+    #[error("the record changed meanwhile")]
     Stale,
     /// The store.
     #[error(transparent)]
