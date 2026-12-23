@@ -2,6 +2,7 @@
 
 mod balances;
 mod entries;
+mod icons;
 mod isolation;
 mod months;
 mod support;

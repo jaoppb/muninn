@@ -5,7 +5,7 @@ use crate::adapters::sqlite::{SqliteEntryKind, SqliteKind};
 pub use crate::adapters::sqlite::{ExpenseCodec, IncomeCodec, TagCodec};
 pub use crate::domain::{
     AccountId, Amount, CounterpartyId, Description, Entry, EntryDetails, EntryEvent, EntryId,
-    EntryKind, ExpenseKind, Flow, IncomeKind, Item, ItemEvent, ItemKind, MethodKind, Name,
+    EntryKind, ExpenseKind, Flow, IncomeKind, Item, ItemEvent, ItemKind, Label, MethodKind, Name,
     PaymentMethod, Posting, TagId, TagKind, TagSet,
 };
 

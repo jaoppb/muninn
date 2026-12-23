@@ -1,6 +1,7 @@
 //! What a month needs to know of a bank account.
 
 use muninn_core::calendar::CalendarDate;
+use muninn_core::icon::Icon;
 use muninn_core::money::{Currency, Money};
 use muninn_core::typed_id;
 
@@ -43,18 +44,47 @@ pub enum Standing {
     Archived,
 }
 
-/// The current name of an account or tag, and whether it is archived.
+/// The current name and icon of an account or tag, and whether it is archived.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Label {
     title: Title,
     standing: Standing,
+    icon: Option<Icon>,
 }
 
 impl Label {
-    /// `title`, in `standing`.
+    /// `title`, in `standing`, with no icon.
     #[must_use]
     pub const fn new(title: Title, standing: Standing) -> Self {
-        Self { title, standing }
+        Self {
+            title,
+            standing,
+            icon: None,
+        }
+    }
+
+    /// The same label drawn as `icon`, or as the default of its kind.
+    #[must_use]
+    pub fn drawn(self, icon: Option<Icon>) -> Self {
+        Self { icon, ..self }
+    }
+
+    /// The icon.
+    #[must_use]
+    pub const fn icon(&self) -> Option<Icon> {
+        self.icon
+    }
+
+    /// The same label under `title`.
+    #[must_use]
+    pub fn renamed(self, title: Title) -> Self {
+        Self { title, ..self }
+    }
+
+    /// The same label in `standing`.
+    #[must_use]
+    pub fn standing_as(self, standing: Standing) -> Self {
+        Self { standing, ..self }
     }
 
     /// The name.

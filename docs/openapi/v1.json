@@ -411,6 +411,167 @@
         }
       }
     },
+    "/accounts/{id}/change-icon": {
+      "post": {
+        "summary": "Give an account another icon, or none.",
+        "operationId": "change_account_icon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAccountIconBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The account as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_icon`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts/{id}/correct-opening": {
       "post": {
         "summary": "Replace a mistyped opening balance or date.",
@@ -6492,9 +6653,20 @@
         "required": [
           "id",
           "name",
-          "institution"
+          "institution",
+          "icon"
         ],
         "properties": {
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -6815,6 +6987,36 @@
         "type": "object",
         "description": "The version an action on a card saw.",
         "properties": {
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangeAccountIconBody": {
+        "type": "object",
+        "description": "The icon to draw an account with, `null` for none. The field has to be there.",
+        "required": [
+          "icon"
+        ],
+        "properties": {
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon",
+                "description": "The icon, or `null` to clear it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "type": [
               "integer",
@@ -7635,11 +7837,22 @@
         "required": [
           "id",
           "name",
+          "icon",
           "archived"
         ],
         "properties": {
           "archived": {
             "type": "boolean"
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "type": "string"
@@ -7760,6 +7973,16 @@
           "opening"
         ],
         "properties": {
+          "icon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Icon"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
@@ -7773,8 +7996,7 @@
             "description": "1 to 100 characters."
           },
           "opening": {
-            "$ref": "#/components/schemas/OpeningInput",
-            "description": "What the account held, and since when."
+            "$ref": "#/components/schemas/OpeningInput"
           }
         },
         "additionalProperties": false

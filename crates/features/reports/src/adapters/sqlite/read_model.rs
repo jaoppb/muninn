@@ -13,16 +13,15 @@ use super::{accounts, entries, tags, transfers};
 use crate::adapters::changes::entry_change;
 
 /// The types of every event a month is made of.
-const TYPES: [&str; 17] = {
-    let [opened, renamed, corrected, archived] = muninn_accounts::events::EVENT_TYPES;
+const TYPES: [&str; 19] = {
+    let [opened, renamed, corrected, archived, redrawn] = muninn_accounts::events::EVENT_TYPES;
     let [moved, remade, unmoved] = muninn_accounts::events::TRANSFER_TYPES;
     let [spent, respent, unspent] = muninn_entries::events::EXPENSE_TYPES;
     let [earned, reearned, unearned] = muninn_entries::events::INCOME_TYPES;
-    // No month shows an icon, so the change of one is left out.
-    let [created, retitled, shelved, unshelved, _] = muninn_entries::events::TAG_TYPES;
+    let [created, retitled, shelved, unshelved, retagged] = muninn_entries::events::TAG_TYPES;
     [
         opened, renamed, corrected, archived, spent, respent, unspent, earned, reearned, unearned,
-        created, retitled, shelved, unshelved, moved, remade, unmoved,
+        created, retitled, shelved, unshelved, moved, remade, unmoved, redrawn, retagged,
     ]
 };
 
@@ -80,7 +79,7 @@ impl ReadModel for MonthsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        1
+        2
     }
 
     fn event_types(&self) -> &'static [&'static str] {

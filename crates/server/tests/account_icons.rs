@@ -1,0 +1,134 @@
+//! The icon of bank accounts through the API, on SQLite, the month view included.
+
+use std::error::Error;
+
+use axum::http::StatusCode;
+use muninn_shared::config::Registration;
+use serde_json::{Value, json};
+
+#[cfg(test)]
+pub mod support;
+
+use support::http::{Answer, Sent, send};
+use support::server::{HER, PASSWORD, Server, refused, server};
+
+type Outcome<T> = Result<T, Box<dyn Error>>;
+
+const ACCOUNT: &str = "0198c0de-0000-7000-8000-0000000000d1";
+
+struct Signed<'server> {
+    server: &'server Server,
+    cookie: String,
+    csrf: String,
+}
+
+impl Signed<'_> {
+    fn send(&self, line: String, body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: line.leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send(&self.server.app, sent)
+    }
+
+    fn open(&self, icon: &Value) -> Outcome<Answer> {
+        let body = json!({
+            "id": ACCOUNT,
+            "name": "Conta",
+            "institution": "Itaú",
+            "opening": {
+                "balance": {"minorUnits": 100, "currency": "BRL"},
+                "date": "2026-01-01",
+            },
+            "icon": icon,
+        });
+        self.send("POST /accounts".to_owned(), body)
+    }
+
+    fn change(&self, body: Value) -> Outcome<Answer> {
+        self.send(format!("POST /accounts/{ACCOUNT}/change-icon"), body)
+    }
+
+    fn month_icon(&self) -> Outcome<Value> {
+        let answer = self.send("GET /months/2026-01".to_owned(), Value::Null)?;
+        let found = answer.body.pointer("/currencies/0/accounts/0/icon");
+        found.cloned().ok_or_else(|| "no account icon".into())
+    }
+}
+
+fn signed(server: &Server) -> Outcome<Signed<'_>> {
+    server.register(HER)?;
+    let cookie = server.sign_in(HER.email, PASSWORD)?.cookie();
+    let csrf = server.csrf(&cookie)?;
+    Ok(Signed {
+        server,
+        cookie,
+        csrf,
+    })
+}
+
+/// The version, icon and month icon after asking for `icon` at `version`.
+fn changed(her: &Signed<'_>, icon: &Value, version: u64) -> Outcome<[Value; 3]> {
+    let answer = her.change(json!({"icon": icon, "version": version}))?;
+    let field = |name: &str| answer.body.get(name).cloned().unwrap_or_default();
+    Ok([field("version"), field("icon"), her.month_icon()?])
+}
+
+#[test]
+fn an_account_is_opened_with_its_icon_changes_it_and_clears_it() {
+    let server = server(Registration::Closed).unwrap();
+    let her = signed(&server).unwrap();
+    let opened = her.open(&json!("wallet")).unwrap();
+    assert_eq!(opened.status, StatusCode::CREATED);
+    assert_eq!(her.month_icon().unwrap(), "wallet");
+    let savings = json!("savings");
+    let first = changed(&her, &savings, 1).unwrap();
+    let same = changed(&her, &savings, 2).unwrap();
+    let cleared = changed(&her, &Value::Null, 2).unwrap();
+    assert_eq!(first, [json!(2), savings.clone(), savings]);
+    assert_eq!(same, first);
+    assert_eq!(cleared, [json!(3), Value::Null, Value::Null]);
+}
+
+#[test]
+fn an_account_opened_without_an_icon_answers_null_and_an_archived_one_changes_it() {
+    let server = server(Registration::Closed).unwrap();
+    let her = signed(&server).unwrap();
+    let opened = her.open(&Value::Null).unwrap();
+    assert_eq!(opened.body.get("icon"), Some(&Value::Null));
+    let archive = format!("POST /accounts/{ACCOUNT}/archive");
+    her.send(archive, json!({"version": 1})).unwrap();
+    let changed = her.change(json!({"icon": "vault", "version": 2}));
+    assert_eq!(changed.unwrap().body.get("icon"), Some(&json!("vault")));
+}
+
+#[test]
+fn an_unknown_key_or_a_missing_field_is_refused() {
+    let server = server(Registration::Closed).unwrap();
+    let her = signed(&server).unwrap();
+    let answer = her.open(&json!("landmark")).unwrap();
+    refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
+    assert_eq!(answer.body.pointer("/params/field"), Some(&json!("icon")));
+    her.open(&Value::Null).unwrap();
+    let answer = her.change(json!({"icon": "", "version": 1})).unwrap();
+    refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
+    let silent = her.change(json!({"version": 1})).unwrap();
+    refused(&silent, StatusCode::BAD_REQUEST, "invalid_request");
+}
+
+#[test]
+fn an_opening_with_an_unknown_field_is_refused() {
+    let server = server(Registration::Closed).unwrap();
+    let her = signed(&server).unwrap();
+    let body = json!({
+        "id": ACCOUNT,
+        "name": "Conta",
+        "institution": "Inter",
+        "opening": {"balance": {"minorUnits": 1, "currency": "BRL"}, "date": "2026-01-01"},
+        "colour": "red",
+    });
+    let answer = her.send("POST /accounts".to_owned(), body).unwrap();
+    refused(&answer, StatusCode::BAD_REQUEST, "invalid_request");
+}

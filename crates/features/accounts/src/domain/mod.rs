@@ -1,12 +1,15 @@
 //! What a bank account is and what happens to it.
 
 mod account;
+mod details;
 mod label;
 mod profile;
 mod transfer;
 
-pub use account::{AccountDetails, AccountError, AccountEvent, AccountState, BankAccount, Opening};
+pub use account::{AccountError, AccountEvent, AccountState, BankAccount};
+pub use details::{AccountDetails, Opening};
 pub use label::{AccountName, Institution, InvalidLabel};
+pub use muninn_core::icon::Icon;
 pub use muninn_core::text::{InvalidNote, Note, SearchKey};
 pub use profile::{AccountKey, AccountProfile, BankAccountId};
 pub use transfer::{

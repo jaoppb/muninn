@@ -3,40 +3,22 @@
 use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_core::Uuid;
 use muninn_core::money::Money;
-use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput, etag};
+use muninn_shared::http::{ErrorCode, Failure, IconKey, MoneyAmount, MoneyInput, etag};
 use serde::{Deserialize, Serialize};
-use utoipa::{IntoParams, ToSchema};
+use utoipa::ToSchema;
 
-use crate::application::{AccountBalance, Page, PageQuery, PageSize};
-use crate::domain::{
-    AccountDetails, AccountName, AccountState, BankAccountId, Institution, Opening,
-};
-
-/// A new bank account.
-#[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub(super) struct OpenAccountBody {
-    /// A UUID v7 the client chose.
-    #[serde(rename = "id")]
-    pub(super) account_id: String,
-    /// 1 to 100 characters.
-    name: String,
-    /// The bank or wallet, 1 to 100 characters.
-    institution: String,
-    /// What the account held, and since when.
-    opening: OpeningInput,
-}
+use crate::application::{AccountBalance, Page};
+use crate::domain::{AccountName, AccountState, Icon, Opening};
 
 /// The opening of a new account.
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct OpeningInput {
     /// What it held on that date.
-    balance: MoneyInput,
+    pub(super) balance: MoneyInput,
     /// `YYYY-MM-DD`. Entries from this day on change the balance.
-    date: String,
+    pub(super) date: String,
 }
 
 /// An opening balance and its date.
@@ -65,6 +47,18 @@ pub(super) struct RenameAccountBody {
 pub(super) struct CorrectOpeningBody {
     /// The opening it should have had.
     opening: OpeningBalance,
+    /// The version the request saw, unless sent as `If-Match`.
+    pub(super) version: Option<u64>,
+}
+
+/// The icon to draw an account with, `null` for none. The field has to be there.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ChangeAccountIconBody {
+    /// The icon, or `null` to clear it.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[schema(required = true, value_type = Option<IconKey>)]
+    pub(super) icon: Option<String>,
     /// The version the request saw, unless sent as `If-Match`.
     pub(super) version: Option<u64>,
 }
@@ -98,6 +92,8 @@ pub(super) struct AccountLabels {
     account_id: String,
     name: String,
     institution: String,
+    #[schema(required = true, value_type = Option<IconKey>)]
+    icon: Option<&'static str>,
 }
 
 /// Where the account stands.
@@ -131,6 +127,7 @@ impl From<&AccountBalance> for AccountResource {
                 account_id: profile.key().account_id().to_string(),
                 name: details.name().as_str().to_owned(),
                 institution: details.institution().as_str().to_owned(),
+                icon: details.icon().map(Icon::key),
             },
             opening: OpeningBalance {
                 balance: details.opening().balance().into(),
@@ -163,61 +160,17 @@ impl From<&Page<AccountBalance>> for AccountList {
     }
 }
 
-/// Which page of accounts.
-#[derive(Deserialize, IntoParams)]
-#[serde(deny_unknown_fields)]
-#[into_params(parameter_in = Query)]
-pub(super) struct ListAccounts {
-    /// How many, from 1 to 100. 50 when absent.
-    limit: Option<u32>,
-    /// The `next` of the page before.
-    cursor: Option<String>,
-}
-
-/// The id in `text`, which must be a UUID v7.
-pub(super) fn account_id(text: &str) -> Option<BankAccountId> {
-    let parsed = Uuid::parse_str(text).ok();
-    parsed
-        .filter(|uuid| uuid.get_version_num() == 7)
-        .map(BankAccountId::from)
-}
-
-impl ListAccounts {
-    /// What the use case is asked for.
-    pub(super) fn query(&self) -> Result<PageQuery, Failure> {
-        let size = self
-            .limit
-            .map_or_else(|| Some(PageSize::default()), PageSize::new);
-        let size = size.ok_or_else(|| ErrorCode::InvalidRequest.naming("limit"))?;
-        let unreadable = || ErrorCode::InvalidRequest.naming("cursor");
-        let cursor = self.cursor.as_deref();
-        let cursor = cursor.map(|text| account_id(text).ok_or_else(unreadable));
-        Ok(PageQuery::new(size).after(cursor.transpose()?))
-    }
-}
-
 /// The account name in `text`.
 pub(super) fn name(text: &str) -> Result<AccountName, Failure> {
     AccountName::parse(text).map_err(|_| ErrorCode::InvalidName.naming("name"))
 }
 
 /// The opening of `balance`, read from the request, on the day in `date`.
-fn opening<E>(balance: Result<Money, E>, date: &str) -> Result<Opening, Failure> {
+pub(super) fn opening<E>(balance: Result<Money, E>, date: &str) -> Result<Opening, Failure> {
     let balance = balance.map_err(|_| ErrorCode::UnknownCurrency.naming("opening.balance"))?;
     let date = date.parse();
     let date = date.map_err(|_| ErrorCode::InvalidRequest.naming("opening.date"))?;
     Ok(Opening::new(balance, date))
-}
-
-impl OpenAccountBody {
-    /// What the account is opened with.
-    pub(super) fn details(&self) -> Result<AccountDetails, Failure> {
-        let institution = Institution::parse(&self.institution)
-            .map_err(|_| ErrorCode::InvalidName.naming("institution"))?;
-        let balance = Money::try_from(&self.opening.balance);
-        let opening = opening(balance, &self.opening.date)?;
-        Ok(AccountDetails::new(name(&self.name)?, institution, opening))
-    }
 }
 
 impl CorrectOpeningBody {

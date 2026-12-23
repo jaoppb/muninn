@@ -1,4 +1,4 @@
-//! Open, rename, correct the opening, archive, get and list.
+//! Open, rename, correct the opening, change the icon, archive, get and list.
 
 use std::fmt;
 use std::sync::Arc;
@@ -13,7 +13,8 @@ use super::{
     PageQuery, PortError, Request, Standing, WriteError,
 };
 use crate::domain::{
-    AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile, BankAccount, Opening,
+    AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile, BankAccount, Icon,
+    Opening,
 };
 
 /// An account still at the version the person saw, and the request changing it.
@@ -135,6 +136,21 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
     ) -> Result<AccountBalance, AccountRefusal> {
         let current = self.current(edit).await?;
         let event = current.profile.account().correct(opening)?;
+        self.record(current, event).await
+    }
+
+    /// Another icon, or none. The same one again changes nothing and records nothing.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such account or it changed meanwhile.
+    pub async fn change_icon(
+        &self,
+        edit: Edit,
+        icon: Option<Icon>,
+    ) -> Result<AccountBalance, AccountRefusal> {
+        let current = self.current(edit).await?;
+        let event = current.profile.account().change_icon(icon);
         self.record(current, event).await
     }
 

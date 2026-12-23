@@ -1,7 +1,8 @@
 //! The rules of names and of the account itself.
 
 use muninn_accounts::domain::{
-    AccountDetails, AccountError, AccountEvent, AccountName, BankAccount, Institution, Opening,
+    AccountDetails, AccountError, AccountEvent, AccountName, AccountState, BankAccount, Icon,
+    Institution, Opening,
 };
 use muninn_core::event_store::Aggregate as _;
 use muninn_core::money::{Currency, Money};
@@ -71,4 +72,15 @@ fn a_history_must_start_with_one_opening() {
         AccountEvent::Opened(account().unwrap().details().clone()),
     ];
     assert_eq!(BankAccount::fold(&twice), Err(AccountError::OpenedTwice));
+}
+
+#[test]
+fn an_archived_account_still_changes_its_icon() {
+    let archived = account().unwrap().after(&AccountEvent::Archived).unwrap();
+    let gift = Icon::parse("gift").ok();
+    let event = archived.change_icon(gift).unwrap();
+    let drawn = archived.after(&event).unwrap();
+    assert_eq!(drawn.details().icon(), gift);
+    assert_eq!(drawn.state(), AccountState::Archived);
+    assert_eq!(drawn.change_icon(gift), None);
 }

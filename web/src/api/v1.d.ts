@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{id}/change-icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give an account another icon, or none. */
+        post: operations["change_account_icon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{id}/correct-opening": {
         parameters: {
             query?: never;
@@ -881,6 +898,7 @@ export interface components {
         };
         /** @description Which account it is. */
         AccountLabels: {
+            icon: components["schemas"]["Icon"] | null;
             id: string;
             institution: string;
             name: string;
@@ -979,6 +997,15 @@ export interface components {
         };
         /** @description The version an action on a card saw. */
         CardVersionBody: {
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
+        /** @description The icon to draw an account with, `null` for none. The field has to be there. */
+        ChangeAccountIconBody: {
+            icon: components["schemas"]["Icon"] | null;
             /**
              * Format: int64
              * @description The version the request saw, unless sent as `If-Match`.
@@ -1190,6 +1217,7 @@ export interface components {
         /** @description A tag or an account. */
         MonthLabel: {
             archived: boolean;
+            icon: components["schemas"]["Icon"] | null;
             id: string;
             /** @description Its current name. */
             name: string;
@@ -1228,13 +1256,13 @@ export interface components {
         };
         /** @description A new bank account. */
         OpenAccountBody: {
+            icon?: null | components["schemas"]["Icon"];
             /** @description A UUID v7 the client chose. */
             id: string;
             /** @description The bank or wallet, 1 to 100 characters. */
             institution: string;
             /** @description 1 to 100 characters. */
             name: string;
-            /** @description What the account held, and since when. */
             opening: components["schemas"]["OpeningInput"];
         };
         /** @description An opening balance and its date. */
@@ -1807,6 +1835,135 @@ export interface operations {
                 };
             };
             /** @description `account_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_account_icon: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The account */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeAccountIconBody"];
+            };
+        };
+        responses: {
+            /** @description The account as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_icon` */
             422: {
                 headers: {
                     [name: string]: unknown;

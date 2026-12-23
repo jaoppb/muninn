@@ -2,20 +2,24 @@
 
 use muninn_core::calendar::CalendarDate;
 use muninn_core::event_store::Cause;
+use muninn_core::icon::Icon;
 use muninn_core::money::Money;
 use muninn_shared::store::events::{EncodedEvent, EventCodec, RecordedEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::brands::brand_of;
 use crate::domain::{AccountDetails, AccountEvent, AccountName, Institution, Opening};
 
 pub(super) const OPENED: &str = "accounts.BankAccountOpened";
 pub(super) const RENAMED: &str = "accounts.BankAccountRenamed";
 pub(super) const CORRECTED: &str = "accounts.OpeningBalanceCorrected";
 pub(super) const ARCHIVED: &str = "accounts.BankAccountArchived";
+pub(super) const REDRAWN: &str = "accounts.BankAccountIconChanged";
 
-/// The stored types of the account events: opened, renamed, opening corrected and archived.
-pub const EVENT_TYPES: [&str; 4] = [OPENED, RENAMED, CORRECTED, ARCHIVED];
+/// The stored types of the account events: opened, renamed, opening corrected, archived and
+/// icon changed.
+pub const EVENT_TYPES: [&str; 5] = [OPENED, RENAMED, CORRECTED, ARCHIVED, REDRAWN];
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,6 +35,63 @@ struct BankAccountOpenedV1 {
     institution: String,
     opening_balance: MoneyV1,
     opening_date: String,
+}
+
+/// What tells an account apart, in version 2 of its opening.
+#[derive(Serialize, Deserialize)]
+struct LabelsV2 {
+    name: String,
+    institution: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    icon: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct HeldV2 {
+    opening_balance: MoneyV1,
+    opening_date: String,
+}
+
+/// `flatten` rules out `deny_unknown_fields`, so what is left over is collected and refused.
+#[derive(Serialize, Deserialize)]
+struct BankAccountOpenedV2 {
+    #[serde(flatten)]
+    labels: LabelsV2,
+    #[serde(flatten)]
+    held: HeldV2,
+    #[serde(flatten)]
+    unknown: Map<String, Value>,
+}
+
+/// Nothing in it means no icon.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BankAccountIconChangedV1 {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    icon: Option<String>,
+}
+
+/// A version 1 opening gets the brand its institution answered to.
+impl TryFrom<BankAccountOpenedV1> for BankAccountOpenedV2 {
+    type Error = Cause;
+
+    fn try_from(record: BankAccountOpenedV1) -> Result<Self, Cause> {
+        let brand = brand_of(&Institution::parse(&record.institution)?);
+        let labels = LabelsV2 {
+            name: record.name,
+            institution: record.institution,
+            icon: brand.map(owned),
+        };
+        let held = HeldV2 {
+            opening_balance: record.opening_balance,
+            opening_date: record.opening_date,
+        };
+        Ok(Self {
+            labels,
+            held,
+            unknown: Map::new(),
+        })
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -53,17 +114,33 @@ fn money(balance: Money) -> MoneyV1 {
     }
 }
 
+fn owned(icon: Icon) -> String {
+    icon.key().to_owned()
+}
+
+fn read(icon: Option<String>) -> Result<Option<Icon>, Cause> {
+    Ok(icon.map(|key| Icon::parse(&key)).transpose()?)
+}
+
 fn opening(balance: &MoneyV1, date: &str) -> Result<Opening, Cause> {
     let balance = Money::new(balance.minor_units, balance.currency.parse()?);
     Ok(Opening::new(balance, date.parse::<CalendarDate>()?))
 }
 
 fn opened(details: &AccountDetails) -> Result<Vec<u8>, serde_json::Error> {
-    serde_json::to_vec(&BankAccountOpenedV1 {
+    let labels = LabelsV2 {
         name: details.name().as_str().to_owned(),
         institution: details.institution().as_str().to_owned(),
+        icon: details.icon().map(owned),
+    };
+    let held = HeldV2 {
         opening_balance: money(details.opening().balance()),
         opening_date: details.opening().date().to_string(),
+    };
+    serde_json::to_vec(&BankAccountOpenedV2 {
+        labels,
+        held,
+        unknown: Map::new(),
     })
 }
 
@@ -80,13 +157,32 @@ fn corrected(opening: Opening) -> Result<Vec<u8>, serde_json::Error> {
     })
 }
 
-fn decode_opened(json: &[u8]) -> Result<AccountEvent, Cause> {
-    let record: BankAccountOpenedV1 = serde_json::from_slice(json)?;
-    let name = AccountName::parse(&record.name)?;
-    let institution = Institution::parse(&record.institution)?;
-    let opening = opening(&record.opening_balance, &record.opening_date)?;
+fn opened_from(record: BankAccountOpenedV2) -> Result<AccountEvent, Cause> {
+    if !record.unknown.is_empty() {
+        return Err("an unknown field".into());
+    }
+    let (labels, held) = (record.labels, record.held);
+    let name = AccountName::parse(&labels.name)?;
+    let institution = Institution::parse(&labels.institution)?;
+    let opening = opening(&held.opening_balance, &held.opening_date)?;
     let details = AccountDetails::new(name, institution, opening);
-    Ok(AccountEvent::Opened(details))
+    Ok(AccountEvent::Opened(details.drawn(read(labels.icon)?)))
+}
+
+fn decode_opened_v1(json: &[u8]) -> Result<AccountEvent, Cause> {
+    let record: BankAccountOpenedV1 = serde_json::from_slice(json)?;
+    opened_from(record.try_into()?)
+}
+
+fn decode_redrawn(json: &[u8]) -> Result<AccountEvent, Cause> {
+    let record: BankAccountIconChangedV1 = serde_json::from_slice(json)?;
+    read(record.icon).map(AccountEvent::IconChanged)
+}
+
+fn redrawn(icon: Option<Icon>) -> Result<Vec<u8>, serde_json::Error> {
+    serde_json::to_vec(&BankAccountIconChangedV1 {
+        icon: icon.map(owned),
+    })
 }
 
 fn decode_renamed(json: &[u8]) -> Result<AccountEvent, Cause> {
@@ -115,19 +211,22 @@ pub struct AccountCodec;
 
 impl EventCodec<AccountEvent> for AccountCodec {
     fn encode(&self, event: &AccountEvent) -> Result<EncodedEvent, Cause> {
-        let (event_type, json) = match event {
-            AccountEvent::Opened(details) => (OPENED, opened(details)?),
-            AccountEvent::Renamed(name) => (RENAMED, renamed(name)?),
-            AccountEvent::OpeningCorrected(opening) => (CORRECTED, corrected(*opening)?),
-            AccountEvent::Archived => (ARCHIVED, serde_json::to_vec(&Map::new())?),
+        let (event_type, version, json) = match event {
+            AccountEvent::Opened(details) => (OPENED, 2, opened(details)?),
+            AccountEvent::Renamed(name) => (RENAMED, 1, renamed(name)?),
+            AccountEvent::OpeningCorrected(opening) => (CORRECTED, 1, corrected(*opening)?),
+            AccountEvent::Archived => (ARCHIVED, 1, serde_json::to_vec(&Map::new())?),
+            AccountEvent::IconChanged(icon) => (REDRAWN, 1, redrawn(*icon)?),
         };
-        Ok(EncodedEvent::new(event_type, 1, json))
+        Ok(EncodedEvent::new(event_type, version, json))
     }
 
     fn decode(&self, record: RecordedEvent<'_>) -> Result<AccountEvent, Cause> {
         let json = record.json();
         match (record.event_type(), record.schema_version()) {
-            (OPENED, 1) => decode_opened(json),
+            (OPENED, 1) => decode_opened_v1(json),
+            (OPENED, 2) => opened_from(serde_json::from_slice(json)?),
+            (REDRAWN, 1) => decode_redrawn(json),
             (RENAMED, 1) => decode_renamed(json),
             (CORRECTED, 1) => decode_corrected(json),
             (ARCHIVED, 1) => decode_archived(json),
