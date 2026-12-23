@@ -37,6 +37,7 @@ function TagPicker(props: Props): VNode {
               <TagChip
                 key={tag.id}
                 name={tag.name}
+                icon={tag.icon}
                 onRemove={(): void => remove(tag.id)}
                 disabled={disabled}
               />

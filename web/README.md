@@ -30,7 +30,7 @@ The export holds, from the file in `fileKey`:
 - Fixed text of a component comes from the catalogs; anything a screen decides (labels of fields, titles, messages) is a prop.
 - Narrow and wide layouts switch at 768px (`md:`), with no prop.
 - Pickers get the choosable items as props and only offer what they are given: pass the active ones.
-- `atoms/place-mark.tsx` and `place-brands.ts` pick a brand logo of `public/brands` for a name, else its first letter. The logos are the brands' trademarks and keep their own colours; they are not theme tokens.
+- `atoms/item-icon.tsx` draws an item's chosen icon, or the default of its kind; `shared/icon-catalogue.ts` maps each catalogue key of the API to a Lucide icon or a logo of `public/brands`, and `shared/brand-aliases.ts` suggests a logo for a name. `organisms/icon-field.tsx` is the button that opens the picker. A new key needs its drawing there and its name and search words in `i18n/catalogs/icons-*.ts`, which `just web-i18n-check` enforces. The logos and the Pix mark are trademarks and keep their own colours; they are not theme tokens.
 
 `pnpm dev`, then open `/gallery.html`, to see every component in every variant. The page is not part of the build. jsdom computes no layout or colour: `tests/contrast.test.ts` checks the token pairs, and focus outlines and widths are checked in the gallery.
 

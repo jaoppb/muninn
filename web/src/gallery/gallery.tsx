@@ -3,6 +3,7 @@ import type { ComponentChildren, VNode } from "preact";
 import { Actions, Feedback } from "./basics.tsx";
 import { Data, Navigation } from "./data.tsx";
 import { Forms } from "./forms.tsx";
+import { Icons } from "./icons.tsx";
 
 function Section({ title, children }: { title: string; children: ComponentChildren }): VNode {
   return (
@@ -25,6 +26,9 @@ function Gallery(): VNode {
       </Section>
       <Section title="Forms">
         <Forms />
+      </Section>
+      <Section title="Item icons">
+        <Icons />
       </Section>
       <Section title="Data">
         <Data />

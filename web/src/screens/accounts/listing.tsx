@@ -78,6 +78,7 @@ function Card({ account, choices }: { account: Account; choices: Choices }): VNo
       <AccountCard
         name={account.name}
         institution={account.institution}
+        icon={account.icon}
         balance={account.balance}
         archived={account.archived}
         actions={actions}

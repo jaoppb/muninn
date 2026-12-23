@@ -43,7 +43,11 @@ async function listNamed(api: Api, catalog: Catalog, cursor?: string): Promise<O
   return rest.ok ? { ok: true, data: [...items, ...rest.data] } : rest;
 }
 
-function createNamed(api: Api, catalog: Catalog, body: Named): Promise<Outcome<Named>> {
+function createNamed(
+  api: Api,
+  catalog: Catalog,
+  body: Pick<Named, "id" | "name">,
+): Promise<Outcome<Named>> {
   return api.send((http) => http.POST(`/${catalog}`, { body }));
 }
 

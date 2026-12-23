@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { violations } from "../components/support.tsx";
-import { expense, income, listed, queryOf, show } from "./entries-support.tsx";
+import { expense, income, listed, main, queryOf, show } from "./entries-support.tsx";
+import { bakery, market, page } from "./entry-support.tsx";
 import { user } from "./support.tsx";
 
 beforeEach(() => {
@@ -83,6 +84,7 @@ describe("an expense charged on a card", () => {
     await screen.findByText("Padaria Central");
 
     expect(rows()[0]).toContain("Credit card");
+    expect(screen.getAllByRole("listitem")[0]?.querySelector('[data-icon="card"]')).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Actions for Padaria Central" }));
     expect(screen.getByRole("menuitem", { name: "Void" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Amend" })).toBeNull();
@@ -214,5 +216,23 @@ describe("the entries list and the person", () => {
 
     await screen.findByText("Padaria Central");
     expect(location.search).toBe("?kind=expense");
+  });
+});
+
+describe("the icons of the rows", () => {
+  const drawn = (row: Element): (string | null)[] =>
+    [...row.querySelectorAll("[data-icon]")].map((each) => each.getAttribute("data-icon"));
+
+  it("draws the chosen icon of the place, source, tags and account, else the default", async () => {
+    show({
+      "GET /accounts": page([{ ...main, icon: "wallet" }]),
+      "GET /places": page([{ ...bakery, icon: "bakery" }]),
+      "GET /tags": page([{ ...market, icon: "supermarket" }]),
+    });
+
+    const [spent, earned] = await screen.findAllByRole("listitem");
+
+    expect(drawn(spent as Element)).toEqual(["bakery", "wallet", "supermarket", "wallet"]);
+    expect(drawn(earned as Element)).toEqual(["payer", "wallet", "wallet"]);
   });
 });

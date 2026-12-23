@@ -1,0 +1,33 @@
+// The Figma `Payment icon`: fixed per method, always beside the method's written name.
+import { ArrowLeftRight, Banknote, Barcode, type LucideIcon, WalletCards } from "lucide-preact";
+import type { VNode } from "preact";
+import type { Schemas } from "../../api/client.ts";
+
+type Method = Schemas["PaymentMethodBody"]["type"];
+
+const drawings: Readonly<Record<Exclude<Method, "pix">, LucideIcon>> = {
+  boleto: Barcode,
+  debit: WalletCards,
+  cash: Banknote,
+  ted: ArrowLeftRight,
+};
+
+// 24px: the Pix symbol is not to be drawn smaller, and it keeps the file's own colour and shape.
+function PaymentIcon({ method }: { method: Method }): VNode {
+  if (method === "pix") {
+    return (
+      <img
+        aria-hidden="true"
+        class="size-6 shrink-0"
+        width="24"
+        height="24"
+        src="/brands/pix.svg"
+        alt=""
+      />
+    );
+  }
+  const Drawing = drawings[method];
+  return <Drawing aria-hidden="true" class="size-6 shrink-0" />;
+}
+
+export { PaymentIcon };

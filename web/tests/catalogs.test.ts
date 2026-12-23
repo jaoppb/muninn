@@ -2,14 +2,17 @@
 import { describe, expect, it } from "vitest";
 import { catalogProblems, readRepository, type Sources } from "../scripts/i18n/check.ts";
 import { glossaryTerms } from "../scripts/i18n/glossary.ts";
+import { drawnIcons } from "../scripts/i18n/icons.ts";
 import { en } from "../src/i18n/catalogs/en.ts";
 import { ptBr } from "../src/i18n/catalogs/pt-br.ts";
+import type { Catalog } from "../src/i18n/message.ts";
 
 const committed: Sources = {
   en,
   ptBr,
   glossary: readRepository("docs/glossary.md"),
   openapi: readRepository("docs/openapi/v1.json"),
+  icons: drawnIcons(),
 };
 
 // The problems of the committed catalogs with one message added to each language.
@@ -66,5 +69,26 @@ describe("the catalog check", () => {
     ["Pix or TED", "Pix"],
   ])("fails on %j and %j", (english, portuguese) => {
     expect(withMessage(english, portuguese)).not.toEqual([]);
+  });
+});
+
+describe("the icon check", () => {
+  const without = (catalog: Catalog, key: string): Catalog =>
+    Object.fromEntries(Object.entries(catalog).filter(([name]) => name !== key));
+
+  it("fails when a key of the API has no drawing", () => {
+    const icons = committed.icons.filter((key) => key !== "bakery");
+
+    expect(catalogProblems({ ...committed, icons })).toEqual(["bakery: no drawing"]);
+  });
+
+  it.each(["icon.bakery", "icon.bakery.words"])("fails when neither language has %s", (key) => {
+    const problems = catalogProblems({
+      ...committed,
+      en: without(en, key),
+      ptBr: without(ptBr, key),
+    });
+
+    expect(problems).toEqual([`${key}: missing in en`, `${key}: missing in pt-BR`]);
   });
 });

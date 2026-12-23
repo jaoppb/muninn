@@ -1,6 +1,7 @@
 // What the month spent or earned under each tag.
 import type { VNode } from "preact";
 import { useState } from "preact/hooks";
+import { Glyph } from "../../components/atoms/item-icon.tsx";
 import { BreakdownRow } from "../../components/molecules/breakdown-row.tsx";
 import { SegmentedToggle } from "../../components/molecules/segmented-toggle.tsx";
 import { card } from "../../components/shared/classes.ts";
@@ -37,6 +38,7 @@ function Rows({ section, month, accountIds, kind }: Props & { kind: Kind }): VNo
         <li key={tag.id}>
           <BreakdownRow
             label={tag.name}
+            mark={<Glyph kind="tag" icon={tag.icon} class="size-4" />}
             note={tag.archived ? t("month.tag_archived") : undefined}
             amount={amount}
             share={amount.minorUnits / largest}

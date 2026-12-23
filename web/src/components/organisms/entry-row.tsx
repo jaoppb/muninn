@@ -2,7 +2,7 @@ import type { VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
 import { formatMoney } from "../../i18n/money.ts";
-import { PlaceMark } from "../atoms/place-mark.tsx";
+import { ItemIcon } from "../atoms/item-icon.tsx";
 import { TagChip } from "../atoms/tag-chip.tsx";
 import type { Action, Entry } from "../types.ts";
 import { ActionMenu } from "./action-menu.tsx";
@@ -25,6 +25,23 @@ function Amount({ entry }: { entry: Entry }): VNode {
   );
 }
 
+// The account with its icon, as the wide column and the narrow second line write it. It stays
+// inline, so a long name wraps with the text around it.
+function AccountName({ entry }: { entry: Entry }): VNode {
+  return (
+    <>
+      <span class="mr-1.5 inline-flex align-text-bottom">
+        <ItemIcon
+          kind={entry.onCard === true ? "card" : "account"}
+          icon={entry.accountIcon}
+          size="inline"
+        />
+      </span>
+      {entry.account}
+    </>
+  );
+}
+
 function Main({ entry }: { entry: Entry }): VNode {
   const { locale, t } = useI18n();
   const voided = entry.voided === true;
@@ -36,11 +53,12 @@ function Main({ entry }: { entry: Entry }): VNode {
         {entry.name}
       </span>
       <span class="text-label text-text-secondary lg:hidden">
-        {`${formatDayMonth(entry.date, locale)} · ${entry.account}`}
+        {`${formatDayMonth(entry.date, locale)} · `}
+        <AccountName entry={entry} />
       </span>
       <span class="flex flex-wrap gap-1">
         {entry.tags.map((tag) => (
-          <TagChip key={tag} name={tag} />
+          <TagChip key={tag.name} name={tag.name} icon={tag.icon} />
         ))}
       </span>
       {voided ? <span class="text-label text-text-secondary">{t("entry.voided")}</span> : null}
@@ -56,9 +74,16 @@ function EntryRow({ entry, actions }: Props): VNode {
       <span class="hidden w-14 text-body text-text-secondary lg:block">
         {formatDayMonth(entry.date, locale)}
       </span>
-      <PlaceMark name={entry.name} compact={true} faded={entry.voided === true} />
+      <ItemIcon
+        kind={entry.kind === "expense" ? "place" : "source"}
+        icon={entry.icon}
+        size="row"
+        faded={entry.voided === true}
+      />
       <Main entry={entry} />
-      <span class="hidden w-45 text-body text-text-secondary lg:block">{entry.account}</span>
+      <span class="hidden w-45 text-body text-text-secondary lg:block">
+        <AccountName entry={entry} />
+      </span>
       <Amount entry={entry} />
       {actions.length === 0 ? (
         <span class="size-8 shrink-0" />

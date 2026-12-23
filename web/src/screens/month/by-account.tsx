@@ -1,5 +1,6 @@
 // What each bank account took in, paid out and held: a table from 1024px up, blocks below.
 import type { VNode } from "preact";
+import { ItemIcon } from "../../components/atoms/item-icon.tsx";
 import { card, focusRing } from "../../components/shared/classes.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { formatMoney, type Money } from "../../i18n/money.ts";
@@ -46,7 +47,8 @@ function Amount({ money, column }: { money: Money | null; column: Column }): VNo
 function Name({ account, month }: { account: Account; month: string }): VNode {
   const { t } = useI18n();
   return (
-    <>
+    <span class="inline-flex items-center gap-2 align-middle">
+      <ItemIcon kind="account" icon={account.icon} size="cell" />
       <a
         href={entriesHref(month, { accountIds: [account.id] })}
         class={`rounded-sm text-body text-accent-text ${focusRing}`}
@@ -54,9 +56,9 @@ function Name({ account, month }: { account: Account; month: string }): VNode {
         {account.name}
       </a>
       {account.archived ? (
-        <span class="ml-2 text-label text-text-secondary">{t("month.account_archived")}</span>
+        <span class="text-label text-text-secondary">{t("month.account_archived")}</span>
       ) : null}
-    </>
+    </span>
   );
 }
 

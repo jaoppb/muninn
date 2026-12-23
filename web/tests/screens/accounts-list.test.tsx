@@ -69,3 +69,16 @@ describe("the accounts list", () => {
     expect(await screen.findByText("Conta corrente")).toBeTruthy();
   });
 });
+
+describe("the icon of an account", () => {
+  it.each([
+    ["brand-itau", "brand-itau"],
+    [null, "bank"],
+  ])("draws the icon %j of an account, not one guessed from its name", async (icon, drawn) => {
+    const { container } = visit({ [listKey]: page([{ ...main, icon }]) });
+
+    await screen.findByText("Conta corrente");
+
+    expect(container.querySelector("article [data-icon]")?.getAttribute("data-icon")).toBe(drawn);
+  });
+});

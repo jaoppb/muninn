@@ -1,13 +1,16 @@
 import type { VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
 import { focusRing } from "../shared/classes.ts";
+import type { IconKey } from "../shared/icon-catalogue.ts";
 import { Icon } from "./icon.tsx";
+import { Glyph } from "./item-icon.tsx";
 
 const chip = "inline-flex h-6 items-center gap-1 rounded-full text-label";
 const plain = "bg-bg-subtle text-text-primary";
 
 interface Props {
   name: string;
+  icon?: IconKey | null | undefined;
   // Makes the chip removable.
   onRemove?: () => void;
   // Keeps the remove button in place but inert.
@@ -20,6 +23,7 @@ interface Props {
 function TagChip(props: Props): VNode {
   const { name, onRemove, onToggle, selected = false, disabled = false } = props;
   const { t } = useI18n();
+  const glyph = <Glyph kind="tag" icon={props.icon} class="size-3.5" />;
   if (onToggle !== undefined) {
     return (
       <button
@@ -28,12 +32,14 @@ function TagChip(props: Props): VNode {
         aria-pressed={selected}
         onClick={onToggle}
       >
+        {glyph}
         {name}
       </button>
     );
   }
   return (
     <span class={`${chip} ${plain} ${onRemove === undefined ? "px-2" : "pl-2"}`}>
+      {glyph}
       {name}
       {onRemove === undefined ? null : (
         <button

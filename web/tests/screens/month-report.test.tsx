@@ -66,6 +66,22 @@ describe("a month with one currency", () => {
 });
 
 describe("the breakdowns of a month", () => {
+  it("draws the icons the report answers for tags and accounts", async () => {
+    const tags = reais.tags.map((tag) => (tag.id === "t-casa" ? { ...tag, icon: "home" } : tag));
+    const accounts = reais.accounts.map((held) => ({ ...held, icon: "brand-nubank" }));
+    visit({ [monthKey(december)]: report(december, { ...reais, tags, accounts }) });
+    const card = await tagCard();
+
+    const drawn = within(card)
+      .getAllByRole("listitem")
+      .map((row) => row.querySelector("[data-icon]")?.getAttribute("data-icon"));
+
+    expect(drawn).toEqual(["tag", "home", undefined]);
+    expect(screen.getByRole("table").querySelector("[data-icon]")?.getAttribute("data-icon")).toBe(
+      "brand-nubank",
+    );
+  });
+
   it("switches the tags to income, marking an archived one", async () => {
     visit(one());
     const card = await tagCard();
