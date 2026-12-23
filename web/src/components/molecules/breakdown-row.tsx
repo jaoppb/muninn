@@ -36,7 +36,7 @@ function BreakdownRow({ label, amount, share, note, href }: Props): VNode {
         {href === undefined ? <span class="size-5 shrink-0" /> : <Icon name="chevron-right" />}
       </span>
       <svg aria-hidden="true" class="h-1.5 w-full rounded-full bg-bg-subtle">
-        <rect class="fill-accent-solid" width={`${width}%`} height="100%" rx="3" />
+        <rect class="fill-accent-graphic" width={`${width}%`} height="100%" rx="3" />
       </svg>
     </Row>
   );

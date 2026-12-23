@@ -2,73 +2,77 @@
 name: Muninn
 description: A calm ledger for personal money
 colors:
-  bg-page: "#f8f9fb"
-  bg-page-dark: "#0f121a"
+  bg-page: "#f5f5f3"
+  bg-page-dark: "#101012"
   bg-surface: "#ffffff"
-  bg-surface-dark: "#181c27"
-  bg-subtle: "#f1f2f6"
-  bg-subtle-dark: "#252a37"
-  bg-inverse: "#181c27"
-  bg-inverse-dark: "#f1f2f6"
-  text-primary: "#181c27"
-  text-primary-dark: "#f8f9fb"
-  text-secondary: "#505666"
-  text-secondary-dark: "#c5c9d4"
+  bg-surface-dark: "#1b1b1f"
+  bg-subtle: "#ececea"
+  bg-subtle-dark: "#29292d"
+  bg-inverse: "#1b1b1f"
+  bg-inverse-dark: "#ececea"
+  text-primary: "#1b1b1f"
+  text-primary-dark: "#f5f5f3"
+  text-secondary: "#55555a"
+  text-secondary-dark: "#c6c6c3"
   text-inverse: "#ffffff"
-  text-inverse-dark: "#181c27"
-  border-default: "#e2e4eb"
-  border-default-dark: "#252a37"
-  border-control: "#6b7180"
-  border-control-dark: "#8b91a1"
-  accent-solid: "#3b3699"
-  accent-solid-dark: "#a9b0f8"
-  accent-hover: "#2e2a7e"
-  accent-hover-dark: "#c7ccfb"
-  accent-on: "#ffffff"
-  accent-on-dark: "#0f121a"
-  accent-text: "#2e2a7e"
-  accent-text-dark: "#a9b0f8"
-  accent-subtle: "#eef0ff"
-  accent-subtle-dark: "#1c1b45"
+  text-inverse-dark: "#1b1b1f"
+  border-default: "#e2e2de"
+  border-default-dark: "#29292d"
+  border-control: "#737378"
+  border-control-dark: "#8d8d91"
+  accent-solid: "#f2b322"
+  accent-solid-dark: "#f5bd3d"
+  accent-hover: "#e0a11a"
+  accent-hover-dark: "#f9d072"
+  accent-on: "#101012"
+  accent-on-dark: "#101012"
+  accent-text: "#7a5200"
+  accent-text-dark: "#f5bd3d"
+  accent-subtle: "#fdf0cf"
+  accent-subtle-dark: "#3a2c0c"
+  accent-graphic: "#b57c00"
+  accent-graphic-dark: "#f5bd3d"
   money-income: "#17713b"
   money-income-dark: "#5cd68a"
-  money-expense: "#b3261e"
-  money-expense-dark: "#f58a8a"
+  money-expense: "#1b1b1f"
+  money-expense-dark: "#f5f5f3"
   success-subtle: "#def4e5"
   success-subtle-dark: "#10321f"
   danger-solid: "#b3261e"
   danger-solid-dark: "#f58a8a"
+  danger-hover: "#8f1d17"
+  danger-hover-dark: "#f9b0b0"
   danger-on: "#ffffff"
-  danger-on-dark: "#0f121a"
+  danger-on-dark: "#101012"
   danger-subtle: "#fce5e5"
   danger-subtle-dark: "#3d1716"
   theme-light-bg: "#ffffff"
-  theme-light-bg-dark: "#252a37"
-  theme-light-border: "#6b7180"
-  theme-light-border-dark: "#252a37"
-  theme-light-text: "#181c27"
-  theme-light-text-dark: "#c5c9d4"
-  theme-dark-bg: "#f1f2f6"
-  theme-dark-bg-dark: "#181c27"
-  theme-dark-border: "#f1f2f6"
-  theme-dark-border-dark: "#8b91a1"
-  theme-dark-text: "#505666"
-  theme-dark-text-dark: "#f8f9fb"
-  overlay: "#0f121a80"
+  theme-light-bg-dark: "#29292d"
+  theme-light-border: "#737378"
+  theme-light-border-dark: "#29292d"
+  theme-light-text: "#1b1b1f"
+  theme-light-text-dark: "#c6c6c3"
+  theme-dark-bg: "#ececea"
+  theme-dark-bg-dark: "#1b1b1f"
+  theme-dark-border: "#ececea"
+  theme-dark-border-dark: "#8d8d91"
+  theme-dark-text: "#55555a"
+  theme-dark-text-dark: "#f5f5f3"
+  overlay: "#10101280"
   overlay-dark: "#000000b2"
 typography:
   display:
-    fontFamily: "Inter"
+    fontFamily: "Familjen Grotesk"
     fontSize: "32px"
     fontWeight: 600
     lineHeight: "40px"
-    letterSpacing: "0em"
+    letterSpacing: "-0.02em"
   title:
-    fontFamily: "Inter"
+    fontFamily: "Familjen Grotesk"
     fontSize: "20px"
     fontWeight: 600
     lineHeight: "28px"
-    letterSpacing: "0em"
+    letterSpacing: "-0.01em"
   body:
     fontFamily: "Inter"
     fontSize: "14px"
@@ -88,18 +92,18 @@ typography:
     lineHeight: "16px"
     letterSpacing: "0em"
   amount:
-    fontFamily: "Inter"
-    fontSize: "14px"
+    fontFamily: "Familjen Grotesk"
+    fontSize: "15px"
     fontWeight: 500
     lineHeight: "20px"
     letterSpacing: "0em"
     fontFeature: "tnum"
   amount-large:
-    fontFamily: "Inter"
+    fontFamily: "Familjen Grotesk"
     fontSize: "28px"
     fontWeight: 600
     lineHeight: "36px"
-    letterSpacing: "0em"
+    letterSpacing: "-0.01em"
     fontFeature: "tnum"
 rounded:
   sm: "6px"
@@ -148,6 +152,8 @@ components:
     height: "40px"
     padding: "0 16px"
     typography: "{typography.body-strong}"
+  button-danger-hover:
+    backgroundColor: "{colors.danger-hover}"
   input:
     backgroundColor: "{colors.bg-surface}"
     textColor: "{colors.text-primary}"
@@ -192,7 +198,7 @@ Colour keys are the Figma `Color` variables without the `color/` prefix and with
 
 To open a node, add `?node-id=` to the file link with the colon replaced by a hyphen.
 
-Pages: Cover `0:1`, Foundations `7:70`, Components `7:71`, Access `7:72`, Bank accounts `7:73`, Add entry `7:74`, Entries `7:75`, Month `7:76`.
+Pages: Cover `0:1`, Brand `58:2`, Foundations `7:70`, Components `7:71`, Access `7:72`, Bank accounts `7:73`, Add entry `7:74`, Entries `7:75`, Month `7:76`.
 
 Screen frames, each state as `1440` then `390` wide:
 
@@ -215,56 +221,60 @@ Screen frames, each state as `1440` then `390` wide:
 
 **Creative North Star: "Calm ledger"**
 
-A quiet, legible record of money. Neutral greys carry the interface, one deep indigo marks what can be acted on, and green and red colour income and expenses. Density is medium: tables and lists at the wide width, stacked rows and full-screen sheets at the narrow one.
+A quiet, legible record of money, watched over by Muninn, Odin's raven of memory. Warm neutral greys carry the interface, one gold marks what can be acted on, green colours income and red is kept for trouble. Density is medium: tables and lists at the wide width, stacked rows and full-screen sheets at the narrow one.
 
 **Key Characteristics:**
 
-- Neutral surfaces with a single indigo accent.
-- Inter throughout, with tabular figures for money.
+- Neutral surfaces with a single gold accent.
+- Familjen Grotesk for titles and money, Inter for the rest, with tabular figures for money.
+- The raven: a mark with a gold coin, large and counterchanged on the signed-out screens.
 - Flat: borders and tonal layers, no shadows.
 - One component set in Light and Dark, `en` and `pt-BR`.
 
 ## Colors
 
-Cool neutral greys with one indigo accent and semantic colours for money and feedback.
+Warm neutral greys with one gold accent and semantic colours for money and feedback.
 
 ### Primary
 
-- **Indigo** (`accent-solid`, `accent-hover`, `accent-on`): the primary button, focus outlines and breakdown bars.
-- **Indigo text and tint** (`accent-text`, `accent-subtle`): links, ghost buttons, the current navigation item, selected tags and informational alerts.
+- **Gold** (`accent-solid`, `accent-hover`, `accent-on`): the primary button, the selected calendar day and the panel of the signed-out screens. Text on it is `accent-on`, near black, in both modes.
+- **Graphic gold** (`accent-graphic`): what must be seen against a surface without text on it: focus outlines, breakdown bars, today in the calendar and the coin of the logo.
+- **Gold text and tint** (`accent-text`, `accent-subtle`): links, ghost buttons, the current navigation item, selected tags and highlighted options.
 
 ### Neutral
 
-- **Page, surface and subtle** (`bg-page`, `bg-surface`, `bg-subtle`): the page; cards, bars and dialogs; chips, table headers, tracks and disabled or archived surfaces.
+- **Page, surface and subtle** (`bg-page`, `bg-surface`, `bg-subtle`): the page; cards, bars and dialogs; chips, letter marks, table headers, tracks, informational alerts and disabled or archived surfaces.
 - **Text** (`text-primary`, `text-secondary`): content and field labels; placeholders, column headings and supporting text.
 - **Borders** (`border-default` for cards and dividers, `border-control` for inputs, secondary buttons and menus).
-- **Inverse and overlay** (`bg-inverse`, `text-inverse`, `overlay`): toasts; the scrim behind dialogs.
+- **Inverse** (`bg-inverse`, `text-inverse`): toasts.
 
-### Semantic
+### Money and feedback
 
-- **Money** (`money-income`, `money-expense`): income and expense amounts.
-- **Danger** (`danger-solid`, `danger-on`, `danger-subtle`): destructive buttons, field errors and error alerts.
-- **Success tint** (`success-subtle`): defined in Figma and not used by any component yet.
-- **Theme swatches** (`theme-light-*`, `theme-dark-*`): only the theme choice in the user menu.
+- **Income** (`money-income`) is green. **Expense** (`money-expense`) is the primary text colour; the minus sign carries it.
+- **Danger** (`danger-solid`, `danger-hover`, `danger-on`, `danger-subtle`): errors and destructive actions.
+- `success-subtle` is defined for success surfaces.
+
+### Theme previews
+
+The `theme-light-*` and `theme-dark-*` colours paint the theme choices of the user menu.
 
 ### Named Rules
 
-**The One Accent Rule.** Indigo is the only accent hue; do not add another.
+**The One Accent Rule.** Gold is the only accent hue; do not add another. Brand logos keep their own colours and are never used as interface colour.
 
-**The Money Colour Rule.** Green means income. Red means an expense, an error or a destructive action.
+**The Money Colour Rule.** Green means income. An expense is written in the text colour with its sign.
 
 ## Typography
 
-**Display, body and label font:** Inter, falling back to `system-ui, sans-serif`. The web app serves it itself.
+**Display font:** Familjen Grotesk, falling back to `system-ui, sans-serif`, for `display`, `title`, `amount` and `amount-large`. **Body and label font:** Inter, with the same fallback, for `body`, `body-strong` and `label`. The web app serves both itself.
 
 ### Hierarchy
 
-- **Display** (600, 32px/40px): the largest headings.
-- **Title** (600, 20px/28px): screen, dialog and card headings.
-- **Body** (400, 14px/20px): content and field values.
-- **Body strong** (500, 14px/20px): buttons, navigation and emphasised rows.
-- **Label** (500, 12px/16px): field labels, column headings, chips.
-- **Amount** (500, 14px/20px) and **Amount large** (600, 28px/36px): money in rows and in stat cards.
+- **Display** (600, 32px/40px, -0.02em): the titles of the signed-out screens.
+- **Title** (600, 20px/28px, -0.01em): page, dialog and card titles, the wordmark and letter marks.
+- **Body** (400, 14px/20px) and **Body strong** (500): content, and buttons and names.
+- **Label** (500, 12px/16px): field labels, hints and column headings.
+- **Amount** (500, 15px/20px) and **Amount large** (600, 28px/36px, -0.01em): money.
 
 ### Named Rules
 
@@ -288,7 +298,7 @@ Components are built from scratch in Figma and grouped by Atomic Design layer: a
 
 ### Buttons
 
-Primary, secondary, ghost and danger, 40px high. Each has default, hover, focus (2px `accent-solid` outline), disabled (45% opacity) and loading states. Icon buttons are 32px, or 44px for touch.
+Primary, secondary, ghost and danger, 40px high. Try again is always primary, in state panels and inline. Each has default, hover, focus (2px `accent-graphic` outline), disabled (45% opacity) and loading states. Icon buttons are 32px, or 44px for touch.
 
 ### Chips
 
@@ -300,7 +310,7 @@ Surface background, 1px `border-default`, 12px radius. Stat cards, account cards
 
 ### Inputs / Fields
 
-A label above a 40px control with 12px side padding and a 1px `border-control` outline. Focus is a 2px `accent-solid` outline, error a 2px `danger-solid` outline with a message below, disabled a `bg-subtle` fill. Money input, select, date picker, tag picker and entity picker (place, source) share this anatomy. The tag and entity pickers search, and create a new item by typing its name.
+A label above a 40px control with 12px side padding and a 1px `border-control` outline. Focus is a 2px `accent-graphic` outline, error a 2px `danger-solid` outline with a message below, disabled a `bg-subtle` fill. Money input, select, date picker, tag picker and entity picker (place, source) share this anatomy. The tag and entity pickers search, and create a new item by typing its name.
 
 ### Navigation
 
@@ -308,11 +318,27 @@ Sidebar (wide) and bottom bar (narrow) with Month, Entries and Accounts. The cur
 
 ### Dialogs and feedback
 
-Dialogs are 480px wide, or a sheet on narrow, with a header and an action row. Add entry is one dialog with an Expense/Income segmented toggle, "Save" and "Save and add another". Toasts use the inverse colours; alerts are tinted (`danger-subtle` or `accent-subtle`).
+Dialogs are 480px wide, or a sheet on narrow, with a header and an action row. Add entry is one dialog with an Expense/Income segmented toggle, "Save" and "Save and add another". Toasts use the inverse colours; alerts are tinted (`danger-subtle` for errors, `bg-subtle` for information).
 
 ### Entry rows
 
 Table rows under a header when wide, stacked rows when narrow, each as expense, income or voided.
+
+### Logo and marks
+
+The logo is the raven with a gold coin (Brand page `58:2`): a lockup with the wordmark in the sidebar, the mark alone on empty states and a gold tile as the favicon. A place mark is a square tile before a place, source or account: the brand's logo on its own colours for Nubank, Itaú, Inter, Banco do Brasil, Bradesco, Flash, Netflix, Spotify and iCloud, else the first letter on `bg-subtle`.
+
+### Signed-out screens
+
+A gold panel with the raven, beside the form from 768px up and above it below (`Access panel`). The raven is counterchanged at the seam: `accent-on` on gold in the panel, `accent-solid` on the page. Wide, the raven and its coin cross the seam; narrow, only the coin does. The art is decorative and hidden from assistive technology.
+
+### Server unreachable
+
+The logo mark (128px wide, 96px narrow) above the error state panel, with the large raven and coin at 5% `text-primary` bleeding off the bottom right (Access page `118:4342`, `118:4371`).
+
+### Motion
+
+No frame draws motion; these were agreed with the person (#127). CSS only, about 150ms, and none under reduced motion: colours ease on hover; dialogs, menus, toasts and alerts fade in while rising 4px; the month view fades when its content changes. The loading spinner turns and skeletons pulse.
 
 ## Do's and Don'ts
 
@@ -326,5 +352,6 @@ Table rows under a header when wide, stacked rows when narrow, each as expense, 
 ### Don't:
 
 - **Don't** add shadows or a second accent hue.
+- **Don't** add motion beyond what is listed under Motion.
 - **Don't** use green or red as decoration.
 - **Don't** translate the terms of `docs/glossary.md` that are never translated.

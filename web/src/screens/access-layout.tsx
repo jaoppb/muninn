@@ -2,6 +2,13 @@ import type { ComponentChildren, VNode } from "preact";
 import { focusRing } from "../components/shared/classes.ts";
 import { useI18n } from "../i18n/context.ts";
 import type { Locale } from "../i18n/locale.ts";
+import { AccessPanel } from "./access-art.tsx";
+
+interface Props {
+  title: string;
+  intro?: string | undefined;
+  children: ComponentChildren;
+}
 
 function Language({ locale, label }: { locale: Locale; label: string }): VNode {
   const i18n = useI18n();
@@ -31,24 +38,31 @@ function Languages(): VNode {
   );
 }
 
-// The centered card of sign-in and sign-up.
-function AccessLayout({ title, children }: { title: string; children: ComponentChildren }): VNode {
+// The brand panel beside the form from 768px up, and above it below.
+function AccessLayout({ title, intro, children }: Props): VNode {
   const { t } = useI18n();
   return (
-    <main class="flex min-h-dvh flex-col items-center justify-center gap-4 p-4">
-      <div class="flex w-full max-w-100 flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-6 md:p-8">
-        <p class="text-center text-accent-text text-body-strong">{t("brand")}</p>
-        <h1 class="text-center text-text-primary text-title">{title}</h1>
-        {children}
+    <main class="flex min-h-dvh flex-col overflow-x-clip md:flex-row">
+      <AccessPanel brand={t("brand")} />
+      <div class="flex flex-1 flex-col items-center px-6 pt-16 pb-6 md:pt-20 md:pb-10 md:pl-[12vw] xl:pl-6">
+        <div class="flex w-full max-w-90 flex-1 flex-col gap-6 md:justify-center">
+          <div class="flex flex-col gap-2">
+            <h1 class="text-text-primary text-display">{title}</h1>
+            {intro === undefined ? null : <p class="text-body text-text-secondary">{intro}</p>}
+          </div>
+          {children}
+        </div>
+        <div class="w-full max-w-90 pt-6">
+          <Languages />
+        </div>
       </div>
-      <Languages />
     </main>
   );
 }
 
 function AccessLink({ href, label }: { href: string; label: string }): VNode {
   return (
-    <a href={href} class={`rounded-sm text-center text-accent-text text-body ${focusRing}`}>
+    <a href={href} class={`self-start rounded-sm text-accent-text text-body ${focusRing}`}>
       {label}
     </a>
   );

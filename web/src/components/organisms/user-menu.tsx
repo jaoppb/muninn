@@ -82,7 +82,7 @@ function UserMenuButton({ place, ...menu }: Props & { place: "sidebar" | "top-ba
         <dialog
           open={true}
           aria-label={t("menu.open")}
-          class={`absolute z-10 m-0 bg-transparent p-0 ${place === "top-bar" ? "top-full right-0 left-auto" : "bottom-full left-0"}`}
+          class={`motion-enter absolute z-10 m-0 bg-transparent p-0 ${place === "top-bar" ? "top-full right-0 left-auto" : "bottom-full left-0"}`}
         >
           <UserMenu {...menu} />
         </dialog>

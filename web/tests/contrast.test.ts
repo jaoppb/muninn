@@ -19,7 +19,7 @@ const text: [string, string[]][] = [
   ["text-inverse", ["bg-inverse"]],
   ["accent-text", [...surfaces, "accent-subtle"]],
   ["accent-on", ["accent-solid", "accent-hover"]],
-  ["danger-on", ["danger-solid"]],
+  ["danger-on", ["danger-solid", "danger-hover"]],
   ["danger-solid", surfaces],
   ["money-income", surfaces],
   ["money-expense", surfaces],
@@ -27,7 +27,7 @@ const text: [string, string[]][] = [
 
 const controls: [string, string[]][] = [
   ["border-control", surfaces],
-  ["accent-solid", [...surfaces, "bg-subtle"]],
+  ["accent-graphic", [...surfaces, "bg-subtle"]],
   ["danger-solid", surfaces],
 ];
 

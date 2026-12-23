@@ -91,8 +91,10 @@ function SignInScreen(): VNode {
   return (
     <AccessLayout title={t("access.sign_in_title")}>
       {notice === undefined ? null : <NoticeAlert notice={notice} />}
-      <form ref={form.ref} noValidate={true} class="flex flex-col gap-4" onSubmit={form.onSubmit}>
-        <Fields state={state} />
+      <form ref={form.ref} noValidate={true} class="flex flex-col gap-6" onSubmit={form.onSubmit}>
+        <div class="flex flex-col gap-4">
+          <Fields state={state} />
+        </div>
         <Button type="submit" block={true} loading={form.busy}>
           {t(form.busy ? "access.signing_in" : "access.sign_in")}
         </Button>

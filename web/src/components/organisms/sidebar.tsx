@@ -2,6 +2,7 @@ import type { ComponentChildren, VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
 import { Button } from "../atoms/button.tsx";
 import { Icon } from "../atoms/icon.tsx";
+import { LogoLockup } from "../atoms/logo.tsx";
 import { focusRing } from "../shared/classes.ts";
 import { type NavigationProps, sections } from "../shared/navigation.ts";
 
@@ -14,8 +15,10 @@ interface Props extends NavigationProps {
 function Sidebar({ current, hrefs, onAdd, children }: Props): VNode {
   const { t } = useI18n();
   return (
-    <div class="hidden h-full w-58 flex-col gap-1 border-border-default border-r bg-bg-surface px-3 py-4 md:flex">
-      <p class="text-title text-text-primary">{t("brand")}</p>
+    <div class="hidden h-full w-58 flex-col gap-1 bg-bg-surface px-3 py-4 md:flex">
+      <div class="px-2 pt-1 pb-4">
+        <LogoLockup />
+      </div>
       <Button block={true} onClick={onAdd}>
         {t("nav.add")}
       </Button>

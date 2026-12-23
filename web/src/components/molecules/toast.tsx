@@ -31,7 +31,7 @@ function Toast({ kind, message, onDismiss }: Props): VNode {
   return (
     <div
       role={error ? "alert" : undefined}
-      class="pointer-events-auto flex items-center gap-3 rounded-md bg-bg-inverse px-4 py-3 text-body text-text-inverse"
+      class="motion-enter pointer-events-auto flex items-center gap-3 rounded-md bg-bg-inverse px-4 py-3 text-body text-text-inverse"
       onPointerEnter={(): void => setHeld(true)}
       onPointerLeave={(): void => setHeld(false)}
       onFocusIn={(): void => setHeld(true)}

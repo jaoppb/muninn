@@ -3,6 +3,8 @@ import { useState } from "preact/hooks";
 import { Button } from "../components/atoms/button.tsx";
 import { Checkbox } from "../components/atoms/checkbox.tsx";
 import { IconButton } from "../components/atoms/icon-button.tsx";
+import { LogoLockup } from "../components/atoms/logo.tsx";
+import { PlaceMark } from "../components/atoms/place-mark.tsx";
 import { LoadingRegion, SkeletonCard, SkeletonRow } from "../components/atoms/skeleton.tsx";
 import { TagChip } from "../components/atoms/tag-chip.tsx";
 import { Alert } from "../components/molecules/alert.tsx";
@@ -10,6 +12,18 @@ import { Toast, ToastRegion } from "../components/molecules/toast.tsx";
 import { Dialog, DialogActions } from "../components/organisms/dialog.tsx";
 import { StatePanel } from "../components/organisms/state-panel.tsx";
 
+const marks = [
+  "Padaria",
+  "Nubank",
+  "Itaú",
+  "Inter",
+  "Banco do Brasil",
+  "Bradesco",
+  "Flash",
+  "Netflix",
+  "Spotify",
+  "iCloud",
+];
 const variants = ["primary", "secondary", "ghost", "danger"] as const;
 const nothing = (): undefined => undefined;
 
@@ -29,6 +43,12 @@ function Actions(): VNode {
           </Button>
         </div>
       ))}
+      <div class="flex flex-wrap items-center gap-4">
+        <LogoLockup />
+        {marks.map((name) => (
+          <PlaceMark key={name} name={name} />
+        ))}
+      </div>
       <div class="flex flex-wrap items-center gap-4">
         <IconButton icon="more" label="More" />
         <Checkbox label="Show voided" checked={checked} onChange={setChecked} />

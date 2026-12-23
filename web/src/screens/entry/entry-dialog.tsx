@@ -77,9 +77,7 @@ function Trouble({ state }: { state: EntryForm }): VNode | null {
     return (
       <>
         <Alert kind="error" message={t("entry.load_failed")} />
-        <Button variant="secondary" onClick={lists.load}>
-          {t("common.retry")}
-        </Button>
+        <Button onClick={lists.load}>{t("common.retry")}</Button>
       </>
     );
   }

@@ -33,7 +33,7 @@ function OptionList({ combobox, label, createLabel }: Props): VNode {
               role="option"
               tabIndex={-1}
               aria-selected={index === active}
-              class={`flex w-full cursor-pointer items-center gap-2 rounded-sm p-2 text-left text-body ${choice.create ? "text-accent-text" : "text-text-primary"} ${index === active ? "bg-accent-subtle outline-2 -outline-offset-2 outline-accent-solid" : ""}`}
+              class={`flex w-full cursor-pointer items-center gap-2 rounded-sm p-2 text-left text-body ${choice.create ? "text-accent-text" : "text-text-primary"} ${index === active ? "bg-accent-subtle outline-2 -outline-offset-2 outline-accent-graphic" : ""}`}
               // Keeps the focus in the input, so the pick happens before it blurs.
               onMouseDown={(event): void => event.preventDefault()}
               onClick={(): void => combobox.pick(choice)}

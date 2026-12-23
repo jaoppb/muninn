@@ -2,6 +2,7 @@
 import { colorKey, resolveColor, type Snapshot, sizes, type TextStyle } from "./model.ts";
 
 const PIXELS_PER_REM = 16;
+const DISPLAY_FAMILY = "Familjen Grotesk";
 
 const HEADER = `/* Generated from design/figma-tokens.json by \`just web-tokens\`. Do not edit. */
 
@@ -11,7 +12,8 @@ const HEADER = `/* Generated from design/figma-tokens.json by \`just web-tokens\
   --text-*: initial;
   --radius-*: initial;
   --shadow-*: initial;
-  --font-sans: "Inter Variable", system-ui, sans-serif;`;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Familjen Grotesk Variable", system-ui, sans-serif;`;
 
 // The system theme, unless data-theme on <html> overrides it.
 const SCHEMES = `@layer base {
@@ -49,6 +51,13 @@ function textStyle([name, style]: [string, TextStyle]): string[] {
   ];
 }
 
+// Tailwind's `text-*` carries no family, so the styles set in another font add theirs.
+function families(snapshot: Snapshot): string[] {
+  return Object.entries(snapshot.text)
+    .filter(([, style]) => style.family === DISPLAY_FAMILY)
+    .map(([name]) => `@utility text-${name} {\n  font-family: var(--font-display);\n}`);
+}
+
 export function renderCss(snapshot: Snapshot): string {
   const theme = [
     ...colors(snapshot),
@@ -56,5 +65,5 @@ export function renderCss(snapshot: Snapshot): string {
     ...sizes(snapshot, "radius").map(([key, value]) => `  --radius-${key}: ${value}px;`),
     ...Object.entries(snapshot.text).flatMap(textStyle),
   ];
-  return `${HEADER}\n${theme.join("\n")}\n}\n\n${SCHEMES}\n`;
+  return `${HEADER}\n${theme.join("\n")}\n}\n\n${families(snapshot).join("\n\n")}\n\n${SCHEMES}\n`;
 }

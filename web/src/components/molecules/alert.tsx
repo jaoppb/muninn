@@ -12,7 +12,7 @@ function Alert({ kind, message }: Props): VNode {
   return (
     <div
       role={error ? "alert" : "status"}
-      class={`flex items-center gap-3 rounded-md p-3 text-body text-text-primary ${error ? "bg-danger-subtle" : "bg-accent-subtle"}`}
+      class={`flex items-center gap-3 motion-enter rounded-md p-3 text-body text-text-primary ${error ? "bg-danger-subtle" : "bg-bg-subtle"}`}
     >
       <Icon name={error ? "alert" : "check"} />
       <p class="min-w-0 flex-1">{message}</p>

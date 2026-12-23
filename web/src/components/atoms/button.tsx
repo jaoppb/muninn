@@ -9,7 +9,7 @@ const variants: Record<Variant, string> = {
   secondary:
     "border border-border-control bg-bg-surface text-text-primary enabled:hover:bg-bg-subtle",
   ghost: "text-accent-text enabled:hover:bg-accent-subtle",
-  danger: "bg-danger-solid text-danger-on",
+  danger: "bg-danger-solid text-danger-on enabled:hover:bg-danger-hover",
 };
 
 interface Props extends Omit<ButtonHTMLAttributes, "class" | "loading" | "onClick"> {

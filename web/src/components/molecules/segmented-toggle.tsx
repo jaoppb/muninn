@@ -25,7 +25,7 @@ function SegmentedToggle<Value extends string>(props: Props<Value>): VNode {
         {options.map((option) => (
           <label
             key={option.value}
-            class={`flex flex-1 cursor-pointer justify-center rounded-sm border ${size} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-solid ${option.value === value ? "border-border-control bg-bg-surface text-text-primary" : "border-transparent text-text-secondary"}`}
+            class={`flex flex-1 cursor-pointer justify-center rounded-sm border ${size} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-graphic ${option.value === value ? "border-border-control bg-bg-surface text-text-primary" : "border-transparent text-text-secondary"}`}
           >
             <input
               type="radio"
