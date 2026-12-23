@@ -20,23 +20,23 @@ interface Props {
 
 // The text is the person's while they type; the address follows once they rest.
 function useSearchText({ filters, onChange }: Props) {
-  const [text, setText] = useState(filters.q);
-  const sent = useRef(filters.q);
+  const [text, setText] = useState(filters.search);
+  const sent = useRef(filters.search);
   const latest = useRef({ filters, onChange });
   latest.current = { filters, onChange };
   useEffect(() => {
-    if (filters.q !== sent.current) {
-      sent.current = filters.q;
-      setText(filters.q);
+    if (filters.search !== sent.current) {
+      sent.current = filters.search;
+      setText(filters.search);
     }
-  }, [filters.q]);
+  }, [filters.search]);
   useEffect(() => {
     if (text === sent.current) {
       return;
     }
     const timer = setTimeout(() => {
       sent.current = text;
-      latest.current.onChange({ ...latest.current.filters, q: text });
+      latest.current.onChange({ ...latest.current.filters, search: text });
     }, restMs);
     return (): void => clearTimeout(timer);
   }, [text]);
@@ -47,7 +47,7 @@ function Sheet({ filters, names, onChange, onClose }: Props & { onClose: () => v
   const { t } = useI18n();
   const [draft, setDraft] = useState(filters);
   const apply = (chosen: Filters): void => {
-    onChange({ ...chosen, q: filters.q });
+    onChange({ ...chosen, search: filters.search });
     onClose();
   };
   return (
@@ -76,7 +76,7 @@ function FilterBar(props: Props): VNode {
           onChange={setText}
           input={{
             type: "text",
-            name: "q",
+            name: "search",
             autocomplete: "off",
             placeholder: t("entries.search_placeholder"),
             maxLength: longestSearch,

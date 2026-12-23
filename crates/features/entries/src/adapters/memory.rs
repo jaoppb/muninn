@@ -13,7 +13,8 @@ use muninn_shared::store::events::MemoryEventStream;
 
 use crate::application::{ItemChange, ItemRepository, PageQuery, PortError, WriteError};
 use crate::domain::{
-    Item, ItemEvent, ItemKey, ItemKind, ItemProfile, Name, NameKey, PlaceKind, SourceKind, TagKind,
+    Item, ItemEvent, ItemKey, ItemKind, ItemProfile, Name, NameKey, PlaceKind, SearchKey,
+    SourceKind, TagKind,
 };
 
 /// Items of one kind in memory. Clones share them.
@@ -69,9 +70,15 @@ const fn renamed(event: &ItemEvent) -> Option<&Name> {
     }
 }
 
-fn shown<K: ItemKind>(query: PageQuery<K::ItemId>, item: &ItemProfile<K>) -> bool {
+fn shown<K: ItemKind>(query: &PageQuery<K::ItemId>, item: &ItemProfile<K>) -> bool {
     let after = query.cursor();
-    query.filter().admits(item.state()) && after.is_none_or(|last| item.key().item_id() < last)
+    query.filter().admits(item.state())
+        && after.is_none_or(|last| item.key().item_id() < last)
+        && named_like(query.search(), item.name())
+}
+
+fn named_like(search: Option<&SearchKey>, name: &Name) -> bool {
+    search.is_none_or(|search| name.key().as_str().contains(search.as_str()))
 }
 
 fn refused<K: ItemKind>(change: &ItemChange<K>, error: AppendError) -> WriteError {
@@ -165,7 +172,7 @@ impl<K: ItemKind> ItemRepository for MemoryItems<K> {
         query: PageQuery<K::ItemId>,
     ) -> Result<Vec<ItemProfile<K>>, PortError> {
         let mut items = self.every(owner).await?;
-        items.retain(|item| shown(query, item));
+        items.retain(|item| shown(&query, item));
         items.sort_by_key(|item| Reverse(item.key().item_id()));
         items.truncate(usize::try_from(query.reach()).unwrap_or(usize::MAX));
         Ok(items)

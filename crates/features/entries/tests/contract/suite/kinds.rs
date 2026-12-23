@@ -24,12 +24,12 @@ use super::support::{Outcome, ensure, run, user};
 type Profile<R> = ItemProfile<<R as ItemRepository>::Kind>;
 type Answered<R> = Result<Profile<R>, ItemRefusal>;
 
-fn book<R: ItemRepository>(items: R) -> ItemBook<R> {
+pub(super) fn book<R: ItemRepository>(items: R) -> ItemBook<R> {
     let now = muninn_core::calendar::Instant::from_unix_millis(1_000);
     ItemBook::new(items, std::sync::Arc::new(ManualClock::new(now)))
 }
 
-async fn store() -> Outcome<Store> {
+pub(super) async fn store() -> Outcome<Store> {
     let name = UuidV7Ids.next_uuid().to_string();
     let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     tokio::fs::create_dir_all(&root).await?;
@@ -47,12 +47,16 @@ fn request<K: ItemKind>(owner: UserId, item_id: K::ItemId) -> ItemRequest<K> {
     ItemRequest::new(ItemKey::new(owner, item_id), UuidV7Ids.generate())
 }
 
-fn edit<K: ItemKind>(item: &ItemProfile<K>) -> ItemEdit<K> {
+pub(super) fn edit<K: ItemKind>(item: &ItemProfile<K>) -> ItemEdit<K> {
     let key = item.key();
     ItemEdit::new(request(key.owner(), key.item_id()), item.version())
 }
 
-async fn create<R: ItemRepository>(book: &ItemBook<R>, owner: UserId, text: &str) -> Answered<R> {
+pub(super) async fn create<R: ItemRepository>(
+    book: &ItemBook<R>,
+    owner: UserId,
+    text: &str,
+) -> Answered<R> {
     let item_id = <R::Kind as ItemKind>::ItemId::from(UuidV7Ids.next_uuid());
     let name = Name::parse(text).map_err(|_| ItemRefusal::Unknown)?;
     book.create(request(owner, item_id), name).await
@@ -112,7 +116,7 @@ async fn a_list_is_newest_first_filtered_and_paged<R: ItemRepository>(
     create(&book, ana, "Três").await?;
     let active = Filter::Only(ItemState::Active);
     let query = PageQuery::new(active, PageSize::new(1).ok_or("size")?);
-    let first = book.list(ana, query).await?;
+    let first = book.list(ana, query.clone()).await?;
     let rest = book.list(ana, query.after(first.next())).await?;
     let names: Vec<_> = first.items().iter().chain(rest.items()).collect();
     let names: Vec<_> = names.iter().map(|item| item.name().as_str()).collect();

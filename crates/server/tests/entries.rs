@@ -126,9 +126,9 @@ fn the_parameters_narrow_the_list() {
         ("kind=expense".to_owned(), vec![EXPENSE]),
         ("state=voided".to_owned(), Vec::new()),
         ("state=all".to_owned(), both.to_vec()),
-        ("q=PAO".to_owned(), vec![EXPENSE]),
-        ("q=salario".to_owned(), vec![INCOME]),
-        ("q=%20".to_owned(), both.to_vec()),
+        ("search=PAO".to_owned(), vec![EXPENSE]),
+        ("search=salario".to_owned(), vec![INCOME]),
+        ("search=%20".to_owned(), both.to_vec()),
     ];
     for (query, wanted) in cases {
         let listed = ana.listed(&format!("/entries?{query}")).unwrap();
@@ -184,7 +184,8 @@ fn a_query_that_cannot_be_read_names_its_parameter() {
         ("/entries?limit=0", "limit"),
         ("/entries?limit=101", "limit"),
         ("/entries?cursor=x", "cursor"),
-        ("/entries?q=a&q=b", "q"),
+        ("/entries?search=a&search=b", "search"),
+        ("/entries?q=a", "q"),
     ];
     for (path, field) in cases {
         let answer = ana.get(path).unwrap();

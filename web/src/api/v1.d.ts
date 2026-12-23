@@ -2187,7 +2187,7 @@ export interface operations {
                 /** @description Paid by any of these; `none` for the entries that record no method. */
                 method?: ("pix" | "boleto" | "debit" | "cash" | "ted" | "none")[];
                 /** @description Found in the place or source name or in the note, ignoring case, accents and extra spaces. */
-                q?: string;
+                search?: string;
                 /** @description How many, from 1 to 100. 50 when absent. */
                 limit?: number;
                 /** @description The `next` of the page before. */
@@ -2390,7 +2390,7 @@ export interface operations {
                 /** @description `active` when absent, or `voided`. */
                 state?: string;
                 /** @description Found in the note, ignoring case, accents and extra spaces. */
-                q?: string;
+                search?: string;
                 /** @description How many, from 1 to 100. 50 when absent. */
                 limit?: number;
                 /** @description The `next` of the page before. */
@@ -2928,7 +2928,7 @@ export interface operations {
                 /** @description Paid by any of these; `none` for the entries that record no method. */
                 method?: ("pix" | "boleto" | "debit" | "cash" | "ted" | "none")[];
                 /** @description Found in the place or source name or in the note, ignoring case, accents and extra spaces. */
-                q?: string;
+                search?: string;
                 /** @description How many, from 1 to 100. 50 when absent. */
                 limit?: number;
                 /** @description The `next` of the page before. */
@@ -3885,6 +3885,8 @@ export interface operations {
                 limit?: number;
                 /** @description The `next` of the page before. */
                 cursor?: string;
+                /** @description Part of the name, ignoring case, accents and extra spaces. */
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -4829,6 +4831,8 @@ export interface operations {
                 limit?: number;
                 /** @description The `next` of the page before. */
                 cursor?: string;
+                /** @description Part of the name, ignoring case, accents and extra spaces. */
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -5545,6 +5549,8 @@ export interface operations {
                 limit?: number;
                 /** @description The `next` of the page before. */
                 cursor?: string;
+                /** @description Part of the name, ignoring case, accents and extra spaces. */
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -6266,7 +6272,7 @@ export interface operations {
                 /** @description `active` when absent, or `voided`. */
                 state?: string;
                 /** @description Found in the note, ignoring case, accents and extra spaces. */
-                q?: string;
+                search?: string;
                 /** @description How many, from 1 to 100. 50 when absent. */
                 limit?: number;
                 /** @description The `next` of the page before. */

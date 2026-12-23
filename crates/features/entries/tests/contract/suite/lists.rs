@@ -40,7 +40,7 @@ async fn a_list_pages_by_cursor<R: Tags>(book: TagBook<R>) -> Outcome<()> {
     three(&book, ana).await?;
     let size = PageSize::new(2).ok_or("size")?;
     let query = PageQuery::new(Filter::All, size);
-    let first = book.list(ana, query).await?;
+    let first = book.list(ana, query.clone()).await?;
     ensure!(first.items().len() == 2 && first.next().is_some(), "first")?;
     let rest = book.list(ana, query.after(first.next())).await?;
     ensure!(rest.items().len() == 1 && rest.next().is_none(), "rest")?;

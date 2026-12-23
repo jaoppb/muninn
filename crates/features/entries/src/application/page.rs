@@ -2,7 +2,7 @@
 
 use std::num::NonZeroU32;
 
-use crate::domain::{ItemKind, ItemProfile, ItemState};
+use crate::domain::{ItemKind, ItemProfile, ItemState, SearchKey};
 
 /// How many items a page holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,11 +54,12 @@ impl Filter {
 }
 
 /// What a list asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PageQuery<I> {
     filter: Filter,
     after: Option<I>,
     size: PageSize,
+    search: Option<SearchKey>,
 }
 
 impl<I> Default for PageQuery<I> {
@@ -67,6 +68,7 @@ impl<I> Default for PageQuery<I> {
             filter: Filter::default(),
             after: None,
             size: PageSize::default(),
+            search: None,
         }
     }
 }
@@ -79,6 +81,7 @@ impl<I: Copy> PageQuery<I> {
             filter,
             after: None,
             size,
+            search: None,
         }
     }
 
@@ -87,6 +90,19 @@ impl<I: Copy> PageQuery<I> {
     pub const fn after(mut self, cursor: Option<I>) -> Self {
         self.after = cursor;
         self
+    }
+
+    /// The same, showing only the names `search` is part of.
+    #[must_use]
+    pub fn matching(mut self, search: Option<SearchKey>) -> Self {
+        self.search = search;
+        self
+    }
+
+    /// What the names must hold.
+    #[must_use]
+    pub const fn search(&self) -> Option<&SearchKey> {
+        self.search.as_ref()
     }
 
     /// Which items.
@@ -128,7 +144,7 @@ pub struct Page<K: ItemKind> {
 impl<K: ItemKind> Page<K> {
     /// The page of `query` out of what the repository found, at most one more than it holds.
     #[must_use]
-    pub fn from_found(query: PageQuery<K::ItemId>, mut found: Vec<ItemProfile<K>>) -> Self {
+    pub fn from_found(query: &PageQuery<K::ItemId>, mut found: Vec<ItemProfile<K>>) -> Self {
         let size = usize::try_from(query.size().get()).unwrap_or(usize::MAX);
         let more = found.len() > size;
         found.truncate(size);

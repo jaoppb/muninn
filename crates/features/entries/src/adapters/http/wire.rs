@@ -7,7 +7,7 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::application::{Filter, PageQuery, PageSize};
-use crate::domain::{ItemState, Name};
+use crate::domain::{ItemState, Name, SearchKey};
 
 /// The version an action saw.
 #[derive(Deserialize, ToSchema)]
@@ -48,6 +48,7 @@ pub(super) struct Listing {
     archived: Option<bool>,
     limit: Option<u32>,
     cursor: Option<String>,
+    search: Option<String>,
 }
 
 const fn filter(archived: Option<bool>) -> Filter {
@@ -76,7 +77,14 @@ impl Listing {
             archived,
             limit,
             cursor,
+            search: None,
         }
+    }
+
+    /// The same, showing only the names holding `search`. A blank one searches nothing.
+    pub(super) fn matching(mut self, search: Option<String>) -> Self {
+        self.search = search;
+        self
     }
 
     /// What the use case is asked for.
@@ -88,7 +96,9 @@ impl Listing {
         let unreadable = || ErrorCode::InvalidRequest.naming("cursor");
         let cursor = self.cursor.as_deref();
         let cursor = cursor.map(|text| item_id(text).ok_or_else(unreadable));
-        Ok(PageQuery::new(filter(self.archived), size).after(cursor.transpose()?))
+        let search = self.search.as_deref().and_then(SearchKey::parse);
+        let query = PageQuery::new(filter(self.archived), size).matching(search);
+        Ok(query.after(cursor.transpose()?))
     }
 }
 
@@ -183,11 +193,13 @@ macro_rules! item_wire {
             limit: Option<u32>,
             /// The `next` of the page before.
             cursor: Option<String>,
+            /// Part of the name, ignoring case, accents and extra spaces.
+            search: Option<String>,
         }
 
         impl From<$query> for Listing {
             fn from(asked: $query) -> Self {
-                Self::new(asked.archived, asked.limit, asked.cursor)
+                Self::new(asked.archived, asked.limit, asked.cursor).matching(asked.search)
             }
         }
 

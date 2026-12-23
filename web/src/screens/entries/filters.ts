@@ -12,7 +12,7 @@ interface Filters {
   readonly kind: Kind | undefined;
   readonly accountIds: readonly string[];
   readonly tagIds: readonly string[];
-  readonly q: string;
+  readonly search: string;
   readonly voided: boolean;
 }
 
@@ -27,7 +27,7 @@ const cleared: Filters = {
   kind: undefined,
   accountIds: [],
   tagIds: [],
-  q: "",
+  search: "",
   voided: false,
 };
 
@@ -39,47 +39,47 @@ function dateAsked(asked: string | null): string | undefined {
   return addDays(asked, 0) === asked ? asked : undefined;
 }
 
-function readFilters(search: URLSearchParams): Filters {
-  const from = dateAsked(search.get("from"));
-  const asked = dateAsked(search.get("to"));
+function readFilters(address: URLSearchParams): Filters {
+  const from = dateAsked(address.get("from"));
+  const asked = dateAsked(address.get("to"));
   // The server refuses a range that ends before it starts.
   const to = from !== undefined && asked !== undefined && asked < from ? undefined : asked;
-  const kind = search.get("kind");
+  const kind = address.get("kind");
   return {
     from,
     to,
-    allTime: search.get("period") === "all" && from === undefined && to === undefined,
+    allTime: address.get("period") === "all" && from === undefined && to === undefined,
     kind: kind === "expense" || kind === "income" ? kind : undefined,
-    accountIds: search.getAll("accountId").filter((id) => id !== ""),
-    tagIds: search.getAll("tagId").filter((id) => id !== ""),
-    q: (search.get("q") ?? "").slice(0, longestSearch),
-    voided: search.get("state") === "all",
+    accountIds: address.getAll("accountId").filter((id) => id !== ""),
+    tagIds: address.getAll("tagId").filter((id) => id !== ""),
+    search: (address.get("search") ?? "").slice(0, longestSearch),
+    voided: address.get("state") === "all",
   };
 }
 
 function searchOf(filters: Filters): URLSearchParams {
-  const { from, to, allTime, kind, accountIds, tagIds, q, voided } = filters;
+  const { from, to, allTime, kind, accountIds, tagIds, search, voided } = filters;
   const single = {
     from,
     to,
     period: allTime ? "all" : undefined,
     kind,
-    q: q === "" ? undefined : q,
+    search: search === "" ? undefined : search,
     state: voided ? "all" : undefined,
   };
-  const search = new URLSearchParams();
+  const address = new URLSearchParams();
   for (const [name, value] of Object.entries(single)) {
     if (value !== undefined) {
-      search.set(name, value);
+      address.set(name, value);
     }
   }
   for (const id of tagIds) {
-    search.append("tagId", id);
+    address.append("tagId", id);
   }
   for (const id of accountIds) {
-    search.append("accountId", id);
+    address.append("accountId", id);
   }
-  return search;
+  return address;
 }
 
 function hrefOf(filters: Filters): string {
@@ -125,17 +125,17 @@ function withPeriod(filters: Filters, period: string): Filters {
 
 // The query of `GET /entries`: absent parts are left out, the server refuses empty ones.
 function queryOf(filters: Filters) {
-  const { from, to, allTime, kind, accountIds, tagIds, q, voided } = filters;
+  const { from, to, allTime, kind, accountIds, tagIds, search, voided } = filters;
   const unset = from === undefined && to === undefined;
   const dates = unset && !allTime ? monthRange(currentMonth()) : { from, to };
-  const search = q.trim();
+  const text = search.trim();
   return {
     ...(dates.from === undefined ? {} : { from: dates.from }),
     ...(dates.to === undefined ? {} : { to: dates.to }),
     ...(kind === undefined ? {} : { kind }),
     ...(accountIds.length === 0 ? {} : { accountId: [...accountIds] }),
     ...(tagIds.length === 0 ? {} : { tagId: [...tagIds] }),
-    ...(search === "" ? {} : { q: search }),
+    ...(text === "" ? {} : { search: text }),
     ...(voided ? { state: "all" as const } : {}),
   };
 }
