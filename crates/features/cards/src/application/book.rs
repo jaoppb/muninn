@@ -148,7 +148,8 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         Ok(CardProfile::new(profile.key(), card, version))
     }
 
-    /// The limit less every purchase on the card. Below zero when they exceed it.
+    /// The limit less every purchase on the card and carried interest, plus what was paid.
+    /// Below zero when they exceed it.
     ///
     /// # Errors
     ///
@@ -157,8 +158,23 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         let limit = profile.card().details().limit().money();
         let query = SpendingQuery::new(profile.key(), limit.currency());
         let spent = self.spending.spent(query).await?;
+        let stream = self.cards.ledger(profile.key()).await?;
+        let freed = stream.ledger().freed(limit.currency())?;
         let left = limit.checked_sub(spent);
+        let left = left.and_then(|left| left.checked_add(freed));
         Ok(left.map_err(|error| PortError::Failed(error.into()))?)
+    }
+
+    pub(super) const fn cards(&self) -> &R {
+        &self.cards
+    }
+
+    pub(super) const fn spending(&self) -> &S {
+        &self.spending
+    }
+
+    pub(super) fn clock(&self) -> &dyn Clock {
+        self.clock.as_ref()
     }
 
     /// The statement a purchase on `date` of the person's card is on, as of today (UTC).

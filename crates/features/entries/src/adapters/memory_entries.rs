@@ -1,6 +1,7 @@
 //! The in-memory fake of [`EntryRepository`] and [`AccountFlows`]: queries fold the in-memory
 //! events.
 
+use std::cmp::Ordering;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -163,6 +164,16 @@ impl<K: EntryKind> MemoryEntries<K> {
 }
 
 impl CardCharges for MemoryExpenses {
+    async fn purchases(
+        &self,
+        query: CardQuery,
+    ) -> Result<Vec<EntryProfile<ExpenseKind>>, PortError> {
+        let mut found = self.all(query.owner()).await?;
+        found.retain(|profile| charge(profile, query).is_some());
+        found.sort_by(newest_first);
+        Ok(found)
+    }
+
     async fn charged(&self, query: CardQuery) -> Result<Money, PortError> {
         let found = self.all(query.owner()).await?;
         let mut amounts = found.iter().filter_map(|profile| charge(profile, query));
@@ -170,6 +181,13 @@ impl CardCharges for MemoryExpenses {
         let sum = sum.ok_or_else(|| failed("the sum is out of range"))?;
         Ok(Money::new(sum, query.currency()))
     }
+}
+
+/// The order of a statement: the latest date first, then the latest id.
+fn newest_first(one: &EntryProfile<ExpenseKind>, other: &EntryProfile<ExpenseKind>) -> Ordering {
+    let date = |found: &EntryProfile<ExpenseKind>| found.entry().details().posting().date();
+    let later = date(other).cmp(&date(one));
+    later.then_with(|| other.key().entry_id().cmp(&one.key().entry_id()))
 }
 
 /// What `profile` adds to the sum of `query`.

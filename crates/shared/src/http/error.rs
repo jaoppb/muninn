@@ -119,6 +119,20 @@ pub enum ErrorCode {
     TransferVoided,
     /// Not a key of the icon catalogue.
     UnknownIcon,
+    /// The statement has not closed, so it cannot be paid.
+    StatementOpen,
+    /// A statement payment is not dated before the closing date.
+    PaymentBeforeClosing,
+    /// A statement payment is at most what is outstanding.
+    PaymentExceedsOutstanding,
+    /// The carried amount is at least what the payment leaves.
+    CarryBelowRemainder,
+    /// The statement payment is voided already.
+    PaymentVoided,
+    /// The next statement, which holds the carried amount, has a payment.
+    NextStatementPaid,
+    /// A statement is not due before it closes.
+    DueDateBeforeClosing,
 }
 
 impl ErrorCode {
@@ -139,7 +153,10 @@ impl ErrorCode {
             Self::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Self::PreconditionFailed => StatusCode::PRECONDITION_FAILED,
             Self::PreconditionRequired => StatusCode::PRECONDITION_REQUIRED,
-            Self::EntryVoided | Self::TransferVoided => StatusCode::CONFLICT,
+            Self::EntryVoided
+            | Self::TransferVoided
+            | Self::PaymentVoided
+            | Self::NextStatementPaid => StatusCode::CONFLICT,
             other => other.refused_record_status(),
         }
     }

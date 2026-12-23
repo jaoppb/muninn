@@ -1,0 +1,212 @@
+//! The JSON of responses.
+
+use axum::Json;
+use axum::http::header;
+use axum::response::{AppendHeaders, IntoResponse};
+use muninn_shared::http::{MoneyAmount, etag};
+use serde::Serialize;
+use utoipa::ToSchema;
+
+use crate::application::{StatementDetail, StatementPage, StatementSummary};
+use crate::domain::{Payment, Purchase, StatementStatus};
+
+/// Where a statement stands.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Status {
+    /// Not closed yet.
+    Open,
+    /// Closed, with nothing paid.
+    Closed,
+    /// Closed, with something paid and something outstanding.
+    PartlyPaid,
+    /// Closed, with nothing outstanding.
+    Paid,
+}
+
+impl From<StatementStatus> for Status {
+    fn from(status: StatementStatus) -> Self {
+        match status {
+            StatementStatus::Open => Self::Open,
+            StatementStatus::Closed => Self::Closed,
+            StatementStatus::PartlyPaid => Self::PartlyPaid,
+            StatementStatus::Paid => Self::Paid,
+        }
+    }
+}
+
+/// The sums of a statement.
+#[derive(Serialize, ToSchema)]
+pub(super) struct Sums {
+    /// The purchases and the carried line.
+    total: MoneyAmount,
+    paid: MoneyAmount,
+    /// What is left to pay or carry.
+    outstanding: MoneyAmount,
+}
+
+/// A statement of a card.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct StatementSummaryResource {
+    /// The closing date, which names the statement.
+    closing_date: String,
+    due_date: String,
+    status: Status,
+    #[serde(flatten)]
+    sums: Sums,
+}
+
+impl From<StatementSummary> for StatementSummaryResource {
+    fn from(summary: StatementSummary) -> Self {
+        let balance = summary.balance();
+        Self {
+            closing_date: summary.dates().closing().to_string(),
+            due_date: summary.dates().due().to_string(),
+            status: summary.status().into(),
+            sums: Sums {
+                total: balance.total().into(),
+                paid: balance.paid().into(),
+                outstanding: balance.outstanding().into(),
+            },
+        }
+    }
+}
+
+/// A purchase on a statement.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct PurchaseResource {
+    /// The expense.
+    #[serde(rename = "id")]
+    expense_id: String,
+    date: String,
+    amount: MoneyAmount,
+    #[serde(flatten)]
+    detail: PurchaseAbout,
+}
+
+/// Where a purchase was made and what was said about it.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct PurchaseAbout {
+    place_id: String,
+    note: Option<String>,
+    tag_ids: Vec<String>,
+}
+
+impl From<&Purchase> for PurchaseResource {
+    fn from(purchase: &Purchase) -> Self {
+        let detail = purchase.detail();
+        Self {
+            expense_id: purchase.expense_id().to_string(),
+            date: purchase.date().to_string(),
+            amount: purchase.amount().into(),
+            detail: PurchaseAbout {
+                place_id: detail.place().to_string(),
+                note: detail.note().map(|note| note.as_str().to_owned()),
+                tag_ids: detail.tags().iter().map(ToString::to_string).collect(),
+            },
+        }
+    }
+}
+
+/// Which payment, and the account it left.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct PaymentName {
+    #[serde(rename = "id")]
+    payment_id: String,
+    account_id: String,
+}
+
+/// A payment of a statement.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct PaymentResource {
+    #[serde(flatten)]
+    named: PaymentName,
+    amount: MoneyAmount,
+    date: String,
+    /// The line it put on the next statement, `null` when it carried nothing.
+    carried: Option<MoneyAmount>,
+}
+
+impl From<&Payment> for PaymentResource {
+    fn from(payment: &Payment) -> Self {
+        let settlement = payment.settlement();
+        Self {
+            named: PaymentName {
+                payment_id: payment.payment_id().to_string(),
+                account_id: payment.funding().account().to_string(),
+            },
+            amount: settlement.amount().into(),
+            date: payment.funding().date().to_string(),
+            carried: settlement.carry().map(|carry| carry.line().into()),
+        }
+    }
+}
+
+/// What a statement is made of.
+#[derive(Serialize, ToSchema)]
+pub(super) struct Lines {
+    purchases: Vec<PurchaseResource>,
+    /// The line carried from the statement before, zero without one.
+    carried: MoneyAmount,
+    payments: Vec<PaymentResource>,
+}
+
+/// One statement in full.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct StatementResource {
+    #[serde(flatten)]
+    summary: StatementSummaryResource,
+    #[serde(flatten)]
+    lines: Lines,
+    /// The account to suggest for paying: the one that paid this card most.
+    #[schema(required = true)]
+    suggested_account_id: Option<String>,
+    version: u64,
+}
+
+impl From<&StatementDetail> for StatementResource {
+    fn from(detail: &StatementDetail) -> Self {
+        let view = detail.view();
+        let lines = view.lines();
+        Self {
+            summary: view.summary().into(),
+            lines: Lines {
+                purchases: lines.purchases().iter().map(Into::into).collect(),
+                carried: lines.carried().into(),
+                payments: lines.payments().iter().map(Into::into).collect(),
+            },
+            suggested_account_id: detail.suggested().map(|account| account.to_string()),
+            version: view.version().get().get(),
+        }
+    }
+}
+
+/// A page of statements, the latest first.
+#[derive(Serialize, ToSchema)]
+pub(super) struct StatementList {
+    items: Vec<StatementSummaryResource>,
+    /// The `cursor` of the next page, `null` on the last one.
+    #[schema(required = true)]
+    next: Option<String>,
+}
+
+impl From<&StatementPage> for StatementList {
+    fn from(page: &StatementPage) -> Self {
+        Self {
+            items: page.items().iter().map(|item| (*item).into()).collect(),
+            next: page.next().map(|closing| closing.to_string()),
+        }
+    }
+}
+
+/// A statement as the answer to a request for it, with its `ETag`.
+pub(super) fn answer(found: &StatementDetail) -> impl IntoResponse + use<> {
+    let headers = AppendHeaders([(header::ETAG, etag(found.view().version()))]);
+    (headers, Json(StatementResource::from(found)))
+}

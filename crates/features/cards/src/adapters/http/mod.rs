@@ -6,6 +6,7 @@ mod extract;
 mod refusal;
 mod resources;
 mod shown;
+mod statements;
 mod wire;
 
 use std::sync::Arc;
@@ -17,6 +18,8 @@ use utoipa_axum::routes;
 use crate::adapters::AnySpending;
 use crate::adapters::sqlite::SqliteCards;
 use crate::application::CardBook;
+
+pub use statements::{StatementService, routes as statement_routes};
 
 /// The card use cases as the server runs them.
 pub type CardService = CardBook<SqliteCards, AnySpending>;

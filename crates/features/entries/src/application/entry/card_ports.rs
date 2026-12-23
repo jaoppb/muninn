@@ -8,7 +8,7 @@ use muninn_core::money::{Currency, Money};
 
 use super::AccountStanding;
 use crate::application::PortError;
-use crate::domain::CardId;
+use crate::domain::{CardId, EntryProfile, ExpenseKind};
 
 /// Whether a card takes new purchases, and in which currency: the same as an account.
 pub type CardStanding = AccountStanding;
@@ -149,4 +149,10 @@ impl CardQuery {
 pub trait CardCharges: Send + Sync + 'static {
     /// The sum of the purchases that count, on any date.
     fn charged(&self, query: CardQuery) -> impl Future<Output = Result<Money, PortError>> + Send;
+
+    /// The purchases that count, on any date, newest first.
+    fn purchases(
+        &self,
+        query: CardQuery,
+    ) -> impl Future<Output = Result<Vec<EntryProfile<ExpenseKind>>, PortError>> + Send;
 }

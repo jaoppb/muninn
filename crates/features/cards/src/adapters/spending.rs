@@ -8,16 +8,22 @@ use std::sync::Arc;
 use muninn_core::money::Money;
 
 use crate::application::{PortError, Spending, SpendingQuery};
+use crate::domain::Purchase;
 
-type Answer<'port> = Pin<Box<dyn Future<Output = Result<Money, PortError>> + Send + 'port>>;
+type Answer<'port, T> = Pin<Box<dyn Future<Output = Result<T, PortError>> + Send + 'port>>;
 
 trait Boxed: Send + Sync {
-    fn boxed(&self, query: SpendingQuery) -> Answer<'_>;
+    fn boxed_spent(&self, query: SpendingQuery) -> Answer<'_, Money>;
+    fn boxed_purchases(&self, query: SpendingQuery) -> Answer<'_, Vec<Purchase>>;
 }
 
 impl<T: Spending> Boxed for T {
-    fn boxed(&self, query: SpendingQuery) -> Answer<'_> {
+    fn boxed_spent(&self, query: SpendingQuery) -> Answer<'_, Money> {
         Box::pin(self.spent(query))
+    }
+
+    fn boxed_purchases(&self, query: SpendingQuery) -> Answer<'_, Vec<Purchase>> {
+        Box::pin(self.purchases(query))
     }
 }
 
@@ -41,6 +47,13 @@ impl fmt::Debug for AnySpending {
 
 impl Spending for AnySpending {
     fn spent(&self, query: SpendingQuery) -> impl Future<Output = Result<Money, PortError>> + Send {
-        self.0.boxed(query)
+        self.0.boxed_spent(query)
+    }
+
+    fn purchases(
+        &self,
+        query: SpendingQuery,
+    ) -> impl Future<Output = Result<Vec<Purchase>, PortError>> + Send {
+        self.0.boxed_purchases(query)
     }
 }

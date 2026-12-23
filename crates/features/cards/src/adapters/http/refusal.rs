@@ -40,6 +40,10 @@ pub(super) fn refusal(error: &CardRefusal) -> Failure {
         CardRefusal::State(error) => state(*error),
         CardRefusal::Write(error) => write(error),
         CardRefusal::Port(error) => port(error),
+        // Only the statement actions refuse this way, and they answer it themselves.
+        CardRefusal::Ledger(_) | CardRefusal::Account(_) | CardRefusal::Currency(_) => {
+            ErrorCode::InternalError.into()
+        }
     }
 }
 

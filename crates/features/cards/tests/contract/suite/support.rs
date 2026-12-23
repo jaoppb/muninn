@@ -4,19 +4,19 @@ use std::error::Error;
 use std::future::Future;
 use std::future::ready;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use muninn_cards::adapters::memory::MemoryCards;
-use muninn_cards::adapters::sqlite::{CardsReadModel, MIGRATIONS, SqliteCards};
+use muninn_cards::adapters::sqlite::{CardsReadModel, MIGRATIONS, PaymentsReadModel, SqliteCards};
 use muninn_cards::application::{
     CardBook, CardRefusal, Cards, Edit, PortError, Request, Spending, SpendingQuery,
 };
 use muninn_cards::domain::{
     CardDetails, CardKey, CardLabels, CardName, CardProfile, CreditCardId, CreditLimit, Cycle,
-    DayOfMonth, Issuer,
+    DayOfMonth, Issuer, Purchase, PurchaseDetail,
 };
-use muninn_core::calendar::Instant;
+use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_core::money::{Currency, Money};
 use muninn_shared::clock::ManualClock;
@@ -41,11 +41,21 @@ pub(super) type Book<R> = CardBook<R, Spent>;
 
 /// What the test says was spent on every card.
 #[derive(Debug, Clone, Default)]
-pub(super) struct Spent(Arc<AtomicI64>);
+pub(super) struct Spent(Arc<AtomicI64>, Arc<Mutex<Vec<Purchase>>>);
 
 impl Spent {
     pub(super) fn set(&self, minor_units: i64) {
         self.0.store(minor_units, Ordering::SeqCst);
+    }
+
+    /// Records a purchase of `minor_units` BRL on `date`, on whatever card is asked about.
+    pub(super) fn bought(&self, date: CalendarDate, minor_units: i64) {
+        let detail = PurchaseDetail::new(UuidV7Ids.generate(), None, Vec::new());
+        let amount = Money::new(minor_units, Currency::BRL);
+        let found = Purchase::drafted(UuidV7Ids.generate(), date, amount).with(detail);
+        self.0.fetch_add(minor_units, Ordering::SeqCst);
+        let mut held = self.1.lock().unwrap_or_else(PoisonError::into_inner);
+        held.insert(0, found);
     }
 }
 
@@ -53,6 +63,14 @@ impl Spending for Spent {
     fn spent(&self, query: SpendingQuery) -> impl Future<Output = Result<Money, PortError>> + Send {
         let spent = self.0.load(Ordering::SeqCst);
         ready(Ok(Money::new(spent, query.currency())))
+    }
+
+    fn purchases(
+        &self,
+        _query: SpendingQuery,
+    ) -> impl Future<Output = Result<Vec<Purchase>, PortError>> + Send {
+        let held = self.1.lock().unwrap_or_else(PoisonError::into_inner);
+        ready(Ok(held.clone()))
     }
 }
 
@@ -91,7 +109,11 @@ async fn opened(root: PathBuf) -> Outcome<Store> {
     tokio::fs::create_dir_all(&root).await?;
     let settings = StoreSettings::new(root.join("muninn.db"), root.join("master.key"))
         .with_migrations(MIGRATIONS)
-        .with_read_models(ReadModels::default().with(CardsReadModel)?);
+        .with_read_models(
+            ReadModels::default()
+                .with(CardsReadModel)?
+                .with(PaymentsReadModel)?,
+        );
     let store = Store::open(settings, Sources::default())
         .await?
         .store()
