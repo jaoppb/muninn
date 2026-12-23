@@ -79,7 +79,7 @@ States are drawn where they can happen.
 | Sign up | setup token, setup token wrong, default, submitting, field errors, throttled, server error, registration closed |
 | Sign in | default, submitting, field errors, wrong credentials, throttled, server error, session ended |
 | Sign out | menu open, signing out, failed, signed out |
-| Accounts list | default, loading, empty, error, card menu, archived card menu, opened toast |
+| Accounts list | default, loading, empty, error, card menu, archived card without a menu, opened toast |
 | Open account | pristine, submitting, field errors, server error |
 | Rename account | pristine, submitting, field error, server error |
 | Archive account | confirm, submitting, server error |
@@ -142,7 +142,7 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | empty | `24:1629` | `24:1661` |
 | error | `24:1691` | `24:1723` |
 | card menu | `24:1753` | `24:1824` |
-| archived card menu | `24:1901` | `24:1972` |
+| archived card, no menu | `24:1901` | `24:1972` |
 | opened toast | `24:2049` | `24:2120` |
 
 #### Open account frames (section `24:2197`)
@@ -269,3 +269,84 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | empty month | `35:1261` | `35:1300` |
 | no account yet | `35:1342` | `35:1381` |
 | error | `35:1423` | `35:1462` |
+
+## States as shipped in v0.1.0 (#122)
+
+Each of these pages has a section named `v0.1.0 states (#122)` with the states that shipped without a frame.
+
+The Month, Add expense and Amend expense frames above also hold the later card design (due dates, "Paid with"). The `v0.1.0` frames below are the record of what v0.1.0 shipped. All frames use the file's current look, not the colours and type of the v0.1.0 release.
+
+"above" means the frame is in the tables above.
+
+### Access (section `118:4297`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| app loading (animated) | `118:4298` | `118:4320` |
+| server unreachable | `118:4342` | `118:4371` |
+
+### Bank accounts (section `118:5587`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| renamed toast | `118:5588` | `118:5683` |
+| archived toast | `118:5773` | `118:5868` |
+| rename, changed elsewhere | `118:5958` | `118:6071` |
+| archive, changed elsewhere | `118:6094` | `118:6203` |
+| open account, institution and date errors | `118:6222` | `118:6375` |
+
+### Add expense (section `118:8982`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| pristine | `118:8983` | `118:9115` |
+| filled | `118:9171` | `118:9313` |
+| place create | `118:9379` | `118:9528` |
+| tag create | `118:9601` | `118:9750` |
+| date picker | `118:9823` | `118:10064` |
+| loading | `118:10229` | `118:10361` |
+| submitting | `118:10417` | `118:10560` |
+| field errors | `118:10627` | `118:10759` |
+| server error | `118:10815` | `118:10961` |
+| saved and add another | `118:11031` | `118:11168` |
+| load failed | `118:11229` | `118:11381` |
+| name already in use | `118:11454` | `118:11602` |
+
+### Month (section `119:8826`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `119:8827` | `119:9219` |
+| income by tag | `119:9621` | `119:9989` |
+| previous month | `119:10367` | `119:10768` |
+| two currencies | `119:11179` | `119:11655` |
+| loading | `119:12159` | `119:12320` |
+| empty month | `119:12402` | `119:12453` |
+| no account yet | `119:12498` | `119:12549` |
+| error | `119:12594` | `119:12644` |
+| untagged, archived and not opened | `119:12688` | `119:13089` |
+
+### Entries (section `119:18595`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| amend expense, prefilled | `119:18596` | `119:18795` |
+| amend expense, submitting | `119:18856` | `119:19056` |
+| amend expense, field errors | `119:19118` | `119:19317` |
+| amend expense, server error | `119:19378` | `119:19581` |
+| amend expense, changed elsewhere | `119:19646` | `119:19849` |
+| amend expense, load failed | `119:19914` | `119:20120` |
+| amend income | `119:20249` | `119:20188` |
+| void already voided, income | above | `119:20448` |
+| all time | above | `119:20467` |
+| date range | above | `119:20510` |
+| loading more | above | `119:20553` |
+| load more failed | above | `119:20650` |
+
+### Widths between the frames
+
+| Screen | Width | Node | Layout |
+|--------|-------|------|--------|
+| Entries list | 1024 | `119:20747` | the filters wrap onto a second line |
+| Entries list | 768 | `119:20885` | the rows are stacked |
+| Month | 768 | `119:13500` | the totals and the accounts are stacked |
