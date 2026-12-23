@@ -45,7 +45,16 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
 - Fill in `.github/pull_request_template.md`.
 - Merge method: **merge commit only**. Squash and rebase are disabled and merged branches are deleted (`tools.toml` `[github.repository.settings]`). Rebase your own branch on `origin/main` before the pull request, never rewrite it afterwards.
 - **Changelog.** `CHANGELOG.md` (Keep a Changelog, `Unreleased` on top) is the single place for what changed per release. A pull request that touches `crates/`, `web/`, `.github/actions/` or `.github/workflows/` adds one `Unreleased` bullet ending `(#issue, #PR)`, or carries the `skip-changelog` label; `just changelog-check` fails otherwise.
-- **Releases.** `just release-bump <minor|patch|rc|final|X.Y.Z> --issue <n>` opens the pull request that bumps `[workspace.package].version` and rotates the changelog.
+- **Releases.** See below.
+
+### Releases
+
+1. File or pick the release issue, then on an up-to-date `main` with a clean tree run `just release-bump <target> --issue <n>`. The target is `0.1.0-rc.1` (or `minor --rc`) for a first candidate, `rc` for the next one, `final` for the release of the current candidate, or `major`, `minor`, `patch` or `X.Y.Z`. `--dry-run` previews. It runs `just check` and `just issues-check`, bumps `[workspace.package].version`, rotates the changelog and opens the pull request. The branch is `chore/<n>`, so no branch of that name may exist. A final release also closes its milestone in `tools.toml`, and is refused while the milestone has open items.
+2. The person merges the pull request. That is the release: `.github/workflows/release.yml` tags `vX.Y.Z`, builds and smoke-tests the image on x86_64 and aarch64, publishes it to `ghcr.io/jaoppb/muninn` with a build provenance attestation, creates the GitHub release from the changelog section and, for a final release, runs `just milestones-sync`.
+3. Image tags: a final release gets `X.Y.Z`, `X.Y` and `latest`; a candidate only `X.Y.Z-rc.N`, and its GitHub release is a pre-release.
+4. After the first publication only, the person makes the `muninn` package public in its settings on GitHub.
+
+A tag is never moved: fix a broken release with the next version. If the workflow fails, re-run its failed jobs. To release a tag again, or a bump that was not tagged, run the workflow by hand from `main` with the tag. That run moves `X.Y` and `latest` to that tag, so use it for the newest release only, and it does not sync the milestones: run `just milestones-sync` yourself.
 
 ## 3. Developer setup and Git hooks
 
@@ -80,6 +89,8 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
   | `just check-offline` | All of the above except `web-audit` |
   | `just check` | `check-offline` plus `actions-check`, `deny-advisories`, `web-audit` and `release-check` |
   | `just image` / `image-smoke` | Build the container image into `./result` / also load it into Docker and check that it runs |
+  | `just image-publish <repository> <tag> <archive>...` | Publish a release's image archives as one multi-arch image (the release workflow; network) |
+  | `just release-tag-push` / `release-tag-dispatch` / `release-publish` | Tag a release and create its GitHub release (the release workflow) |
   | `just pnpm-hash` | Record the hash of the web dependencies in `nix/pnpm-deps.json` (network) |
   | `just issues-check` / `repo-check` | Audit the issues / the repository against `tools.toml` |
 
@@ -87,7 +98,7 @@ Read `PRODUCT.md` for what Muninn is, `docs/architecture.md` for how it is built
 
 - **Ruleset and audit token.** `[github.rulesets]` in `tools.toml` protects `main`: pull request, merge commit only, no deletion or force push, and the `Workspace Check & Test`, `Changelog Entry`, `API Compatibility`, `Image (x86_64)` and `Image (aarch64)` checks, so those CI job names are frozen. The `Audit Repository Configuration` job reads the live settings and rulesets with the `REPO_AUDIT_TOKEN` secret, a fine-grained token limited to this repository with Administration: read and Metadata: read; the workflow's own token cannot see them. A pull request from a fork has no secrets and skips the audit with a notice.
 
-- **Repository sync.** `just repo-sync` and `just milestones-sync` write `tools.toml` to the live repository. Run them only from an up-to-date `main`, after the person asks.
+- **Repository sync.** `just repo-sync` and `just milestones-sync` write `tools.toml` to the live repository. Run them only from an up-to-date `main`, after the person asks. The one exception is the release workflow, which runs `just milestones-sync` after a final release (Releases, section 2).
 
 ## 4. Architecture
 

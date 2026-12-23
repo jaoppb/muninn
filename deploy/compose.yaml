@@ -7,7 +7,8 @@ x-logging: &logging
 
 services:
   muninn:
-    image: muninn:latest
+    # Set MUNINN_IMAGE in .env to pin a version, or to muninn:latest for your own build.
+    image: "${MUNINN_IMAGE:-ghcr.io/jaoppb/muninn:latest}"
     restart: unless-stopped
     read_only: true
     tmpfs: [/tmp]
