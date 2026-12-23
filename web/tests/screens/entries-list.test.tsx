@@ -92,6 +92,15 @@ describe("an expense charged on a card", () => {
 });
 
 describe("filtering the entries", () => {
+  it("opens already searching what the address asks", async () => {
+    const { sent } = show({}, "/entries?search=pada");
+
+    await screen.findByText("Padaria Central");
+
+    expect(lastQuery(sent).get("search")).toBe("pada");
+    expect(screen.getByLabelText<HTMLInputElement>("Search").value).toBe("pada");
+  });
+
   it("writes each filter to the address and sends it", async () => {
     const { sent } = show();
     await screen.findByText("Padaria Central");
@@ -104,7 +113,7 @@ describe("filtering the entries", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Show voided" }));
     fireEvent.input(screen.getByLabelText("Search"), { target: { value: "pada" } });
 
-    await waitFor(() => expect(lastQuery(sent).get("q")).toBe("pada"));
+    await waitFor(() => expect(lastQuery(sent).get("search")).toBe("pada"));
     const query = lastQuery(sent);
     expect(query.get("kind")).toBe("income");
     expect(query.get("accountId")).toBe("z");
@@ -112,7 +121,7 @@ describe("filtering the entries", () => {
     expect(query.get("state")).toBe("all");
     expect([...new URLSearchParams(location.search).keys()]).toEqual([
       "kind",
-      "q",
+      "search",
       "state",
       "tagId",
       "accountId",

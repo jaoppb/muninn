@@ -9,7 +9,9 @@ use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
 use super::{SqliteItems, SqliteKind, port_error};
 use crate::application::{Filter, ItemChange, ItemRepository, PageQuery, PortError, WriteError};
-use crate::domain::{Icon, Item, ItemEvent, ItemKey, ItemProfile, ItemState, Label, Name, NameKey};
+use crate::domain::{
+    Icon, Item, ItemEvent, ItemKey, ItemProfile, ItemState, Label, Name, NameKey, SearchKey,
+};
 
 fn select<K: SqliteKind>() -> String {
     let (column, table) = (K::ID_COLUMN, K::TABLE);
@@ -79,11 +81,12 @@ const fn archived(filter: Filter) -> Option<bool> {
 fn select_page<K: SqliteKind>(
     connection: &Connection,
     owner: UserId,
-    page: PageQuery<K::ItemId>,
+    page: &PageQuery<K::ItemId>,
 ) -> rusqlite::Result<Vec<ItemProfile<K>>> {
     let query = format!(
         "{select} WHERE owner_id = ?1 AND (?2 IS NULL OR archived = ?2)
-         AND (?3 IS NULL OR {column} < ?3) ORDER BY {column} DESC LIMIT ?4",
+         AND (?3 IS NULL OR {column} < ?3) AND (?5 IS NULL OR instr(name_key, ?5) > 0)
+         ORDER BY {column} DESC LIMIT ?4",
         select = select::<K>(),
         column = K::ID_COLUMN,
     );
@@ -92,6 +95,7 @@ fn select_page<K: SqliteKind>(
         archived(page.filter()),
         page.cursor().map(|item_id| item_id.to_string()),
         page.reach(),
+        page.search().map(SearchKey::as_str),
     ];
     let mut statement = connection.prepare(&query)?;
     let items = statement.query_map(row, profile)?;
@@ -163,7 +167,7 @@ impl<K: SqliteKind> ItemRepository for SqliteItems<K> {
         owner: UserId,
         query: PageQuery<K::ItemId>,
     ) -> Result<Vec<ItemProfile<K>>, PortError> {
-        self.read(move |connection| select_page(connection, owner, query))
+        self.read(move |connection| select_page(connection, owner, &query))
             .await
     }
 

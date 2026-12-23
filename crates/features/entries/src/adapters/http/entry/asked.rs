@@ -62,7 +62,7 @@ impl MethodParam {
 
 /// The parameters both lists take. `GET /entries` also takes `accountId` and `cardId`.
 const SHARED: [&str; 9] = [
-    "from", "to", "tagId", "kind", "state", "method", "q", "limit", "cursor",
+    "from", "to", "tagId", "kind", "state", "method", "search", "limit", "cursor",
 ];
 
 /// One `name=value` of the query string.
@@ -172,7 +172,7 @@ impl Asked {
         let among = Among::new(self.ids("accountId")?, self.ids("tagId")?);
         let among = among.paying_with(self.methods()?);
         let among = among.charged_to(self.ids("cardId")?);
-        let search = self.one("q")?.and_then(SearchKey::parse);
+        let search = self.one("search")?.and_then(SearchKey::parse);
         let criteria = Criteria::new(self.selection()?).within(self.period()?);
         Ok(criteria.among(among).matching(search))
     }

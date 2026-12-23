@@ -16,7 +16,7 @@ use crate::application::{Among, Criteria, ListedState, PageSize, Period, Transfe
 use crate::domain::SearchKey;
 
 /// The parameters both lists take. `GET /transfers` also takes `accountId`.
-const SHARED: [&str; 7] = ["from", "to", "tagId", "state", "q", "limit", "cursor"];
+const SHARED: [&str; 7] = ["from", "to", "tagId", "state", "search", "limit", "cursor"];
 
 /// One `name=value` of the query string.
 struct Pair {
@@ -107,7 +107,7 @@ impl Asked {
 
     fn criteria(&self) -> Result<Criteria, Failure> {
         let among = Among::new(self.ids("accountId")?, self.ids("tagId")?);
-        let search = self.one("q")?.and_then(SearchKey::parse);
+        let search = self.one("search")?.and_then(SearchKey::parse);
         let state = self.parsed("state", state)?.unwrap_or_default();
         let criteria = Criteria::new(state).within(self.period()?);
         Ok(criteria.among(among).matching(search))
