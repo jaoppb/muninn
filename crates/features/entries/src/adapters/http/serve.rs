@@ -5,16 +5,16 @@ use axum::extract::Query;
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{API_BASE, Actor, ErrorCode, Failure, etag};
+use muninn_shared::http::{API_BASE, Actor, ErrorCode, Failure, etag, icon};
 use serde::Serialize;
 
 use super::HttpKind;
 use super::extract::{Caller, Target, key};
 use super::refusal::{refusal, refused};
-use super::wire::{Listing, item_id, name};
+use super::wire::{ChangeIconBody, Listing, item_id, name};
 use crate::adapters::sqlite::SqliteItems;
 use crate::application::{ItemBook, ItemEdit, Page};
-use crate::domain::ItemProfile;
+use crate::domain::{ItemProfile, Label};
 
 type Book<K> = ItemBook<SqliteItems<K>>;
 
@@ -33,15 +33,20 @@ pub(super) fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure
     body.map(|Json(body)| body)
 }
 
-/// The id and name of a new item, as the body sends them.
+/// The id, name and icon of a new item, as the body sends them.
 pub(super) struct NewItem {
     item_id: String,
     name: String,
+    icon: Option<String>,
 }
 
 impl NewItem {
-    pub(super) const fn new(item_id: String, name: String) -> Self {
-        Self { item_id, name }
+    pub(super) const fn new(item_id: String, name: String, icon: Option<String>) -> Self {
+        Self {
+            item_id,
+            name,
+            icon,
+        }
     }
 }
 
@@ -90,7 +95,8 @@ pub(super) async fn create<K: HttpKind>(
     let unreadable = || ErrorCode::InvalidRequest.naming("id");
     let item_id: K::ItemId = item_id(&new.item_id).ok_or_else(unreadable)?;
     let request = caller.about(item_id);
-    let item = service.create(request, name(&new.name)?).await;
+    let label = Label::new(name(&new.name)?, icon(new.icon.as_deref())?);
+    let item = service.create(request, label).await;
     item.map_err(|error| refusal::<K>(&error))
 }
 
@@ -111,6 +117,17 @@ pub(super) async fn rename<K: HttpKind>(
     let seen = target.seen(body.version)?;
     let edit = ItemEdit::new(target.request(), seen.version());
     let item = service.rename(edit, name(&body.name)?).await;
+    item.map_err(|error| refused::<K>(&error, seen))
+}
+
+pub(super) async fn change_icon<K: HttpKind>(
+    service: &Book<K>,
+    target: Target<K>,
+    body: ChangeIconBody,
+) -> Result<ItemProfile<K>, Failure> {
+    let seen = target.seen(body.version)?;
+    let edit = ItemEdit::new(target.request(), seen.version());
+    let item = service.change_icon(edit, icon(body.icon.as_deref())?).await;
     item.map_err(|error| refused::<K>(&error, seen))
 }
 

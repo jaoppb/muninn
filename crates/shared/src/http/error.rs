@@ -113,6 +113,8 @@ pub enum ErrorCode {
     SameAccount,
     /// The transfer is voided and takes no change.
     TransferVoided,
+    /// Not a key of the icon catalogue.
+    UnknownIcon,
 }
 
 impl ErrorCode {

@@ -173,7 +173,7 @@ impl Person {
 
     pub(super) async fn tagged(&self, name: &str) -> Outcome<Uuid> {
         let tag = new_id();
-        self.tag(tag, ItemEvent::Created(Name::parse(name)?))
+        self.tag(tag, ItemEvent::Created(Name::parse(name)?.into()))
             .await?;
         Ok(tag)
     }

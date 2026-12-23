@@ -108,7 +108,7 @@ fn relabelled(label: &Label, event: &ItemEvent) -> Label {
         ItemEvent::Renamed(name) => renamed(label, name.as_str()),
         ItemEvent::Archived => standing(label, Standing::Archived),
         ItemEvent::Unarchived => standing(label, Standing::Active),
-        ItemEvent::Created(_) => label.clone(),
+        ItemEvent::Created(_) | ItemEvent::IconChanged(_) => label.clone(),
     }
 }
 
@@ -125,8 +125,8 @@ fn take_account(held: &mut Held, stream: Stream<AccountId>, event: &AccountEvent
 
 fn take_tag(held: &mut Held, stream: Stream<TagId>, event: &ItemEvent) {
     let tag_id = stream.id_in_slice;
-    if let ItemEvent::Created(name) = event {
-        let label = Label::new(Title::new(name.as_str()), Standing::Active);
+    if let ItemEvent::Created(created) = event {
+        let label = Label::new(Title::new(created.name().as_str()), Standing::Active);
         let owner = stream.owner;
         held.tags.insert(tag_id, HeldTag { owner, label });
         return;

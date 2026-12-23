@@ -1,6 +1,7 @@
 //! Items and entries on SQLite: the event codecs, the read models, their tables and the
 //! repositories.
 
+mod brands;
 mod codec;
 mod entry;
 mod items;
@@ -33,6 +34,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(3, include_str!("0003_entries.sql")),
         Migration::new(4, include_str!("0004_entry_search.sql")),
         Migration::new(5, include_str!("0005_entry_method.sql")),
+        Migration::new(6, include_str!("0006_item_icons.sql")),
     ],
 );
 

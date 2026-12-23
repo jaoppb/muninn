@@ -7,7 +7,7 @@ use muninn_shared::store::events::{
 use rusqlite::{Transaction, params};
 
 use super::SqliteKind;
-use crate::domain::{ItemEvent, ItemState, Name};
+use crate::domain::{Icon, ItemEvent, ItemState, Label, Name};
 
 fn decoded<K: SqliteKind>(event: &StoredEvent) -> Result<ItemEvent, Cause> {
     let kind = event.envelope().kind();
@@ -21,19 +21,20 @@ fn decoded<K: SqliteKind>(event: &StoredEvent) -> Result<ItemEvent, Cause> {
 fn insert<K: SqliteKind>(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
-    name: &Name,
+    label: &Label,
 ) -> Result<(), Cause> {
-    let key = name.key();
+    let key = label.name().key();
     let row = params![
         stream.stream_id().to_string(),
         stream.owner().to_string(),
-        name.as_str(),
+        label.name().as_str(),
         key.as_str(),
         i64::try_from(stream.version().get().get())?,
+        label.icon().map(Icon::key),
     ];
     let query = format!(
-        "INSERT INTO {} ({}, owner_id, name, name_key, archived, version)
-         VALUES (?1, ?2, ?3, ?4, 0, ?5)",
+        "INSERT INTO {} ({}, owner_id, name, name_key, archived, version, icon)
+         VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6)",
         K::TABLE,
         K::ID_COLUMN,
     );
@@ -81,6 +82,25 @@ fn set_state<K: SqliteKind>(
     Ok(())
 }
 
+fn set_icon<K: SqliteKind>(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    icon: Option<Icon>,
+) -> Result<(), Cause> {
+    let row = params![
+        icon.map(Icon::key),
+        i64::try_from(stream.version().get().get())?,
+        stream.stream_id().to_string(),
+    ];
+    let query = format!(
+        "UPDATE {} SET icon = ?1, version = ?2 WHERE {} = ?3",
+        K::TABLE,
+        K::ID_COLUMN,
+    );
+    transaction.execute(&query, row)?;
+    Ok(())
+}
+
 /// Writes what `event` says into the table of the kind.
 pub(super) fn apply<K: SqliteKind>(
     transaction: &Transaction<'_>,
@@ -88,10 +108,11 @@ pub(super) fn apply<K: SqliteKind>(
 ) -> Result<(), Cause> {
     let stream = event.envelope().stream();
     match decoded::<K>(event)? {
-        ItemEvent::Created(name) => insert::<K>(transaction, stream, &name),
+        ItemEvent::Created(label) => insert::<K>(transaction, stream, &label),
         ItemEvent::Renamed(name) => rename::<K>(transaction, stream, &name),
         ItemEvent::Archived => set_state::<K>(transaction, stream, ItemState::Archived),
         ItemEvent::Unarchived => set_state::<K>(transaction, stream, ItemState::Active),
+        ItemEvent::IconChanged(icon) => set_icon::<K>(transaction, stream, icon),
     }
 }
 

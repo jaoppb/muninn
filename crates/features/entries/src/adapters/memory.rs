@@ -63,8 +63,9 @@ fn profile<K: ItemKind>(
 
 const fn renamed(event: &ItemEvent) -> Option<&Name> {
     match event {
-        ItemEvent::Created(name) | ItemEvent::Renamed(name) => Some(name),
-        ItemEvent::Archived | ItemEvent::Unarchived => None,
+        ItemEvent::Created(label) => Some(label.name()),
+        ItemEvent::Renamed(name) => Some(name),
+        ItemEvent::Archived | ItemEvent::Unarchived | ItemEvent::IconChanged(_) => None,
     }
 }
 

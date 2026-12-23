@@ -41,6 +41,7 @@ const en = {
   "error.unknown_place": "This place no longer exists.",
   "error.unknown_source": "This source no longer exists.",
   "error.unknown_tag": "This tag no longer exists.",
+  "error.unknown_icon": "This icon is not available.",
   "error.place_archived": "This place is archived.",
   "error.source_archived": "This source is archived.",
   "error.tag_archived": "This tag is archived.",

@@ -2,7 +2,7 @@
 //! with its names and words.
 
 use muninn_core::Uuid;
-use muninn_shared::http::{ErrorCode, Failure};
+use muninn_shared::http::{ErrorCode, Failure, IconKey};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
@@ -13,6 +13,18 @@ use crate::domain::{ItemState, Name};
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct VersionBody {
+    /// The version the request saw, unless sent as `If-Match`.
+    pub(super) version: Option<u64>,
+}
+
+/// The icon to draw an item with, `null` for none. The field has to be there.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ChangeIconBody {
+    /// The icon, or `null` to clear it.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[schema(required = true, value_type = Option<IconKey>)]
+    pub(super) icon: Option<String>,
     /// The version the request saw, unless sent as `If-Match`.
     pub(super) version: Option<u64>,
 }
@@ -101,6 +113,8 @@ macro_rules! item_wire {
             item_id: String,
             /// 1 to 50 characters, unique ignoring case, accents and extra spaces.
             name: String,
+            #[schema(value_type = Option<IconKey>)]
+            icon: Option<String>,
         }
 
         #[doc = $renamed]
@@ -119,6 +133,8 @@ macro_rules! item_wire {
             #[serde(rename = "id")]
             item_id: String,
             name: String,
+            #[schema(required = true, value_type = Option<IconKey>)]
+            icon: Option<&'static str>,
             #[doc = $kept]
             #[serde(rename = "archived", serialize_with = "archived_flag::serialize")]
             #[schema(value_type = bool)]
@@ -131,6 +147,7 @@ macro_rules! item_wire {
                 Self {
                     item_id: item.key().item_id().to_string(),
                     name: item.name().as_str().to_owned(),
+                    icon: item.icon().map(muninn_core::icon::Icon::key),
                     state: item.state(),
                     version: item.version().get().get(),
                 }
@@ -176,7 +193,7 @@ macro_rules! item_wire {
 
         impl From<$create> for NewItem {
             fn from(body: $create) -> Self {
-                Self::new(body.item_id, body.name)
+                Self::new(body.item_id, body.name, body.icon)
             }
         }
 

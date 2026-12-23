@@ -13,5 +13,5 @@ pub use crate::domain::{
 pub const EXPENSE_TYPES: [&str; 3] = <ExpenseKind as SqliteEntryKind>::EVENTS;
 /// The stored types of the income events: registered, amended and voided.
 pub const INCOME_TYPES: [&str; 3] = <IncomeKind as SqliteEntryKind>::EVENTS;
-/// The stored types of the tag events: created, renamed, archived and unarchived.
-pub const TAG_TYPES: [&str; 4] = <TagKind as SqliteKind>::EVENTS;
+/// The stored types of the tag events: created, renamed, archived, unarchived and icon changed.
+pub const TAG_TYPES: [&str; 5] = <TagKind as SqliteKind>::EVENTS;

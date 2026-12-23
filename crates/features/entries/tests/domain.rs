@@ -42,7 +42,7 @@ fn a_name_has_one_to_fifty_characters_and_no_control_character() {
 #[test]
 fn a_tag_is_created_renamed_archived_and_brought_back() {
     let events = [
-        TagEvent::Created(name("Casa").unwrap()),
+        TagEvent::Created(name("Casa").unwrap().into()),
         TagEvent::Archived,
         TagEvent::Renamed(name("Lar").unwrap()),
         TagEvent::Unarchived,

@@ -3,8 +3,9 @@
 use std::marker::PhantomData;
 
 use muninn_core::event_store::Aggregate;
+use muninn_core::icon::Icon;
 
-use super::{ItemKind, Name};
+use super::{ItemKind, Label, Name};
 
 /// Whether an item is offered for new entries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,13 +20,15 @@ pub enum ItemState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ItemEvent {
     /// The tag came to exist.
-    Created(Name),
+    Created(Label),
     /// It got another name.
     Renamed(Name),
     /// It stopped being offered.
     Archived,
     /// It is offered again.
     Unarchived,
+    /// It got another icon, or none.
+    IconChanged(Option<Icon>),
 }
 
 /// A history that cannot be folded, or a change the state refuses.
@@ -46,6 +49,14 @@ pub enum ItemError {
 }
 
 impl ItemState {
+    fn archived(self) -> Result<Self, ItemError> {
+        self.archive().map(|_| Self::Archived)
+    }
+
+    fn unarchived(self) -> Result<Self, ItemError> {
+        self.unarchive().map(|_| Self::Active)
+    }
+
     /// The event that archives an item in this state.
     ///
     /// # Errors
@@ -74,7 +85,7 @@ impl ItemState {
 /// An item as folded from its events.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item<K> {
-    name: Name,
+    label: Label,
     state: ItemState,
     kind: PhantomData<K>,
 }
@@ -82,9 +93,9 @@ pub struct Item<K> {
 impl<K: ItemKind> Item<K> {
     /// An item that was just created.
     #[must_use]
-    pub const fn new(name: Name) -> Self {
+    pub fn new(label: impl Into<Label>) -> Self {
         Self {
-            name,
+            label: label.into(),
             state: ItemState::Active,
             kind: PhantomData,
         }
@@ -93,7 +104,13 @@ impl<K: ItemKind> Item<K> {
     /// Its name.
     #[must_use]
     pub const fn name(&self) -> &Name {
-        &self.name
+        self.label.name()
+    }
+
+    /// Its icon, `None` when the default of the kind stands for it.
+    #[must_use]
+    pub const fn icon(&self) -> Option<Icon> {
+        self.label.icon()
     }
 
     /// Whether it is archived.
@@ -107,26 +124,15 @@ impl<K: ItemKind> Item<K> {
     /// # Errors
     ///
     /// [`ItemError`] when `event` cannot follow.
-    pub fn after(self, event: &ItemEvent) -> Result<Self, ItemError> {
-        let Self { name, state, kind } = self;
+    pub fn after(mut self, event: &ItemEvent) -> Result<Self, ItemError> {
         match event {
-            ItemEvent::Created(_) => Err(ItemError::CreatedTwice),
-            ItemEvent::Renamed(renamed) => Ok(Self {
-                name: renamed.clone(),
-                state,
-                kind,
-            }),
-            ItemEvent::Archived => state.archive().map(|_| Self {
-                name,
-                state: ItemState::Archived,
-                kind,
-            }),
-            ItemEvent::Unarchived => state.unarchive().map(|_| Self {
-                name,
-                state: ItemState::Active,
-                kind,
-            }),
+            ItemEvent::Created(_) => return Err(ItemError::CreatedTwice),
+            ItemEvent::Renamed(name) => self.label = self.label.renamed(name.clone()),
+            ItemEvent::IconChanged(icon) => self.label = self.label.drawn(*icon),
+            ItemEvent::Archived => self.state = self.state.archived()?,
+            ItemEvent::Unarchived => self.state = self.state.unarchived()?,
         }
+        Ok(self)
     }
 }
 
@@ -139,7 +145,7 @@ impl<K: ItemKind> Aggregate for Item<K> {
 
     fn apply(state: Option<Self>, event: &ItemEvent) -> Result<Self, ItemError> {
         match (state, event) {
-            (None, ItemEvent::Created(name)) => Ok(Self::new(name.clone())),
+            (None, ItemEvent::Created(label)) => Ok(Self::new(label.clone())),
             (None, _) => Err(ItemError::Uncreated),
             (Some(item), _) => item.after(event),
         }
