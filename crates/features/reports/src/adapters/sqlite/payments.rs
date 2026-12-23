@@ -1,0 +1,43 @@
+//! The statement payment rows.
+
+use muninn_cards::events::LedgerEvent;
+use muninn_core::event_store::Cause;
+use muninn_shared::store::events::StreamPosition;
+use rusqlite::{Transaction, params};
+
+use crate::adapters::changes::paid;
+
+const PUT: &str = "INSERT INTO reports_card_payments (card_id, payment_id, owner_id, account_id,
+         minor_units, currency, date, voided)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)";
+
+const VOID: &str = "UPDATE reports_card_payments SET voided = 1
+     WHERE card_id = ?1 AND payment_id = ?2";
+
+pub(super) fn apply(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    event: &LedgerEvent,
+) -> Result<(), Cause> {
+    let card_id = stream.stream_id().to_string();
+    match event {
+        LedgerEvent::PaymentRecorded(payment) => {
+            let posted = paid(payment);
+            let row = params![
+                card_id,
+                payment.payment_id().to_string(),
+                stream.owner().to_string(),
+                posted.account().map(|account| account.to_string()),
+                posted.signed().minor_units(),
+                posted.signed().currency().code(),
+                posted.date().to_string(),
+            ];
+            transaction.execute(PUT, row)?;
+        }
+        LedgerEvent::PaymentVoided(payment_id) => {
+            transaction.execute(VOID, [card_id, payment_id.to_string()])?;
+        }
+        LedgerEvent::DueDateChanged(_) => {}
+    }
+    Ok(())
+}

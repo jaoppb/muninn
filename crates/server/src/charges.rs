@@ -3,7 +3,10 @@
 use muninn_cards::application::{
     CardRefusal, PortError as CardsPortError, Spending, SpendingQuery,
 };
-use muninn_cards::domain::{CardKey, CardState, CreditCardId, StatementState};
+use muninn_cards::domain::{
+    CardKey, CardState, CreditCardId, PlaceRef, Purchase, PurchaseDetail, PurchaseId,
+    StatementState, TagRef,
+};
 use muninn_core::Uuid;
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
@@ -11,7 +14,7 @@ use muninn_entries::application::{
     Busy, CardCharges, CardPurchase, CardQuery, CardStanding, CardStandings, CardStatement,
     PortError as EntriesPortError,
 };
-use muninn_entries::domain::CardId;
+use muninn_entries::domain::{CardId, EntryProfile, ExpenseKind};
 
 use crate::movements::BookStandings;
 
@@ -41,6 +44,26 @@ impl<C: CardCharges> Spending for EntrySpending<C> {
         let query = CardQuery::new(key.owner(), card, query.currency());
         self.0.charged(query).await.map_err(to_cards)
     }
+
+    async fn purchases(&self, query: SpendingQuery) -> Result<Vec<Purchase>, CardsPortError> {
+        let key = query.key();
+        let card = CardId::from(Uuid::from(key.card_id()));
+        let query = CardQuery::new(key.owner(), card, query.currency());
+        let found = self.0.purchases(query).await.map_err(to_cards)?;
+        Ok(found.iter().map(purchase).collect())
+    }
+}
+
+/// An expense as a statement lists it.
+fn purchase(found: &EntryProfile<ExpenseKind>) -> Purchase {
+    let details = found.entry().details();
+    let (posting, description) = (details.posting(), details.description());
+    let tags = description.tags().iter();
+    let place = PlaceRef::from(Uuid::from(description.counterparty()));
+    let tags = tags.map(|tag| TagRef::from(Uuid::from(tag))).collect();
+    let detail = PurchaseDetail::new(place, description.note().cloned(), tags);
+    let expense = PurchaseId::from(Uuid::from(found.key().entry_id()));
+    Purchase::drafted(expense, posting.date(), posting.amount().money()).with(detail)
 }
 
 fn card_key(owner: UserId, card: CardId) -> CardKey {

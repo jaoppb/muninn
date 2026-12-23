@@ -313,6 +313,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards/{id}/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The statements of a card with a purchase, a carried line or a payment, and the open one, the
+         *     latest first.
+         */
+        get: operations["list_statements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{id}/statements/{closing}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One statement, with its purchases and payments. */
+        get: operations["get_statement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{id}/statements/{closing}/change-due-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set when one statement is due. */
+        post: operations["change_statement_due_date"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{id}/statements/{closing}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay a closed statement from a bank account, in full or in part. */
+        post: operations["pay_statement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{id}/statements/{closing}/void-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo a payment, for good. */
+        post: operations["void_statement_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entries": {
         parameters: {
             query?: never;
@@ -1275,6 +1363,16 @@ export interface components {
             /** @description Up to 20 tags; absent for none. */
             tagIds?: string[] | null;
         };
+        /** @description The due date one statement should have. */
+        DueDateBody: {
+            /** @description `YYYY-MM-DD`, not before the closing date. Used as sent. */
+            dueDate: string;
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
         /** @description Every editable value of a card. */
         EditCardBody: components["schemas"]["LabelsInput"] & components["schemas"]["EditTerms"] & {
             /**
@@ -1322,7 +1420,7 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "bank_already_archived" | "bank_not_archived";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing";
         /** @description An expense. */
         ExpenseResource: components["schemas"]["ChargeFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"];
         /** @description The answer of a passing health check. */
@@ -1360,6 +1458,13 @@ export interface components {
             issuer: string;
             /** @description 1 to 100 characters. */
             name: string;
+        };
+        /** @description What a statement is made of. */
+        Lines: {
+            /** @description The line carried from the statement before, zero without one. */
+            carried: components["schemas"]["MoneyAmount"];
+            payments: components["schemas"]["PaymentResource"][];
+            purchases: components["schemas"]["PurchaseResource"][];
         };
         /**
          * @description The person's language.
@@ -1492,6 +1597,29 @@ export interface components {
             /** @enum {string} */
             type: "credit_card";
         };
+        /** @description What is paid and carried, in the card's currency. */
+        PaidInput: {
+            /** @description Above zero, at most what is outstanding. */
+            amount: components["schemas"]["MoneyAmount"];
+            carry?: components["schemas"]["MoneyAmount"] | null;
+            /** @description The day it is paid, `YYYY-MM-DD`, not before the closing date. */
+            date: string;
+        };
+        /** @description A payment of a statement. */
+        PayStatementBody: components["schemas"]["PayingInput"] & components["schemas"]["PaidInput"] & {
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
+        /** @description Which payment, from which account. */
+        PayingInput: {
+            /** @description The bank account that pays. */
+            accountId: string;
+            /** @description A UUID v7 the client chose. */
+            id: string;
+        };
         /** @description How an entry was paid. */
         PaymentMethodBody: {
             /** @enum {string} */
@@ -1530,6 +1658,17 @@ export interface components {
             /** @enum {string} */
             type: "ted";
         };
+        /** @description Which payment, and the account it left. */
+        PaymentName: {
+            accountId: string;
+            id: string;
+        };
+        /** @description A payment of a statement. */
+        PaymentResource: components["schemas"]["PaymentName"] & {
+            amount: components["schemas"]["MoneyAmount"];
+            carried?: components["schemas"]["MoneyAmount"] | null;
+            date: string;
+        };
         /** @description A page of places, newest first. */
         PlaceList: {
             items: components["schemas"]["PlaceResource"][];
@@ -1562,6 +1701,19 @@ export interface components {
             date: string;
             /** @description Above zero, in the currency of the account. */
             value: components["schemas"]["MoneyInput"];
+        };
+        /** @description Where a purchase was made and what was said about it. */
+        PurchaseAbout: {
+            note?: string | null;
+            placeId: string;
+            tagIds: string[];
+        };
+        /** @description A purchase on a statement. */
+        PurchaseResource: components["schemas"]["PurchaseAbout"] & {
+            amount: components["schemas"]["MoneyAmount"];
+            date: string;
+            /** @description The expense. */
+            id: string;
         };
         /** @description A new user. The JSON is flat; unknown fields are refused. */
         RegisterBody: components["schemas"]["AccountBody"] & {
@@ -1700,6 +1852,39 @@ export interface components {
             /** @description A voided entry keeps its values and counts nowhere. */
             voided: boolean;
         };
+        /** @description A page of statements, the latest first. */
+        StatementList: {
+            items: components["schemas"]["StatementSummaryResource"][];
+            /** @description The `cursor` of the next page, `null` on the last one. */
+            next: string | null;
+        };
+        /** @description One statement in full. */
+        StatementResource: components["schemas"]["StatementSummaryResource"] & components["schemas"]["Lines"] & {
+            /** @description The account to suggest for paying: the one that paid this card most. */
+            suggestedAccountId: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description A statement of a card. */
+        StatementSummaryResource: components["schemas"]["Sums"] & {
+            /** @description The closing date, which names the statement. */
+            closingDate: string;
+            dueDate: string;
+            status: components["schemas"]["Status"];
+        };
+        /**
+         * @description Where a statement stands.
+         * @enum {string}
+         */
+        Status: "open" | "closed" | "partly_paid" | "paid";
+        /** @description The sums of a statement. */
+        Sums: {
+            /** @description What is left to pay or carry. */
+            outstanding: components["schemas"]["MoneyAmount"];
+            paid: components["schemas"]["MoneyAmount"];
+            /** @description The purchases and the carried line. */
+            total: components["schemas"]["MoneyAmount"];
+        };
         /** @description A page of tags, newest first. */
         TagList: {
             items: components["schemas"]["TagResource"][];
@@ -1744,6 +1929,15 @@ export interface components {
         };
         /** @description The version an action saw. */
         VersionBody: {
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
+        /** @description Which payment to void. */
+        VoidPaymentBody: {
+            paymentId: string;
             /**
              * Format: int64
              * @description The version the request saw, unless sent as `If-Match`.
@@ -3772,6 +3966,506 @@ export interface operations {
             };
             /** @description `invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch` or `card_archived` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_statements: {
+        parameters: {
+            query?: {
+                /** @description How many, from 1 to 100. 50 when absent. */
+                limit?: number;
+                /** @description The `next` of the page before. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The card */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementList"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The card */
+                id: string;
+                /** @description The closing date, `YYYY-MM-DD` */
+                closing: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The statement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_statement_due_date: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The card */
+                id: string;
+                /** @description The closing date */
+                closing: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DueDateBody"];
+            };
+        };
+        responses: {
+            /** @description The statement as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `due_date_before_closing` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pay_statement: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The card */
+                id: string;
+                /** @description The closing date */
+                closing: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayStatementBody"];
+            };
+        };
+        responses: {
+            /** @description The statement as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` or `already_exists` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `statement_open`, `invalid_amount`, `unknown_currency`, `currency_mismatch`, `unknown_account`, `account_archived`, `payment_before_closing`, `payment_exceeds_outstanding` or `carry_below_remainder` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    void_statement_payment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The card */
+                id: string;
+                /** @description The closing date */
+                closing: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidPaymentBody"];
+            };
+        };
+        responses: {
+            /** @description The statement as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict`, `payment_voided` or `next_statement_paid` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

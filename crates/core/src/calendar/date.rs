@@ -45,6 +45,22 @@ impl CalendarDate {
         Self(found.unwrap_or(OffsetDateTime::UNIX_EPOCH.date()))
     }
 
+    /// The date `days` after this one, before it when negative. `None` outside the calendar.
+    #[must_use]
+    pub fn add_days(self, days: i32) -> Option<Self> {
+        let found = self.0.checked_add(time::Duration::days(i64::from(days)))?;
+        (0..=9999).contains(&found.year()).then_some(Self(found))
+    }
+
+    /// Whether it is a Saturday or a Sunday.
+    #[must_use]
+    pub const fn is_weekend(self) -> bool {
+        matches!(
+            self.0.weekday(),
+            time::Weekday::Saturday | time::Weekday::Sunday
+        )
+    }
+
     /// The year.
     #[must_use]
     pub fn year(self) -> u16 {

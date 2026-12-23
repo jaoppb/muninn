@@ -1125,6 +1125,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "muninn-accounts",
+ "muninn-cards",
  "muninn-core",
  "muninn-entries",
  "muninn-shared",

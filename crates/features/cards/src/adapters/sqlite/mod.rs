@@ -3,6 +3,9 @@
 mod cards;
 mod codec;
 mod cycles;
+mod ledger_codec;
+mod ledgers;
+mod payments;
 mod read_model;
 
 use muninn_core::event_store::Cause;
@@ -10,6 +13,8 @@ use muninn_shared::store::Store;
 use muninn_shared::store::migrations::{Migration, SliceMigrations};
 
 pub use codec::{CardCodec, EVENT_TYPES};
+pub use ledger_codec::{LEDGER_EVENT_TYPES, LedgerCodec};
+pub use payments::PaymentsReadModel;
 pub use read_model::CardsReadModel;
 
 use crate::application::{Busy, PortError};
@@ -20,6 +25,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
     &[
         Migration::new(1, include_str!("0001_credit_cards.sql")),
         Migration::new(2, include_str!("0002_cycles.sql")),
+        Migration::new(3, include_str!("0003_statements.sql")),
     ],
 );
 
@@ -28,7 +34,8 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
 pub struct SqliteCards(Store);
 
 impl SqliteCards {
-    /// Over `store`, which must have [`MIGRATIONS`] and [`CardsReadModel`].
+    /// Over `store`, which must have [`MIGRATIONS`], [`CardsReadModel`] and
+    /// [`PaymentsReadModel`].
     #[must_use]
     pub const fn new(store: Store) -> Self {
         Self(store)
