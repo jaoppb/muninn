@@ -156,10 +156,12 @@ fn a_transfer_moves_both_balances_and_leaves_month_totals() {
 fn transfers_are_listed_by_account_tag_note_and_day() {
     let server = moved(Registration::Closed).unwrap();
     let her = session(&server, HER).unwrap();
-    let path = format!("/transfers?accountId={SECOND}&tagId={TAG}&q=marco&from=2026-03-02");
+    let path = format!("/transfers?accountId={SECOND}&tagId={TAG}&search=marco&from=2026-03-02");
     assert_eq!(ids(&her.get(&path).unwrap()), [MOVE]);
     let shortcut = her.get(&format!("/accounts/{SECOND}/transfers")).unwrap();
     assert_eq!(ids(&shortcut), [MOVE]);
+    let former = her.get("/transfers?q=marco").unwrap();
+    assert_eq!(former["params"]["field"], "q");
 }
 
 #[test]

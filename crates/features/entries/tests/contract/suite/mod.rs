@@ -22,4 +22,5 @@ mod icons;
 mod isolation;
 mod kinds;
 mod lists;
+mod search;
 mod support;

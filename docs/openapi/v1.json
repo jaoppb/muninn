@@ -828,7 +828,7 @@
             }
           },
           {
-            "name": "q",
+            "name": "search",
             "in": "query",
             "description": "Found in the place or source name or in the note, ignoring case, accents and extra spaces.",
             "required": false,
@@ -1126,7 +1126,7 @@
             }
           },
           {
-            "name": "q",
+            "name": "search",
             "in": "query",
             "description": "Found in the note, ignoring case, accents and extra spaces.",
             "required": false,
@@ -1217,7 +1217,7 @@
           {
             "name": "search",
             "in": "query",
-            "description": "Part of the name, ignoring case and accents.",
+            "description": "Part of the name, ignoring case, accents and extra spaces.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2773,7 +2773,7 @@
             }
           },
           {
-            "name": "q",
+            "name": "search",
             "in": "query",
             "description": "Found in the place or source name or in the note, ignoring case, accents and extra spaces.",
             "required": false,
@@ -3952,6 +3952,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Part of the name, ignoring case, accents and extra spaces.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5082,6 +5091,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Part of the name, ignoring case, accents and extra spaces.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5966,6 +5984,15 @@
             "name": "cursor",
             "in": "query",
             "description": "The `next` of the page before.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Part of the name, ignoring case, accents and extra spaces.",
             "required": false,
             "schema": {
               "type": "string"
@@ -6882,7 +6909,7 @@
             }
           },
           {
-            "name": "q",
+            "name": "search",
             "in": "query",
             "description": "Found in the note, ignoring case, accents and extra spaces.",
             "required": false,

@@ -94,8 +94,8 @@ impl<R: ItemRepository> ItemBook<R> {
         owner: UserId,
         query: PageQuery<<R::Kind as ItemKind>::ItemId>,
     ) -> Result<Page<R::Kind>, ItemRefusal> {
-        let found = self.items.list(owner, query).await?;
-        Ok(Page::from_found(query, found))
+        let found = self.items.list(owner, query.clone()).await?;
+        Ok(Page::from_found(&query, found))
     }
 
     /// A new item.

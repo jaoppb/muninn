@@ -16,6 +16,7 @@ type Outcome<T> = Result<T, Box<dyn Error>>;
 
 const FIRST: &str = "0198c0de-0000-7000-8000-0000000000b1";
 const SECOND: &str = "0198c0de-0000-7000-8000-0000000000b2";
+const THIRD: &str = "0198c0de-0000-7000-8000-0000000000b3";
 
 /// Whoever sends, with the cookie and token of their session, if any.
 struct Signed<'server> {
@@ -106,6 +107,46 @@ fn a_person_keeps_places_and_sources_apart() {
         assert_eq!(refusals(&her, collection).unwrap(), expected);
     }
 }
+/// The names one search lists, and where the next page starts.
+fn found(her: &Signed<'_>, path: &str) -> Outcome<(Vec<String>, Option<String>)> {
+    let body = her.send(format!("GET {path}"), Value::Null)?.body;
+    let items = body.get("items").and_then(Value::as_array);
+    let listed = items.ok_or("items")?.iter();
+    let names = listed.filter_map(|item| item.get("name").and_then(Value::as_str));
+    let next = body.get("next").and_then(Value::as_str).map(str::to_owned);
+    Ok((names.map(str::to_owned).collect(), next))
+}
+
+/// Creates three items, two of them holding "sao joao".
+fn three(her: &Signed<'_>, collection: &str) -> Outcome<()> {
+    let names = ["Padaria São João", "Feira", "SÃO  JOÃO Posto"];
+    for (item, name) in [FIRST, SECOND, THIRD].into_iter().zip(names) {
+        let new = json!({"id": item, "name": name});
+        her.send(format!("POST /{collection}"), new)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn the_named_lists_are_searched_by_part_of_the_name() {
+    let server = server(Registration::Open).unwrap();
+    let her = signed(&server).unwrap();
+    for collection in ["tags", "places", "sources"] {
+        three(&her, collection).unwrap();
+        let first = format!("/{collection}?search=%20sao%20%20JOAO&limit=1&archived=false");
+        let (names, next) = found(&her, &first).unwrap();
+        assert_eq!(names, ["SÃO JOÃO Posto"], "{collection}");
+        let rest = format!("{first}&cursor={}", next.unwrap());
+        let (names, next) = found(&her, &rest).unwrap();
+        assert_eq!((names, next), (vec!["Padaria São João".to_owned()], None));
+        let (blank, _) = found(&her, &format!("/{collection}?search=%20")).unwrap();
+        assert_eq!(blank.len(), 3, "{collection}");
+        let twice = format!("GET /{collection}?search=a&search=b");
+        let answer = her.send(twice, Value::Null).unwrap();
+        assert_eq!(answer.status, StatusCode::BAD_REQUEST, "{collection}");
+    }
+}
+
 #[test]
 fn places_and_sources_need_a_session() {
     let server = server(Registration::Open).unwrap();

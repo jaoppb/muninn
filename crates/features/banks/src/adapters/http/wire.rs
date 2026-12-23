@@ -86,7 +86,7 @@ pub(super) struct BankVersionBody {
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 pub(super) struct ListBanks {
-    /// Part of the name, ignoring case and accents.
+    /// Part of the name, ignoring case, accents and extra spaces.
     search: Option<String>,
     /// `true` for the archived banks only, `false` for the active ones only, absent for all.
     archived: Option<bool>,
