@@ -8,12 +8,13 @@ use axum::Router;
 use axum::http::StatusCode;
 use muninn::app::AppState;
 use muninn::router::router;
-use muninn_core::calendar::{Clock, Instant};
-use muninn_shared::clock::ManualClock;
+use muninn_core::calendar::Clock;
 use muninn_shared::config::{Registration, RequestIdPolicy};
 use serde_json::{Value, json};
 
 use super::http::{Answer, ORIGIN, Sent, send};
+
+pub use super::frozen::{WHEN, frozen};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -28,19 +29,6 @@ pub const BIA_ID: &str = "0198c0de-0000-7000-8000-000000000002";
 
 /// The id of the Inter that Ana gets from the known banks, derived from her id.
 pub const HER_INTER: &str = "00339a78-612b-5cfe-8a58-4956d87d9e96";
-
-/// What a [`frozen`] server answers for anything archived on it.
-pub const WHEN: &str = "2026-03-10T12:30:05.007Z";
-
-/// A fresh server whose clock stands at [`WHEN`].
-///
-/// # Errors
-///
-/// When the server cannot be built or asked.
-pub fn frozen(registration: Registration) -> Outcome<Server> {
-    let clock = ManualClock::new(Instant::from_unix_millis(1_773_145_805_007));
-    server_timed(registration, Arc::new(clock))
-}
 
 /// What one registration sends.
 #[derive(Debug, Clone, Copy)]
