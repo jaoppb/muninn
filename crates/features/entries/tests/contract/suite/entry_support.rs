@@ -9,7 +9,7 @@ use muninn_core::money::{Currency, Money};
 use muninn_entries::adapters::memory::{MemoryPlaces, MemorySources, MemoryTags};
 use muninn_entries::adapters::memory_entries::{MemoryExpenses, MemoryIncomes};
 use muninn_entries::adapters::sqlite::{
-    ExpensesReadModel, IncomesReadModel, MIGRATIONS, PlacesReadModel, SourcesReadModel,
+    ExpensesReadModel, IncomesReadModel, MIGRATIONS, PlacesReadModel, RefundsReadModel, SourcesReadModel,
     SqliteExpenses, SqliteFlows, SqliteIncomes, SqlitePlaces, SqliteSources, SqliteTags,
     TagsReadModel,
 };
@@ -99,6 +99,7 @@ async fn opened(root: std::path::PathBuf) -> Outcome<Store> {
         .with(PlacesReadModel)?
         .with(SourcesReadModel)?
         .with(ExpensesReadModel::default())?
+        .with(RefundsReadModel)?
         .with(IncomesReadModel::default())?;
     let settings = StoreSettings::new(root.join("muninn.db"), root.join("master.key"))
         .with_migrations(MIGRATIONS)

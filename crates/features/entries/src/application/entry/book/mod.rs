@@ -156,6 +156,9 @@ where
         self.references.check(proposed).await?;
         let change = Restated::new(owner, entry.details(), after.details());
         self.keeps_closed_statements(change).await?;
+        let key = current.profile.key();
+        self.keeps_refunds(key, entry.details(), after.details())
+            .await?;
         self.record(current, event).await
     }
 
@@ -169,8 +172,16 @@ where
     pub async fn void(&self, edit: EntryEdit) -> Result<EntryProfile<R::Kind>, EntryRefusal> {
         let current = self.current(edit).await?;
         let owner = edit.request.key.owner();
+        self.keeps_every_refund(edit.request.key).await?;
         let event = self.voiding(owner, current.profile.entry()).await?;
         self.record(current, event).await
+    }
+
+    /// A refunded purchase cannot be voided.
+    async fn keeps_every_refund(&self, key: EntryKey) -> Result<(), EntryRefusal> {
+        let stream = self.entries.refunds(key).await?;
+        let none = stream.refunds().refunded(None).is_none();
+        none.then_some(()).ok_or(EntryRefusal::Refunded)
     }
 
     /// The entry, if it is still at the version the person saw.

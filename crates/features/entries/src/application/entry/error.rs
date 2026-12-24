@@ -48,6 +48,9 @@ pub enum EntryRefusal {
     /// Money already on a closed card statement would move.
     #[error("the card statement is closed")]
     StatementClosed,
+    /// The change would leave a refund of the purchase without what it refunds.
+    #[error("the purchase has a refund")]
+    Refunded,
     /// An installment would be less than a minor unit.
     #[error("an installment would be zero")]
     PartTooSmall,

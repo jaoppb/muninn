@@ -7,6 +7,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use muninn_core::ids::UserId;
+use muninn_core::money::InstallmentRefund;
 
 use crate::application::{
     AccountStanding, AccountStandings, CardPurchase, CardStanding, CardStandings, CardStatement,
@@ -20,10 +21,14 @@ type Answer<'port> =
 type Stated<'port> =
     Pin<Box<dyn Future<Output = Result<Option<CardStatement>, PortError>> + Send + 'port>>;
 
+type Ruled<'port> =
+    Pin<Box<dyn Future<Output = Result<InstallmentRefund, PortError>> + Send + 'port>>;
+
 trait Boxed: Send + Sync {
     fn boxed(&self, owner: UserId, account: AccountId) -> Answer<'_>;
     fn boxed_card(&self, owner: UserId, card: CardId) -> Answer<'_>;
     fn boxed_statement(&self, purchase: CardPurchase) -> Stated<'_>;
+    fn boxed_rule(&self, owner: UserId, card: CardId) -> Ruled<'_>;
 }
 
 impl<T: AccountStandings + CardStandings> Boxed for T {
@@ -37,6 +42,10 @@ impl<T: AccountStandings + CardStandings> Boxed for T {
 
     fn boxed_statement(&self, purchase: CardPurchase) -> Stated<'_> {
         Box::pin(self.statement(purchase))
+    }
+
+    fn boxed_rule(&self, owner: UserId, card: CardId) -> Ruled<'_> {
+        Box::pin(self.refund_rule(owner, card))
     }
 }
 
@@ -75,6 +84,14 @@ impl CardStandings for AnyStandings {
         card: CardId,
     ) -> impl Future<Output = Result<Option<CardStanding>, PortError>> + Send {
         self.0.boxed_card(owner, card)
+    }
+
+    fn refund_rule(
+        &self,
+        owner: UserId,
+        card: CardId,
+    ) -> impl Future<Output = Result<InstallmentRefund, PortError>> + Send {
+        self.0.boxed_rule(owner, card)
     }
 
     fn statement(

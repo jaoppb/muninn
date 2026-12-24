@@ -3,6 +3,7 @@
 mod entry;
 mod extract;
 mod handlers;
+mod refund;
 mod refusal;
 mod serve;
 mod wire;
@@ -21,7 +22,7 @@ use crate::adapters::sqlite::{
     SqliteExpenses, SqliteIncomes, SqliteKind, SqliteListing, SqlitePlaces, SqliteSources,
     SqliteTags,
 };
-use crate::application::{EntryBook, EntryList, ItemBook};
+use crate::application::{EntryBook, EntryList, ItemBook, RefundBook};
 use crate::domain::{PlaceKind, SourceKind, TagKind};
 use muninn_shared::http::ErrorCode;
 
@@ -35,6 +36,9 @@ pub type SourceService = ItemBook<SqliteSources>;
 pub type ExpenseService = EntryBook<SqliteExpenses, SqlitePlaces, SqliteTags, AnyStandings>;
 /// The income use cases as the server runs them.
 pub type IncomeService = EntryBook<SqliteIncomes, SqliteSources, SqliteTags, AnyStandings>;
+
+/// The refund use cases as the server runs them.
+pub type RefundService = RefundBook<SqliteExpenses, AnyStandings>;
 
 /// The list of both kinds as the server runs it.
 pub type EntryListService = EntryList<SqliteListing, AnyStandings>;
@@ -78,9 +82,11 @@ where
     Arc<ExpenseService>: FromRef<S>,
     Arc<IncomeService>: FromRef<S>,
     Arc<EntryListService>: FromRef<S>,
+    Arc<RefundService>: FromRef<S>,
 {
     tags::routes()
         .merge(places::routes())
         .merge(sources::routes())
         .merge(entry::routes())
+        .merge(refund::routes())
 }

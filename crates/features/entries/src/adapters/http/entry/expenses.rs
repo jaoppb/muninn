@@ -105,7 +105,7 @@ async fn get(
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived`, `method_not_accepted` or `statement_closed`", body = ErrorBody),
+        (status = 422, description = "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived`, `method_not_accepted`, `statement_closed` or `expense_refunded`", body = ErrorBody),
         (status = 428, description = "`precondition_required`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )
@@ -142,7 +142,7 @@ async fn amend(
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`statement_closed`", body = ErrorBody),
+        (status = 422, description = "`statement_closed` or `expense_refunded`", body = ErrorBody),
         (status = 428, description = "`precondition_required`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )

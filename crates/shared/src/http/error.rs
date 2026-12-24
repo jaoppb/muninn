@@ -147,6 +147,20 @@ pub enum ErrorCode {
     UnknownCardProduct,
     /// The last digits of a card are exactly 4 digits.
     InvalidLastFour,
+    /// The person has no expense with this id.
+    UnknownExpense,
+    /// The expense is voided, so nothing of it can be refunded.
+    ExpenseVoided,
+    /// Only a card purchase can be refunded.
+    NotACardPurchase,
+    /// The change would leave a refund of the expense without what it refunds.
+    ExpenseRefunded,
+    /// A refund is not dated before its purchase.
+    RefundBeforePurchase,
+    /// The refunds of a purchase come to at most what was bought.
+    RefundExceedsPurchase,
+    /// The refund is voided and takes no change.
+    RefundVoided,
 }
 
 impl ErrorCode {
@@ -170,6 +184,7 @@ impl ErrorCode {
             Self::EntryVoided
             | Self::TransferVoided
             | Self::PaymentVoided
+            | Self::RefundVoided
             | Self::NextStatementPaid => StatusCode::CONFLICT,
             other => other.refused_record_status(),
         }

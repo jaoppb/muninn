@@ -9,7 +9,7 @@ use crate::application::ItemRepository;
 use crate::application::entry::{
     AccountStandings, CardPurchase, CardStandings, CardStatement, EntryRefusal, EntryRepository,
 };
-use crate::domain::{Entry, EntryDetails, EntryEvent, EntryKind, TagKind};
+use crate::domain::{Entry, EntryDetails, EntryEvent, EntryKey, EntryKind, TagKind};
 
 /// What an amendment turns an entry into.
 pub(super) struct Restated<'entry, K: EntryKind> {
@@ -147,6 +147,18 @@ where
         change: Restated<'_, R::Kind>,
     ) -> Result<(), EntryRefusal> {
         kept(self.references.payers(), change).await
+    }
+
+    /// Refuses a change that leaves a refund of the purchase without what it refunds.
+    pub(super) async fn keeps_refunds(
+        &self,
+        key: EntryKey,
+        before: &EntryDetails<R::Kind>,
+        after: &EntryDetails<R::Kind>,
+    ) -> Result<(), EntryRefusal> {
+        let stream = self.entries.refunds(key).await?;
+        let allowed = stream.refunds().allows(before.posting(), after.posting());
+        allowed.then_some(()).ok_or(EntryRefusal::Refunded)
     }
 
     /// What voiding does: the whole entry while nothing of it is on a closed statement,
