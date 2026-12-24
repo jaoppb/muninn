@@ -250,9 +250,21 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | field errors | `29:2215` | `29:2321` |
 | saved and add another | `29:2375` | `29:2486` |
 
+#### Boleto due date and two accounts needed frames (section `154:8`, page `7:74`)
+
+The optional due date a boleto shows in Add entry and Amend entry, and the Transfer segment of a person with no two accounts in one currency (#168). Unlike the other sections, each state also has a copy set to Light and `en`.
+
+| State | 1440 | 390 | 1440, Light, en | 390, Light, en |
+|-------|------|-----|-----------------|----------------|
+| add expense, boleto with due date | `150:48196` | `150:48873` | `154:25418` | `154:25443` |
+| amend expense, boleto with due date | `171:34453` | `171:34722` | `171:34807` | `171:35076` |
+| add transfer, two accounts needed | `150:48321` | `150:48953` | `154:25459` | `154:25472` |
+
 ### Entries (page `7:75`)
 
 #### Entries list frames (section `33:2`)
+
+At 1440 the filters are one line, in the Entries list and Transfers frames: the search is 190 wide and the filters share the rest (#168). A long value is cut off. The period reads the short month (`entries/period/current`), and an unused account, tag or method filter reads "All".
 
 | State | 1440 | 390 |
 |-------|------|-----|

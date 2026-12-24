@@ -5,13 +5,14 @@ import { Select } from "../../components/molecules/select.tsx";
 import { MultiChoice } from "../../components/organisms/multi-choice.tsx";
 import type { Option } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
-import { addMonths, formatMonth, formatTypedDate, monthOf } from "../../i18n/date.ts";
+import { addMonths, formatShortMonth, formatTypedDate, monthOf } from "../../i18n/date.ts";
 import { expenseMethods } from "../entry/method.ts";
 import { currentMonth, type Filters, periodOf, withPeriod } from "./filters.ts";
 import type { Names } from "./use-names.ts";
 
-// Side by side from 768px up, wrapping before a value would be cut off.
-const column = "md:min-w-44 md:max-w-60 md:flex-1";
+// Side by side from 768px up, sharing what the search leaves: one line at 1440, where a long value is
+// cut off rather than wrapped.
+const column = "md:min-w-28 md:max-w-72 md:flex-1";
 const monthsAhead = 12;
 const monthsBack = 24;
 const monthPattern = /^\d{4}-\d{2}$/u;
@@ -45,7 +46,7 @@ function Period({ filters, onChange }: Props): VNode {
   const options = [
     ...range,
     { value: "all", label: t("entries.all_time") },
-    ...months(selected).map((month) => ({ value: month, label: formatMonth(month, locale) })),
+    ...months(selected).map((month) => ({ value: month, label: formatShortMonth(month, locale) })),
   ];
   return (
     <Select

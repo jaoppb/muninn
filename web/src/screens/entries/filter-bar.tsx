@@ -69,7 +69,7 @@ function FilterBar(props: Props): VNode {
   const [sheet, setSheet] = useState(false);
   return (
     <div class="flex flex-wrap items-end gap-3">
-      <div class="min-w-0 flex-1 md:min-w-48">
+      <div class="min-w-0 flex-1 md:w-48 md:flex-none">
         <Field
           label={t("entries.search")}
           value={text}

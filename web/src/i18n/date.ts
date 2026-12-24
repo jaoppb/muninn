@@ -59,10 +59,19 @@ function format(date: string, locale: Locale, options: Intl.DateTimeFormatOption
   return new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(utc(date));
 }
 
+function monthAndYear(month: string, locale: Locale, width: "long" | "short"): string {
+  const text = format(`${month}-01`, locale, { month: width, year: "numeric" });
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
 // `December 2026`, `Dezembro de 2026`.
 function formatMonth(month: string, locale: Locale): string {
-  const text = format(`${month}-01`, locale, { month: "long", year: "numeric" });
-  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+  return monthAndYear(month, locale, "long");
+}
+
+// `Dec 2026`, `Dez. de 2026`: for a control too narrow for the long form.
+function formatShortMonth(month: string, locale: Locale): string {
+  return monthAndYear(month, locale, "short");
 }
 
 // `12/22` or `22/12`.
@@ -95,6 +104,7 @@ export {
   format as formatCalendarDate,
   formatDayMonth,
   formatMonth,
+  formatShortMonth,
   formatTypedDate,
   monthOf,
   monthWeeks,

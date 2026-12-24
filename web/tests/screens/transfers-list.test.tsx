@@ -17,6 +17,8 @@ const rows = () => screen.findByRole("button", { name: `Actions for ${row}` });
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 const tab = (name: string) => screen.getByRole("radio", { name });
 
+const methodFilter = /^Method:/u;
+
 describe("the transfers tab", () => {
   it("lists from and to with the amount, without accessibility violations", async () => {
     const { container, sent } = show();
@@ -47,7 +49,7 @@ describe("the transfers tab", () => {
     expect(address.has("kind")).toBe(false);
     expect(address.has("method")).toBe(false);
     expect(screen.queryByRole("combobox", { name: "Kind" })).toBeNull();
-    expect(screen.queryByText("All methods")).toBeNull();
+    expect(screen.queryByRole("button", { name: methodFilter })).toBeNull();
 
     fireEvent.click(tab("Entries"));
     await screen.findByText("Padaria Central");

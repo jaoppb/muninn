@@ -91,6 +91,20 @@ describe("an expense charged on a card", () => {
   });
 });
 
+describe("the filter row at rest", () => {
+  it("reads the period and the unused filters short enough for one line", async () => {
+    show({}, "/entries?period=all");
+    await screen.findByText("Padaria Central");
+
+    const period = select("Period");
+    expect(period.selectedOptions[0]?.textContent).toBe("All time");
+    expect([...period.options].map((option) => option.textContent)).toContain("Dec 2026");
+    for (const name of ["Account", "Tag", "Method"]) {
+      expect(screen.getByRole("button", { name: `${name}: All` })).toBeTruthy();
+    }
+  });
+});
+
 describe("filtering the entries", () => {
   it("opens already searching what the address asks", async () => {
     const { sent } = show({}, "/entries?search=pada");
@@ -106,9 +120,9 @@ describe("filtering the entries", () => {
     await screen.findByText("Padaria Central");
 
     fireEvent.change(select("Kind"), { target: { value: "income" } });
-    fireEvent.click(screen.getByRole("button", { name: "Account: All accounts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Account: All" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Antiga" }));
-    fireEvent.click(screen.getByRole("button", { name: "Tag: All tags" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tag: All" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "viagem" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Show voided" }));
     fireEvent.input(screen.getByLabelText("Search"), { target: { value: "pada" } });
@@ -208,8 +222,8 @@ describe("the entries list and the person", () => {
 
     await screen.findByText("Padaria Central");
 
-    expect(screen.getByRole("button", { name: "Conta: Todas as contas" })).toBeTruthy();
-    expect(select("Período").selectedOptions[0]?.textContent).toBe("Dezembro de 2026");
+    expect(screen.getByRole("button", { name: "Conta: Todas" })).toBeTruthy();
+    expect(select("Período").selectedOptions[0]?.textContent).toBe("Dez. de 2026");
   });
 
   it("comes back to the filtered list after signing in", async () => {
