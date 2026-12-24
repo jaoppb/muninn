@@ -1,11 +1,11 @@
 //! The JSON of the statements due and the transfers of a month.
 
-use muninn_shared::http::{LookResource, MoneyAmount};
+use muninn_shared::http::{LookResource, MoneyAmount, Timestamp};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use super::wire::{MonthLabel, archived_flag, bank_label, label};
-use crate::domain::{Falling, Party, Standing, Status, Transfer};
+use super::wire::{MonthLabel, archived_at, bank_label, label};
+use crate::domain::{Falling, Party, Status, Transfer};
 
 /// Where a statement stands.
 #[derive(Serialize, ToSchema)]
@@ -38,15 +38,16 @@ pub(super) struct MonthStatementCard {
     bank: MonthLabel,
 }
 
-/// The current name, icon and color of the card, and whether it is archived.
+/// The current name, icon and color of the card, and when it was archived.
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthStatementName {
     name: String,
     #[serde(flatten)]
     look: LookResource,
-    #[serde(rename = "archived", serialize_with = "archived_flag")]
-    #[schema(value_type = bool)]
-    standing: Standing,
+    /// When it was archived, `null` while it is not.
+    #[serde(rename = "archivedAt")]
+    #[schema(required = true)]
+    archived_at: Option<Timestamp>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -104,7 +105,7 @@ impl From<&Falling> for MonthStatement {
                 named: MonthStatementName {
                     name: card.label().title().as_str().to_owned(),
                     look: card.label().look().into(),
-                    standing: card.label().standing(),
+                    archived_at: archived_at(card.label().standing()),
                 },
                 bank: bank_label(card),
             },

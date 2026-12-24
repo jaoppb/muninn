@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server};
+use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -90,12 +90,12 @@ fn resource(version: u64, name: &str, balance: i64) -> Value {
     json!({
         "id": FIRST,
         "name": name,
-        "bank": {"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "color": null, "archived": false},
+        "bank": {"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "color": null, "archivedAt": null},
         "icon": null,
         "color": null,
         "opening": opened(&brl(balance)),
         "balance": brl(balance),
-        "archived": false,
+        "archivedAt": null,
         "version": version,
     })
 }
@@ -118,7 +118,7 @@ fn renamed_corrected_and_archived(ana: &Signed<'_>) -> Outcome<[Value; 3]> {
 
 #[test]
 fn a_person_opens_renames_corrects_archives_and_reads_an_account() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let created = ana.open(opening(FIRST)).unwrap();
     assert_eq!(created.status, StatusCode::CREATED);
@@ -127,7 +127,7 @@ fn a_person_opens_renames_corrects_archives_and_reads_an_account() {
     assert_eq!(header(&created, "etag"), Some("\"1\""));
     assert_eq!(created.body, resource(1, "Conta", -2500));
     let changed = renamed_corrected_and_archived(&ana).unwrap();
-    let archived = with(resource(4, "Nova", 900), "archived", json!(true));
+    let archived = with(resource(4, "Nova", 900), "archivedAt", json!(WHEN));
     let expected = [
         resource(2, "Nova", -2500),
         resource(3, "Nova", 900),
@@ -139,7 +139,7 @@ fn a_person_opens_renames_corrects_archives_and_reads_an_account() {
 
 #[test]
 fn the_list_is_paged_newest_first_and_keeps_archived_accounts() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.open(opening(FIRST)).unwrap();
     ana.open(opening(SECOND)).unwrap();
@@ -149,7 +149,7 @@ fn the_list_is_paged_newest_first_and_keeps_archived_accounts() {
     assert_eq!(first.body["items"][0]["id"], SECOND);
     assert_eq!(first.body["next"], SECOND);
     let rest = ana.get(&format!("?limit=1&cursor={SECOND}")).unwrap();
-    assert_eq!(rest.body["items"][0]["archived"], true);
+    assert_eq!(rest.body["items"][0]["archivedAt"], WHEN);
     assert_eq!(rest.body["next"], Value::Null);
 }
 
@@ -219,7 +219,7 @@ fn refused_reads(ana: &Signed<'_>) -> Outcome<Refusals> {
 
 #[test]
 fn a_refused_request_answers_a_stable_code() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.open(opening(FIRST)).unwrap();
     let refusals = [
@@ -235,7 +235,7 @@ fn a_refused_request_answers_a_stable_code() {
 
 #[test]
 fn another_person_cannot_see_or_change_an_account() {
-    let server = server(Registration::Open).unwrap();
+    let server = frozen(Registration::Open).unwrap();
     let ana = signed(&server, HER).unwrap();
     let bia = signed(&server, HIM).unwrap();
     ana.open(opening(FIRST)).unwrap();
@@ -246,5 +246,5 @@ fn another_person_cannot_see_or_change_an_account() {
     refused(&archived, StatusCode::NOT_FOUND, "not_found");
     assert_eq!(bia.get("").unwrap().body["items"], json!([]));
     let kept = ana.get(&format!("/{FIRST}")).unwrap();
-    assert_eq!(kept.body["archived"], false);
+    assert_eq!(kept.body["archivedAt"], Value::Null);
 }

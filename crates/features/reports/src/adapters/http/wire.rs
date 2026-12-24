@@ -3,7 +3,7 @@
 use std::borrow::Borrow;
 
 use muninn_core::money::{Money, MoneyError};
-use muninn_shared::http::{LookResource, MoneyAmount};
+use muninn_shared::http::{LookResource, MoneyAmount, Timestamp};
 use serde::{Serialize, Serializer};
 use utoipa::ToSchema;
 
@@ -30,9 +30,10 @@ pub(super) struct MonthLabel {
     name: String,
     #[serde(flatten)]
     look: LookResource,
-    #[serde(rename = "archived", serialize_with = "archived_flag")]
-    #[schema(value_type = bool)]
-    standing: Standing,
+    /// When it was archived, `null` while it is not.
+    #[serde(rename = "archivedAt")]
+    #[schema(required = true)]
+    archived_at: Option<Timestamp>,
 }
 
 /// The entries with one tag.
@@ -127,7 +128,7 @@ pub(super) fn label(record_id: String, label: &Label) -> MonthLabel {
         record_id,
         name: label.title().as_str().to_owned(),
         look: label.look().into(),
-        standing: label.standing(),
+        archived_at: archived_at(label.standing()),
     }
 }
 
@@ -137,11 +138,11 @@ pub(super) fn bank_label(card: &Card) -> MonthLabel {
     label(bank.bank_id().to_string(), bank.label())
 }
 
-pub(super) fn archived_flag<S: Serializer>(
-    standing: impl Borrow<Standing>,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    serializer.serialize_bool(*standing.borrow() == Standing::Archived)
+pub(super) fn archived_at(standing: Standing) -> Option<Timestamp> {
+    match standing {
+        Standing::Active => None,
+        Standing::Archived(since) => Some(since.into()),
+    }
 }
 
 pub(super) fn overlap_flag<S: Serializer>(

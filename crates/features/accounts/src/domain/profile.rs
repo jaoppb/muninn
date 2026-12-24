@@ -1,5 +1,6 @@
 //! A bank account as read back.
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::StreamVersion;
 use muninn_core::ids::UserId;
 use muninn_core::ownership::Owned;
@@ -45,6 +46,7 @@ pub struct AccountProfile {
     key: AccountKey,
     account: BankAccount,
     version: StreamVersion,
+    archived_at: Option<Instant>,
 }
 
 impl AccountProfile {
@@ -55,7 +57,21 @@ impl AccountProfile {
             key,
             account,
             version,
+            archived_at: None,
         }
+    }
+
+    /// The same account, archived since `archived_at`.
+    #[must_use]
+    pub const fn since(mut self, archived_at: Option<Instant>) -> Self {
+        self.archived_at = archived_at;
+        self
+    }
+
+    /// When it was archived, `None` while it is not.
+    #[must_use]
+    pub const fn archived_at(&self) -> Option<Instant> {
+        self.archived_at
     }
 
     /// Which account, of whom.

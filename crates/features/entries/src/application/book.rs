@@ -231,10 +231,12 @@ impl<R: ItemRepository> ItemBook<R> {
         let Current { profile, request } = current;
         let item = profile.item().clone().after(&event)?;
         let change = self.change(request, event);
+        let happened = change.context().occurred_at();
+        let since = change.event().archival(profile.archived_at(), happened);
         let expected = ExpectedVersion::Exact(profile.version());
         self.items.write(change.expecting(expected)).await?;
         let version = profile.version().advanced_by(1);
         let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
-        Ok(ItemProfile::new(profile.key(), item, version))
+        Ok(ItemProfile::new(profile.key(), item, version).since(since))
     }
 }

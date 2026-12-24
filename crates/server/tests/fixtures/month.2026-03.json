@@ -46,7 +46,7 @@
           "name": "BRL",
           "icon": null,
           "color": null,
-          "archived": false,
+          "archivedAt": null,
           "income": {
             "minorUnits": 40,
             "currency": "BRL"
@@ -104,7 +104,7 @@
           "name": "Food",
           "icon": null,
           "color": null,
-          "archived": false,
+          "archivedAt": null,
           "income": {
             "minorUnits": 0,
             "currency": "USD"
@@ -145,7 +145,7 @@
           "name": "USD",
           "icon": null,
           "color": null,
-          "archived": false,
+          "archivedAt": null,
           "income": {
             "minorUnits": 0,
             "currency": "USD"
@@ -195,7 +195,7 @@
             "name": "Food",
             "icon": null,
             "color": null,
-            "archived": false,
+            "archivedAt": null,
             "amount": {
               "minorUnits": 25,
               "currency": "USD"

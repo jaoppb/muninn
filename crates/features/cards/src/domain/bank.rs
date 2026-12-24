@@ -1,5 +1,6 @@
 //! The bank a card is at, its product there and the last 4 digits of its number.
 
+use muninn_core::calendar::Instant;
 use std::fmt;
 
 use muninn_core::typed_id;
@@ -135,8 +136,8 @@ impl CardBank {
 pub enum BankState {
     /// It does.
     Active,
-    /// Only the cards that have it keep it.
-    Archived,
+    /// Only the cards that have it keep it, as they have since this instant.
+    Archived(Instant),
 }
 
 /// A name of a bank or of a product, as its owner recorded it. It never prints in `Debug`.

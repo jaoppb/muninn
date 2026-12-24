@@ -18,7 +18,7 @@ const PURCHASES: &str = "SELECT kind, entry_id, card_id, signed_minor_units, cur
     FROM reports_entries
     WHERE owner_id = ?1 AND card_id IS NOT NULL AND voided = 0 AND date <= ?2 || '-31'";
 
-const TAGS: &str = "SELECT tags.tag_id, tags.name, tags.archived, tags.icon, tags.color
+const TAGS: &str = "SELECT tags.tag_id, tags.name, tags.archived_at, tags.icon, tags.color
     FROM reports_entry_tags AS tagged
     JOIN reports_tags AS tags ON tags.tag_id = tagged.tag_id AND tags.owner_id = ?1
     WHERE tagged.kind = ?2 AND tagged.entry_id = ?3";

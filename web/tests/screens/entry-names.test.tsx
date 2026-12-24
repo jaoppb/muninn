@@ -39,7 +39,7 @@ describe("switching between expense and income", () => {
 describe("with no open account", () => {
   it("opens one first and comes back to the form", async () => {
     const opened = account("new", "Carteira");
-    const old = page([account("z", "Old", { archived: true })]);
+    const old = page([account("z", "Old", { archivedAt: "2026-03-10T12:30:05.007Z" })]);
     await add({
       // The page behind reads first, then the form.
       "GET /accounts": [old, old, page([opened])],

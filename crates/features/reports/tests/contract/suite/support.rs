@@ -39,6 +39,9 @@ pub(super) fn run<T>(future: impl Future<Output = T>) -> Outcome<T> {
     Ok(tokio::runtime::Runtime::new()?.block_on(future))
 }
 
+/// When the events of a world are told.
+pub(super) const TOLD: Instant = Instant::from_unix_millis(1);
+
 pub(super) fn new_id() -> Uuid {
     UuidV7Ids.next_uuid()
 }
@@ -87,7 +90,7 @@ where
         Err(LoadError::NotFound) => ExpectedVersion::NoStream,
         Err(error) => return Err(error.into()),
     };
-    let context = EventContext::new(owner, Instant::from_unix_millis(1), UuidV7Ids.generate());
+    let context = EventContext::new(owner, TOLD, UuidV7Ids.generate());
     let write = StreamWrite::new(expected, NonEmpty::new(event), context);
     stream.append(target(identity), write).await?;
     Ok(())
@@ -138,7 +141,7 @@ async fn summed<V: MonthViews>(views: V, query: MonthQuery) -> Outcome<MonthRepo
 impl Person {
     pub(super) async fn account(&self, account: Uuid, event: AccountEvent) -> Outcome<()> {
         let key = BankAccountId::from(account);
-        let stream = Stream::new(self.owner, account.into());
+        let stream = Stream::new(self.owner, account.into()).dated(TOLD);
         match &self.world {
             World::Memory(months) => months.account(stream, &event),
             World::Sqlite(store) => to_account(store, (self.owner, key, event)).await?,
@@ -157,7 +160,7 @@ impl Person {
 
     pub(super) async fn transfer(&self, transfer: Uuid, event: TransferEvent) -> Outcome<()> {
         let key = TransferId::from(transfer);
-        let stream = Stream::new(self.owner, key);
+        let stream = Stream::new(self.owner, key).dated(TOLD);
         match &self.world {
             World::Memory(months) => months.transfer(stream, &event),
             World::Sqlite(store) => to_transfer(store, (self.owner, key, event)).await?,
@@ -167,7 +170,7 @@ impl Person {
 
     pub(super) async fn tag(&self, tag: Uuid, event: ItemEvent) -> Outcome<()> {
         let key = TagId::from(tag);
-        let stream = Stream::new(self.owner, tag.into());
+        let stream = Stream::new(self.owner, tag.into()).dated(TOLD);
         match &self.world {
             World::Memory(months) => months.tag(stream, &event),
             World::Sqlite(store) => to_tag(store, (self.owner, key, event)).await?,
@@ -185,7 +188,7 @@ impl Person {
     pub(super) async fn expense(&self, entry: Uuid, act: Act<'_>) -> Outcome<()> {
         let event = event::<ExpenseKind>(act)?;
         let entry = EntryId::from(entry);
-        let stream = Stream::new(self.owner, entry);
+        let stream = Stream::new(self.owner, entry).dated(TOLD);
         match &self.world {
             World::Memory(months) => months.entry(stream, &event),
             World::Sqlite(store) => to_expense(store, (self.owner, entry, event)).await?,
@@ -196,7 +199,7 @@ impl Person {
     pub(super) async fn income(&self, entry: Uuid, act: Act<'_>) -> Outcome<()> {
         let event = event::<IncomeKind>(act)?;
         let entry = EntryId::from(entry);
-        let stream = Stream::new(self.owner, entry);
+        let stream = Stream::new(self.owner, entry).dated(TOLD);
         match &self.world {
             World::Memory(months) => months.entry(stream, &event),
             World::Sqlite(store) => to_income(store, (self.owner, entry, event)).await?,

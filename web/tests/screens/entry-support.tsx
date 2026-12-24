@@ -10,7 +10,7 @@ const savings = account("b", "Poupança");
 
 const page = (items: unknown[]) => answer({ items, next: null });
 
-const named = (id: string, name: string) => ({ id, name, archived: false, version: 1 });
+const named = (id: string, name: string) => ({ id, name, archivedAt: null, version: 1 });
 
 const plain = (text: string): string =>
   text
@@ -20,7 +20,7 @@ const plain = (text: string): string =>
 
 interface Stocked {
   readonly name: string;
-  readonly archived: boolean;
+  readonly archivedAt: string | null;
 }
 
 // A list as the server answers it: `archived`, `search` and `limit` apply.
@@ -32,7 +32,7 @@ const stocked =
     const wanted = plain(query.get("search") ?? "");
     const found = items.filter(
       (item) =>
-        (archived === null || String(item.archived) === archived) &&
+        (archived === null || String(item.archivedAt !== null) === archived) &&
         plain(item.name).includes(wanted),
     );
     return page(found.slice(0, Number(query.get("limit") ?? "50")));

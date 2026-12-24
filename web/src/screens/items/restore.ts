@@ -74,7 +74,7 @@ async function archivedRefusal(asked: Asked, name: string): Promise<Refusal | un
   const search = name.trim();
   const found = await searchItems(api, catalog, { archived: true, search });
   const same = found.ok
-    ? found.data.find((item) => item.archived && folded(item.name) === folded(search))
+    ? found.data.find((item) => item.archivedAt !== null && folded(item.name) === folded(search))
     : undefined;
   return same === undefined
     ? undefined

@@ -1,9 +1,11 @@
 //! The in-memory fake of [`Accounts`]: queries fold the in-memory events.
 
 use std::cmp::Reverse;
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{
     Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
     NonEmpty, StreamRef, StreamWrite,
@@ -19,6 +21,7 @@ use crate::domain::{AccountKey, AccountProfile, BankAccount, BankAccountId};
 pub struct MemoryAccounts {
     events: MemoryEventStream<BankAccount>,
     opened: Arc<Mutex<Vec<AccountKey>>>,
+    archived: Arc<Mutex<HashMap<BankAccountId, Instant>>>,
 }
 
 impl fmt::Debug for MemoryAccounts {
@@ -46,14 +49,30 @@ impl MemoryAccounts {
         self.opened.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn archived(&self) -> MutexGuard<'_, HashMap<BankAccountId, Instant>> {
+        self.archived.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Keeps the time of the archiving, which the folded events do not carry.
+    fn stamp(&self, change: &AccountChange) {
+        let account_id = change.key().account_id();
+        let mut archived = self.archived();
+        let before = archived.remove(&account_id);
+        let happened = change.context().occurred_at();
+        let since = change.event().archival(before, happened);
+        archived.extend(since.map(|since| (account_id, since)));
+    }
+
     async fn folded(&self, key: AccountKey) -> Result<Option<AccountProfile>, PortError> {
         let stream = StreamRef::new(key.owner(), key.account_id());
-        match self.events.load(stream).await {
+        let found = match self.events.load(stream).await {
             Err(LoadError::NotFound) => Ok(None),
             other => other
                 .map_err(failed)
                 .and_then(|stream| profile(key, stream)),
-        }
+        }?;
+        let since = self.archived().get(&key.account_id()).copied();
+        Ok(found.map(|found| found.since(since)))
     }
 }
 
@@ -112,6 +131,7 @@ impl Accounts for MemoryAccounts {
         let stream = StreamRef::new(key.owner(), key.account_id());
         let appended = self.events.append(stream, write).await;
         appended.map_err(|error| refused(&change, error))?;
+        self.stamp(&change);
         new.then(|| self.opened().push(key));
         Ok(())
     }

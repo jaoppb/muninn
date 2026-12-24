@@ -1,6 +1,7 @@
 //! [`Banks`] over the read model and the event stream.
 
 use muninn_core::Uuid;
+use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::event_store::{
     AppendError, Cause, EventStream as _, ExpectedVersion, NonEmpty, StreamRef, StreamVersion,
@@ -19,7 +20,7 @@ use crate::domain::{
 };
 
 const SELECT: &str =
-    "SELECT bank_id, owner_id, name, icon, known_key, archived, version, color FROM banks_banks";
+    "SELECT bank_id, owner_id, name, icon, known_key, archived_at, version, color FROM banks_banks";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -51,7 +52,7 @@ fn details(row: &Row<'_>) -> rusqlite::Result<BankDetails> {
 
 fn bank(row: &Row<'_>) -> rusqlite::Result<Bank> {
     let bank = Bank::new(details(row)?);
-    if !row.get::<_, bool>(5)? {
+    if row.get::<_, Option<i64>>(5)?.is_none() {
         return Ok(bank);
     }
     let archived = bank.after(&BankEvent::Archived);
@@ -64,7 +65,8 @@ fn profile(row: &Row<'_>) -> rusqlite::Result<BankProfile> {
     let version = u64::try_from(row.get::<_, i64>(6)?).map_err(|error| invalid(6, error))?;
     let version = version.try_into().map_err(|error| invalid(6, error))?;
     let version = StreamVersion::new(version);
-    Ok(BankProfile::new(key, bank(row)?, version))
+    let since = row.get::<_, Option<i64>>(5)?.map(Instant::from_unix_millis);
+    Ok(BankProfile::new(key, bank(row)?, version).since(since))
 }
 
 fn select_by_id(connection: &Connection, bank_id: BankId) -> rusqlite::Result<Option<BankProfile>> {
@@ -103,7 +105,7 @@ fn select_page(
     page: &PageQuery,
 ) -> rusqlite::Result<Vec<BankProfile>> {
     let query = format!(
-        "{SELECT} WHERE owner_id = ?1 AND (?2 IS NULL OR archived = ?2)
+        "{SELECT} WHERE owner_id = ?1 AND (?2 IS NULL OR (archived_at IS NOT NULL) = ?2)
          AND (?3 IS NULL OR instr(name_key, ?3) > 0)
          AND (?4 IS NULL OR name_key >
               (SELECT name_key FROM banks_banks WHERE bank_id = ?4 AND owner_id = ?1))

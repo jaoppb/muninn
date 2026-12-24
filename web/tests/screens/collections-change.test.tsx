@@ -73,7 +73,7 @@ describe.each(kinds)("archiving a $one", (kind) => {
     const key = `POST ${api}/h/archive`;
     const { sent } = visit({
       [listKey]: page([home]),
-      [key]: answer(tag("h", "Casa", { archived: true, version: 2 })),
+      [key]: answer(tag("h", "Casa", { archivedAt: "2026-03-10T12:30:05.007Z", version: 2 })),
     });
 
     await choose("Casa", "Archive");
@@ -101,7 +101,10 @@ describe.each(kinds)("archiving a $one", (kind) => {
     "reads the list again when the server answers %s",
     async (code) => {
       const { sent } = visit({
-        [listKey]: [page([home]), page([tag("h", "Casa", { archived: true, version: 2 })])],
+        [listKey]: [
+          page([home]),
+          page([tag("h", "Casa", { archivedAt: "2026-03-10T12:30:05.007Z", version: 2 })]),
+        ],
         [`POST ${api}/h/archive`]: refusal(status.conflict, code),
       });
 

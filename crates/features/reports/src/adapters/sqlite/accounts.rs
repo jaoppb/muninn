@@ -7,6 +7,7 @@ use muninn_core::icon::Icon;
 use muninn_shared::store::events::StreamPosition;
 use rusqlite::{Transaction, params};
 
+use super::dated::Dated;
 use crate::adapters::changes::opening;
 use crate::domain::Opening;
 
@@ -27,8 +28,8 @@ fn insert(
         details.color().map(Color::key),
     ];
     let query = "INSERT INTO reports_accounts (account_id, owner_id, name, opening_minor_units,
-                 currency, opening_date, archived, icon, color)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7, ?8)";
+                 currency, opening_date, icon, color)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)";
     transaction.execute(query, row)
 }
 
@@ -50,10 +51,10 @@ fn correct(
 pub(super) fn apply(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
-    event: &AccountEvent,
+    dated: &Dated<AccountEvent>,
 ) -> Result<(), Cause> {
     let account_id = stream.stream_id().to_string();
-    match event {
+    match dated.event() {
         AccountEvent::Opened(details) => insert(transaction, stream, details),
         AccountEvent::Renamed(name) => transaction.execute(
             "UPDATE reports_accounts SET name = ?1 WHERE account_id = ?2",
@@ -69,8 +70,8 @@ pub(super) fn apply(
             params![color.map(Color::key), account_id],
         ),
         AccountEvent::Archived => transaction.execute(
-            "UPDATE reports_accounts SET archived = 1 WHERE account_id = ?1",
-            [&account_id],
+            "UPDATE reports_accounts SET archived_at = ?1 WHERE account_id = ?2",
+            params![dated.happened().unix_millis(), account_id],
         ),
     }?;
     Ok(())

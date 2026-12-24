@@ -1,6 +1,7 @@
 //! [`Cards`] over the read model and the event stream.
 
 use muninn_core::Uuid;
+use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::event_store::{
     AppendError, Cause, EventStream as _, ExpectedVersion, NonEmpty, StreamRef, StreamVersion,
@@ -19,7 +20,7 @@ use crate::domain::{
 };
 
 const SELECT: &str = "SELECT card_id, owner_id, name, bank_id, limit_minor_units, currency,
-    closing_day, due_day, archived, version, icon,
+    closing_day, due_day, archived_at, version, icon,
     product, last_four, color FROM cards_credit_cards";
 
 /// A column that does not hold what the adapter wrote.
@@ -78,7 +79,7 @@ fn icon(row: &Row<'_>) -> rusqlite::Result<Option<Icon>> {
 fn card(row: &Row<'_>) -> rusqlite::Result<CreditCard> {
     let card = CreditCard::new(details(row)?).drawn(icon(row)?);
     let card = card.tinted(optional(row, 13, Color::parse)?);
-    if !row.get::<_, bool>(8)? {
+    if row.get::<_, Option<i64>>(8)?.is_none() {
         return Ok(card);
     }
     let archived = card.after(&CardEvent::Archived);
@@ -91,7 +92,8 @@ fn profile(row: &Row<'_>) -> rusqlite::Result<CardProfile> {
     let version = u64::try_from(row.get::<_, i64>(9)?).map_err(|error| invalid(9, error))?;
     let version = version.try_into().map_err(|error| invalid(9, error))?;
     let version = StreamVersion::new(version);
-    Ok(CardProfile::new(key, card(row)?, version))
+    let since = row.get::<_, Option<i64>>(8)?.map(Instant::from_unix_millis);
+    Ok(CardProfile::new(key, card(row)?, version).since(since))
 }
 
 fn select_by_id(

@@ -17,11 +17,9 @@ use super::PlaceService;
 use super::extract::{Caller, Target};
 use super::handlers::item_handlers;
 use super::serve::{self, Kinded, NewItem, Renaming, answer, read};
-use super::wire::{
-    ChangeColorBody, ChangeIconBody, Listing, VersionBody, archived_flag, item_wire,
-};
+use super::wire::{ChangeColorBody, ChangeIconBody, Listing, VersionBody, item_wire};
 use crate::application::Page;
-use crate::domain::{ItemProfile, ItemState, PlaceKind};
+use crate::domain::{ItemProfile, PlaceKind};
 
 item_wire!(
     PlaceKind, CreatePlaceBody, RenamePlaceBody, PlaceResource, PlaceList, ListPlaces,
@@ -29,7 +27,7 @@ item_wire!(
     new: "A new place.",
     renamed: "Another name for a place.",
     one: "A place.",
-    archived: "An archived place stays on old expenses and is not offered for new ones.",
+    archived: "When it was archived, `null` while it is not. An archived place stays on old expenses and is not offered for new ones.",
     page: "A page of places, newest first.",
 );
 

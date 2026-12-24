@@ -1,9 +1,11 @@
 //! The in-memory fake of [`ItemRepository`]: queries fold the in-memory events.
 
 use std::cmp::Reverse;
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{
     Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
     NonEmpty, StreamRef, StreamWrite,
@@ -17,12 +19,15 @@ use crate::domain::{
     SourceKind, TagKind,
 };
 
+type Archivals<K> = HashMap<<K as ItemKind>::ItemId, Instant>;
+
 /// Items of one kind in memory. Clones share them.
 #[derive(Clone)]
 pub struct MemoryItems<K: ItemKind> {
     events: MemoryEventStream<Item<K>>,
     created: Arc<Mutex<Vec<ItemKey<K>>>>,
     writer: Arc<tokio::sync::Mutex<()>>,
+    archived: Arc<Mutex<Archivals<K>>>,
 }
 
 /// Tags in memory.
@@ -38,6 +43,7 @@ impl<K: ItemKind> Default for MemoryItems<K> {
             events: MemoryEventStream::default(),
             created: Arc::default(),
             writer: Arc::default(),
+            archived: Arc::default(),
         }
     }
 }
@@ -98,14 +104,30 @@ impl<K: ItemKind> MemoryItems<K> {
         self.created.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn archived(&self) -> MutexGuard<'_, Archivals<K>> {
+        self.archived.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Keeps the time of the archiving, which the folded events do not carry.
+    fn stamp(&self, change: &ItemChange<K>) {
+        let item_id = change.key().item_id();
+        let mut archived = self.archived();
+        let before = archived.remove(&item_id);
+        let happened = change.context().occurred_at();
+        let since = change.event().archival(before, happened);
+        archived.extend(since.map(|since| (item_id, since)));
+    }
+
     async fn folded(&self, key: ItemKey<K>) -> Result<Option<ItemProfile<K>>, PortError> {
         let stream = StreamRef::new(key.owner(), key.item_id());
-        match self.events.load(stream).await {
+        let found = match self.events.load(stream).await {
             Err(LoadError::NotFound) => Ok(None),
             other => other
                 .map_err(failed)
                 .and_then(|stream| profile(key, stream)),
-        }
+        }?;
+        let since = self.archived().get(&key.item_id()).copied();
+        Ok(found.map(|found| found.since(since)))
     }
 
     async fn every(&self, owner: UserId) -> Result<Vec<ItemProfile<K>>, PortError> {
@@ -185,6 +207,7 @@ impl<K: ItemKind> ItemRepository for MemoryItems<K> {
         let writing = self.writer.lock().await;
         self.name_is_free(&change).await?;
         self.append(&change).await?;
+        self.stamp(&change);
         let new = change.expected() == ExpectedVersion::NoStream;
         new.then(|| self.created().push(change.key()));
         drop(writing);

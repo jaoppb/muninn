@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{HER, HIM, PASSWORD, Person, Server, refused, server};
+use support::server::{HER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -71,7 +71,7 @@ impl Signed<'_> {
 
 #[test]
 fn a_person_sees_the_known_banks_with_their_icons_and_products() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let listed = ana.get("?limit=100").unwrap();
     assert_eq!(listed.status, StatusCode::OK, "{}", listed.body);
@@ -81,12 +81,12 @@ fn a_person_sees_the_known_banks_with_their_icons_and_products() {
 
 #[test]
 fn a_known_bank_answers_its_icon_key_and_products() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let nubank = ana.named("Nubank").unwrap();
     assert_eq!(nubank["icon"], "brand-nubank");
     assert_eq!(nubank["known"], "nubank");
-    assert_eq!(nubank["archived"], false);
+    assert_eq!(nubank["archivedAt"], Value::Null);
     assert_eq!(nubank["version"], 1);
     let product = json!({"key": "ultravioleta", "name": "Ultravioleta"});
     assert_eq!(nubank["products"][2], product);
@@ -94,7 +94,7 @@ fn a_known_bank_answers_its_icon_key_and_products() {
 
 #[test]
 fn a_known_bank_without_card_products_answers_none() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let wise = ana.named("Wise").unwrap();
     assert_eq!(
@@ -105,7 +105,7 @@ fn a_known_bank_without_card_products_answers_none() {
 
 #[test]
 fn a_bank_is_created_searched_and_paged() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let made = ana
         .create(json!({"id": MINE, "name": "Banco da Vila"}))
@@ -123,7 +123,7 @@ fn a_bank_is_created_searched_and_paged() {
 
 #[test]
 fn a_bank_is_renamed_redrawn_archived_and_brought_back() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let nubank = ana.named("Nubank").unwrap();
     let bank = nubank["id"].as_str().unwrap();
@@ -135,9 +135,9 @@ fn a_bank_is_renamed_redrawn_archived_and_brought_back() {
     let drawn = ana.act(&format!("{bank}/change-icon"), body).unwrap();
     assert_eq!(drawn.body["icon"], Value::Null, "{}", drawn.body);
     let archived = ana.act(&format!("{bank}/archive"), json!({"version": 3}));
-    assert_eq!(archived.unwrap().body["archived"], true);
+    assert_eq!(archived.unwrap().body["archivedAt"], WHEN);
     let restored = ana.act(&format!("{bank}/unarchive"), json!({"version": 4}));
-    assert_eq!(restored.unwrap().body["archived"], false);
+    assert_eq!(restored.unwrap().body["archivedAt"], Value::Null);
     assert_eq!(ana.get(&format!("/{bank}")).unwrap().body["version"], 5);
     assert_eq!(
         ana.get("?limit=100").unwrap().body["items"]
@@ -150,7 +150,7 @@ fn a_bank_is_renamed_redrawn_archived_and_brought_back() {
 
 #[test]
 fn a_refused_creation_answers_a_stable_code() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.create(json!({"id": MINE, "name": "Mine"})).unwrap();
     let cases = [
@@ -172,7 +172,7 @@ fn a_refused_creation_answers_a_stable_code() {
 
 #[test]
 fn a_refused_action_answers_a_stable_code() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.create(json!({"id": MINE, "name": "Mine"})).unwrap();
     let act = |action: &str, version: u64| {
@@ -192,7 +192,7 @@ fn a_refused_action_answers_a_stable_code() {
 
 #[test]
 fn another_persons_bank_answers_as_a_missing_one() {
-    let server = server(Registration::Open).unwrap();
+    let server = frozen(Registration::Open).unwrap();
     let ana = signed(&server, HER).unwrap();
     let bia = signed(&server, HIM).unwrap();
     ana.create(json!({"id": MINE, "name": "Mine"})).unwrap();

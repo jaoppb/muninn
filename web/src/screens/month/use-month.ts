@@ -31,7 +31,7 @@ async function find(api: Api, month: string): Promise<Found> {
   }
   // A month before the first account has no currency either: only the accounts can tell.
   return accounts.ok
-    ? { status: "empty", noAccount: accounts.data.every((account) => account.archived) }
+    ? { status: "empty", noAccount: accounts.data.every((account) => account.archivedAt !== null) }
     : failed;
 }
 

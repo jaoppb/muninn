@@ -5,13 +5,13 @@ use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
 use muninn_core::money::Money;
 use muninn_shared::http::{
-    ColorKey, ErrorCode, Failure, IconKey, LookResource, MoneyAmount, MoneyInput, etag,
+    ColorKey, ErrorCode, Failure, IconKey, LookResource, MoneyAmount, MoneyInput, Timestamp, etag,
 };
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::application::{AccountBalance, LinkedBank, Page};
-use crate::domain::{AccountName, AccountState, BankState, Opening};
+use crate::domain::{AccountName, BankState, Opening};
 
 /// The opening of a new account.
 #[derive(Deserialize, ToSchema)]
@@ -85,34 +85,6 @@ pub(super) struct AccountVersionBody {
     pub(super) version: Option<u64>,
 }
 
-/// Serializes the state as the boolean `archived`.
-mod archived_flag {
-    use serde::Serializer;
-
-    use crate::domain::AccountState;
-
-    pub(super) fn serialize<S: Serializer>(
-        state: impl std::borrow::Borrow<AccountState>,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bool(*state.borrow() == AccountState::Archived)
-    }
-}
-
-/// Serializes the state of a bank as the boolean `archived`.
-mod archived_bank {
-    use serde::Serializer;
-
-    use crate::domain::BankState;
-
-    pub(super) fn serialize<S: Serializer>(
-        state: impl std::borrow::Borrow<BankState>,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bool(*state.borrow() == BankState::Archived)
-    }
-}
-
 /// The bank an account is held at.
 #[derive(Serialize, ToSchema)]
 pub(super) struct AccountBankResource {
@@ -122,10 +94,10 @@ pub(super) struct AccountBankResource {
     /// The icon is what an account with none of its own is drawn as.
     #[serde(flatten)]
     look: LookResource,
-    /// An archived bank takes no new account.
-    #[serde(rename = "archived", serialize_with = "archived_bank::serialize")]
-    #[schema(value_type = bool)]
-    state: BankState,
+    /// When it was archived, `null` while it is not. An archived bank takes no new account.
+    #[serde(rename = "archivedAt")]
+    #[schema(required = true)]
+    archived_at: Option<Timestamp>,
 }
 
 impl From<&LinkedBank> for AccountBankResource {
@@ -134,7 +106,10 @@ impl From<&LinkedBank> for AccountBankResource {
             bank_id: bank.bank_id().to_string(),
             name: bank.title().as_str().to_owned(),
             look: bank.look().into(),
-            state: bank.state(),
+            archived_at: match bank.state() {
+                BankState::Active => None,
+                BankState::Archived(since) => Some(since.into()),
+            },
         }
     }
 }
@@ -153,10 +128,11 @@ pub(super) struct AccountLabels {
 /// Where the account stands.
 #[derive(Serialize, ToSchema)]
 pub(super) struct AccountStanding {
-    /// An archived account keeps its history and takes no new entries.
-    #[serde(rename = "archived", serialize_with = "archived_flag::serialize")]
-    #[schema(value_type = bool)]
-    state: AccountState,
+    /// When it was archived, `null` while it is not. An archived account keeps its history and
+    /// takes no new entries.
+    #[serde(rename = "archivedAt")]
+    #[schema(required = true)]
+    archived_at: Option<Timestamp>,
     version: u64,
 }
 
@@ -189,7 +165,7 @@ impl From<&AccountBalance> for AccountResource {
             },
             balance: found.balance().into(),
             standing: AccountStanding {
-                state: profile.account().state(),
+                archived_at: profile.archived_at().map(Timestamp::from),
                 version: profile.version().get().get(),
             },
         }

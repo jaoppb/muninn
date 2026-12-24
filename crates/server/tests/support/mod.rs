@@ -123,5 +123,8 @@ pub mod http;
 /// A wired server.
 pub mod server;
 
+/// A server whose clock stands still.
+pub mod frozen;
+
 /// Requests header by header.
 pub mod raw;

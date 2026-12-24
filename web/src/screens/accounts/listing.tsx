@@ -67,12 +67,13 @@ function Empty({ onOpen }: { onOpen: () => void }): VNode {
 function Card({ account, choices }: { account: Account; choices: Choices }): VNode {
   const { t } = useI18n();
   // The server refuses every change to an archived account, so it offers none.
-  const actions = account.archived
-    ? []
-    : [
-        { label: t("account.rename"), onSelect: () => choices.onRename(account) },
-        { label: t("account.archive"), onSelect: () => choices.onArchive(account) },
-      ];
+  const actions =
+    account.archivedAt === null
+      ? [
+          { label: t("account.rename"), onSelect: () => choices.onRename(account) },
+          { label: t("account.archive"), onSelect: () => choices.onArchive(account) },
+        ]
+      : [];
   return (
     <li class="flex flex-col *:flex-1">
       <AccountCard
@@ -81,7 +82,7 @@ function Card({ account, choices }: { account: Account; choices: Choices }): VNo
         icon={shownIcon(account)}
         color={shownColor(account)}
         balance={account.balance}
-        archived={account.archived}
+        archived={account.archivedAt !== null}
         actions={actions}
       />
     </li>
@@ -101,8 +102,8 @@ function Cards({ accounts, choices }: { accounts: readonly Account[]; choices: C
 function AccountSet(props: { accounts: readonly Account[]; choices: Choices }): VNode {
   const { t } = useI18n();
   const { accounts, choices } = props;
-  const open = accounts.filter((account) => !account.archived);
-  const archived = accounts.filter((account) => account.archived);
+  const open = accounts.filter((account) => account.archivedAt === null);
+  const archived = accounts.filter((account) => account.archivedAt !== null);
   return (
     <>
       <div class="flex flex-col md:absolute md:top-8 md:right-8">

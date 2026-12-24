@@ -20,7 +20,9 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{ANA_ID, HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server};
+use support::server::{
+    ANA_ID, HER, HER_INTER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused,
+};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -124,7 +126,7 @@ fn old_account(server: &Server, institution: &'static str) -> Outcome<String> {
 
 #[test]
 fn an_account_is_opened_only_at_an_active_bank_of_the_person() {
-    let server = server(Registration::Open).unwrap();
+    let server = frozen(Registration::Open).unwrap();
     let ana = signed(&server, HER).unwrap();
     let bia = signed(&server, HIM).unwrap();
     ana.bank("", json!({"id": BANK, "name": "Coop"})).unwrap();
@@ -142,7 +144,7 @@ fn an_account_is_opened_only_at_an_active_bank_of_the_person() {
 
 #[test]
 fn an_opening_names_its_bank_by_id_only() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let worded = ana.open(ACCOUNT, "inter").unwrap();
     refused(&worded, StatusCode::BAD_REQUEST, "invalid_request");
@@ -154,7 +156,7 @@ fn an_opening_names_its_bank_by_id_only() {
 
 #[test]
 fn an_account_answers_its_bank_as_it_is_now() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.bank("", json!({"id": BANK, "name": "Coop"})).unwrap();
     let opened = ana.open(ACCOUNT, BANK).unwrap();
@@ -167,13 +169,13 @@ fn an_account_answers_its_bank_as_it_is_now() {
     ana.bank(&format!("/{BANK}/archive"), json!({"version": 2}))
         .unwrap();
     let found = ana.get(&format!("/accounts/{ACCOUNT}")).unwrap();
-    let bank = json!({"id": BANK, "name": "Nova", "icon": null, "color": null, "archived": true});
+    let bank = json!({"id": BANK, "name": "Nova", "icon": null, "color": null, "archivedAt": WHEN});
     assert_eq!(found["bank"], bank);
 }
 
 #[test]
 fn an_old_account_keeps_its_institution_as_its_bank() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let known = old_account(&server, "Banco Inter").unwrap();
     let own = old_account(&server, "Cooperativa").unwrap();

@@ -4,6 +4,7 @@ use muninn_accounts::application::{
     AccountBalance, AccountRefusal, Accounts, Standing, WriteError,
 };
 use muninn_accounts::domain::{AccountError, AccountKey, AccountState};
+use muninn_core::calendar::Instant;
 
 use super::support::{
     Book, Outcome, details, edit, ensure, memory, name, open, opening, request, run, seen, sqlite,
@@ -69,6 +70,8 @@ async fn the_same_values_again_record_nothing<R: Accounts>(book: Book<R>) -> Out
 async fn an_archived_account_is_readable_and_final<R: Accounts>(book: Book<R>) -> Outcome<()> {
     let opened = open(&book, user(), "Conta").await?;
     let closed = book.archive(edit(&opened)).await?;
+    let since = closed.profile().archived_at();
+    ensure!(since == Some(Instant::from_unix_millis(1_000)), "not dated")?;
     ensure!(
         book.get(seen(opened.profile().key())).await? == closed,
         "not read"

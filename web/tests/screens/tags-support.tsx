@@ -8,12 +8,12 @@ const listKey = "GET /tags";
 const createKey = "POST /tags";
 
 function tag(id: string, name: string, more: Record<string, unknown> = {}) {
-  return { id, name, icon: null, archived: false, version: 1, ...more };
+  return { id, name, icon: null, archivedAt: null, version: 1, ...more };
 }
 
 const groceries = tag("g", "Mercado", { icon: "supermarket" });
 const home = tag("h", "Casa");
-const works = tag("w", "Reforma", { archived: true, version: 2 });
+const works = tag("w", "Reforma", { archivedAt: "2026-03-10T12:30:05.007Z", version: 2 });
 
 const page = (items: unknown[], next: string | null = null) => answer({ items, next });
 

@@ -14,7 +14,7 @@ const bank = (id: string, name: string, icon: string | null = null) => ({
   id,
   name,
   icon,
-  archived: false,
+  archivedAt: null,
 });
 
 function account(id: string, name: string, more: Record<string, unknown> = {}) {
@@ -24,7 +24,7 @@ function account(id: string, name: string, more: Record<string, unknown> = {}) {
     bank: bank("n1", "Nubank"),
     opening: { balance: { minorUnits: 100, currency: "BRL" }, date: "2026-12-22" },
     balance: { minorUnits: 421_075, currency: "BRL" },
-    archived: false,
+    archivedAt: null,
     version: 1,
     ...more,
   };

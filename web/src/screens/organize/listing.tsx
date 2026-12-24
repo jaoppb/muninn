@@ -66,7 +66,7 @@ function Rows({ collection, label, items, choices }: RowsProps): VNode {
     { label: t("item.rename"), onSelect: () => choices.onRename(item) },
     { label: t("item.change_icon"), onSelect: () => choices.onChangeIcon(item) },
     {
-      label: t(item.archived ? "item.unarchive" : "item.archive"),
+      label: t(item.archivedAt === null ? "item.archive" : "item.unarchive"),
       onSelect: () => choices.onToggle(item),
     },
   ];
@@ -79,7 +79,7 @@ function Rows({ collection, label, items, choices }: RowsProps): VNode {
             name={item.name}
             icon={item.icon}
             color={item.color}
-            archived={item.archived}
+            archived={item.archivedAt !== null}
             actions={actionsOf(item)}
           />
         </li>
@@ -92,8 +92,8 @@ function ItemSet(props: Omit<RowsProps, "label">): VNode {
   const { t, locale } = useI18n();
   const { collection, items, choices } = props;
   const sorted = [...items].sort((one, other) => one.name.localeCompare(other.name, locale));
-  const active = sorted.filter((item) => !item.archived);
-  const archived = sorted.filter((item) => item.archived);
+  const active = sorted.filter((item) => item.archivedAt === null);
+  const archived = sorted.filter((item) => item.archivedAt !== null);
   const heading = t(collection.words.archivedHeading);
   const shared = { collection, choices };
   return (

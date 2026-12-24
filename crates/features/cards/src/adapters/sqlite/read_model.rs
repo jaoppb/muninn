@@ -1,5 +1,6 @@
 //! `cards.credit_cards`: one row per card, from the card's own events.
 
+use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
@@ -49,9 +50,9 @@ fn insert(
         registration.color().map(Color::key),
     ];
     let query = "INSERT INTO cards_credit_cards (card_id, owner_id, name, bank_id,
-                 limit_minor_units, currency, closing_day, due_day, archived, version, icon,
+                 limit_minor_units, currency, closing_day, due_day, version, icon,
                  product, last_four, color)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?10, ?11, ?12, ?13)";
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -80,12 +81,17 @@ fn replace(
     Ok(())
 }
 
-fn archive(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(), Cause> {
+fn archive(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    since: Instant,
+) -> Result<(), Cause> {
     let row = params![
+        since.unix_millis(),
         i64::try_from(stream.version().get().get())?,
         stream.stream_id().to_string(),
     ];
-    let query = "UPDATE cards_credit_cards SET archived = 1, version = ?1 WHERE card_id = ?2";
+    let query = "UPDATE cards_credit_cards SET archived_at = ?1, version = ?2 WHERE card_id = ?3";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -144,7 +150,7 @@ impl ReadModel for CardsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        5
+        6
     }
 
     fn event_types(&self) -> &'static [&'static str] {
@@ -153,10 +159,11 @@ impl ReadModel for CardsReadModel {
 
     fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
         let stream = event.envelope().stream();
+        let happened = event.envelope().context().occurred_at();
         match decoded(event)? {
             CardEvent::Registered(registration) => registered(transaction, event, &registration),
             CardEvent::Edited(details) => edited(transaction, event, &details),
-            CardEvent::Archived => archive(transaction, stream),
+            CardEvent::Archived => archive(transaction, stream, happened),
             CardEvent::IconChanged(icon) => redraw(transaction, stream, icon),
             CardEvent::ColorChanged(color) => retint(transaction, stream, color),
         }

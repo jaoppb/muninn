@@ -1,5 +1,6 @@
 //! An item as read back.
 
+use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::event_store::StreamVersion;
 use muninn_core::icon::Icon;
@@ -49,13 +50,32 @@ pub struct ItemProfile<K: ItemKind> {
     key: ItemKey<K>,
     item: Item<K>,
     version: StreamVersion,
+    archived_at: Option<Instant>,
 }
 
 impl<K: ItemKind> ItemProfile<K> {
     /// The item `key` at `version`.
     #[must_use]
     pub const fn new(key: ItemKey<K>, item: Item<K>, version: StreamVersion) -> Self {
-        Self { key, item, version }
+        Self {
+            key,
+            item,
+            version,
+            archived_at: None,
+        }
+    }
+
+    /// The same item, archived since `archived_at`.
+    #[must_use]
+    pub const fn since(mut self, archived_at: Option<Instant>) -> Self {
+        self.archived_at = archived_at;
+        self
+    }
+
+    /// When it was archived, `None` while it is not.
+    #[must_use]
+    pub const fn archived_at(&self) -> Option<Instant> {
+        self.archived_at
     }
 
     /// Which item, of whom.

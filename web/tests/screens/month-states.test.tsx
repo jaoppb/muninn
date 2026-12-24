@@ -135,7 +135,7 @@ describe("an empty month", () => {
 describe("saving from Add", () => {
   it("reads the month again behind what is shown", async () => {
     const page = accountsPage(main);
-    const named = accountsPage({ id: "p", name: "Padaria", archived: false, version: 1 });
+    const named = accountsPage({ id: "p", name: "Padaria", archivedAt: null, version: 1 });
     visit({
       [monthKey(december)]: [
         report(december, reais),

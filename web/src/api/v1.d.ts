@@ -1207,8 +1207,7 @@ export interface components {
     schemas: {
         /** @description The bank an account is held at. */
         AccountBankResource: components["schemas"]["LookResource"] & {
-            /** @description An archived bank takes no new account. */
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             id: string;
             name: string;
         };
@@ -1241,8 +1240,7 @@ export interface components {
         };
         /** @description Where the account stands. */
         AccountStanding: {
-            /** @description An archived account keeps its history and takes no new entries. */
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             /** Format: int64 */
             version: number;
         };
@@ -1312,8 +1310,7 @@ export interface components {
         BankResource: components["schemas"]["BankIdentity"] & components["schemas"]["BankOrigin"] & components["schemas"]["BankStanding"];
         /** @description Where the bank stands. */
         BankStanding: {
-            /** @description An archived bank is not offered for new accounts and cards. */
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             /** Format: int64 */
             version: number;
         };
@@ -1327,7 +1324,7 @@ export interface components {
         };
         /** @description The bank of a card, as it is now. */
         CardBankResource: components["schemas"]["LookResource"] & {
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             id: string;
             name: string;
         };
@@ -1368,8 +1365,7 @@ export interface components {
         };
         /** @description Where the card stands. */
         CardStanding: {
-            /** @description An archived card keeps its history and takes no change. */
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             /** Format: int64 */
             version: number;
         };
@@ -1773,7 +1769,7 @@ export interface components {
         };
         /** @description A tag, an account, a card or a bank. */
         MonthLabel: components["schemas"]["LookResource"] & {
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             id: string;
             /** @description Its current name. */
             name: string;
@@ -1834,9 +1830,9 @@ export interface components {
             /** @description `YYYY-MM-DD`, in the month asked. */
             dueDate: string;
         };
-        /** @description The current name, icon and color of the card, and whether it is archived. */
+        /** @description The current name, icon and color of the card, and when it was archived. */
         MonthStatementName: components["schemas"]["LookResource"] & {
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             name: string;
         };
         MonthStatementOwed: {
@@ -2031,8 +2027,7 @@ export interface components {
         };
         /** @description A place. */
         PlaceResource: {
-            /** @description An archived place stays on old expenses and is not offered for new ones. */
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             color: components["schemas"]["Color"] | null;
             icon: components["schemas"]["Icon"] | null;
             id: string;
@@ -2199,8 +2194,7 @@ export interface components {
         };
         /** @description A source. */
         SourceResource: {
-            /** @description An archived source stays on old incomes and is not offered for new ones. */
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             color: components["schemas"]["Color"] | null;
             icon: components["schemas"]["Icon"] | null;
             id: string;
@@ -2256,8 +2250,7 @@ export interface components {
         };
         /** @description A tag. */
         TagResource: {
-            /** @description An archived tag stays on old entries and is not offered for new ones. */
-            archived: boolean;
+            archivedAt: components["schemas"]["Timestamp"] | null;
             color: components["schemas"]["Color"] | null;
             icon: components["schemas"]["Icon"] | null;
             id: string;
@@ -2265,6 +2258,11 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /**
+         * Format: date-time
+         * @description A date-time, such as `2026-03-10T12:30:05.007Z`.
+         */
+        Timestamp: string;
         /** @description A page of transfers, newest date first. */
         TransferList: {
             items: components["schemas"]["TransferResource"][];

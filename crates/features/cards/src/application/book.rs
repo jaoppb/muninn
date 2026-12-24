@@ -125,11 +125,13 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         let Current { profile, request } = current;
         let card = profile.card().clone().after(&event)?;
         let change = self.change(request, event);
+        let happened = change.context().occurred_at();
+        let since = change.event().archival(profile.archived_at(), happened);
         let expected = ExpectedVersion::Exact(profile.version());
         self.cards.write(change.expecting(expected)).await?;
         let version = profile.version().advanced_by(1);
         let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
-        Ok(CardProfile::new(profile.key(), card, version))
+        Ok(CardProfile::new(profile.key(), card, version).since(since))
     }
 
     /// The limit less every purchase on the card and carried interest, plus what was paid.

@@ -1,6 +1,13 @@
 //! A point in time and the port that reads it.
 
+use std::fmt;
+
 use super::CalendarDate;
+
+const DAY: i64 = 86_400_000;
+const HOUR: i64 = 3_600_000;
+const MINUTE: i64 = 60_000;
+const SECOND: i64 = 1_000;
 
 /// A UTC instant with millisecond precision.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -23,6 +30,21 @@ impl Instant {
     #[must_use]
     pub fn utc_date(self) -> CalendarDate {
         CalendarDate::from_unix_seconds(self.0.div_euclid(1000))
+    }
+}
+
+/// RFC 3339 in UTC with milliseconds, `2026-03-10T12:30:05.007Z`.
+impl fmt::Display for Instant {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let date = self.utc_date();
+        let of_day = self.0.rem_euclid(DAY);
+        let (hour, minute) = (of_day.div_euclid(HOUR), of_day.rem_euclid(HOUR));
+        let (second, milli) = (minute.rem_euclid(MINUTE), of_day.rem_euclid(SECOND));
+        let (minute, second) = (minute.div_euclid(MINUTE), second.div_euclid(SECOND));
+        write!(
+            formatter,
+            "{date}T{hour:02}:{minute:02}:{second:02}.{milli:03}Z"
+        )
     }
 }
 

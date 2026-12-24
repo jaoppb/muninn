@@ -53,8 +53,8 @@ async function fetchLists(api: Api, chosen: Chosen, kept: Kept): Promise<Lists |
   if (!(accounts.ok && places && sources && tags)) {
     return;
   }
-  const offered = <One extends { id: string; archived: boolean }>(items: One[]): One[] =>
-    items.filter((item) => !item.archived || kept.has(item.id));
+  const offered = <One extends { id: string; archivedAt: string | null }>(items: One[]): One[] =>
+    items.filter((item) => item.archivedAt === null || kept.has(item.id));
   return {
     status: "ready",
     accounts: offered(accounts.data),

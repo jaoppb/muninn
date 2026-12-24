@@ -7,6 +7,7 @@ use muninn_cards::domain::{
     BankId, BankState, BankTitle, CardBank, CardDetails, CardLabels, CardProfile, CreditCardId,
     LastFour, ProductKey,
 };
+use muninn_core::calendar::Instant;
 use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_shared::ids::UuidV7Ids;
 
@@ -36,7 +37,9 @@ fn kept<R>(cards: &Timed<R>, owner: UserId, key: &str) -> LinkedBank {
 }
 
 fn archive<R>(cards: &Timed<R>, owner: UserId, bank: &LinkedBank) {
-    let archived = bank.clone().standing(BankState::Archived);
+    let archived = bank
+        .clone()
+        .standing(BankState::Archived(Instant::from_unix_millis(5)));
     cards.banks.0.keep(owner, archived);
 }
 

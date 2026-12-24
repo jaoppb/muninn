@@ -9365,12 +9365,19 @@
             "required": [
               "id",
               "name",
-              "archived"
+              "archivedAt"
             ],
             "properties": {
-              "archived": {
-                "type": "boolean",
-                "description": "An archived bank takes no new account."
+              "archivedAt": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Timestamp",
+                    "description": "When it was archived, `null` while it is not. An archived bank takes no new account."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "id": {
                 "type": "string"
@@ -9487,13 +9494,20 @@
         "type": "object",
         "description": "Where the account stands.",
         "required": [
-          "archived",
+          "archivedAt",
           "version"
         ],
         "properties": {
-          "archived": {
-            "type": "boolean",
-            "description": "An archived account keeps its history and takes no new entries."
+          "archivedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was archived, `null` while it is not. An archived account keeps its history and\ntakes no new entries."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -9726,13 +9740,20 @@
         "type": "object",
         "description": "Where the bank stands.",
         "required": [
-          "archived",
+          "archivedAt",
           "version"
         ],
         "properties": {
-          "archived": {
-            "type": "boolean",
-            "description": "An archived bank is not offered for new accounts and cards."
+          "archivedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was archived, `null` while it is not. An archived bank is not offered for new\naccounts and cards."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -9767,11 +9788,19 @@
             "required": [
               "id",
               "name",
-              "archived"
+              "archivedAt"
             ],
             "properties": {
-              "archived": {
-                "type": "boolean"
+              "archivedAt": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Timestamp",
+                    "description": "When it was archived, `null` while it is not."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "id": {
                 "type": "string"
@@ -9929,13 +9958,20 @@
         "type": "object",
         "description": "Where the card stands.",
         "required": [
-          "archived",
+          "archivedAt",
           "version"
         ],
         "properties": {
-          "archived": {
-            "type": "boolean",
-            "description": "An archived card keeps its history and takes no change."
+          "archivedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was archived, `null` while it is not. An archived card keeps its history and takes\nno change."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -11475,11 +11511,19 @@
             "required": [
               "id",
               "name",
-              "archived"
+              "archivedAt"
             ],
             "properties": {
-              "archived": {
-                "type": "boolean"
+              "archivedAt": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Timestamp",
+                    "description": "When it was archived, `null` while it is not."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "id": {
                 "type": "string"
@@ -11714,11 +11758,19 @@
             "type": "object",
             "required": [
               "name",
-              "archived"
+              "archivedAt"
             ],
             "properties": {
-              "archived": {
-                "type": "boolean"
+              "archivedAt": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Timestamp",
+                    "description": "When it was archived, `null` while it is not."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "name": {
                 "type": "string"
@@ -11726,7 +11778,7 @@
             }
           }
         ],
-        "description": "The current name, icon and color of the card, and whether it is archived."
+        "description": "The current name, icon and color of the card, and when it was archived."
       },
       "MonthStatementOwed": {
         "type": "object",
@@ -12408,13 +12460,20 @@
           "name",
           "icon",
           "color",
-          "archived",
+          "archivedAt",
           "version"
         ],
         "properties": {
-          "archived": {
-            "type": "boolean",
-            "description": "An archived place stays on old expenses and is not offered for new ones."
+          "archivedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was archived, `null` while it is not. An archived place stays on old expenses and is not offered for new ones."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "color": {
             "oneOf": [
@@ -12929,13 +12988,20 @@
           "name",
           "icon",
           "color",
-          "archived",
+          "archivedAt",
           "version"
         ],
         "properties": {
-          "archived": {
-            "type": "boolean",
-            "description": "An archived source stays on old incomes and is not offered for new ones."
+          "archivedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was archived, `null` while it is not. An archived source stays on old incomes and is not offered for new ones."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "color": {
             "oneOf": [
@@ -13135,13 +13201,20 @@
           "name",
           "icon",
           "color",
-          "archived",
+          "archivedAt",
           "version"
         ],
         "properties": {
-          "archived": {
-            "type": "boolean",
-            "description": "An archived tag stays on old entries and is not offered for new ones."
+          "archivedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was archived, `null` while it is not. An archived tag stays on old entries and is not offered for new ones."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "color": {
             "oneOf": [
@@ -13175,6 +13248,11 @@
             "minimum": 0
           }
         }
+      },
+      "Timestamp": {
+        "type": "string",
+        "format": "date-time",
+        "description": "A date-time, such as `2026-03-10T12:30:05.007Z`."
       },
       "TransferList": {
         "type": "object",

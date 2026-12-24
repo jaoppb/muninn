@@ -14,6 +14,8 @@ use serde_json::{Value, json};
 
 use super::http::{Answer, ORIGIN, Sent, send};
 
+pub use super::frozen::{WHEN, frozen};
+
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
 /// Her password.

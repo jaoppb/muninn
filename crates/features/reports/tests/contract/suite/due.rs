@@ -17,13 +17,13 @@ use muninn_shared::store::Store;
 
 use super::balances::section;
 use super::scene::banks_at;
-use super::support::{Outcome, Person, World, append, both, money, new_id};
+use super::support::{Outcome, Person, TOLD, World, append, both, money, new_id};
 
 type Told<A> = (UserId, <A as Aggregate>::Identity, <A as Aggregate>::Event);
 
 fn told_card(months: &MemoryMonths, owner: UserId, told: (Uuid, &CardEvent)) -> Outcome<()> {
     let (card, event) = told;
-    let stream = Stream::new(owner, CreditCardId::from(card));
+    let stream = Stream::new(owner, CreditCardId::from(card)).dated(TOLD);
     months.card(stream, Dated::new("1970-01-01".parse()?, event));
     Ok(())
 }

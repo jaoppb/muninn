@@ -22,12 +22,15 @@ pub(super) type Outcome<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
 pub(super) type Book<R> = BankBook<R>;
 
+/// What the clock of every book says.
+pub(super) const NOW: Instant = Instant::from_unix_millis(1_000);
+
 pub(super) fn run<T>(future: impl Future<Output = T>) -> Outcome<T> {
     Ok(tokio::runtime::Runtime::new()?.block_on(future))
 }
 
 pub(super) fn book<R: Banks>(banks: R) -> Book<R> {
-    let clock = ManualClock::new(Instant::from_unix_millis(1_000));
+    let clock = ManualClock::new(NOW);
     BankBook::new(banks, Arc::new(clock))
 }
 

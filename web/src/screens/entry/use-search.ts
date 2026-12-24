@@ -48,9 +48,11 @@ function useAnswer(catalog: Catalog, search: string) {
 // With nothing typed, the newest active ones; an amended entry's archived ones are always offered.
 function offered(known: readonly Item[], answer: Answer | undefined, typed: string): Item[] {
   const wanted = folded(typed);
-  const active = known.filter((item) => !item.archived);
+  const active = known.filter((item) => item.archivedAt === null);
   const found = wanted === "" ? active.slice(0, newestShown) : (answer?.items ?? active);
-  const kept = known.filter((item) => item.archived && folded(item.name).includes(wanted));
+  const kept = known.filter(
+    (item) => item.archivedAt !== null && folded(item.name).includes(wanted),
+  );
   return [...found, ...kept];
 }
 

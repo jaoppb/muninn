@@ -41,11 +41,14 @@ fn products(name: &str) -> Vec<&'static str> {
 
 /// What each known bank offers; the others offer nothing.
 const OFFERED: [(&str, &[&str]); 11] = [
-    ("Nubank", &["Gold", "Platinum", "Ultravioleta"]),
+    ("Nubank", &["Gold", "Platinum", "Ultravioleta", "Croma"]),
     ("Itaú", &["Click", "Uniclass", "Personnalité", "The One"]),
-    ("Inter", &["Gold", "Platinum", "Black"]),
+    ("Inter", &["Gold", "Platinum", "Black", "Prime", "Win"]),
     ("Banco do Brasil", &["Gold", "Platinum", "Infinite"]),
-    ("Bradesco", &["Neo", "Like", "Signature", "Aeternum"]),
+    (
+        "Bradesco",
+        &["Neo", "Like", "Signature", "Aeternum", "Prime", "Black"],
+    ),
     ("C6 Bank", &["Standard", "Platinum", "Carbon"]),
     ("Santander", &["SX", "Elite", "Unique", "Unlimited"]),
     ("Caixa", &["Gold", "Platinum", "Black"]),

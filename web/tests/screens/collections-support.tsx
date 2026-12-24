@@ -20,7 +20,7 @@ const kinds = [
 
 // Places and sources are answered like tags.
 const home = tag("h", "Casa");
-const works = tag("w", "Reforma", { archived: true, version: 2 });
+const works = tag("w", "Reforma", { archivedAt: "2026-03-10T12:30:05.007Z", version: 2 });
 
 type Kind = (typeof kinds)[number];
 

@@ -6,6 +6,7 @@ use muninn_accounts::application::{
 use muninn_accounts::domain::{
     AccountBank, AccountDetails, BankAccountId, BankId, BankState, BankTitle, Institution,
 };
+use muninn_core::calendar::Instant;
 use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_shared::ids::UuidV7Ids;
 
@@ -86,16 +87,20 @@ async fn an_archived_bank_takes_no_new_account<R: Accounts>(
     let mine = bank("Cooperativa");
     banks.0.keep(ana, mine.clone());
     let first = opened(&book, ana, saved(mine.bank_id())).await?;
+    let since = Instant::from_unix_millis(5);
     banks
         .0
-        .keep(ana, mine.clone().standing(BankState::Archived));
+        .keep(ana, mine.clone().standing(BankState::Archived(since)));
     let refused = opened(&book, ana, saved(mine.bank_id())).await;
     ensure!(
         matches!(refused, Err(AccountRefusal::ArchivedBank)),
         "not refused"
     )?;
     let read = book.get(seen(first.profile().key())).await?;
-    ensure!(read.bank().state() == BankState::Archived, "the old one")
+    ensure!(
+        read.bank().state() == BankState::Archived(since),
+        "the old one"
+    )
 }
 
 async fn a_typed_institution_is_answered_as_its_bank<R: Accounts>(

@@ -20,7 +20,7 @@ struct Choice<'card> {
 /// Whether `bank` may be given what `choice` asks.
 fn allowed(bank: &LinkedBank, choice: Choice<'_>) -> Result<(), BankProblem> {
     let kept = choice.held == Some(choice.wanted.bank_id());
-    if bank.state() == BankState::Archived && !kept {
+    if matches!(bank.state(), BankState::Archived(_)) && !kept {
         return Err(BankProblem::Archived);
     }
     let product = choice.wanted.product();

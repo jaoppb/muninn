@@ -158,7 +158,7 @@ fn bought(her: &Signed<'_>) -> Outcome<()> {
 fn row(month: &Value, path: &str, id_field: &str) -> Vec<Value> {
     let found = month.pointer(&format!("/currencies/0/{path}"));
     let field = |name: &str| found.and_then(|row| row.get(name)).cloned();
-    let fields = [id_field, "name", "icon", "archived"].into_iter();
+    let fields = [id_field, "name", "icon", "archivedAt"].into_iter();
     fields.filter_map(field).collect()
 }
 
@@ -170,11 +170,11 @@ fn the_card_rows_of_a_month_carry_the_label_of_the_card() {
     bought(&her).unwrap();
     let month = her.send("GET /months/2026-03".to_owned(), Value::Null);
     let month = month.unwrap().body;
-    let label = [json!(CARD), json!("Roxinho"), json!("wallet"), json!(false)];
+    let label = [json!(CARD), json!("Roxinho"), json!("wallet"), Value::Null];
     assert_eq!(row(&month, "byCard/0", "id"), label);
     assert_eq!(row(&month, "cardDue/cards/0", "id"), label);
     assert_eq!(row(&month, "statementsDue/0", "cardId"), label);
-    let bank = json!({"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "color": null, "archived": false});
+    let bank = json!({"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "color": null, "archivedAt": null});
     for path in ["byCard/0", "cardDue/cards/0", "statementsDue/0"] {
         let found = month.pointer(&format!("/currencies/0/{path}/bank"));
         assert_eq!(found, Some(&bank), "{path}");

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use muninn_cards::events::{
     CardDetails, CardEvent, CreditCardId, CycleChange, DueDate, LedgerEvent,
 };
-use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::color::Color;
 use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
@@ -52,8 +52,12 @@ impl HeldCard {
         self.card = Card::new(self.card.card_id(), label, issued);
     }
 
-    fn archive(&mut self) {
-        let label = self.card.label().clone().standing_as(Standing::Archived);
+    fn archive(&mut self, happened: Instant) {
+        let label = self
+            .card
+            .label()
+            .clone()
+            .standing_as(Standing::Archived(happened));
         self.relabel(label);
     }
 
@@ -188,7 +192,7 @@ pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Da
             card.redraw(registration.icon());
             card.retint(registration.color());
         }
-        CardEvent::Archived => card.archive(),
+        CardEvent::Archived => card.archive(stream.happened),
         CardEvent::IconChanged(icon) => card.redraw(*icon),
         CardEvent::ColorChanged(color) => card.retint(*color),
         CardEvent::Edited(_) => {}
