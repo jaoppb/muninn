@@ -1,5 +1,5 @@
 // Which statement is shown, where it stands and what it adds up to.
-import type { ComponentChildren, VNode } from "preact";
+import type { ComponentChildren, Ref, VNode } from "preact";
 import { Button } from "../../components/atoms/button.tsx";
 import { IconButton } from "../../components/atoms/icon-button.tsx";
 import { focusRing } from "../../components/shared/classes.ts";
@@ -23,11 +23,12 @@ interface SwitcherProps {
   statements: readonly Summary[];
   statement: Statement;
   card: Card;
+  heading: Ref<HTMLHeadingElement>;
   onShow: (closing: string) => void;
 }
 
 // The list is latest first: the next statement is the one before in it.
-function Switcher({ statements, statement, card, onShow }: SwitcherProps): VNode {
+function Switcher({ statements, statement, card, heading, onShow }: SwitcherProps): VNode {
   const { locale, t } = useI18n();
   const index = statements.findIndex((one) => one.closingDate === statement.closingDate);
   const to = (other: Summary | undefined) => ({
@@ -41,7 +42,12 @@ function Switcher({ statements, statement, card, onShow }: SwitcherProps): VNode
         label={t("statement.previous")}
         {...to(statements[index + 1])}
       />
-      <h2 aria-live="polite" class="text-title text-text-primary">
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        aria-live="polite"
+        class="text-title text-text-primary outline-none"
+      >
         {t("statement.title", {
           month: monthName(statementMonth(statement.closingDate, card), locale),
         })}

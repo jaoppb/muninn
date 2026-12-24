@@ -1,6 +1,6 @@
 // The statement of the chosen card, with what is done to it.
 import type { VNode } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Button } from "../../components/atoms/button.tsx";
 import { LoadingRegion, SkeletonCard, SkeletonRow } from "../../components/atoms/skeleton.tsx";
 import { Alert } from "../../components/molecules/alert.tsx";
@@ -54,6 +54,24 @@ interface ShownProps extends Props {
   onStale: () => Promise<void>;
 }
 
+// Paying or voiding takes away the button that asked for it: the focus, then on nothing, goes to
+// the statement's name.
+function useKept(statement: Found["statement"]) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const done = useRef(false);
+  // biome-ignore-start lint/correctness/useExhaustiveDependencies: the new statement drops the button
+  useEffect(() => {
+    if (done.current && document.activeElement === document.body) {
+      heading.current?.focus();
+    }
+  }, [statement]);
+  // biome-ignore-end lint/correctness/useExhaustiveDependencies: the new statement drops the button
+  const acted = (): void => {
+    done.current = true;
+  };
+  return { heading, acted };
+}
+
 function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
   const [asked, setAsked] = useState<Asked>();
   const [voided, setVoided] = useState<Payment>();
@@ -61,8 +79,10 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
   const notify = useNotify();
   const { locale } = useI18n();
   const { statement, statements } = found;
+  const { heading, acted } = useKept(statement);
   const owing = statement.status === "closed" || statement.status === "partly_paid";
   const changed = (): void => {
+    acted();
     // Paid off, it would no longer be the first one to show: stay on it.
     onShow(statement.closingDate);
     onStale();
@@ -74,7 +94,13 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
         card={card}
         onPay={owing ? (): void => setAsked("pay") : undefined}
         switcher={
-          <Switcher card={card} statements={statements} statement={statement} onShow={onShow} />
+          <Switcher
+            card={card}
+            statements={statements}
+            statement={statement}
+            heading={heading}
+            onShow={onShow}
+          />
         }
         totals={<Totals statement={statement} onChangeDue={() => setAsked("due")} />}
       />

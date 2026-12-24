@@ -184,3 +184,14 @@ describe("the data and navigation", () => {
     expect(current.textContent).toBe("Entries");
   });
 });
+
+// `outline-none` cancels the style of an outline, which the focused item then has to set.
+describe("the focused item of an action menu", () => {
+  it("is outlined", () => {
+    show(<ActionMenu name="Carteira" actions={[{ label: "Void", onSelect: () => undefined }]} />);
+
+    fireEvent.click(screen.getByRole("button"));
+
+    expect(screen.getByRole("menuitem").className).toContain("focus-visible:outline-solid");
+  });
+});

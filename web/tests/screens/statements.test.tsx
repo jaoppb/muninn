@@ -175,6 +175,26 @@ describe("paying a statement", () => {
   });
 });
 
+describe("the focus after a payment", () => {
+  it("goes to the statement when the button that paid it is gone", async () => {
+    const off = summary("2026-11-21", "2026-11-28", {
+      status: "paid",
+      total: 98_000,
+      paid: 98_000,
+    });
+    await paying({
+      [statementKey(november.closingDate)]: [answer(detail(november)), answer(detail(off))],
+      [payKey]: answer(detail(off)),
+    });
+
+    press("Pay");
+
+    await waitFor(() => expect(button("Pay statement")).toBeNull());
+    const title = screen.getByRole("heading", { name: "November statement" });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+  });
+});
+
 describe("the due date of one statement", () => {
   it("is changed at the version seen", async () => {
     const { sent } = stated({ [dueKey]: answer(detail(november)) });
