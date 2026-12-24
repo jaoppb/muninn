@@ -30,6 +30,8 @@ import { useLists } from "./use-lists.ts";
 // Something chosen was archived or removed elsewhere: read the lists again.
 const stale: ReadonlySet<string> = new Set([
   "unknown_account",
+  "unknown_card",
+  "card_archived",
   "account_archived",
   "currency_mismatch",
   "unknown_place",
@@ -97,12 +99,13 @@ function useSend() {
 }
 
 // What the next new entry preselects; a transfer records no method and keeps the account.
-function remembering(before: Preferences, { values, account, method }: Ready): Preferences {
+function remembering(before: Preferences, { values, account, card, method }: Ready): Preferences {
   if (values.kind === "transfer") {
     return before;
   }
   const methods = { ...before.methods, ...(method === undefined ? {} : { [values.kind]: method }) };
-  return { ...before, account: account.id, methods };
+  const paid = card === undefined ? { account: account?.id } : { card: card.id };
+  return { ...before, ...(JSON.parse(JSON.stringify(paid)) as Preferences), methods };
 }
 
 // The server has it: either it said so now, or an earlier answer was lost.
@@ -117,11 +120,8 @@ function accepted(outcome: Outcome<unknown>): boolean {
 async function settled(state: ReturnType<typeof useValues>): Promise<Ready | undefined> {
   await state.creating.settle();
   const values = state.draft.latest.current;
-  const chosen = chosenOf(values, state.lists.lists.accounts, state.remembered);
-  const { account } = chosen;
-  return state.problems.check(values, chosen) && account !== undefined
-    ? { ...chosen, account, values }
-    : undefined;
+  const chosen = chosenOf(values, state.lists.lists, state.remembered);
+  return state.problems.check(values, chosen) ? { ...chosen, values } : undefined;
 }
 
 function useSubmit(
@@ -145,10 +145,11 @@ function useSubmit(
       return false;
     }
     preferences.save(remembering(preferences.load(), ready));
-    const { values, account, to, method } = ready;
+    const { values, account, card, to, method } = ready;
     if (another) {
       setId(uuidV7());
-      state.draft.change(() => ({ ...cleared, accountId: account.id, toId: to?.id, method }));
+      const paid = { accountId: account?.id, cardId: card?.id, toId: to?.id, method };
+      state.draft.change(() => ({ ...cleared, ...paid }));
     }
     onSaved(values.kind, another);
     return true;
@@ -161,7 +162,11 @@ function idsOf(entry: Item | undefined): ReadonlySet<string> {
     return new Set();
   }
   const accountId = accountIdOf(entry);
-  const paid = accountId === undefined ? [] : [accountId];
+  const card =
+    entry.kind === "expense" && entry.paidFrom.type === "credit_card"
+      ? entry.paidFrom.cardId
+      : undefined;
+  const paid = [accountId, card].flatMap((id) => (id === undefined ? [] : [id]));
   if (entry.kind === "transfer") {
     return new Set([...paid, entry.destinationAccountId, ...entry.tagIds]);
   }
@@ -218,7 +223,7 @@ function useEntryForm(callbacks: Callbacks, { amend, start }: Opening) {
   const change = useAmend(state, amend, () => settled(state));
   const sender = useSender();
   const form = useForm(() => (amend === undefined ? add(sender.pressed.current) : change()));
-  const chosen = chosenOf(state.draft.draft, state.lists.lists.accounts, state.remembered);
+  const chosen = chosenOf(state.draft.draft, state.lists.lists, state.remembered);
   return { ...state, ...chosen, form, ...sender };
 }
 

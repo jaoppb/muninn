@@ -1,31 +1,20 @@
 // The calls of the Cards page (ADR 0011).
 import type { Api, Outcome, Schemas } from "../../api/client.ts";
 import type { Bank } from "../accounts/requests.ts";
-import { everyPage } from "./every-page.ts";
+import { everyPage } from "../organize/every-page.ts";
 
 type Card = Schemas["CardResource"];
 type NewCard = Schemas["RegisterCardBody"];
 type CardTerms = Omit<Schemas["EditCardBody"], "version">;
 
-const pageSize = 100;
-
-const paged = (cursor: string | undefined) => ({
-  limit: pageSize,
-  ...(cursor === undefined ? {} : { cursor }),
-});
-
 // Every card, archived ones included, newest first.
 function listCards(api: Api): Promise<Outcome<Card[]>> {
-  return everyPage((cursor) =>
-    api.send((http) => http.GET("/cards", { params: { query: paged(cursor) } })),
-  );
+  return everyPage((query) => api.send((http) => http.GET("/cards", { params: { query } })));
 }
 
 // Every bank, archived ones too: a card keeps its bank, whose face it wears.
 function listEveryBank(api: Api): Promise<Outcome<Bank[]>> {
-  return everyPage((cursor) =>
-    api.send((http) => http.GET("/banks", { params: { query: paged(cursor) } })),
-  );
+  return everyPage((query) => api.send((http) => http.GET("/banks", { params: { query } })));
 }
 
 function registerCard(api: Api, body: NewCard): Promise<Outcome<Card>> {

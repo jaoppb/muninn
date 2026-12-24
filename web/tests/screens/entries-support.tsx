@@ -46,6 +46,7 @@ const listed = (items: unknown[], next: string | null = null) => answer({ items,
 const books = (): Routes => ({
   ...signedIn(),
   "GET /accounts": page([main, old]),
+  "GET /cards": page([]),
   "GET /places": page([bakery]),
   "GET /sources": page([employer]),
   "GET /tags": page([market, travel]),

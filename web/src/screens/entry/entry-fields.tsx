@@ -8,10 +8,12 @@ import { SegmentedToggle } from "../../components/molecules/segmented-toggle.tsx
 import { useI18n } from "../../i18n/context.ts";
 import { minorDigits } from "../../i18n/currency.ts";
 import { usual } from "../accounts/currencies.ts";
+import { Installments } from "./installment-fields.tsx";
 import { MethodFields, PaidWith, TransferAccounts } from "./payment-fields.tsx";
 import { CounterpartyPicker, TagsPicker } from "./pickers.tsx";
+import { currencyOf } from "./posting.ts";
 import type { EntryForm } from "./use-entry-form.ts";
-import { waiting } from "./waiting.ts";
+import { billed, fixed, waiting } from "./waiting.ts";
 
 const longestNote = 500;
 
@@ -51,8 +53,8 @@ function useSameDecimals(state: EntryForm, currency: string): void {
 
 function Amount({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
-  const { draft, problems, account } = state;
-  const currency = account?.balance.currency ?? state.amending?.value.currency ?? usual;
+  const { draft, problems } = state;
+  const currency = currencyOf(state) ?? state.amending?.value.currency ?? usual;
   useSameDecimals(state, currency);
   const { minorUnits } = draft.draft;
   return (
@@ -62,7 +64,7 @@ function Amount({ state }: { state: EntryForm }): VNode {
       value={minorUnits === undefined ? undefined : { minorUnits, currency }}
       onChange={(amount): void => draft.change(() => ({ minorUnits: amount?.minorUnits }))}
       error={problems.errors.amount}
-      disabled={waiting(state)}
+      disabled={fixed(state)}
       initialFocus={true}
     />
   );
@@ -78,7 +80,7 @@ function DateInput({ state }: { state: EntryForm }): VNode {
       value={draft.draft.date}
       onChange={(date): void => draft.change(() => ({ date }))}
       error={problems.errors.date}
-      disabled={waiting(state)}
+      disabled={fixed(state)}
     />
   );
 }
@@ -118,13 +120,18 @@ function TransferBody({ state }: { state: EntryForm }): VNode {
 
 // An expense or an income: how it was paid comes before with what.
 function EntryBody({ state }: { state: EntryForm }): VNode {
+  const { t } = useI18n();
   return (
     <>
+      {billed(state) ? (
+        <p class="text-label text-text-secondary">{t("entry.billed_note")}</p>
+      ) : null}
       <MethodFields state={state} />
       <div class="grid gap-3 md:grid-cols-2">
         <DateInput state={state} />
         <PaidWith state={state} />
       </div>
+      {state.method === "credit_card" ? <Installments state={state} /> : null}
       <CounterpartyPicker
         key={state.draft.draft.kind}
         state={state}

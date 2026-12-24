@@ -142,6 +142,7 @@ describe("saving from Add", () => {
         report(december, { ...reais, net: money(100) }),
       ],
       "GET /accounts": page,
+      "GET /cards": accountsPage(),
       "GET /places": named,
       "GET /sources": accountsPage(),
       "GET /tags": accountsPage(),

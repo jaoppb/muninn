@@ -1,6 +1,5 @@
 // A collection is shown whole, so each page asks for the next.
 import type { Outcome } from "../../api/client.ts";
-import type { Item } from "./collection.ts";
 
 const pageSize = 100;
 
@@ -9,15 +8,15 @@ interface Query {
   cursor?: string;
 }
 
-interface Page {
-  items: Item[];
+interface Page<One> {
+  items: One[];
   next: string | null;
 }
 
-async function everyPage(
-  read: (query: Query) => Promise<Outcome<Page>>,
+async function everyPage<One>(
+  read: (query: Query) => Promise<Outcome<Page<One>>>,
   cursor?: string,
-): Promise<Outcome<Item[]>> {
+): Promise<Outcome<One[]>> {
   const page = await read({ limit: pageSize, ...(cursor === undefined ? {} : { cursor }) });
   if (!page.ok) {
     return page;

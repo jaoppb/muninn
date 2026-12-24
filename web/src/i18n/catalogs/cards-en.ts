@@ -35,6 +35,19 @@ const cardsEn = {
   "cards.edited_saved": "Card saved",
   "cards.archived_toast": "Card archived",
   "cards.changed_elsewhere": "This card changed somewhere else. Check it and try again.",
+  "method.credit_card": "Credit card",
+  "entry.card_required": "Choose a card.",
+  "entry.no_card": "You have no card yet. Add one in Cards.",
+  "entry.installments": "Installments",
+  "entry.one_payment": "One payment",
+  "entry.installment_count": "{count} installments",
+  "entry.goes_into": "Goes into the {month} statement, due {date}.",
+  "entry.first_of": "First of {first}, then {count} of {share}",
+  "entry.one_each": "One on each statement, from {from} to {to}.",
+  "entry.uses_limit": "Uses {amount} of the limit now. {left} left.",
+  "entry.billed_note": "A statement of this purchase has closed: only note, tags and place change.",
+  "entries.void_card_expense":
+    "Void this purchase at {name}? It stays in the history and the card's limit is restored. This cannot be undone.",
 } as const;
 
 export { cardsEn };

@@ -38,6 +38,19 @@ const cardsPtBr: Translation<typeof cardsEn> = {
   "cards.edited_saved": "Cartão salvo",
   "cards.archived_toast": "Cartão arquivado",
   "cards.changed_elsewhere": "Este cartão mudou em outro lugar. Confira e tente de novo.",
+  "method.credit_card": "Cartão de crédito",
+  "entry.card_required": "Escolha um cartão.",
+  "entry.no_card": "Você ainda não tem cartão. Adicione um em Cartões.",
+  "entry.installments": "Parcelas",
+  "entry.one_payment": "À vista",
+  "entry.installment_count": "{count} parcelas",
+  "entry.goes_into": "Entra na fatura de {month}, vence em {date}.",
+  "entry.first_of": "A primeira de {first}, depois {count} de {share}",
+  "entry.one_each": "Uma em cada fatura, de {from} a {to}.",
+  "entry.uses_limit": "Usa {amount} do limite agora. Restam {left}.",
+  "entry.billed_note": "Uma fatura desta compra já fechou: só mudam nota, tags e local.",
+  "entries.void_card_expense":
+    "Anular esta compra em {name}? Ela continua no histórico e o limite do cartão é restaurado. Esta ação não pode ser desfeita.",
 };
 
 export { cardsPtBr };

@@ -64,15 +64,14 @@ interface Props {
   choices: Choices;
 }
 
-// A voided entry accepts no further change. The form cannot choose a card before #42, so a card
-// expense is only voided.
+// A voided entry accepts no further change.
 function actionsOf(entry: Item, choices: Choices, t: ReturnType<typeof useI18n>["t"]) {
   if (entry.voided) {
     return [];
   }
   const amend = { label: t("entries.amend"), onSelect: () => choices.onAmend(entry) };
   const cancel = { label: t("entries.void"), onSelect: () => choices.onVoid(entry) };
-  return accountIdOf(entry) === undefined ? [cancel] : [amend, cancel];
+  return [amend, cancel];
 }
 
 function Rows({ items, transfers, names, choices }: Props): VNode {

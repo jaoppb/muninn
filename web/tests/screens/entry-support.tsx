@@ -46,6 +46,7 @@ const market = named("t", "mercado");
 const books = (): Routes => ({
   ...signedIn(),
   "GET /accounts": page([main]),
+  "GET /cards": page([]),
   "GET /places": stocked(bakery),
   "GET /sources": stocked(employer),
   "GET /tags": stocked(market),
