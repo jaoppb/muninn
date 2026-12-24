@@ -45,7 +45,7 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
 
     fn owed(&self, sheet: &Sheet, closing: CalendarDate) -> Result<Owed, CardRefusal> {
         let today = self.today();
-        let view = sheet.statement(closing, today)?;
+        let view = sheet.as_of(today)?.statement(closing)?;
         let outstanding = view.summary().balance().outstanding();
         let state = Statement::as_of(closing, today).state();
         Ok(Owed::new(outstanding, state))
@@ -125,7 +125,7 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         due: CalendarDate,
     ) -> Result<StatementDetail, CardRefusal> {
         let sheet = self.sheet(target.edit.request().key()).await?;
-        sheet.statement(target.closing, self.today())?;
+        sheet.as_of(self.today())?.statement(target.closing)?;
         unchanged(&sheet, target)?;
         let wanted = DueDate::new(target.closing, due);
         let event = sheet.stream().ledger().change_due(wanted)?;

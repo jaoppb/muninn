@@ -54,6 +54,7 @@ pub(super) fn refusal(error: &EntryRefusal, counterparty: Counterparty) -> Failu
         EntryRefusal::State(_) => ErrorCode::InternalError.into(),
         EntryRefusal::Reference(refused) => reference(*refused, counterparty),
         EntryRefusal::StatementClosed => ErrorCode::StatementClosed.into(),
+        EntryRefusal::Refunded => ErrorCode::ExpenseRefunded.into(),
         EntryRefusal::PartTooSmall => ErrorCode::InvalidAmount.naming("value"),
         EntryRefusal::Write(error) => write(error),
         EntryRefusal::Port(error) => port(error),

@@ -116,7 +116,7 @@ pub(super) async fn scene(world: World) -> Outcome<Scene> {
     })
 }
 
-fn detail(
+pub(super) fn detail(
     (minor_units, date): (i64, &str),
     source: impl Into<muninn_entries::events::PaidFrom>,
     tags: &[Uuid],
@@ -135,8 +135,11 @@ async fn stored(store: &Store, told: (UserId, EntryId, EntryEvent<ExpenseKind>))
 
 impl Scene {
     async fn record(&self, details: EntryDetails<ExpenseKind>) -> Outcome<()> {
-        let event = EntryEvent::Registered(details);
-        let key = EntryId::from(new_id());
+        self.told(EntryId::from(new_id()), EntryEvent::Registered(details))
+            .await
+    }
+
+    pub(super) async fn told(&self, key: EntryId, event: EntryEvent<ExpenseKind>) -> Outcome<()> {
         match &self.person.world {
             World::Memory(months) => months.entry(Stream::new(self.person.owner, key), &event),
             World::Sqlite(store) => stored(store, (self.person.owner, key, event)).await?,

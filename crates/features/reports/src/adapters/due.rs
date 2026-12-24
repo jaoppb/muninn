@@ -2,9 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use muninn_cards::events::{CycleChange, CycleHistory};
+use muninn_cards::events::{Billed, Credited, CycleChange, CycleHistory};
 use muninn_core::calendar::CalendarDate;
-use muninn_core::money::Money;
+use muninn_core::money::{Money, MoneyError};
 
 use super::changes::Posted;
 use crate::domain::Month;
@@ -41,12 +41,40 @@ impl CardDays {
         self.due(history, closing).map(Month::containing)
     }
 
-    /// The installments of a card purchase that are due in `month`, as amounts above zero.
-    pub(super) fn due_in(&self, purchase: &Posted, month: Month) -> Vec<Money> {
+    /// The installments of a card purchase that are due in `month`, as amounts above zero, and
+    /// the credits of its refunds on statements due then, below it.
+    pub(super) fn due_in(&self, purchase: &Posted, month: Month) -> Result<Vec<Money>, MoneyError> {
         let history = CycleHistory::new(self.changes.clone());
-        let parts = purchase.installments().into_iter();
-        let parts = parts.zip(history.closings_after(purchase.date()));
-        let due = parts.filter(|(_, closing)| self.due_month(&history, *closing) == Some(month));
-        due.map(|(part, _)| part).collect()
+        let billed = purchase.billable().map(|found| found.billed(&history));
+        let Due {
+            mut amounts,
+            credits,
+        } = billed
+            .transpose()?
+            .map_or_else(Due::default, |billed| self.falling(&billed, month));
+        let credits = credits.into_iter().map(Money::checked_neg);
+        amounts.extend(credits.collect::<Result<Vec<_>, _>>()?);
+        Ok(amounts)
     }
+
+    fn falling(&self, billed: &Billed, month: Month) -> Due {
+        let history = CycleHistory::new(self.changes.clone());
+        let due = |closing| self.due_month(&history, closing) == Some(month);
+        let parts = billed.installments().iter();
+        let parts = parts.filter(|found| due(found.closing()));
+        let credits = billed.credits().iter();
+        let credits = credits.filter(|found| due(found.closing()));
+        let credits = credits.map(Credited::credit);
+        Due {
+            amounts: parts.map(|part| (*part).amount()).collect(),
+            credits: credits.filter(|credit| credit.minor_units() > 0).collect(),
+        }
+    }
+}
+
+/// What one purchase has due in a month, both above zero.
+#[derive(Default)]
+struct Due {
+    amounts: Vec<Money>,
+    credits: Vec<Money>,
 }

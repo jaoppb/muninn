@@ -34,7 +34,7 @@ fn summed<'posted>(
     entries: impl Iterator<Item = &'posted Posted>,
 ) -> Result<Money, MoneyError> {
     let mut entries = entries;
-    entries.try_fold(zero, |sum, posted| sum.checked_add(posted.signed()))
+    entries.try_fold(zero, |sum, posted| sum.checked_add(posted.net()))
 }
 
 /// What the owner's transfers moved on `account_id`.
@@ -66,7 +66,7 @@ fn activity<'posted>(
     if entries.peek().is_none() {
         return Ok(None);
     }
-    let totals = entries.try_fold(zero, |sum, posted| sum.moved(posted.signed()));
+    let totals = entries.try_fold(zero, |sum, posted| sum.moved(posted.net()));
     totals.map(Some)
 }
 
@@ -125,7 +125,7 @@ fn add(sums: &mut ByTag, key: TagKey, signed: Money) -> Result<(), MoneyError> {
 }
 
 fn add_entry(sums: &mut ByTag, posted: &Posted) -> Result<(), MoneyError> {
-    let signed = posted.signed();
+    let signed = posted.net();
     let currency = signed.currency();
     let mut tags: Vec<_> = posted.tags().iter().copied().map(Some).collect();
     if tags.is_empty() {
@@ -178,7 +178,7 @@ fn charged(held: &Held, query: MonthQuery) -> Result<CardTotals, MoneyError> {
     let carded = owned(held, query)
         .filter(|posted| posted.account().is_none() && within(query.month(), posted));
     for posted in carded {
-        sums.add(posted.signed())?;
+        sums.add(posted.net())?;
     }
     Ok(sums)
 }
@@ -194,28 +194,28 @@ fn tags_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<Tag> {
 }
 
 /// The installments of one purchase due in the month.
-fn due_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<DueCharge> {
+fn due_of(held: &Held, query: MonthQuery, posted: &Posted) -> Result<Vec<DueCharge>, MoneyError> {
     let carded = posted.card();
     let found = carded.and_then(|carded| {
         let card_id = CreditCardId::from(Uuid::from(carded.card()));
         let found = held.moves.cards.get(card_id);
         let found = found.filter(|card| card.owner() == query.owner())?;
-        Some((found.card(), found.days().due_in(posted, query.month())))
+        Some((found.card(), found.days()))
     });
-    let Some((card, parts)) = found else {
-        return Vec::new();
+    let Some((card, days)) = found else {
+        return Ok(Vec::new());
     };
+    let parts = days.due_in(posted, query.month())?;
     let tags = tags_of(held, query, posted);
     let charge = |part| DueCharge::new(card.clone(), part, tags.clone());
-    parts.into_iter().map(charge).collect()
+    Ok(parts.into_iter().map(charge).collect())
 }
 
 /// The card installments of the owner due in the month.
-fn due(held: &Held, query: MonthQuery) -> Vec<DueCharge> {
-    let owned = owned(held, query);
-    owned
-        .flat_map(|posted| due_of(held, query, posted))
-        .collect()
+fn due(held: &Held, query: MonthQuery) -> Result<Vec<DueCharge>, MoneyError> {
+    let found = owned(held, query).map(|posted| due_of(held, query, posted));
+    let found: Vec<_> = found.collect::<Result<_, _>>()?;
+    Ok(found.into_iter().flatten().collect())
 }
 
 pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, PortError> {
@@ -227,6 +227,6 @@ pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, Por
     let tags = tag_facts(held, query).map_err(failed)?;
     let cards = charged(held, query).map_err(failed)?;
     let facts = MonthFacts::new(accounts, tags, overlapping).with_cards(cards);
-    let facts = facts.with_due(due(held, query));
+    let facts = facts.with_due(due(held, query).map_err(failed)?);
     Ok(facts.with_details(super::details::of_month(held, query)?))
 }

@@ -75,4 +75,8 @@ impl<K: SqliteEntryKind> SqliteEntries<K> {
             kind: PhantomData,
         }
     }
+
+    pub(in crate::adapters::sqlite) const fn store(&self) -> &Store {
+        &self.store
+    }
 }

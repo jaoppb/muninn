@@ -1,8 +1,8 @@
-//! The in-memory fake of [`EntryRepository`] and [`AccountFlows`]: queries fold the in-memory
-//! events.
+//! The in-memory fake of [`EntryRepository`] and [`AccountFlows`], folding in-memory events.
 
 use std::cmp::Ordering;
 use std::fmt;
+use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use muninn_core::event_store::{
@@ -13,12 +13,14 @@ use muninn_core::ids::UserId;
 use muninn_core::money::Money;
 use muninn_shared::store::events::MemoryEventStream;
 
+use super::memory_refunds::MemoryRefunds;
 use crate::application::{
-    AccountFlows, CardCharges, CardQuery, EntryChange, EntryRepository, FlowQuery, PortError,
-    WriteError,
+    AccountFlows, CardCharge, CardCharges, CardQuery, EntryChange, EntryRepository, FlowQuery,
+    PortError, RefundChange, RefundRepository, RefundStream, WriteError,
 };
 use crate::domain::{
     Entry, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind, IncomeKind,
+    RefundId,
 };
 
 /// Entries of one kind in memory. Clones share them.
@@ -26,6 +28,7 @@ use crate::domain::{
 pub struct MemoryEntries<K: EntryKind> {
     events: MemoryEventStream<Entry<K>>,
     registered: Arc<Mutex<Vec<EntryKey>>>,
+    refunds: MemoryRefunds,
 }
 
 /// Expenses in memory.
@@ -38,6 +41,7 @@ impl<K: EntryKind> Default for MemoryEntries<K> {
         Self {
             events: MemoryEventStream::default(),
             registered: Arc::default(),
+            refunds: MemoryRefunds::default(),
         }
     }
 }
@@ -163,23 +167,59 @@ impl<K: EntryKind> MemoryEntries<K> {
     }
 }
 
+async fn charges_of(
+    entries: &MemoryExpenses,
+    purchases: Vec<EntryProfile<ExpenseKind>>,
+) -> Result<Vec<CardCharge>, PortError> {
+    let mut charges = Vec::new();
+    for purchase in purchases {
+        let stream = entries.refunds(purchase.key()).await?;
+        let counting = stream.refunds().active().cloned().collect();
+        charges.push(CardCharge::new(purchase, counting));
+    }
+    Ok(charges)
+}
+
 impl CardCharges for MemoryExpenses {
-    async fn purchases(
-        &self,
-        query: CardQuery,
-    ) -> Result<Vec<EntryProfile<ExpenseKind>>, PortError> {
+    async fn purchases(&self, query: CardQuery) -> Result<Vec<CardCharge>, PortError> {
         let mut found = self.all(query.owner()).await?;
         found.retain(|profile| charge(profile, query).is_some());
         found.sort_by(newest_first);
-        Ok(found)
+        charges_of(self, found).await
     }
 
     async fn charged(&self, query: CardQuery) -> Result<Money, PortError> {
-        let found = self.all(query.owner()).await?;
-        let mut amounts = found.iter().filter_map(|profile| charge(profile, query));
+        let found = self.purchases(query).await?;
+        let mut amounts = found.iter().filter_map(|held| net(held, query));
         let sum = amounts.try_fold(0_i64, i64::checked_add);
         let sum = sum.ok_or_else(|| failed("the sum is out of range"))?;
         Ok(Money::new(sum, query.currency()))
+    }
+}
+
+fn net(held: &CardCharge, query: CardQuery) -> Option<i64> {
+    let charged = charge(held.purchase(), query)?;
+    let mut refunds = held.refunds().iter();
+    refunds.try_fold(charged, |left, refund| {
+        let amount = refund.registration().details().amount().money();
+        left.checked_sub(amount.minor_units())
+    })
+}
+
+impl<K: EntryKind> RefundRepository for MemoryEntries<K> {
+    async fn refunds(&self, purchase: EntryKey) -> Result<RefundStream, PortError> {
+        self.refunds.stream_of(purchase).await
+    }
+
+    fn purchase_of(
+        &self,
+        refund_id: RefundId,
+    ) -> impl Future<Output = Result<Option<EntryKey>, PortError>> + Send {
+        ready(Ok(self.refunds.purchase_of(refund_id)))
+    }
+
+    async fn record(&self, change: RefundChange) -> Result<(), WriteError> {
+        self.refunds.record(change).await
     }
 }
 

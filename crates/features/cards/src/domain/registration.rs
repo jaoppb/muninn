@@ -3,6 +3,7 @@
 use muninn_core::color::Color;
 use muninn_core::icon::Icon;
 use muninn_core::look::Look;
+use muninn_core::money::InstallmentRefund;
 
 use super::CardDetails;
 
@@ -11,6 +12,7 @@ use super::CardDetails;
 pub struct Registration {
     details: CardDetails,
     look: Look,
+    refunds: InstallmentRefund,
 }
 
 /// A registration with no icon.
@@ -19,6 +21,7 @@ impl From<CardDetails> for Registration {
         Self {
             details,
             look: Look::default(),
+            refunds: InstallmentRefund::Credit,
         }
     }
 }
@@ -29,6 +32,19 @@ impl Registration {
     pub const fn drawn(mut self, icon: Option<Icon>) -> Self {
         self.look = self.look.drawn(icon);
         self
+    }
+
+    /// The same card refunding installments by `rule`.
+    #[must_use]
+    pub const fn refunding(mut self, rule: InstallmentRefund) -> Self {
+        self.refunds = rule;
+        self
+    }
+
+    /// What a refund does to the installments of its purchases, unless the refund says.
+    #[must_use]
+    pub const fn installment_refund(&self) -> InstallmentRefund {
+        self.refunds
     }
 
     /// Its editable values.

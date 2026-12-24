@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use muninn_core::calendar::CalendarDate;
 use muninn_core::ids::UserId;
+use muninn_core::money::InstallmentRefund;
 use muninn_entries::application::{
     AccountStanding, AccountStandings, CardPurchase, CardQuery, CardStanding, CardStandings,
     CardStatement, PortError,
@@ -21,6 +22,7 @@ type Owned = (UserId, AccountId);
 pub(super) struct Accounts(
     Arc<Mutex<HashMap<Owned, AccountStanding>>>,
     Arc<Mutex<HashMap<(UserId, CardId), CardStanding>>>,
+    Arc<Mutex<HashMap<(UserId, CardId), InstallmentRefund>>>,
 );
 
 impl Accounts {
@@ -33,6 +35,12 @@ impl Accounts {
     pub(super) fn card(&self, key: CardQuery, standing: CardStanding) {
         let mut all = self.1.lock().unwrap_or_else(PoisonError::into_inner);
         all.insert((key.owner(), key.card()), standing);
+    }
+
+    /// The refund rule of the card `key` names, `credit` without one.
+    pub(super) fn ruled(&self, key: CardQuery, rule: InstallmentRefund) {
+        let mut all = self.2.lock().unwrap_or_else(PoisonError::into_inner);
+        all.insert((key.owner(), key.card()), rule);
     }
 
     fn found(&self, owner: UserId, card: CardId) -> Option<CardStanding> {
@@ -59,6 +67,15 @@ impl CardStandings for Accounts {
         card: CardId,
     ) -> impl Future<Output = Result<Option<CardStanding>, PortError>> + Send {
         ready(Ok(self.found(owner, card)))
+    }
+
+    fn refund_rule(
+        &self,
+        owner: UserId,
+        card: CardId,
+    ) -> impl Future<Output = Result<InstallmentRefund, PortError>> + Send {
+        let all = self.2.lock().unwrap_or_else(PoisonError::into_inner);
+        ready(Ok(all.get(&(owner, card)).copied().unwrap_or_default()))
     }
 
     fn statement(

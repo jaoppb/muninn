@@ -8,6 +8,7 @@ mod ledger_codec;
 mod ledgers;
 mod payments;
 mod read_model;
+mod refund_codec;
 
 use muninn_core::event_store::Cause;
 use muninn_shared::store::Store;
@@ -31,6 +32,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(5, include_str!("0005_card_banks.sql")),
         Migration::new(6, include_str!("0006_card_colors.sql")),
         Migration::new(7, include_str!("0007_card_archived_at.sql")),
+        Migration::new(8, include_str!("0008_card_installment_refund.sql")),
     ],
 );
 

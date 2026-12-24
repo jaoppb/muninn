@@ -3146,6 +3146,167 @@
         }
       }
     },
+    "/cards/{id}/change-installment-refund": {
+      "post": {
+        "summary": "Set what refunds of the card's installment purchases do by default. Refunds already\nregistered keep the rule they were registered with.",
+        "operationId": "change_card_installment_refund",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCardInstallmentRefundBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The card as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`card_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cards/{id}/edit": {
       "post": {
         "summary": "Replace every editable value of a card.",
@@ -4443,7 +4604,7 @@
             }
           },
           "422": {
-            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived`, `method_not_accepted` or `statement_closed`",
+            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived`, `method_not_accepted`, `statement_closed` or `expense_refunded`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4604,7 +4765,7 @@
             }
           },
           "422": {
-            "description": "`statement_closed`",
+            "description": "`statement_closed` or `expense_refunded`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6247,6 +6408,495 @@
           },
           "422": {
             "description": "`place_not_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/refunds": {
+      "post": {
+        "summary": "Refund a card purchase, wholly or in part. It lands on the statement open on its date, or on\nthe one open today when that has closed, and frees the card's limit at once.",
+        "operationId": "register_refund",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRefundBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The new refund",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already_exists` or `version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `unknown_expense`, `expense_voided`, `not_a_card_purchase`, `refund_before_purchase` or `refund_exceeds_purchase`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/refunds/{id}": {
+      "get": {
+        "summary": "One refund, voided or not.",
+        "operationId": "get_refund",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The refund",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The refund",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/refunds/{id}/amend": {
+      "post": {
+        "summary": "Replace the values of a refund whose statement is open. The same values again record nothing.\nThe version is shared by every refund of the purchase.",
+        "operationId": "amend_refund",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The refund",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmendRefundBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The refund as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict` or `refund_voided`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `refund_before_purchase`, `refund_exceeds_purchase` or `statement_closed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/refunds/{id}/void": {
+      "post": {
+        "summary": "Void a refund whose statement is open: the statement and the limit are as before it. There is\nno way back.",
+        "operationId": "void_refund",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The refund",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundVersionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The voided refund",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict` or `refund_voided`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`statement_closed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9582,6 +10232,28 @@
         ],
         "description": "The new values of an income. They replace all the old ones."
       },
+      "AmendRefundBody": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ValuesInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "The version the request saw, unless sent as `If-Match`.",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "The new values of a refund. They replace all the old ones."
+      },
       "AmendTransferBody": {
         "allOf": [
           {
@@ -9986,7 +10658,8 @@
         "required": [
           "limit",
           "closingDay",
-          "dueDay"
+          "dueDay",
+          "installmentRefund"
         ],
         "properties": {
           "closingDay": {
@@ -9998,6 +10671,10 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "installmentRefund": {
+            "$ref": "#/components/schemas/InstallmentRefundKey",
+            "description": "What a refund of an installment purchase does unless the refund says."
           },
           "limit": {
             "$ref": "#/components/schemas/MoneyAmount"
@@ -10187,6 +10864,29 @@
                 "type": "null"
               }
             ]
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangeCardInstallmentRefundBody": {
+        "type": "object",
+        "description": "The installment refund rule a card should have.",
+        "required": [
+          "installmentRefund"
+        ],
+        "properties": {
+          "installmentRefund": {
+            "$ref": "#/components/schemas/InstallmentRefundKey",
+            "description": "The rule."
           },
           "version": {
             "type": [
@@ -10870,7 +11570,14 @@
           "unknown_bank",
           "archived_bank",
           "unknown_card_product",
-          "invalid_last_four"
+          "invalid_last_four",
+          "unknown_expense",
+          "expense_voided",
+          "not_a_card_purchase",
+          "expense_refunded",
+          "refund_before_purchase",
+          "refund_exceeds_purchase",
+          "refund_voided"
         ]
       },
       "ExpenseResource": {
@@ -11079,6 +11786,16 @@
         ],
         "description": "An income."
       },
+      "InstallmentRefundKey": {
+        "type": "string",
+        "description": "What a refund does to the installments that are not on closed statements.\n\n`credit` leaves them and credits the whole refund, `cancel_last` and `cancel_next` remove or\nreduce the last or the next ones first, `spread` takes the same amount off each.",
+        "enum": [
+          "credit",
+          "cancel_last",
+          "cancel_next",
+          "spread"
+        ]
+      },
       "InstallmentResource": {
         "type": "object",
         "description": "Which installment of how many.",
@@ -11134,31 +11851,41 @@
         }
       },
       "Lines": {
-        "type": "object",
-        "description": "What a statement is made of.",
-        "required": [
-          "purchases",
-          "carried",
-          "payments"
-        ],
-        "properties": {
-          "carried": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "The line carried from the statement before, zero without one."
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Received"
           },
-          "payments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PaymentResource"
-            }
-          },
-          "purchases": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PurchaseResource"
+          {
+            "type": "object",
+            "required": [
+              "purchases",
+              "refunds",
+              "payments"
+            ],
+            "properties": {
+              "payments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PaymentResource"
+                }
+              },
+              "purchases": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PurchaseResource"
+                },
+                "description": "The installments billed; one wholly cancelled by a refund is not listed."
+              },
+              "refunds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RefundLineResource"
+                }
+              }
             }
           }
-        }
+        ],
+        "description": "What a statement is made of."
       },
       "LocaleTag": {
         "type": "string",
@@ -12615,6 +13342,172 @@
         ],
         "description": "The installment of a purchase that is on a statement."
       },
+      "Received": {
+        "type": "object",
+        "description": "What a statement receives from the one before.",
+        "required": [
+          "carriedCredit",
+          "carried"
+        ],
+        "properties": {
+          "carried": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The line carried, zero without one."
+          },
+          "carriedCredit": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The credit left over, zero without one."
+          }
+        }
+      },
+      "RefundFields": {
+        "type": "object",
+        "description": "What it says.",
+        "required": [
+          "value",
+          "date",
+          "installmentRefund",
+          "note"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "installmentRefund": {
+            "$ref": "#/components/schemas/InstallmentRefundKey"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          }
+        }
+      },
+      "RefundIdentity": {
+        "type": "object",
+        "description": "Which refund it is and of what.",
+        "required": [
+          "id",
+          "expenseId",
+          "cardId"
+        ],
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "expenseId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "RefundLineResource": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RefundName"
+          },
+          {
+            "type": "object",
+            "required": [
+              "date",
+              "amount",
+              "credit"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "The whole refund."
+              },
+              "credit": {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "What it takes off this statement's total: the rest came off installments."
+              },
+              "date": {
+                "type": "string",
+                "description": "`YYYY-MM-DD`."
+              }
+            }
+          }
+        ],
+        "description": "What a refund of a purchase puts on a statement."
+      },
+      "RefundName": {
+        "type": "object",
+        "description": "Which refund, of which purchase.",
+        "required": [
+          "id",
+          "expenseId"
+        ],
+        "properties": {
+          "expenseId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "RefundResource": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RefundIdentity"
+          },
+          {
+            "$ref": "#/components/schemas/RefundFields"
+          },
+          {
+            "$ref": "#/components/schemas/RefundStanding"
+          }
+        ],
+        "description": "A refund of a card purchase."
+      },
+      "RefundStanding": {
+        "type": "object",
+        "description": "Where it stands.",
+        "required": [
+          "statementClosingDate",
+          "voided",
+          "version"
+        ],
+        "properties": {
+          "statementClosingDate": {
+            "type": "string",
+            "description": "The closing date of the statement it is on: that of its date, or of the day it was\nrecorded when the former had closed by then."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "voided": {
+            "type": "boolean",
+            "description": "A voided refund counts nowhere."
+          }
+        }
+      },
+      "RefundVersionBody": {
+        "type": "object",
+        "description": "The version an action on a refund saw.",
+        "properties": {
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "RegisterBody": {
         "allOf": [
           {
@@ -12711,6 +13604,17 @@
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
+          },
+          "installmentRefund": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentRefundKey",
+                "description": "What refunds of installment purchases do by default. Without it, `credit`."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -12736,6 +13640,31 @@
           }
         ],
         "description": "A new income."
+      },
+      "RegisterRefundBody": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ValuesInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "expenseId"
+            ],
+            "properties": {
+              "expenseId": {
+                "type": "string",
+                "description": "The card purchase it refunds."
+              },
+              "id": {
+                "type": "string",
+                "description": "A UUID v7 the client chose."
+              }
+            }
+          }
+        ],
+        "description": "A new refund of a card purchase."
       },
       "RegisterTerms": {
         "type": "object",
@@ -13166,7 +14095,7 @@
           },
           "total": {
             "$ref": "#/components/schemas/MoneyAmount",
-            "description": "The purchases and the carried line."
+            "description": "The purchases and the carried line, less refunds and carried credit. Below zero when\nthose exceed them: then nothing is paid and the next statement gets the difference."
           }
         }
       },
@@ -13341,6 +14270,42 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0
+          }
+        }
+      },
+      "ValuesInput": {
+        "type": "object",
+        "description": "The values of a refund, as sent.",
+        "required": [
+          "value",
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, on or after the purchase."
+          },
+          "installmentRefund": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentRefundKey",
+                "description": "What it does to installments that are not on closed statements. Without it, a new refund\ntakes the card's and an amended one keeps its own."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of the purchase."
           }
         }
       },

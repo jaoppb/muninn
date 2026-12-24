@@ -10,6 +10,7 @@ use super::accounts::{currency, invalid, label, uuid};
 use super::sheets::named_cards;
 use crate::adapters::changes::{Carded, Holder, Posted};
 use crate::adapters::due::CardDays;
+use crate::adapters::sqlite::refunds;
 use crate::application::MonthQuery;
 use crate::domain::{Card, CardId, DueCharge, Tag, TagId};
 
@@ -120,7 +121,15 @@ fn purchases(connection: &Connection, query: MonthQuery) -> rusqlite::Result<Vec
     let mut statement = connection.prepare(PURCHASES)?;
     let row = params![query.owner().to_string(), query.month().to_string()];
     let found = statement.query_map(row, purchase)?;
+    let found = found.map(|found| refunded(connection, found?));
     found.collect()
+}
+
+/// The purchase with its refunds.
+fn refunded(connection: &Connection, mut found: Purchase) -> rusqlite::Result<Purchase> {
+    let refunds = refunds::of_entry(connection, &found.key[1])?;
+    found.posted = found.posted.refunded(refunds);
+    Ok(found)
 }
 
 /// The installments of one purchase due in the month.
@@ -134,6 +143,7 @@ fn due_of(
         return Ok(Vec::new());
     };
     let parts = held.due_in(&found.posted, query.month());
+    let parts = parts.map_err(|error| invalid(0, error))?;
     let tags = tags(connection, &query.owner().to_string(), &found.key)?;
     let charge = |part| DueCharge::new(named.clone(), part, tags.clone());
     Ok(parts.into_iter().map(charge).collect())

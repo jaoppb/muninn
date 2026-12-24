@@ -7,6 +7,7 @@ use muninn_shared::http::{MoneyAmount, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use super::refund_lines::RefundLineResource;
 use crate::application::{StatementDetail, StatementPage, StatementPurchase, StatementSummary};
 use crate::domain::{Payment, StatementStatus};
 
@@ -38,7 +39,8 @@ impl From<StatementStatus> for Status {
 /// The sums of a statement.
 #[derive(Serialize, ToSchema)]
 pub(super) struct Sums {
-    /// The purchases and the carried line.
+    /// The purchases and the carried line, less refunds and carried credit. Below zero when
+    /// those exceed them: then nothing is paid and the next statement gets the difference.
     total: MoneyAmount,
     paid: MoneyAmount,
     /// What is left to pay or carry.
@@ -165,12 +167,25 @@ impl From<&Payment> for PaymentResource {
     }
 }
 
+/// What a statement receives from the one before.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Received {
+    /// The credit left over, zero without one.
+    carried_credit: MoneyAmount,
+    /// The line carried, zero without one.
+    carried: MoneyAmount,
+}
+
 /// What a statement is made of.
 #[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct Lines {
+    /// The installments billed; one wholly cancelled by a refund is not listed.
     purchases: Vec<PurchaseResource>,
-    /// The line carried from the statement before, zero without one.
-    carried: MoneyAmount,
+    refunds: Vec<RefundLineResource>,
+    #[serde(flatten)]
+    received: Received,
     payments: Vec<PaymentResource>,
 }
 
@@ -196,7 +211,11 @@ impl From<&StatementDetail> for StatementResource {
             summary: view.summary().into(),
             lines: Lines {
                 purchases: lines.purchases().iter().map(Into::into).collect(),
-                carried: lines.carried().into(),
+                refunds: lines.refunds().iter().map(Into::into).collect(),
+                received: Received {
+                    carried_credit: lines.carried_credit().into(),
+                    carried: lines.carried().into(),
+                },
                 payments: lines.payments().iter().map(Into::into).collect(),
             },
             suggested_account_id: detail.suggested().map(|account| account.to_string()),

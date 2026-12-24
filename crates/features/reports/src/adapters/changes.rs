@@ -3,12 +3,12 @@
 use muninn_accounts::events::{Opening as RecordedOpening, TransferDetails};
 use muninn_cards::events::Payment;
 use muninn_core::Uuid;
-use muninn_core::calendar::CalendarDate;
 use muninn_core::money::{InstallmentPlan, Money};
 use muninn_entries::events::{
     CounterpartyId, EntryDetails, EntryEvent, EntryKind, PaidFrom, PaymentMethod,
 };
 
+pub(super) use super::posted::{Posted, RefundChange, refund_change};
 use crate::domain::{AccountId, CardId, Method, Opening, TagId};
 
 /// A purchase on a card and its installments.
@@ -68,71 +68,6 @@ fn holder(paying: &Paying) -> Holder {
             let card = CardId::from(Uuid::from(card));
             Holder::Card(Carded::new(card, paying.plan))
         }
-    }
-}
-
-/// The values of an entry that a report needs.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Posted {
-    holder: Holder,
-    /// Above zero for income, below it for an expense.
-    signed: Money,
-    date: CalendarDate,
-    tags: Vec<TagId>,
-}
-
-impl Posted {
-    /// `signed` held by `holder` on `date`, without tags.
-    pub(super) const fn new(holder: Holder, signed: Money, date: CalendarDate) -> Self {
-        Self {
-            holder,
-            signed,
-            date,
-            tags: Vec::new(),
-        }
-    }
-
-    pub(super) fn tagged(mut self, tags: Vec<TagId>) -> Self {
-        self.tags = tags;
-        self
-    }
-
-    pub(super) const fn account(&self) -> Option<AccountId> {
-        match self.holder {
-            Holder::Account(account, _) => Some(account),
-            Holder::Card(_) => None,
-        }
-    }
-
-    pub(super) const fn card(&self) -> Option<Carded> {
-        match self.holder {
-            Holder::Card(carded) => Some(carded),
-            Holder::Account(..) => None,
-        }
-    }
-
-    pub(super) const fn holder(&self) -> Holder {
-        self.holder
-    }
-
-    pub(super) const fn signed(&self) -> Money {
-        self.signed
-    }
-
-    pub(super) const fn date(&self) -> CalendarDate {
-        self.date
-    }
-
-    /// The billed installments of a card purchase, as amounts above zero; none on an account.
-    pub(super) fn installments(&self) -> Vec<Money> {
-        let billed = self.signed.minor_units().saturating_neg();
-        let billed = Money::new(billed, self.signed.currency());
-        self.card()
-            .map_or_else(Vec::new, |carded| carded.plan().parts(billed))
-    }
-
-    pub(super) fn tags(&self) -> &[TagId] {
-        &self.tags
     }
 }
 

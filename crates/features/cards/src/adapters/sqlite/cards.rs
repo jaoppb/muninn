@@ -9,7 +9,7 @@ use muninn_core::event_store::{
 };
 use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
-use muninn_core::money::Money;
+use muninn_core::money::{InstallmentRefund, Money};
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
 use super::{CardCodec, SqliteCards, cycles, port_error};
@@ -21,7 +21,7 @@ use crate::domain::{
 
 const SELECT: &str = "SELECT card_id, owner_id, name, bank_id, limit_minor_units, currency,
     closing_day, due_day, archived_at, version, icon,
-    product, last_four, color FROM cards_credit_cards";
+    product, last_four, color, installment_refund FROM cards_credit_cards";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -79,6 +79,8 @@ fn icon(row: &Row<'_>) -> rusqlite::Result<Option<Icon>> {
 fn card(row: &Row<'_>) -> rusqlite::Result<CreditCard> {
     let card = CreditCard::new(details(row)?).drawn(icon(row)?);
     let card = card.tinted(optional(row, 13, Color::parse)?);
+    let rule = InstallmentRefund::parse(&row.get::<_, String>(14)?);
+    let card = card.refunding(rule.ok_or_else(|| invalid(14, "unknown installment refund"))?);
     if row.get::<_, Option<i64>>(8)?.is_none() {
         return Ok(card);
     }

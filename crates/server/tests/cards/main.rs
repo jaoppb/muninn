@@ -136,6 +136,7 @@ fn resource() -> Value {
         "availableLimit": brl(500_000),
         "closingDay": 3,
         "dueDay": 10,
+        "installmentRefund": "credit",
         "archivedAt": null,
         "version": 1,
     })
@@ -154,6 +155,7 @@ fn edited_resource() -> Value {
         "availableLimit": brl(900_000),
         "closingDay": 31,
         "dueDay": 7,
+        "installmentRefund": "credit",
         "archivedAt": null,
         "version": 2,
     })

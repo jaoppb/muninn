@@ -1,129 +1,15 @@
 //! Everything a card's statements are computed from, read once.
 
-use std::collections::BTreeSet;
-
 use muninn_core::calendar::CalendarDate;
-use muninn_core::event_store::StreamVersion;
-use muninn_core::money::{Currency, Money};
+use muninn_core::money::{Currency, Money, MoneyError};
 
-use super::statement_purchase::on_statement;
-use super::{CardRefusal, LedgerStream, PortError, StatementPurchase};
-use crate::domain::{
-    Balance, Bought, CardProfile, CycleHistory, Payment, Purchase, Statement, StatementStatus,
-};
+use super::dated::Dated;
+use super::statement_purchase::Lined;
+use super::{CardRefusal, LedgerStream, PortError};
+use crate::domain::{CardProfile, CreditSpan, Credited, CycleHistory, Purchase};
 
-/// When a statement closed or closes, and when it is due.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StatementDates {
-    closing: CalendarDate,
-    due: CalendarDate,
-}
-
-impl StatementDates {
-    /// The closing date, which names the statement.
-    #[must_use]
-    pub const fn closing(&self) -> CalendarDate {
-        self.closing
-    }
-
-    /// The due date.
-    #[must_use]
-    pub const fn due(&self) -> CalendarDate {
-        self.due
-    }
-}
-
-/// A statement as the list shows it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StatementSummary {
-    dates: StatementDates,
-    status: StatementStatus,
-    balance: Balance,
-}
-
-impl StatementSummary {
-    /// Its dates.
-    #[must_use]
-    pub const fn dates(&self) -> StatementDates {
-        self.dates
-    }
-
-    /// Where it stands.
-    #[must_use]
-    pub const fn status(&self) -> StatementStatus {
-        self.status
-    }
-
-    /// Its sums.
-    #[must_use]
-    pub const fn balance(&self) -> Balance {
-        self.balance
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Purchases(Vec<Purchase>);
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Payments(Vec<Payment>);
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Lined(Vec<StatementPurchase>);
-
-/// What a statement is made of.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StatementLines {
-    purchases: Lined,
-    carried: Money,
-    payments: Payments,
-}
-
-impl StatementLines {
-    /// The installments of purchases on it, the newest purchase first.
-    #[must_use]
-    pub fn purchases(&self) -> &[StatementPurchase] {
-        &self.purchases.0
-    }
-
-    /// The line carried from the statement before, zero without one.
-    #[must_use]
-    pub const fn carried(&self) -> Money {
-        self.carried
-    }
-
-    /// The payments of it that count, oldest first.
-    #[must_use]
-    pub fn payments(&self) -> &[Payment] {
-        &self.payments.0
-    }
-}
-
-/// One statement in full.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StatementView {
-    summary: StatementSummary,
-    lines: StatementLines,
-    version: StreamVersion,
-}
-
-impl StatementView {
-    /// Its dates, status and sums.
-    #[must_use]
-    pub const fn summary(&self) -> StatementSummary {
-        self.summary
-    }
-
-    /// Its lines.
-    #[must_use]
-    pub const fn lines(&self) -> &StatementLines {
-        &self.lines
-    }
-
-    /// The version an action on it names.
-    #[must_use]
-    pub const fn version(&self) -> StreamVersion {
-        self.version
-    }
+pub(super) fn failed(error: MoneyError) -> CardRefusal {
+    PortError::Failed(error.into()).into()
 }
 
 /// What was read of the card: its profile and days, its ledger and its purchases.
@@ -134,7 +20,14 @@ pub(super) struct Sheet {
     purchases: Purchases,
 }
 
+struct Purchases(Vec<Lined>);
+
 impl Sheet {
+    /// The purchases and what they bill.
+    pub(super) fn lined(&self) -> std::slice::Iter<'_, Lined> {
+        self.purchases.0.iter()
+    }
+
     pub(super) const fn new(
         card: CardProfile,
         history: CycleHistory,
@@ -148,9 +41,12 @@ impl Sheet {
         }
     }
 
-    pub(super) fn with_purchases(mut self, purchases: Vec<Purchase>) -> Self {
-        self.purchases = Purchases(purchases);
-        self
+    pub(super) fn with_purchases(mut self, purchases: Vec<Purchase>) -> Result<Self, CardRefusal> {
+        let lined = purchases
+            .into_iter()
+            .map(|purchase| Lined::new(purchase, &self.history));
+        self.purchases = Purchases(lined.collect::<Result<_, _>>().map_err(failed)?);
+        Ok(self)
     }
 
     pub(super) const fn card(&self) -> &CardProfile {
@@ -169,80 +65,41 @@ impl Sheet {
         self.card.card().details().limit().money().currency()
     }
 
-    fn bought(&self, closing: CalendarDate) -> impl Iterator<Item = StatementPurchase> {
-        let every = self.purchases.0.iter();
-        every.filter_map(move |purchase| on_statement(purchase, &self.history, closing))
+    pub(super) const fn zero(&self) -> Money {
+        Money::new(0, self.currency())
     }
 
-    fn total(&self, closing: CalendarDate) -> Result<Money, CardRefusal> {
-        let zero = Money::new(0, self.currency());
-        let mut amounts = self
-            .bought(closing)
-            .map(|found| found.installment().amount());
-        let total = amounts.try_fold(zero, Money::checked_add);
-        Ok(total.map_err(|error| PortError::Failed(error.into()))?)
+    /// The installments on a statement less the credits of its refunds.
+    pub(super) fn net(&self, closing: CalendarDate) -> Result<Money, MoneyError> {
+        let mut nets = self
+            .purchases
+            .0
+            .iter()
+            .map(|found| found.net(closing, self.zero()));
+        nets.try_fold(self.zero(), |sum, net| sum.checked_add(net?))
     }
 
-    fn due(&self, closing: CalendarDate) -> Result<CalendarDate, CardRefusal> {
-        let set = self.stream.ledger().due_override(closing);
-        let due = set.or_else(|| self.history.due_after(closing));
-        Ok(due.ok_or_else(|| PortError::Failed("no due date".into()))?)
-    }
-
-    /// The summary of the statement closing on `closing`, as of `today`.
-    pub(super) fn summary(
-        &self,
-        closing: CalendarDate,
-        today: CalendarDate,
-    ) -> Result<StatementSummary, CardRefusal> {
+    pub(super) fn carried_line(&self, closing: CalendarDate) -> Result<Money, MoneyError> {
         let ledger = self.stream.ledger();
-        let balance = ledger.balance(Bought::new(closing, self.total(closing)?), &self.history)?;
-        let due = self.due(closing)?;
-        Ok(StatementSummary {
-            dates: StatementDates { closing, due },
-            status: balance.status(Statement::as_of(closing, today).state()),
-            balance,
-        })
-    }
-
-    fn lines(&self, closing: CalendarDate) -> Result<StatementLines, CardRefusal> {
-        let ledger = self.stream.ledger();
-        let zero = Money::new(0, self.currency());
         let mut lines = ledger.carried_into(closing, &self.history);
-        let carried = lines.try_fold(zero, Money::checked_add);
-        let payments = ledger.active().filter(|found| found.closing() == closing);
-        Ok(StatementLines {
-            purchases: Lined(self.bought(closing).collect()),
-            carried: carried.map_err(|error| PortError::Failed(error.into()))?,
-            payments: Payments(payments.copied().collect()),
-        })
+        lines.try_fold(self.zero(), Money::checked_add)
     }
 
-    /// The statement closing on `closing`. There is none when no statement of the card closes
-    /// that day.
-    pub(super) fn statement(
-        &self,
-        closing: CalendarDate,
-        today: CalendarDate,
-    ) -> Result<StatementView, CardRefusal> {
-        let exists = self.history.closes_on(closing);
-        exists.then_some(()).ok_or(CardRefusal::Unknown)?;
-        Ok(StatementView {
-            summary: self.summary(closing, today)?,
-            lines: self.lines(closing)?,
-            version: self.stream.shown(),
-        })
+    /// What a statement adds up to before any credit carried into it.
+    fn owed(&self, closing: CalendarDate) -> Result<Money, MoneyError> {
+        self.net(closing)?.checked_add(self.carried_line(closing)?)
     }
 
-    /// The closing dates to list: with a purchase, a payment or a carried line, and the open
-    /// one. Newest first.
-    pub(super) fn closings(&self, today: CalendarDate) -> Vec<CalendarDate> {
-        let installments = self.purchases.0.iter();
-        let installments = installments.flat_map(|found| found.installments(&self.history));
-        let open = self.history.closing_after(today);
-        let bought = installments.map(|found| found.closing()).chain(open);
-        let settled = self.stream.ledger().closings(&self.history);
-        let every: BTreeSet<CalendarDate> = bought.chain(settled).collect();
-        every.into_iter().rev().collect()
+    pub(super) fn credits(&self) -> impl Iterator<Item = CalendarDate> {
+        let billed = self.purchases.0.iter();
+        let credits = billed.flat_map(|found| found.billed().credits());
+        credits.map(Credited::closing)
+    }
+
+    /// The sheet as of `today`, with the credit each statement receives.
+    pub(super) fn as_of(&self, today: CalendarDate) -> Result<Dated<'_>, CardRefusal> {
+        let span = CreditSpan::new(&self.history, self.credits().min(), today);
+        let credits = span.carried(|closing| self.owed(closing));
+        Ok(Dated::new(self, today, credits.map_err(failed)?))
     }
 }

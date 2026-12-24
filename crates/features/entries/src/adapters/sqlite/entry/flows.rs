@@ -6,8 +6,9 @@ use rusqlite::{Connection, params};
 
 use super::row::{SELECT, profile};
 use crate::adapters::sqlite::port_error;
-use crate::application::{AccountFlows, CardCharges, CardQuery, FlowQuery, PortError};
-use crate::domain::{EntryProfile, ExpenseKind};
+use crate::adapters::sqlite::refund::of_card;
+use crate::application::{AccountFlows, CardCharge, CardCharges, CardQuery, FlowQuery, PortError};
+use crate::domain::ExpenseKind;
 
 /// The sums of the entries in the database.
 #[derive(Debug, Clone)]
@@ -56,8 +57,11 @@ impl SqliteCardCharges {
     }
 }
 
-const CHARGED: &str = "SELECT COALESCE(SUM(minor_units), 0) FROM entries_entries
-    WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided = 0";
+const CHARGED: &str = "SELECT
+    (SELECT COALESCE(SUM(minor_units), 0) FROM entries_entries
+        WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided = 0)
+    - (SELECT COALESCE(SUM(minor_units), 0) FROM entries_refunds
+        WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided = 0)";
 
 fn charged(connection: &Connection, query: CardQuery) -> rusqlite::Result<i64> {
     let row = params![
@@ -68,10 +72,7 @@ fn charged(connection: &Connection, query: CardQuery) -> rusqlite::Result<i64> {
     connection.query_row(CHARGED, row, |found| found.get(0))
 }
 
-fn bought(
-    connection: &Connection,
-    query: CardQuery,
-) -> rusqlite::Result<Vec<EntryProfile<ExpenseKind>>> {
+fn bought(connection: &Connection, query: CardQuery) -> rusqlite::Result<Vec<CardCharge>> {
     let asked = format!(
         "{SELECT} WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided = 0
          ORDER BY date DESC, entry_id DESC"
@@ -82,15 +83,18 @@ fn bought(
         query.currency().code(),
     ];
     let mut statement = connection.prepare(&asked)?;
-    let found = statement.query_map(row, profile)?;
-    found.collect()
+    let found = statement.query_map(row, profile::<ExpenseKind>)?;
+    let found = found.collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut refunds = of_card(connection, query)?;
+    let charges = found.into_iter().map(|purchase| {
+        let held = refunds.remove(&purchase.key().entry_id());
+        CardCharge::new(purchase, held.unwrap_or_default())
+    });
+    Ok(charges.collect())
 }
 
 impl CardCharges for SqliteCardCharges {
-    async fn purchases(
-        &self,
-        query: CardQuery,
-    ) -> Result<Vec<EntryProfile<ExpenseKind>>, PortError> {
+    async fn purchases(&self, query: CardQuery) -> Result<Vec<CardCharge>, PortError> {
         let found = self.0.call(move |connection| bought(connection, query));
         found.await.map_err(port_error)
     }

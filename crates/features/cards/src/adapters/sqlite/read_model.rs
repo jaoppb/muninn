@@ -4,13 +4,14 @@ use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
+use muninn_core::money::InstallmentRefund;
 use muninn_shared::store::events::{
     EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
 };
 use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
-use super::codec::{ARCHIVED, CardCodec, EDITED, REDRAWN, REGISTERED, TINTED};
+use super::codec::{ARCHIVED, CardCodec, EDITED, REDRAWN, REGISTERED, RULED, TINTED};
 use super::cycles;
 use crate::domain::{CardDetails, CardEvent, LastFour, ProductKey, Registration};
 
@@ -48,11 +49,12 @@ fn insert(
         details.bank().product().map(ProductKey::as_str),
         details.bank().last_four().map(LastFour::as_str),
         registration.color().map(Color::key),
+        registration.installment_refund().code(),
     ];
     let query = "INSERT INTO cards_credit_cards (card_id, owner_id, name, bank_id,
                  limit_minor_units, currency, closing_day, due_day, version, icon,
-                 product, last_four, color)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
+                 product, last_four, color, installment_refund)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -126,6 +128,22 @@ fn retint(
     Ok(())
 }
 
+fn rerule(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    rule: InstallmentRefund,
+) -> Result<(), Cause> {
+    let row = params![
+        rule.code(),
+        i64::try_from(stream.version().get().get())?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE cards_credit_cards SET installment_refund = ?1, version = ?2
+                 WHERE card_id = ?3";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
 fn registered(
     transaction: &Transaction<'_>,
     event: &StoredEvent,
@@ -150,11 +168,11 @@ impl ReadModel for CardsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        6
+        7
     }
 
     fn event_types(&self) -> &'static [&'static str] {
-        &[REGISTERED, EDITED, ARCHIVED, REDRAWN, TINTED]
+        &[REGISTERED, EDITED, ARCHIVED, REDRAWN, TINTED, RULED]
     }
 
     fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
@@ -166,6 +184,7 @@ impl ReadModel for CardsReadModel {
             CardEvent::Archived => archive(transaction, stream, happened),
             CardEvent::IconChanged(icon) => redraw(transaction, stream, icon),
             CardEvent::ColorChanged(color) => retint(transaction, stream, color),
+            CardEvent::InstallmentRefundChanged(rule) => rerule(transaction, stream, rule),
         }
     }
 

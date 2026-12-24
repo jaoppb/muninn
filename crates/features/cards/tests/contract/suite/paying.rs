@@ -52,7 +52,7 @@ pub(super) struct Paying<R> {
     pub(super) book: StatementBook<R, Around, Accounts>,
     pub(super) cards: Arc<CardBook<R, Around>>,
     pub(super) card: CardProfile,
-    spent: Spent,
+    pub(super) spent: Spent,
     repository: R,
 }
 

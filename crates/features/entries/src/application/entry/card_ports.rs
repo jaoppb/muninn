@@ -4,11 +4,11 @@ use std::future::Future;
 
 use muninn_core::calendar::CalendarDate;
 use muninn_core::ids::UserId;
-use muninn_core::money::{Currency, Money};
+use muninn_core::money::{Currency, InstallmentRefund, Money};
 
 use super::AccountStanding;
 use crate::application::PortError;
-use crate::domain::{CardId, EntryProfile, ExpenseKind};
+use crate::domain::{CardId, EntryProfile, ExpenseKind, Refund};
 
 /// Whether a card takes new purchases, and in which currency: the same as an account.
 pub type CardStanding = AccountStanding;
@@ -100,6 +100,13 @@ pub trait CardStandings: Send + Sync + 'static {
         card: CardId,
     ) -> impl Future<Output = Result<Option<CardStanding>, PortError>> + Send;
 
+    /// What a refund of an installment purchase on `owner`'s card does unless it says.
+    fn refund_rule(
+        &self,
+        owner: UserId,
+        card: CardId,
+    ) -> impl Future<Output = Result<InstallmentRefund, PortError>> + Send;
+
     /// The statement the purchase is on, `None` when the person has no such card.
     fn statement(
         &self,
@@ -145,14 +152,45 @@ impl CardQuery {
     }
 }
 
+/// A purchase on a card and the refunds of it that count.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CardCharge {
+    purchase: EntryProfile<ExpenseKind>,
+    refunds: Refunds,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Refunds(Vec<Refund>);
+
+impl CardCharge {
+    /// `purchase`, refunded by `refunds`.
+    #[must_use]
+    pub const fn new(purchase: EntryProfile<ExpenseKind>, refunds: Vec<Refund>) -> Self {
+        let refunds = Refunds(refunds);
+        Self { purchase, refunds }
+    }
+
+    /// The expense.
+    #[must_use]
+    pub const fn purchase(&self) -> &EntryProfile<ExpenseKind> {
+        &self.purchase
+    }
+
+    /// Its refunds, in the order registered.
+    #[must_use]
+    pub fn refunds(&self) -> &[Refund] {
+        &self.refunds.0
+    }
+}
+
 /// What was charged on cards.
 pub trait CardCharges: Send + Sync + 'static {
-    /// The sum of the purchases that count, on any date.
+    /// The sum of the purchases that count less their refunds, on any date.
     fn charged(&self, query: CardQuery) -> impl Future<Output = Result<Money, PortError>> + Send;
 
     /// The purchases that count, on any date, newest first.
     fn purchases(
         &self,
         query: CardQuery,
-    ) -> impl Future<Output = Result<Vec<EntryProfile<ExpenseKind>>, PortError>> + Send;
+    ) -> impl Future<Output = Result<Vec<CardCharge>, PortError>> + Send;
 }

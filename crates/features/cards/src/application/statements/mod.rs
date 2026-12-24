@@ -143,7 +143,7 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         let history = self.cards.cards().cycles(key.card_id()).await?;
         let stream = self.cards.cards().ledger(key).await?;
         let purchases = self.cards.neighbours().purchases(query).await?;
-        Ok(Sheet::new(card, history, stream).with_purchases(purchases))
+        Sheet::new(card, history, stream).with_purchases(purchases)
     }
 
     /// One page of the card's statements.
@@ -159,14 +159,13 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         let sheet = self.sheet(key).await?;
         let today = self.today();
         let size = usize::try_from(query.size.get()).unwrap_or(usize::MAX);
-        let mut closings = sheet.closings(today);
+        let dated = sheet.as_of(today)?;
+        let mut closings = dated.closings();
         closings.retain(|closing| query.after.is_none_or(|after| *closing < after));
         let more = closings.len() > size;
         closings.truncate(size);
         let next = closings.last().copied().filter(|_| more);
-        let items = closings
-            .iter()
-            .map(|closing| sheet.summary(*closing, today));
+        let items = closings.iter().map(|closing| dated.summary(*closing));
         Ok(StatementPage {
             items: Summaries(items.collect::<Result<_, _>>()?),
             next,
@@ -184,7 +183,7 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         closing: CalendarDate,
     ) -> Result<StatementDetail, CardRefusal> {
         let sheet = self.sheet(key).await?;
-        let view = sheet.statement(closing, self.today())?;
+        let view = sheet.as_of(self.today())?.statement(closing)?;
         Ok(StatementDetail {
             view,
             suggested: suggested(&self.accounts, &sheet).await?,

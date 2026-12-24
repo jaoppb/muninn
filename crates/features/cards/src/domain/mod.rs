@@ -1,7 +1,11 @@
 //! What a credit card is and what happens to it.
 
 mod bank;
+mod billable;
+mod billing;
 mod card;
+mod card_event;
+mod credit;
 mod holiday;
 mod label;
 mod ledger;
@@ -15,7 +19,11 @@ pub use bank::{
     BankId, BankState, BankTitle, CardBank, InvalidLastFour, InvalidProductKey, LastFour,
     ProductKey,
 };
-pub use card::{CardError, CardEvent, CardState, CreditCard};
+pub use billable::{Billable, Billed};
+pub use billing::{Credited, RefundRef, Refunding};
+pub use card::{CardState, CreditCard};
+pub use card_event::{CardError, CardEvent};
+pub use credit::CreditSpan;
 pub use muninn_core::color::{Color, UnknownColor};
 pub use muninn_core::icon::Icon;
 pub use registration::Registration;

@@ -58,6 +58,7 @@ fn refusal(error: &EntryRefusal) -> Failure {
         EntryRefusal::State(_)
         | EntryRefusal::Reference(_)
         | EntryRefusal::StatementClosed
+        | EntryRefusal::Refunded
         | EntryRefusal::PartTooSmall => ErrorCode::InternalError.into(),
     }
 }

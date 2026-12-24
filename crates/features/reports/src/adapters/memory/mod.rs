@@ -6,6 +6,7 @@ mod cards;
 mod details;
 mod facts;
 mod labels;
+mod refunds;
 
 pub use cards::Dated;
 use muninn_core::calendar::Instant;
@@ -17,11 +18,14 @@ use muninn_accounts::events::{AccountDetails, AccountEvent, TransferEvent, Trans
 use muninn_banks::events::{BankEvent, BankId as SavedBankId};
 use muninn_cards::events::{CreditCardId, LedgerEvent, PaymentId};
 use muninn_core::ids::UserId;
-use muninn_entries::events::{CounterpartyId, EntryEvent, EntryId, EntryKind, ItemEvent};
+use muninn_entries::events::{
+    CounterpartyId, EntryEvent, EntryId, EntryKind, ExpenseKind, ItemEvent, RefundEvent,
+};
 
 use self::banks::take_bank;
 use self::cards::{Banks, Cards, take_card, take_ledger};
 use self::labels::{changed, relabelled};
+use self::refunds::{keeping_refunds, take_refund};
 use super::changes::{EntryChange, Posted, entry_change, legs, opening};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
@@ -53,7 +57,6 @@ impl<I: Copy> Stream<I> {
     }
 }
 
-/// An account as its events left it.
 #[derive(Debug, Clone)]
 struct HeldAccount {
     owner: UserId,
@@ -73,7 +76,6 @@ struct HeldEntry {
     posted: Posted,
 }
 
-/// An entry id is unique within its stream type only.
 #[derive(Debug, PartialEq, Eq, Hash)]
 struct EntryRef {
     stream_type: &'static str,
@@ -86,7 +88,6 @@ struct HeldTransfer {
     legs: [Posted; 2],
 }
 
-/// A payment id is unique within its card only.
 #[derive(Debug, PartialEq, Eq, Hash)]
 struct PaymentRef {
     card_id: CreditCardId,
@@ -99,7 +100,7 @@ struct HeldPayment {
     posted: Posted,
 }
 
-/// What moves a balance and no total, a voided one being gone, and the days of each card.
+/// What moves a balance and no total, voided ones gone, and the days of each card.
 #[derive(Debug, Default)]
 struct Moves {
     transfers: HashMap<TransferId, HeldTransfer>,
@@ -207,6 +208,15 @@ impl MemoryMonths {
         take_transfer(&mut self.held(), stream, event);
     }
 
+    /// Takes an event of the refunds of the expense `stream` names.
+    pub fn refund(&self, stream: Stream<EntryId>, event: &RefundEvent) {
+        let key = EntryRef {
+            stream_type: ExpenseKind::STREAM_TYPE,
+            entry_id: stream.id_in_slice.into(),
+        };
+        take_refund(&mut self.held(), &key, event);
+    }
+
     /// Takes an event of an entry.
     pub fn entry<K: EntryKind>(&self, stream: Stream<EntryId>, event: &EntryEvent<K>)
     where
@@ -218,7 +228,8 @@ impl MemoryMonths {
         };
         let owner = stream.owner;
         let mut held = self.held();
-        match entry_change(event) {
+        let change = keeping_refunds(&held, &key, entry_change(event));
+        match change {
             EntryChange::Put(posted) => held.entries.insert(key, HeldEntry { owner, posted }),
             EntryChange::Void => held.entries.remove(&key),
         };

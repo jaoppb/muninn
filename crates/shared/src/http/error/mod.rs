@@ -1,11 +1,10 @@
 //! The uniform error body: a stable `code` plus parameters, never prose.
 
+mod response;
+
 use std::collections::BTreeMap;
 
-use axum::Json;
-use axum::http::header::RETRY_AFTER;
-use axum::http::{HeaderValue, StatusCode};
-use axum::response::{IntoResponse, Response};
+use axum::http::StatusCode;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -147,6 +146,20 @@ pub enum ErrorCode {
     UnknownCardProduct,
     /// The last digits of a card are exactly 4 digits.
     InvalidLastFour,
+    /// The person has no expense with this id.
+    UnknownExpense,
+    /// The expense is voided, so nothing of it can be refunded.
+    ExpenseVoided,
+    /// Only a card purchase can be refunded.
+    NotACardPurchase,
+    /// The change would leave a refund of the expense without what it refunds.
+    ExpenseRefunded,
+    /// A refund is not dated before its purchase.
+    RefundBeforePurchase,
+    /// The refunds of a purchase come to at most what was bought.
+    RefundExceedsPurchase,
+    /// The refund is voided and takes no change.
+    RefundVoided,
 }
 
 impl ErrorCode {
@@ -170,6 +183,7 @@ impl ErrorCode {
             Self::EntryVoided
             | Self::TransferVoided
             | Self::PaymentVoided
+            | Self::RefundVoided
             | Self::NextStatementPaid => StatusCode::CONFLICT,
             other => other.refused_record_status(),
         }
@@ -223,21 +237,5 @@ impl From<ErrorCode> for ErrorBody {
             params: BTreeMap::new(),
             wait: None,
         }
-    }
-}
-
-impl IntoResponse for ErrorBody {
-    fn into_response(self) -> Response {
-        let wait = self.wait;
-        let mut response = (self.code.status(), Json(self)).into_response();
-        let retry = wait.map(|seconds| (RETRY_AFTER, HeaderValue::from(seconds)));
-        response.headers_mut().extend(retry);
-        response
-    }
-}
-
-impl IntoResponse for ErrorCode {
-    fn into_response(self) -> Response {
-        ErrorBody::from(self).into_response()
     }
 }

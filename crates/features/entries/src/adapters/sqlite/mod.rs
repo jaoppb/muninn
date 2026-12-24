@@ -8,6 +8,7 @@ mod interest;
 mod items;
 mod kinds;
 mod read_model;
+mod refund;
 
 use std::marker::PhantomData;
 
@@ -24,6 +25,7 @@ pub use interest::{INTEREST_TAG_CHOSEN, InterestCodec, SqliteInterest};
 pub use kinds::{
     PlaceCodec, PlacesReadModel, SourceCodec, SourcesReadModel, SqliteKind, TagCodec, TagsReadModel,
 };
+pub use refund::{REFUND_TYPES, RefundCodec, RefundsReadModel};
 
 use crate::application::{Busy, PortError};
 use crate::domain::{PlaceKind, SourceKind, TagKind};
@@ -42,6 +44,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(8, include_str!("0008_entry_installments.sql")),
         Migration::new(9, include_str!("0009_item_colors.sql")),
         Migration::new(10, include_str!("0010_item_archived_at.sql")),
+        Migration::new(11, include_str!("0011_refunds.sql")),
     ],
 );
 

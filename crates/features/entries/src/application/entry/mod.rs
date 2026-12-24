@@ -9,7 +9,7 @@ mod references;
 pub(super) use book::closing_date;
 pub use book::{EntryBook, EntryEdit, EntryRequest};
 pub use card_ports::{
-    CardCharges, CardPurchase, CardQuery, CardStanding, CardStandings, CardStatement,
+    CardCharge, CardCharges, CardPurchase, CardQuery, CardStanding, CardStandings, CardStatement,
 };
 pub use error::{EntryRefusal, Reference, ReferenceRefusal};
 pub use ports::{

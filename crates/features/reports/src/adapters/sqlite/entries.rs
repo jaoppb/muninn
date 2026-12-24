@@ -7,8 +7,9 @@ use muninn_shared::store::events::StreamPosition;
 use rusqlite::{OptionalExtension as _, Row, Transaction, params};
 
 use super::methods::stored_method;
+use super::refunds;
 use super::totals::{Posting, post};
-use crate::adapters::changes::{Carded, EntryChange, Holder, Posted};
+use crate::adapters::changes::{Carded, EntryChange, Holder, Posted, RefundChange};
 use crate::domain::{AccountId, CardId, Method, TagId};
 
 /// Which entry, and whose.
@@ -74,7 +75,9 @@ fn counted(transaction: &Transaction<'_>, target: &Target) -> Result<Option<Post
     };
     let signed = Money::new(signed, columns.currency.parse()?);
     let posted = Posted::new(holder(&columns)?, signed, columns.date.parse()?);
-    Ok(Some(posted.tagged(tags(transaction, target)?)))
+    let refunds = refunds::of_entry(transaction, &target.entry_id)?;
+    let posted = posted.tagged(tags(transaction, target)?);
+    Ok(Some(posted.refunded(refunds)))
 }
 
 const CHARGED: &str = "UPDATE reports_entries SET card_id = ?3, installments = ?4,
@@ -141,6 +144,27 @@ fn void(transaction: &Transaction<'_>, target: &Target) -> Result<(), Cause> {
     Ok(())
 }
 
+/// Takes the purchase out of the totals, notes the refund and puts it back.
+pub(super) fn refund(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    change: RefundChange,
+) -> Result<(), Cause> {
+    let target = Target {
+        kind: "entries.expense".to_owned(),
+        entry_id: stream.stream_id().to_string(),
+        owner: stream.owner().to_string(),
+    };
+    if let Some(old) = counted(transaction, &target)? {
+        post(transaction, &target.owner, Posting::removed(&old))?;
+    }
+    refunds::note(transaction, &target.entry_id, change)?;
+    if let Some(new) = counted(transaction, &target)? {
+        post(transaction, &target.owner, Posting::added(&new))?;
+    }
+    Ok(())
+}
+
 pub(super) fn apply(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
@@ -157,6 +181,8 @@ pub(super) fn apply(
     match change {
         EntryChange::Put(posted) => {
             store(transaction, &target, &posted)?;
+            let refunds = refunds::of_entry(transaction, &target.entry_id)?;
+            let posted = posted.refunded(refunds);
             post(transaction, &target.owner, Posting::added(&posted))?;
             Ok(())
         }

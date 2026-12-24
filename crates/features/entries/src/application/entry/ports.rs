@@ -7,7 +7,7 @@ use muninn_core::event_store::{EventContext, ExpectedVersion};
 use muninn_core::ids::UserId;
 use muninn_core::money::{Currency, Money};
 
-use crate::application::{PortError, WriteError};
+use crate::application::{PortError, RefundRepository, WriteError};
 use crate::domain::{AccountId, EntryEvent, EntryId, EntryKey, EntryKind, EntryProfile};
 
 /// One event to add to one entry.
@@ -63,8 +63,8 @@ impl<K: EntryKind> EntryChange<K> {
     }
 }
 
-/// The entries of one kind, of every person.
-pub trait EntryRepository: Send + Sync + 'static {
+/// The entries of one kind, of every person, and the refunds of those that have any.
+pub trait EntryRepository: RefundRepository {
     /// The kind it holds.
     type Kind: EntryKind;
 

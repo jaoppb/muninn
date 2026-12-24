@@ -4,7 +4,7 @@ use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
 use muninn_core::money::Money;
-use muninn_shared::http::{LookResource, MoneyAmount, Timestamp, etag};
+use muninn_shared::http::{InstallmentRefundKey, LookResource, MoneyAmount, Timestamp, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -64,6 +64,8 @@ pub(super) struct CardTerms {
     limit: MoneyAmount,
     closing_day: u8,
     due_day: u8,
+    /// What a refund of an installment purchase does unless the refund says.
+    installment_refund: InstallmentRefundKey,
 }
 
 /// Where the card stands.
@@ -158,6 +160,7 @@ impl From<&Shown> for CardResource {
                 limit: details.limit().money().into(),
                 closing_day: details.cycle().closing().get(),
                 due_day: details.cycle().due().get(),
+                installment_refund: profile.card().installment_refund().into(),
             },
             standing: CardStanding {
                 archived_at: profile.archived_at().map(Timestamp::from),

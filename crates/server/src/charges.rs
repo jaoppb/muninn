@@ -4,17 +4,17 @@ use muninn_cards::application::{
     CardRefusal, PortError as CardsPortError, Spending, SpendingQuery,
 };
 use muninn_cards::domain::{
-    CardKey, CardState, CreditCardId, PlaceRef, Purchase, PurchaseDetail, PurchaseId,
-    StatementState, TagRef,
+    CardKey, CardState, CreditCardId, PlaceRef, Purchase, PurchaseDetail, PurchaseId, RefundRef,
+    Refunding, StatementState, TagRef,
 };
 use muninn_core::Uuid;
 use muninn_core::ids::UserId;
-use muninn_core::money::Money;
+use muninn_core::money::{InstallmentRefund, Money};
 use muninn_entries::application::{
-    Busy, CardCharges, CardPurchase, CardQuery, CardStanding, CardStandings, CardStatement,
-    PortError as EntriesPortError,
+    Busy, CardCharge, CardCharges, CardPurchase, CardQuery, CardStanding, CardStandings,
+    CardStatement, PortError as EntriesPortError,
 };
-use muninn_entries::domain::{CardId, EntryProfile, ExpenseKind};
+use muninn_entries::domain::{CardId, Refund};
 
 use crate::movements::BookStandings;
 
@@ -37,6 +37,12 @@ fn to_cards(error: EntriesPortError) -> CardsPortError {
     }
 }
 
+/// What a card that cannot be read means for a refund's rule.
+fn without_rule(refusal: CardRefusal) -> Result<InstallmentRefund, EntriesPortError> {
+    let gone = absent(refusal)?;
+    gone.ok_or_else(|| EntriesPortError::Failed("the card is gone".into()))
+}
+
 impl<C: CardCharges> Spending for EntrySpending<C> {
     async fn spent(&self, query: SpendingQuery) -> Result<Money, CardsPortError> {
         let key = query.key();
@@ -54,8 +60,20 @@ impl<C: CardCharges> Spending for EntrySpending<C> {
     }
 }
 
+/// A refund as the statements take it off.
+fn refunding(refund: &Refund) -> Refunding {
+    let registration = refund.registration();
+    let details = registration.details();
+    let reference = RefundRef::from(Uuid::from(registration.refund_id()));
+    let found = Refunding::new(reference, details.date(), details.amount().money());
+    found
+        .posted_on(details.posted())
+        .ruled_by(details.terms().rule())
+}
+
 /// An expense as a statement lists it.
-fn purchase(found: &EntryProfile<ExpenseKind>) -> Purchase {
+fn purchase(charge: &CardCharge) -> Purchase {
+    let found = charge.purchase();
     let details = found.entry().details();
     let (posting, description) = (details.posting(), details.description());
     let tags = description.tags().iter();
@@ -64,7 +82,9 @@ fn purchase(found: &EntryProfile<ExpenseKind>) -> Purchase {
     let detail = PurchaseDetail::new(place, description.note().cloned(), tags);
     let expense = PurchaseId::from(Uuid::from(found.key().entry_id()));
     let drafted = Purchase::drafted(expense, posting.date(), posting.amount().money());
-    drafted.in_installments(posting.plan()).with(detail)
+    let refunds = charge.refunds().iter().map(refunding).collect();
+    let drafted = drafted.in_installments(posting.plan());
+    drafted.refunded(refunds).with(detail)
 }
 
 fn card_key(owner: UserId, card: CardId) -> CardKey {
@@ -97,6 +117,19 @@ impl CardStandings for BookStandings {
             CardState::Open => standing,
             CardState::Archived => standing.archived(),
         }))
+    }
+
+    async fn refund_rule(
+        &self,
+        owner: UserId,
+        card: CardId,
+    ) -> Result<InstallmentRefund, EntriesPortError> {
+        let found = self.cards().get(card_key(owner, card)).await;
+        let found = match found {
+            Ok(found) => found,
+            Err(refusal) => return without_rule(refusal),
+        };
+        Ok(found.card().installment_refund())
     }
 
     async fn statement(
