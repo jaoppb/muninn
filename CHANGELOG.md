@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
+- Cards pick a saved bank. **Breaking:** `POST /cards` and `/cards/{id}/edit` take `bankId` in place of `issuer`, with an optional card `product` of that bank and `lastFour` digits, and every card answers `bank`, `product` and `lastFour`. A card name holding a card number is refused, new error codes are `unknown_card_product` and `invalid_last_four`, and the month view's card rows answer `bank`. Upgrading needs `muninn read-models rebuild --all`; a development database that already holds cards has to be deleted and created again (#156, #183)
 - The month view reads two ways, spent and left the accounts, with totals by card and by payment method, the statements due, the transfers, and the interest carried on a statement under a `Juros` or `Interest` tag. Upgrading needs `muninn read-models rebuild --all`. (#40, #178)
 - In the web app the open account dialog picks a saved bank, with its icon, and creates a new one with its name and icon. An account's icon is chosen when opening it and changed or cleared in the rename dialog, the brand of its bank is suggested, and an account without one shows its bank's icon wherever it is listed or chosen (#146, #176)
 - Preset icons on credit cards in the API: an optional `icon` on registration and in every card answer, and `POST /cards/{id}/change-icon`. Every card row of the month view answers `id` (`cardId` on a statement due), `name`, `icon` and `archived`. Upgrading needs `muninn read-models rebuild --all` (#143, #180)
