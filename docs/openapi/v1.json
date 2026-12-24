@@ -2260,7 +2260,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name`, `invalid_amount`, `invalid_day` or `unknown_currency`",
+            "description": "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency` or `unknown_icon`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2471,6 +2471,167 @@
           },
           "422": {
             "description": "`card_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/change-icon": {
+      "post": {
+        "summary": "Give a card another icon, or none.",
+        "operationId": "change_card_icon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCardIconBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The card as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_icon`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8648,9 +8809,21 @@
         "required": [
           "id",
           "name",
-          "issuer"
+          "issuer",
+          "icon"
         ],
         "properties": {
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon",
+                "description": "What a card with no icon of its own is drawn as."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -8821,6 +8994,36 @@
       "ChangeBankIconBody": {
         "type": "object",
         "description": "The icon to draw a bank with, `null` for none. The field has to be there.",
+        "required": [
+          "icon"
+        ],
+        "properties": {
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon",
+                "description": "The icon, or `null` to clear it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangeCardIconBody": {
+        "type": "object",
+        "description": "The icon to draw a card with, `null` for none. The field has to be there.",
         "required": [
           "icon"
         ],
@@ -9831,29 +10034,23 @@
         }
       },
       "MonthCard": {
-        "type": "object",
-        "description": "What went to one card.",
-        "required": [
-          "id",
-          "name",
-          "archived",
-          "amount"
-        ],
-        "properties": {
-          "amount": {
-            "$ref": "#/components/schemas/MoneyAmount"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthLabel"
           },
-          "archived": {
-            "type": "boolean"
-          },
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "description": "Its current name."
+          {
+            "type": "object",
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
           }
-        }
+        ],
+        "description": "What went to one card."
       },
       "MonthCurrency": {
         "allOf": [
@@ -9977,20 +10174,23 @@
         }
       },
       "MonthDueCard": {
-        "type": "object",
-        "description": "What one card charges on statements due in the month.",
-        "required": [
-          "id",
-          "amount"
-        ],
-        "properties": {
-          "amount": {
-            "$ref": "#/components/schemas/MoneyAmount"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthLabel"
           },
-          "id": {
-            "type": "string"
+          {
+            "type": "object",
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
           }
-        }
+        ],
+        "description": "What one card charges on statements due in the month."
       },
       "MonthDueTag": {
         "allOf": [
@@ -10221,6 +10421,7 @@
         "required": [
           "cardId",
           "name",
+          "icon",
           "archived"
         ],
         "properties": {
@@ -10229,6 +10430,16 @@
           },
           "cardId": {
             "type": "string"
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string"
@@ -11157,7 +11368,7 @@
       },
       "RegisterTerms": {
         "type": "object",
-        "description": "The limit and nominal statement days of a new card.",
+        "description": "The limit, nominal statement days and icon of a new card.",
         "required": [
           "limit",
           "closingDay",
@@ -11173,6 +11384,17 @@
             "type": "integer",
             "format": "int64",
             "description": "1 to 31. The last day of a month that lacks it."
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon",
+                "description": "What to draw the card with. Without it, the default."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "limit": {
             "$ref": "#/components/schemas/MoneyInput",

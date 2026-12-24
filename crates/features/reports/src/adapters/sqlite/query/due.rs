@@ -7,10 +7,11 @@ use muninn_core::money::{InstallmentCount, InstallmentPlan, Money};
 use rusqlite::{Connection, Row, params};
 
 use super::accounts::{currency, invalid, label, uuid};
+use super::sheets::named_cards;
 use crate::adapters::changes::{Carded, Holder, Posted};
 use crate::adapters::due::CardDays;
 use crate::application::MonthQuery;
-use crate::domain::{CardId, DueCharge, Tag, TagId};
+use crate::domain::{Card, CardId, DueCharge, Tag, TagId};
 
 const PURCHASES: &str = "SELECT kind, entry_id, card_id, signed_minor_units, currency, date,
         installments, installments_kept, installments_total
@@ -30,8 +31,9 @@ const DUE_DATES: &str =
 
 type Days = HashMap<CardId, CardDays>;
 
-/// A purchase and the days of every card.
+/// A purchase, and the name and days of every card.
 struct Known<'read> {
+    cards: &'read [Card],
     days: &'read Days,
     found: &'read Purchase,
 }
@@ -125,13 +127,15 @@ fn purchases(connection: &Connection, query: MonthQuery) -> rusqlite::Result<Vec
 fn due_of(
     connection: &Connection,
     query: MonthQuery,
-    Known { days, found }: Known<'_>,
+    Known { cards, days, found }: Known<'_>,
 ) -> rusqlite::Result<Vec<DueCharge>> {
-    let card = days.get(&found.card);
-    let parts = card.map(|card| card.due_in(&found.posted, query.month()));
-    let parts = parts.unwrap_or_default();
+    let named = cards.iter().find(|card| card.card_id() == found.card);
+    let Some((named, held)) = named.zip(days.get(&found.card)) else {
+        return Ok(Vec::new());
+    };
+    let parts = held.due_in(&found.posted, query.month());
     let tags = tags(connection, &query.owner().to_string(), &found.key)?;
-    let charge = |part| DueCharge::new(found.card, part, tags.clone());
+    let charge = |part| DueCharge::new(named.clone(), part, tags.clone());
     Ok(parts.into_iter().map(charge).collect())
 }
 
@@ -140,9 +144,11 @@ pub(super) fn of_month(
     query: MonthQuery,
 ) -> rusqlite::Result<Vec<DueCharge>> {
     let days = days(connection, &query.owner().to_string())?;
+    let cards = named_cards(connection, query)?;
     let mut charges = Vec::new();
     for found in purchases(connection, query)? {
         let known = Known {
+            cards: &cards,
             days: &days,
             found: &found,
         };

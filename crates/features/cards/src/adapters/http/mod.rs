@@ -34,5 +34,6 @@ where
         .routes(routes!(cards::list, cards::register))
         .routes(routes!(cards::get))
         .routes(routes!(actions::edit))
+        .routes(routes!(actions::change_icon))
         .routes(routes!(actions::archive))
 }

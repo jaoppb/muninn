@@ -55,7 +55,7 @@ pub(super) async fn list(
         (status = 409, description = "`already_exists`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`invalid_name`, `invalid_amount`, `invalid_day` or `unknown_currency`", body = ErrorBody),
+        (status = 422, description = "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency` or `unknown_icon`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )
 )]
@@ -67,7 +67,7 @@ pub(super) async fn register(
     let Json(body) = body.map_err(|_| Failure::from(ErrorCode::InvalidRequest))?;
     let card_id = card_id(&body.card_id).ok_or_else(|| ErrorCode::InvalidRequest.naming("id"))?;
     let request = caller.about(card_id);
-    let found = service.register(request, body.details()?).await;
+    let found = service.register(request, body.registration()?).await;
     let found = found.map_err(|error| refusal(&error))?;
     let location = format!("{API_BASE}/cards/{card_id}");
     let headers = AppendHeaders([(header::LOCATION, location)]);

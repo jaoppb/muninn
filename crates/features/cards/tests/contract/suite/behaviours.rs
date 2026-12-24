@@ -25,7 +25,7 @@ async fn an_id_is_used_once<R: Cards>(book: Book<R>) -> Outcome<()> {
     let first = register(&book, user(), "Roxinho").await?.key();
     for owner in [first.owner(), user()] {
         let again = request(owner, first.card_id());
-        let result = book.register(again, details("Outro")?).await;
+        let result = book.register(again, details("Outro")?.into()).await;
         let taken = matches!(result, Err(CardRefusal::Write(WriteError::IdTaken)));
         ensure!(taken, "the id was used twice")?;
     }

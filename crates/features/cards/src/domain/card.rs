@@ -1,6 +1,7 @@
 //! The credit card aggregate. What it owes is not part of it.
 
 use muninn_core::event_store::Aggregate;
+use muninn_core::icon::Icon;
 
 use super::{CardDetails, CreditCardId};
 
@@ -13,15 +14,55 @@ pub enum CardState {
     Archived,
 }
 
+/// What a card is registered with: its editable values and its icon.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Registration {
+    details: CardDetails,
+    icon: Option<Icon>,
+}
+
+/// A registration with no icon.
+impl From<CardDetails> for Registration {
+    fn from(details: CardDetails) -> Self {
+        Self {
+            details,
+            icon: None,
+        }
+    }
+}
+
+impl Registration {
+    /// The same card drawn as `icon`, or as the default of its kind.
+    #[must_use]
+    pub const fn drawn(mut self, icon: Option<Icon>) -> Self {
+        self.icon = icon;
+        self
+    }
+
+    /// Its editable values.
+    #[must_use]
+    pub const fn details(&self) -> &CardDetails {
+        &self.details
+    }
+
+    /// The icon picked for it.
+    #[must_use]
+    pub const fn icon(&self) -> Option<Icon> {
+        self.icon
+    }
+}
+
 /// What happened to a credit card.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CardEvent {
     /// The card came to exist.
-    Registered(CardDetails),
+    Registered(Registration),
     /// Its editable values were replaced by these.
     Edited(CardDetails),
     /// It was closed to changes.
     Archived,
+    /// It was given another icon, or none.
+    IconChanged(Option<Icon>),
 }
 
 /// A history that cannot be folded, or a change the card refuses.
@@ -45,6 +86,7 @@ pub enum CardError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CreditCard {
     details: CardDetails,
+    icon: Option<Icon>,
     state: CardState,
 }
 
@@ -54,8 +96,28 @@ impl CreditCard {
     pub const fn new(details: CardDetails) -> Self {
         Self {
             details,
+            icon: None,
             state: CardState::Open,
         }
+    }
+
+    /// The card a registration gives.
+    #[must_use]
+    pub fn registered(registration: &Registration) -> Self {
+        Self::new(registration.details.clone()).drawn(registration.icon)
+    }
+
+    /// The same card drawn as `icon`.
+    #[must_use]
+    pub const fn drawn(mut self, icon: Option<Icon>) -> Self {
+        self.icon = icon;
+        self
+    }
+
+    /// The icon picked for it.
+    #[must_use]
+    pub const fn icon(&self) -> Option<Icon> {
+        self.icon
     }
 
     /// What the person set on it.
@@ -106,6 +168,21 @@ impl CreditCard {
         Ok(CardEvent::Archived)
     }
 
+    /// The event that changes the icon, or `None` when it has this one. An archived card
+    /// changes its icon too.
+    #[must_use]
+    pub fn change_icon(&self, icon: Option<Icon>) -> Option<CardEvent> {
+        (self.icon != icon).then_some(CardEvent::IconChanged(icon))
+    }
+
+    /// An archived card takes a new icon and nothing else.
+    const fn accepts(&self, event: &CardEvent) -> Result<(), CardError> {
+        match event {
+            CardEvent::IconChanged(_) => Ok(()),
+            _ => self.open(),
+        }
+    }
+
     fn replace(&mut self, details: &CardDetails) -> Result<(), CardError> {
         self.same_currency(details)?;
         self.details = details.clone();
@@ -118,11 +195,12 @@ impl CreditCard {
     ///
     /// [`CardError`] when `event` cannot follow.
     pub fn after(mut self, event: &CardEvent) -> Result<Self, CardError> {
-        self.open()?;
+        self.accepts(event)?;
         match event {
             CardEvent::Registered(_) => return Err(CardError::RegisteredTwice),
             CardEvent::Edited(details) => self.replace(details)?,
             CardEvent::Archived => self.state = CardState::Archived,
+            CardEvent::IconChanged(icon) => self.icon = *icon,
         }
         Ok(self)
     }
@@ -137,7 +215,7 @@ impl Aggregate for CreditCard {
 
     fn apply(state: Option<Self>, event: &CardEvent) -> Result<Self, CardError> {
         match (state, event) {
-            (None, CardEvent::Registered(details)) => Ok(Self::new(details.clone())),
+            (None, CardEvent::Registered(registration)) => Ok(Self::registered(registration)),
             (None, _) => Err(CardError::Unregistered),
             (Some(card), _) => card.after(event),
         }

@@ -2,7 +2,7 @@
 
 use muninn_core::Uuid;
 use muninn_core::money::Money;
-use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput};
+use muninn_shared::http::{ErrorCode, Failure, IconKey, MoneyAmount, MoneyInput, icon};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use utoipa::{IntoParams, ToSchema};
@@ -10,6 +10,7 @@ use utoipa::{IntoParams, ToSchema};
 use crate::application::{PageQuery, PageSize};
 use crate::domain::{
     CardDetails, CardLabels, CardName, CreditCardId, CreditLimit, Cycle, DayOfMonth, Issuer,
+    Registration,
 };
 
 /// What a card is called, as sent.
@@ -42,7 +43,7 @@ pub(super) struct RegisterCardBody {
 }
 
 // No other `flatten` nests in here: its fields would be left over in `Unknown`.
-/// The limit and nominal statement days of a new card.
+/// The limit, nominal statement days and icon of a new card.
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct RegisterTerms {
@@ -52,6 +53,9 @@ pub(super) struct RegisterTerms {
     closing_day: i64,
     /// 1 to 31. The last day of a month that lacks it.
     due_day: i64,
+    /// What to draw the card with. Without it, the default.
+    #[schema(value_type = Option<IconKey>)]
+    icon: Option<String>,
 }
 
 /// Every editable value of a card.
@@ -84,6 +88,18 @@ pub(super) struct EditTerms {
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct CardVersionBody {
+    /// The version the request saw, unless sent as `If-Match`.
+    pub(super) version: Option<u64>,
+}
+
+/// The icon to draw a card with, `null` for none. The field has to be there.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ChangeCardIconBody {
+    /// The icon, or `null` to clear it.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[schema(required = true, value_type = Option<IconKey>)]
+    pub(super) icon: Option<String>,
     /// The version the request saw, unless sent as `If-Match`.
     pub(super) version: Option<u64>,
 }
@@ -122,12 +138,14 @@ fn limit<E>(sent: Result<Money, E>) -> Result<CreditLimit, Failure> {
 
 impl RegisterCardBody {
     /// What the card is registered with.
-    pub(super) fn details(&self) -> Result<CardDetails, Failure> {
+    pub(super) fn registration(&self) -> Result<Registration, Failure> {
         self.unknown.refuse()?;
         let labels = self.labels.labels()?;
         let limit = limit(Money::try_from(&self.terms.limit))?;
         let cycle = cycle(self.terms.closing_day, self.terms.due_day)?;
-        Ok(CardDetails::new(labels, limit, cycle))
+        let details = CardDetails::new(labels, limit, cycle);
+        let drawn = icon(self.terms.icon.as_deref())?;
+        Ok(Registration::from(details).drawn(drawn))
     }
 }
 

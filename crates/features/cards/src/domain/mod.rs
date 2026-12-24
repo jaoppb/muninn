@@ -9,7 +9,9 @@ mod purchase;
 mod statement;
 mod terms;
 
-pub use card::{CardError, CardEvent, CardState, CreditCard};
+pub use card::{CardError, CardEvent, CardState, CreditCard, Registration};
+pub use muninn_core::icon::Icon;
+
 pub use holiday::{is_business_day, next_business_day};
 pub use label::{CardLabels, CardName, InvalidLabel, Issuer};
 pub use ledger::{

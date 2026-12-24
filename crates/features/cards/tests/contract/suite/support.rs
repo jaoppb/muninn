@@ -174,5 +174,5 @@ pub(super) async fn register<R: Cards>(
 ) -> Result<CardProfile, CardRefusal> {
     let card_id: CreditCardId = UuidV7Ids.generate();
     let details = details(text).map_err(|_| CardRefusal::Unknown)?;
-    book.register(request(owner, card_id), details).await
+    book.register(request(owner, card_id), details.into()).await
 }

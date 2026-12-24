@@ -1,8 +1,9 @@
-//! The closing and due days of each card.
+//! The label, currency, closing and due days of each card.
 
 use muninn_cards::events::{CardDetails, CardEvent};
 use muninn_core::calendar::CalendarDate;
 use muninn_core::event_store::Cause;
+use muninn_core::icon::Icon;
 use muninn_shared::store::events::StreamPosition;
 use rusqlite::{Transaction, params};
 
@@ -45,15 +46,32 @@ fn archive(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(),
     Ok(())
 }
 
+/// Sets the icon of a card that was already named.
+fn redraw(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    icon: Option<Icon>,
+) -> Result<(), Cause> {
+    let row = params![icon.map(Icon::key), stream.stream_id().to_string()];
+    transaction.execute("UPDATE reports_cards SET icon = ?1 WHERE card_id = ?2", row)?;
+    Ok(())
+}
+
 pub(super) fn apply(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
     dated: &Dated,
 ) -> Result<(), Cause> {
-    let (CardEvent::Registered(details) | CardEvent::Edited(details)) = &dated.event else {
-        return archive(transaction, stream);
+    let details = match &dated.event {
+        CardEvent::Registered(registration) => registration.details(),
+        CardEvent::Edited(details) => details,
+        CardEvent::Archived => return archive(transaction, stream),
+        CardEvent::IconChanged(icon) => return redraw(transaction, stream, *icon),
     };
     name(transaction, stream, details)?;
+    if let CardEvent::Registered(registration) = &dated.event {
+        redraw(transaction, stream, registration.icon())?;
+    }
     let row = params![
         stream.stream_id().to_string(),
         i64::try_from(stream.version().get().get())?,

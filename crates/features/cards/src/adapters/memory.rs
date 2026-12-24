@@ -58,8 +58,9 @@ fn profile(
 /// The values an event gives the card, none for an archival.
 const fn stated(event: &CardEvent) -> Option<&CardDetails> {
     match event {
-        CardEvent::Registered(details) | CardEvent::Edited(details) => Some(details),
-        CardEvent::Archived => None,
+        CardEvent::Registered(registration) => Some(registration.details()),
+        CardEvent::Edited(details) => Some(details),
+        CardEvent::Archived | CardEvent::IconChanged(_) => None,
     }
 }
 

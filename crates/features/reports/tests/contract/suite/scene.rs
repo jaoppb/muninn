@@ -29,7 +29,7 @@ pub(super) struct Scene {
     pub(super) tags: [Uuid; 3],
 }
 
-fn registration() -> Outcome<CardDetails> {
+pub(super) fn registration() -> Outcome<CardDetails> {
     let labels = CardLabels::new(CardName::parse("Nu")?, Issuer::parse("Nubank")?);
     let limit = CreditLimit::new(money(100_000, "BRL")?)?;
     let cycle = Cycle::new(DayOfMonth::new(10)?, DayOfMonth::new(20)?);
@@ -37,11 +37,11 @@ fn registration() -> Outcome<CardDetails> {
 }
 
 async fn register(person: &Person, card: Uuid) -> Outcome<()> {
-    let event = CardEvent::Registered(registration()?);
+    let event = CardEvent::Registered(registration()?.into());
     tell(person, card, event).await
 }
 
-async fn tell(person: &Person, card: Uuid, event: CardEvent) -> Outcome<()> {
+pub(super) async fn tell(person: &Person, card: Uuid, event: CardEvent) -> Outcome<()> {
     let key = CreditCardId::from(card);
     match &person.world {
         World::Memory(months) => {

@@ -200,13 +200,13 @@ fn due_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<DueCharge> {
         let card_id = CreditCardId::from(Uuid::from(carded.card()));
         let found = held.moves.cards.get(card_id);
         let found = found.filter(|card| card.owner() == query.owner())?;
-        Some((carded.card(), found.days().due_in(posted, query.month())))
+        Some((found.card(), found.days().due_in(posted, query.month())))
     });
     let Some((card, parts)) = found else {
         return Vec::new();
     };
     let tags = tags_of(held, query, posted);
-    let charge = |part| DueCharge::new(card, part, tags.clone());
+    let charge = |part| DueCharge::new(card.clone(), part, tags.clone());
     parts.into_iter().map(charge).collect()
 }
 

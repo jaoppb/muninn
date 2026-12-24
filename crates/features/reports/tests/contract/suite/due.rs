@@ -45,7 +45,7 @@ fn registration() -> Outcome<CardEvent> {
     let limit = CreditLimit::new(money(100_000, "BRL")?)?;
     let cycle = Cycle::new(DayOfMonth::new(5)?, DayOfMonth::new(12)?);
     let details = CardDetails::new(labels, limit, cycle);
-    Ok(CardEvent::Registered(details))
+    Ok(CardEvent::Registered(details.into()))
 }
 
 impl Person {

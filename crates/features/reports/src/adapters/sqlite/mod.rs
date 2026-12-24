@@ -31,6 +31,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(5, include_str!("0005_card_payments.sql")),
         Migration::new(6, include_str!("0006_card_due.sql")),
         Migration::new(7, include_str!("0007_month_details.sql")),
+        Migration::new(8, include_str!("0008_card_icons.sql")),
     ],
 );
 
