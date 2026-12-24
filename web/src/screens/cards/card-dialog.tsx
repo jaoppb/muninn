@@ -1,6 +1,6 @@
 // The "New card" and "Edit card" frames: two columns from 768px up, a sheet below.
 import type { VNode } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Button } from "../../components/atoms/button.tsx";
 import { Alert } from "../../components/molecules/alert.tsx";
 import { Dialog } from "../../components/organisms/dialog.tsx";
@@ -25,10 +25,23 @@ function Submit({ busy, editing }: { busy: boolean; editing: boolean }): VNode {
   );
 }
 
+// The sheet is taller than the screen and the focus goes to a field, which would leave the reason
+// out of sight above it.
+function useShown(alert: string | undefined, busy: boolean) {
+  const shown = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (alert !== undefined && !busy) {
+      shown.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [alert, busy]);
+  return shown;
+}
+
 function CardDialog(props: Props): VNode {
   const { t } = useI18n();
   const state = useCardForm(props);
   const { alert, form, banks, changeBank, editing } = state;
+  const refusal = useShown(alert, form.busy);
   // The name of the bank being created, over the card's dialog.
   const [creating, setCreating] = useState<string>();
   const created = (bank: Bank): void => {
@@ -43,7 +56,11 @@ function CardDialog(props: Props): VNode {
         onClose={props.onClose}
         broad={true}
       >
-        {alert === undefined ? null : <Alert kind="error" message={alert} />}
+        {alert === undefined ? null : (
+          <div ref={refusal}>
+            <Alert kind="error" message={alert} />
+          </div>
+        )}
         <form
           ref={form.ref}
           noValidate={true}

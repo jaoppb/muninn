@@ -1,11 +1,15 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/preact";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { violations } from "../components/support.tsx";
 import { ana, card, dialog, page, press, type, visit } from "./cards-support.tsx";
 import { answer, refusal, status } from "./support.tsx";
 
 beforeEach(() => {
   localStorage.clear();
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
 });
 
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -83,6 +87,21 @@ describe("adding a card", () => {
     expect(within(dialog()).getAllByText("Enter a day from 1 to 31.")).toHaveLength(2);
     within(dialog()).getByText("Enter exactly the last 4 digits.");
     expect(sent("POST /cards")).toHaveLength(0);
+  });
+});
+
+describe("a card the server refuses", () => {
+  it("brings the reason into view, above a long sheet", async () => {
+    const shown = vi.fn();
+    Element.prototype.scrollIntoView = shown;
+    await openAdd({ "POST /cards": refusal(500, "internal_error") });
+    await pickBank();
+    fill();
+
+    press("Add card");
+
+    const said = await within(dialog()).findByRole("alert");
+    await waitFor(() => expect(shown.mock.contexts.at(-1)?.contains(said)).toBe(true));
   });
 });
 
