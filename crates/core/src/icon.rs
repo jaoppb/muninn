@@ -13,7 +13,7 @@ pub struct Icon(&'static str);
 impl Icon {
     /// Every key, grouped as in `docs/design/icons.md`. A released key is never removed or
     /// renamed.
-    pub const KEYS: [&'static str; 72] = [
+    pub const KEYS: [&'static str; 87] = [
         // Money and banks.
         "bank",
         "wallet",
@@ -83,14 +83,29 @@ impl Icon {
         "recurring",
         // Brands.
         "brand-banco-do-brasil",
+        "brand-banco-pan",
+        "brand-banrisul",
         "brand-bradesco",
+        "brand-btg-pactual",
+        "brand-c6",
+        "brand-caixa",
         "brand-flash",
         "brand-icloud",
         "brand-inter",
         "brand-itau",
+        "brand-mercado-pago",
+        "brand-neon",
         "brand-netflix",
         "brand-nubank",
+        "brand-pagbank",
+        "brand-picpay",
+        "brand-safra",
+        "brand-santander",
+        "brand-sicoob",
+        "brand-sicredi",
         "brand-spotify",
+        "brand-wise",
+        "brand-xp",
     ];
 
     /// The icon of `key`.
