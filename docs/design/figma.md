@@ -13,6 +13,7 @@ There is one frame per screen state and width. `en` / `pt-BR` and light / dark a
 | Page | Node |
 |------|------|
 | Cover | `0:1` |
+| Brand | `58:2` |
 | Foundations | `7:70` |
 | **Components** | `7:71` |
 | Access | `7:72` |
@@ -22,6 +23,8 @@ There is one frame per screen state and width. `en` / `pt-BR` and light / dark a
 | Month | `7:76` |
 | Cards | `100:15346` |
 | Organize | `145:8` |
+| Reports | `150:47810` |
+| Security | `150:37542` |
 
 ## Foundations
 
@@ -34,7 +37,7 @@ There is one frame per screen state and width. `en` / `pt-BR` and light / dark a
 
 `Color` holds the item tints as `color/tint/<name>/bg` and `color/tint/<name>/fg` for red, orange, amber, green, teal, blue, purple and pink, aliased to the `tint-<name>/*` primitives.
 
-Type is Inter: `display`, `title`, `body`, `body-strong`, `label`, `amount`, `amount-large`. The `amount` styles are meant to use tabular figures.
+Type is Familjen Grotesk for `display`, `title`, `amount` and `amount-large`, and Inter for `body`, `body-strong` and `label`. The `amount` styles are meant to use tabular figures.
 
 ## Components
 
@@ -61,7 +64,7 @@ Grouped on the Components page in one section per Atomic Design layer: Atoms `13
 | Toast | `7:756` |
 | Alert | `15:150` |
 | Tag picker | `7:462` |
-| Calendar | `7:423` |
+| Calendar | `80:445` |
 | Entity picker | `31:161` |
 | Table header | `30:154` |
 | Entry row | `7:534` |
@@ -93,12 +96,29 @@ Grouped on the Components page in one section per Atomic Design layer: Atoms `13
 | Due calendar | `75:2734` |
 | Statement status | `138:6589` |
 | Statement dates | `138:6590` |
+| Access panel | `85:871` |
+| Security row | `110:4434` |
+| Code digit | `159:2526` |
+| Code field | `159:2602` |
+| QR placeholder | `150:51540` |
+| Recovery codes | `150:51542` |
+| History change | `150:51456` |
+| History step | `150:51539` |
+| Account card, renewing | `150:48180` |
+| Recurrence row | `150:48040` |
+| Occurrence row | `150:48161` |
+| Report row | `150:47928` |
+| Projection row | `150:82450` |
+| Source row | `150:82460` |
+| Method icon 16 | `150:55002` |
 
 For the Organize section (#71), `Sidebar` gained the Organize item and a `Current=Organize` variant (`144:16803`), `Bottom bar` a variant with nothing current (`144:16836`), `User menu` an optional Organize row (`144:16859`, `Show organize`), `Action menu` an optional Change icon item (`144:16919`, `Show change icon`), and `Icon/tag` (`144:16781`) is the navigation icon.
 
 The item glyphs are Lucide 1.96.0 icons (ISC licence), named `Glyph/<key>` after the catalogue of [`icons.md`](icons.md); `Glyph/barcode` and `Glyph/wallet-cards` serve the payment methods only. The Pix symbol inside `Payment icon` is the vector of the Central Bank's [brand manual](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/I_manual_uso_marca_pix.pdf) 1.6, page 6.
 
 For v0.2.0, `Payment icon` and `Payment option` gained the credit card method (Lucide `credit-card`), `Segmented toggle` a Transfer segment (`Show transfer`, off by default), and `Entry row` the Transfer rows (wide and narrow) and the narrow Carried row of a statement.
+
+For v0.3.0 to v0.5.0, `Sidebar` gained the current item Reports, and a Reports item that is hidden on the other variants until v0.4.0; `User menu` has the same hidden item for the narrow screens. The charts of Reports and Projection are drawn in their frames and are not components.
 
 ## States per screen
 
@@ -113,8 +133,8 @@ States are drawn where they can happen.
 | Open account | pristine, submitting, field errors, server error |
 | Rename account | pristine, submitting, field error, server error |
 | Archive account | confirm, submitting, server error |
-| Add expense | pristine, filled, place create, tag create, date picker, loading, submitting, field errors, server error, saved and add another, no account, payment method open, paid with open, card in one payment, card in installments, no card |
-| Add transfer | pristine, filled, submitting, field errors, server error |
+| Add expense | pristine, filled, place create, tag create, date picker, loading, submitting, field errors, server error, saved and add another, no account, payment method open, paid with open, card in one payment, card in installments, no card, boleto with due date |
+| Add transfer | pristine, filled, submitting, field errors, server error, two accounts needed |
 | Add income | pristine, filled, source create, field errors, saved and add another |
 | Entries list | default, loading, empty, no matches, error, showing voided, row menu, amended toast, voided toast, account choices, all time, date range, loading more, load more failed, voided elsewhere |
 | Filters | narrow sheet |
@@ -126,7 +146,22 @@ States are drawn where they can happen.
 | Statement | pay, pay part, pay error, change due date |
 | Tags (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast, user menu; new tag, rename and change icon dialogs |
 | Places and Sources (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast; new, rename and change icon dialogs |
-| Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error, one card selected, nothing due, no card yet |
+| Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error, one card selected, nothing due, no card yet, occurrences to confirm |
+| Sign in with a passkey | default, waiting, failed |
+| Sign in with a code | default, wrong code, signing in, throttled, recovery code, recovery code used |
+| Renewing account | accounts list, renewing account, open account, renewing |
+| Recurrences tab | recurrences, default, recurrences, loading, recurrences, empty, recurrences, error, recurrences, row menu, active, recurrences, row menu, paused, occurrences, nothing upcoming |
+| Declare, edit and end a recurrence | new recurrence, pristine, new recurrence, monthly expense, new recurrence, weekly, 12 times, new recurrence, monthly income, last day, new recurrence, field errors, new recurrence, submitting, new recurrence, server error, edit recurrence, from a date, end recurrence, confirm, new recurrence, created toast |
+| Confirm, adjust and skip an occurrence | confirming, confirmed toast, confirm failed, skipped toast, adjust, adjust, field error, skip |
+| History of a record | row menu, voided row menu, entry registered, amended and voided, loading, error |
+| Reports | by tag, by month, two groupings, two currencies, no entries, error, loading, grouping open, filters, user menu |
+| Drill-down and CSV export | reports, entries behind a number, reports, export preparing, reports, export failed, reports, export done, entries, with export, entries, export preparing, entries, export failed, entries, export done |
+| Projection | default, balance below zero, sources of a month, nothing to project, loading, error |
+| Security | default, no passkey, passkeys not supported, loading, error, user menu, add passkey, add passkey, wrong password, add passkey, waiting, add passkey, failed, remove passkey, passkey added |
+| Change password | default, wrong current password, too short, same as email, submitting, server error, changed |
+| Sessions | end one, end one, server error, one ended, end the others, others ended |
+| Two-step verification | active, turn on, password, turn on, wrong password, scan and confirm, wrong code, turning on, server error, recovery codes, turned on, turn off, turn off, wrong code, turning off, turned off |
+| Your data and invitations | security with invitations and data, default, invitation, created, invitation, link copied, export data, preparing, export data, ready, export data, failed, delete account, consequences, delete account, password, delete account, wrong password, delete account, deleting, delete account, server error, delete account, deleted, invitation, used or expired, delete account, password and code, delete account, wrong code |
 
 The language switch is the user menu (signed in, see Sign out, menu open) and the link under the card on the signed-out screens.
 
@@ -146,6 +181,7 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | throttled | `16:349` | `16:372` |
 | server error | `16:414` | `16:436` |
 | registration closed | `16:478` | `16:486` |
+| default, Light, en | `89:1919` | `89:1952` |
 
 #### Sign in frames (section `16:508`)
 
@@ -158,6 +194,7 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | throttled | `16:775` | `16:797` |
 | server error | `16:839` | `16:861` |
 | session ended | `16:903` | `16:926` |
+| default, Light, en | `85:1349` | `85:1381` |
 
 #### Sign out frames (section `16:968`)
 
@@ -167,6 +204,31 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | signing out | `16:1155` | `16:1218` |
 | failed | `16:1297` | `16:1361` |
 | signed out | `16:1443` | `16:1465` |
+
+#### Sign in with a passkey frames (section `90:1730`)
+
+Passkeys (#64) have no release yet: the button is not on the sign in frames above.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `90:1731` | `90:1788` |
+| waiting | `88:4649` | `88:4709` |
+| failed | `88:4683` | `88:4742` |
+| default, Light, en | `90:1744` | `90:1801` |
+
+#### Sign in with a code frames (section `150:56400`)
+
+The second step of sign in when two-step verification is on (#54).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `150:56401` | `150:56440` |
+| wrong code | `150:56479` | `150:56518` |
+| signing in | `150:56557` | `150:56599` |
+| throttled | `150:56641` | `150:56684` |
+| recovery code | `150:56727` | `150:56766` |
+| recovery code used | `150:56805` | `150:56844` |
+| default, Light, en | `150:56883` | `150:56922` |
 
 ### Bank accounts (page `7:73`)
 
@@ -207,6 +269,16 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 | confirm | `24:3244` | `24:3324` |
 | submitting | `24:3340` | `24:3422` |
 | server error | `24:3440` | `24:3524` |
+
+#### Renewing account frames (section `154:9`)
+
+A benefit account whose balance goes back to a fixed amount every month. No issue covers it yet.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| accounts list, renewing account | `150:48511` | `150:49060` |
+| accounts list, renewing account, Light, en | `150:48613` | `150:49114` |
+| open account, renewing | `150:48713` | `150:49167` |
 
 ### Add entry (page `7:74`)
 
@@ -302,7 +374,9 @@ At 1440 the filters are one line, in the Entries list and Transfers frames: the 
 | submitting | `33:2822` | `33:2958` |
 | server error | `33:2976` | `33:3113` |
 
-#### Entries additions frames (section `51:2525`)
+#### Entries additions frames
+
+These frames sit in the Entries list, Filters, Amend entry and Void entry sections above.
 
 | State | 1440 | 390 |
 |-------|------|-----|
@@ -360,6 +434,61 @@ The Entries list and its dialogs under the Transfers tab.
 | amend, server error | `140:23151` | `140:23285` |
 | void confirm | `140:23370` | `140:23434` |
 
+#### Recurrences tab frames (section `150:51555`)
+
+The third tab of Entries (#46): the occurrences to confirm, then the recurrences.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| recurrences, default | `150:51556` | `150:52253` |
+| recurrences, loading | `150:52000` | `150:52577` |
+| recurrences, empty | `150:52098` | `150:52659` |
+| recurrences, error | `150:52176` | `150:52721` |
+| recurrences, row menu, active | `150:83438` | `150:84283` |
+| recurrences, row menu, paused | `150:83847` | `150:84607` |
+| recurrences, default, Light, en | `150:84248` | `150:84923` |
+| occurrences, nothing upcoming | `150:85062` | `150:85870` |
+
+#### Declare, edit and end a recurrence frames (section `150:75872`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| new recurrence, pristine | `150:75873` | `150:76115` |
+| new recurrence, monthly expense | `150:76283` | `150:76556` |
+| new recurrence, weekly, 12 times | `150:76755` | `150:77033` |
+| new recurrence, monthly income, last day | `150:77237` | `150:77518` |
+| new recurrence, field errors | `150:77725` | `150:77981` |
+| new recurrence, submitting | `150:78163` | `150:78439` |
+| new recurrence, server error | `150:78641` | `150:78918` |
+| edit recurrence, from a date | `150:79121` | `150:79388` |
+| end recurrence, confirm | `150:84957` | `150:85044` |
+| new recurrence, created toast | `150:93296` | `150:93676` |
+
+#### Confirm, adjust and skip an occurrence frames (section `150:86622`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| confirming | `150:86623` | `150:87896` |
+| confirmed toast | `150:87020` | `150:88208` |
+| confirm failed | `150:87419` | `150:88522` |
+| skipped toast | `150:87497` | `150:88588` |
+| adjust | `150:88902` | `150:89005` |
+| adjust, field error | `150:89038` | `150:89141` |
+| skip | `150:89174` | `150:89264` |
+
+#### History of a record frames (section `150:60884`)
+
+Opened from the row menu, also of a voided entry (#56).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| row menu | `150:60885` | `150:60948` |
+| voided row menu | `150:60994` | `150:61170` |
+| entry registered, amended and voided | `150:61324` | `150:61441` |
+| loading | `150:61536` | `150:61591` |
+| error | `150:61624` | `150:61671` |
+| entry registered, amended and voided, Light, en | `150:61696` | `150:61813` |
+
 ### Month (page `7:76`)
 
 #### Month frames (section `35:155`)
@@ -379,6 +508,14 @@ The Entries list and its dialogs under the Transfers tab.
 | no card yet | `106:7014` | `106:7323` |
 
 The loading frames (`35:1110`, `35:1197`) hold a skeleton for the v0.2.0 blocks (#40): the `Spent or left` bar (`168:139` wide, `168:140` narrow) and the cards of by card, by method and transfers, a row of three in `150:48495` (wide) and three stacked in `150:49055` (narrow: `150:49056`, `168:141`, `168:145`).
+
+#### Occurrences to confirm frames (section `154:10`)
+
+The default month with occurrences waiting (#46).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| occurrences to confirm | `150:85285` | `150:86036` |
 
 ### Cards (page `100:15346`)
 
@@ -508,6 +645,146 @@ The management screens, one tab each for tags, places and sources (#117). Create
 | change icon | `176:14368` | `176:14770` |
 | change icon, submitting | `176:15063` | `176:15465` |
 | change icon, server error | `176:15758` | `176:16164` |
+
+### Reports (page `150:47810`)
+
+#### Reports frames (section `150:49807`)
+
+The first tab of Reports (#51).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| by tag | `150:49825` | `150:50700` |
+| by month | `150:49993` | `150:50819` |
+| two groupings | `150:50213` | `150:50982` |
+| two currencies | `150:50500` | `150:51220` |
+| no entries | `150:59271` | `150:59864` |
+| error | `150:59390` | `150:59941` |
+| loading | `150:59477` | `150:60008` |
+| grouping open | `150:59583` | `150:60095` |
+| default, Light, en | `150:59713` | `150:60184` |
+| filters | `150:60295` | `150:60388` |
+| user menu | n/a | `150:60456` |
+
+#### Drill-down and CSV export frames (section `150:69491`)
+
+The entries behind a number and the CSV export of reports and entries (#50, #51).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| reports, entries behind a number | `150:69495` | `150:70249` |
+| reports, export preparing | `150:69830` | `150:70523` |
+| reports, export failed | `150:69910` | `150:70584` |
+| reports, export done | `150:69946` | `150:70632` |
+| entries, with export | `150:69982` | `150:70680` |
+| entries, export preparing | `150:70046` | `150:70721` |
+| entries, export failed | `150:70113` | `150:70770` |
+| entries, export done | `150:70181` | `150:70815` |
+
+#### Projection frames (section `150:82468`)
+
+The second tab of Reports (#52).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `150:82485` | `150:82940` |
+| balance below zero | `150:82716` | `150:83185` |
+| default, Light, en | `150:91642` | `150:92322` |
+| sources of a month | `150:91816` | `150:92536` |
+| nothing to project | `150:91970` | `150:92618` |
+| loading | `150:92083` | `150:92702` |
+| error | `150:92212` | `150:92800` |
+
+### Security (page `150:37542`)
+
+#### Security frames (section `111:4413`)
+
+The page and its passkeys. Passkeys (#64) have no release yet; the page itself comes with #59.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `111:4421` | `111:4920` |
+| no passkey | `111:4536` | `111:5027` |
+| passkeys not supported | `111:4628` | `111:5112` |
+| loading | `111:4716` | `111:5193` |
+| error | `111:4770` | `111:5240` |
+| user menu | `111:4823` | `111:5276` |
+| add passkey | `112:5066` | `112:5186` |
+| add passkey, wrong password | `112:5214` | `112:5328` |
+| add passkey, waiting | `112:5356` | `112:5472` |
+| add passkey, failed | `112:5501` | `112:5619` |
+| remove passkey | `112:5651` | `112:5701` |
+| passkey added | `112:5716` | `112:5843` |
+| default, Light, en | `112:5808` | `112:5922` |
+
+#### Change password frames (section `150:52782`)
+
+A dialog over the Security page (#55).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `150:52783` | `150:52849` |
+| wrong current password | `150:52880` | `150:52946` |
+| too short | `150:52977` | `150:53043` |
+| same as email | `150:53074` | `150:53140` |
+| submitting | `150:53171` | `150:53237` |
+| server error | `150:53268` | `150:53338` |
+| changed | `150:53373` | `150:53471` |
+
+#### Sessions frames (section `150:53557`)
+
+Ending one session or all the others (#55).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| end one | `150:53558` | `150:53610` |
+| end one, server error | `150:53627` | `150:53683` |
+| one ended | `150:53704` | `150:53802` |
+| end the others | `150:53888` | `150:53940` |
+| others ended | `150:53957` | `150:54055` |
+
+#### Two-step verification frames (section `150:55059`)
+
+Turning it on and off, with the recovery codes (#54).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| active | `150:55060` | `150:55134` |
+| turn on, password | `150:55197` | `150:55258` |
+| turn on, wrong password | `150:55284` | `150:55345` |
+| scan and confirm | `150:55371` | `150:55440` |
+| wrong code | `150:55474` | `150:55543` |
+| turning on | `150:55577` | `150:55646` |
+| server error | `150:55680` | `150:55753` |
+| recovery codes | `150:55791` | `150:55868` |
+| turned on | `150:55910` | `150:55951` |
+| turn off | `150:56015` | `150:56079` |
+| turn off, wrong code | `150:56107` | `150:56171` |
+| turning off | `150:56199` | `150:56266` |
+| turned off | `150:56297` | `150:56337` |
+
+#### Your data and invitations frames (section `150:72246`)
+
+Invitations, data export and account deletion (#58).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| security with invitations and data, default | `150:72247` | `150:72391` |
+| security with invitations and data, default, Light, en | `150:72524` | `150:72580` |
+| invitation, created | `150:72636` | `150:72752` |
+| invitation, link copied | `150:72857` | `150:72978` |
+| export data, preparing | `150:73087` | `150:73185` |
+| export data, ready | `150:73272` | `150:73404` |
+| export data, failed | `150:73525` | `150:73623` |
+| delete account, consequences | `150:73881` | `150:73971` |
+| delete account, password | `150:74005` | `150:74084` |
+| delete account, wrong password | `150:74107` | `150:74186` |
+| delete account, deleting | `150:74209` | `150:74291` |
+| delete account, server error | `150:74317` | `150:74400` |
+| delete account, deleted | `150:74427` | `150:74452` |
+| invitation, used or expired | `150:74477` | `150:74498` |
+| delete account, password and code | `154:13560` | `154:13743` |
+| delete account, wrong code | `154:13765` | `154:13957` |
 
 ## States as shipped in v0.1.0 (#122)
 
