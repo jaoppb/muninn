@@ -1,6 +1,3 @@
 # Exact versions only: `pnpm add` records no range.
 savePrefix: ""
 engineStrict: true
-# Temporary (#170), removed by #171: this version was locked before it reached pnpm's minimum release age.
-minimumReleaseAgeExclude:
-  - lucide-preact@1.96.0
