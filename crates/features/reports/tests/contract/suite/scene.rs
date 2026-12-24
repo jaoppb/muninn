@@ -10,13 +10,16 @@ use muninn_cards::events::{
 };
 use muninn_core::Uuid;
 use muninn_core::ids::UserId;
-use muninn_core::money::InstallmentPlan;
+use muninn_core::money::{InstallmentCount, InstallmentPlan, InstallmentRefund};
 use muninn_entries::events::{
     Amount, CardId, CounterpartyId, Description, EntryDetails, EntryEvent, EntryId, ExpenseKind,
     InterestChoice, InterestCodec, InterestEvent, InterestId, PaymentMethod, Posting, TagId,
     TagSet,
 };
-use muninn_entries::events::{Entry, ExpenseCodec};
+use muninn_entries::events::{
+    Entry, ExpenseCodec, RefundCodec, RefundDetails, RefundEvent, RefundId, RefundTerms, Refunds,
+    Registration,
+};
 use muninn_reports::adapters::memory::{Dated, Stream};
 use muninn_reports::domain::{Method, MonthReport, Section};
 use muninn_shared::store::Store;
@@ -129,14 +132,29 @@ fn detail(
     Ok(EntryDetails::new(posting, description))
 }
 
+pub(super) fn refunded(
+    (minor_units, date): (i64, &str),
+    rule: InstallmentRefund,
+) -> Outcome<RefundDetails> {
+    let amount = Amount::new(money(minor_units, "BRL")?)?;
+    Ok(RefundDetails::new(
+        amount,
+        date.parse()?,
+        RefundTerms::new(rule, None),
+    ))
+}
+
 async fn stored(store: &Store, told: (UserId, EntryId, EntryEvent<ExpenseKind>)) -> Outcome<()> {
     append::<Entry<ExpenseKind>>(store, ExpenseCodec, told).await
 }
 
 impl Scene {
     async fn record(&self, details: EntryDetails<ExpenseKind>) -> Outcome<()> {
-        let event = EntryEvent::Registered(details);
-        let key = EntryId::from(new_id());
+        self.told(EntryId::from(new_id()), EntryEvent::Registered(details))
+            .await
+    }
+
+    async fn told(&self, key: EntryId, event: EntryEvent<ExpenseKind>) -> Outcome<()> {
         match &self.person.world {
             World::Memory(months) => months.entry(Stream::new(self.person.owner, key), &event),
             World::Sqlite(store) => stored(store, (self.person.owner, key, event)).await?,
@@ -147,6 +165,61 @@ impl Scene {
     pub(super) async fn buys(&self, spent: (i64, &str), tags: &[Uuid]) -> Outcome<()> {
         let source = CardId::from(self.card);
         self.record(detail(spent, source, tags)?).await
+    }
+
+    /// A purchase on the card, to refund later.
+    pub(super) async fn bought(
+        &self,
+        spent: (i64, &str),
+        tags: &[Uuid],
+        count: u16,
+    ) -> Outcome<(Uuid, EntryDetails<ExpenseKind>)> {
+        let count = InstallmentCount::new(count).ok_or("installments")?;
+        let found = detail(spent, CardId::from(self.card), tags)?;
+        let posting = found
+            .posting()
+            .in_installments(InstallmentPlan::over(count));
+        let details = EntryDetails::new(posting, found.description().clone());
+        let entry = new_id();
+        let event = EntryEvent::Registered(details.clone());
+        self.told(EntryId::from(entry), event).await?;
+        Ok((entry, details))
+    }
+
+    pub(super) async fn amends(
+        &self,
+        entry: Uuid,
+        details: EntryDetails<ExpenseKind>,
+    ) -> Outcome<()> {
+        self.told(EntryId::from(entry), EntryEvent::Amended(details))
+            .await
+    }
+
+    pub(super) async fn refunds(&self, entry: Uuid, event: RefundEvent) -> Outcome<()> {
+        let key = EntryId::from(entry);
+        match &self.person.world {
+            World::Memory(months) => months.refund(Stream::new(self.person.owner, key), &event),
+            World::Sqlite(store) => {
+                let told = (self.person.owner, key, event);
+                append::<Refunds>(store, RefundCodec, told).await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Refunds `entry` with `(amount, date)`, by `rule`, and answers the refund's id.
+    pub(super) async fn refund(
+        &self,
+        entry: Uuid,
+        (minor_units, date): (i64, &str),
+        rule: InstallmentRefund,
+    ) -> Outcome<RefundId> {
+        let refund = RefundId::from(new_id());
+        let details = refunded((minor_units, date), rule)?;
+        let registration = Registration::new(refund, CardId::from(self.card), details);
+        self.refunds(entry, RefundEvent::Registered(registration))
+            .await?;
+        Ok(refund)
     }
 
     pub(super) async fn buys_over(&self, spent: (i64, &str), plan: InstallmentPlan) -> Outcome<()> {

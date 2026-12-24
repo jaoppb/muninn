@@ -4,28 +4,27 @@
 use std::collections::BTreeMap;
 
 use muninn_cards::events::{
-    Balance, Bought, CycleChange, CycleHistory, Ledger, LedgerError, LedgerEvent, Payment,
-    Statement, StatementStatus,
+    Balance, Billable, Billed, Bought, CreditSpan, CycleChange, CycleHistory, Ledger, LedgerError,
+    LedgerEvent, Payment, Statement, StatementStatus,
 };
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::{Money, MoneyError};
 
 use crate::domain::{
     Card, CardStatements, Carried, Dates, Line, Owed, Paid, Share, Sheet, StatementDue, Status,
-    TagId, total,
+    TagId,
 };
 
-/// A purchase on a card, on any date: its tags and its billed installments.
+/// A purchase on a card, on any date: its tags and what it bills.
 #[derive(Debug, Clone)]
 pub(super) struct Purchased {
-    date: CalendarDate,
     tags: Vec<TagId>,
-    parts: Vec<Money>,
+    billable: Billable,
 }
 
 impl Purchased {
-    pub(super) const fn new(date: CalendarDate, tags: Vec<TagId>, parts: Vec<Money>) -> Self {
-        Self { date, tags, parts }
+    pub(super) const fn new(tags: Vec<TagId>, billable: Billable) -> Self {
+        Self { tags, billable }
     }
 
     /// `part` of it, with its tags.
@@ -92,17 +91,59 @@ fn carried_of(payment: &Payment) -> Result<Option<Carried>, MoneyError> {
         .transpose()
 }
 
+/// What a payment divided over a statement sees of an installment: less the credits its
+/// purchase has there.
+fn left_of(billed: &Billed, closing: CalendarDate, amount: Money) -> Result<Money, MoneyError> {
+    let credits = billed.credits().iter();
+    let mut credits = credits.filter(|found| found.closing() == closing);
+    credits.try_fold(amount, |left, found| left.checked_sub(found.credit()))
+}
+
 impl Told<'_> {
-    fn buy(&self, sheets: &mut Sheets, purchases: &[Purchased]) {
-        let each = purchases.iter();
-        each.for_each(|found| self.place(sheets, found));
+    fn buy(&self, sheets: &mut Sheets, purchases: &[Purchased]) -> Result<(), MoneyError> {
+        let mut each = purchases.iter();
+        each.try_for_each(|found| self.place(sheets, found))
     }
 
-    /// Puts one installment on each statement from the purchase's on.
-    fn place(&self, sheets: &mut Sheets, found: &Purchased) {
-        let closings = self.history.closings_after(found.date);
-        let billed = found.parts.iter().zip(closings);
-        billed.for_each(|(part, closing)| bill(sheets, closing, found.share(*part)));
+    /// Puts its installments and the credits of its refunds on their statements.
+    fn place(&self, sheets: &mut Sheets, found: &Purchased) -> Result<(), MoneyError> {
+        let billed = found.billable.billed(&self.history)?;
+        for part in billed.installments() {
+            sheet(sheets, part.closing()).owe(part.amount());
+            let left = left_of(&billed, part.closing(), part.amount())?;
+            if left.minor_units() > 0 {
+                bill(sheets, part.closing(), found.share(left));
+            }
+        }
+        for credit in billed.credits() {
+            sheet(sheets, credit.closing()).owe(credit.credit().checked_neg()?);
+        }
+        Ok(())
+    }
+
+    /// Takes off each statement the credit the one before left over.
+    fn credit(&self, sheets: &mut Sheets, purchases: &[Purchased]) -> Result<(), Unreadable> {
+        let mut first = None;
+        for found in purchases {
+            let billed = found.billable.billed(&self.history)?;
+            let closings = billed.credits().iter().map(|credit| credit.closing());
+            first = closings.chain(first).min();
+        }
+        let span = CreditSpan::new(&self.history, first, self.today);
+        let received = span.carried(|closing| self.net(sheets, closing))?;
+        for (closing, credit) in received {
+            sheet(sheets, closing).owe(credit.checked_neg()?);
+        }
+        Ok(())
+    }
+
+    /// What a statement adds up to: what is owed on it and the line carried into it.
+    fn net(&self, sheets: &Sheets, closing: CalendarDate) -> Result<Money, MoneyError> {
+        let owed = sheets.get(&closing).map(Sheet::owed).unwrap_or_default();
+        let lines = self.ledger.carried_into(closing, &self.history);
+        let zero = Money::new(0, self.card.currency());
+        let mut every = owed.iter().copied().chain(lines);
+        every.try_fold(zero, Money::checked_add)
     }
 
     fn settle(&self, sheets: &mut Sheets, payment: &Payment) -> Result<(), MoneyError> {
@@ -128,7 +169,9 @@ impl Told<'_> {
     }
 
     fn balance(&self, sheet: &Sheet) -> Result<Balance, Unreadable> {
-        let purchases: Money = total(self.card.currency(), sheet.bought())?;
+        let zero = Money::new(0, self.card.currency());
+        let mut owed = sheet.owed().iter().copied();
+        let purchases = owed.try_fold(zero, Money::checked_add)?;
         let bought = Bought::new(sheet.closing(), purchases);
         Ok(self.ledger.balance(bought, &self.history)?)
     }
@@ -159,7 +202,8 @@ fn folded(events: &[LedgerEvent]) -> Result<Ledger, LedgerError> {
 
 fn built(told: &Told<'_>, purchases: &[Purchased]) -> Result<Sheets, Unreadable> {
     let mut sheets = Sheets::new();
-    told.buy(&mut sheets, purchases);
+    told.buy(&mut sheets, purchases)?;
+    told.credit(&mut sheets, purchases)?;
     for payment in told.ledger.active() {
         told.settle(&mut sheets, payment)?;
     }

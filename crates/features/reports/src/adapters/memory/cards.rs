@@ -170,7 +170,10 @@ fn take_values(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) 
     let details = match dated.event {
         CardEvent::Registered(registration) => registration.details(),
         CardEvent::Edited(details) => details,
-        CardEvent::Archived | CardEvent::IconChanged(_) | CardEvent::ColorChanged(_) => return,
+        CardEvent::Archived
+        | CardEvent::IconChanged(_)
+        | CardEvent::ColorChanged(_)
+        | CardEvent::InstallmentRefundChanged(_) => return,
     };
     let bank_id = BankId::from(muninn_core::Uuid::from(details.bank().bank_id()));
     let Some(bank) = held.moves.banks.get(&bank_id) else {
@@ -195,7 +198,7 @@ pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Da
         CardEvent::Archived => card.archive(stream.happened),
         CardEvent::IconChanged(icon) => card.redraw(*icon),
         CardEvent::ColorChanged(color) => card.retint(*color),
-        CardEvent::Edited(_) => {}
+        CardEvent::Edited(_) | CardEvent::InstallmentRefundChanged(_) => {}
     }
 }
 

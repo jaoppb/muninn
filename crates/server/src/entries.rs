@@ -6,13 +6,16 @@ use axum::extract::FromRef;
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::AnyStandings;
 use muninn_entries::adapters::http::{
-    EntryListService, ExpenseService, IncomeService, PlaceService, SourceService, TagService,
+    EntryListService, ExpenseService, IncomeService, PlaceService, RefundService, SourceService,
+    TagService,
 };
 use muninn_entries::adapters::sqlite::{
     SqliteExpenses, SqliteIncomes, SqliteInterest, SqliteListing, SqlitePlaces, SqliteSources,
     SqliteTags,
 };
-use muninn_entries::application::{EntryBook, EntryList, InterestBook, ItemBook, References};
+use muninn_entries::application::{
+    EntryBook, EntryList, InterestBook, ItemBook, RefundBook, References,
+};
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::Store;
 
@@ -34,6 +37,7 @@ struct Books {
     expenses: Arc<ExpenseService>,
     incomes: Arc<IncomeService>,
     list: Arc<EntryListService>,
+    refunds: Arc<RefundService>,
 }
 
 /// The use cases of the `entries` slice over the store.
@@ -59,6 +63,7 @@ impl Entries {
             items,
             books: Books {
                 expenses: expenses(store, Arc::clone(&clock), standings.clone()),
+                refunds: refunds(store, Arc::clone(&clock), standings.clone()),
                 list: list(store, standings.clone()),
                 incomes: incomes(store, clock, standings),
             },
@@ -89,6 +94,10 @@ impl Entries {
         Arc::clone(&self.books.expenses)
     }
 
+    fn refunds(&self) -> Arc<RefundService> {
+        Arc::clone(&self.books.refunds)
+    }
+
     fn incomes(&self) -> Arc<IncomeService> {
         Arc::clone(&self.books.incomes)
     }
@@ -110,6 +119,11 @@ fn expenses(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Ar
     let references = References::new(places, SqliteTags::new(store.clone()), standings);
     let expenses = SqliteExpenses::new(store.clone());
     Arc::new(EntryBook::new(expenses, references, clock))
+}
+
+fn refunds(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Arc<RefundService> {
+    let expenses = SqliteExpenses::new(store.clone());
+    Arc::new(RefundBook::new(expenses, standings, clock))
 }
 
 fn incomes(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Arc<IncomeService> {
@@ -144,6 +158,12 @@ impl FromRef<AppState> for Arc<SourceService> {
 impl FromRef<AppState> for Arc<ExpenseService> {
     fn from_ref(state: &AppState) -> Self {
         state.entries().expenses()
+    }
+}
+
+impl FromRef<AppState> for Arc<RefundService> {
+    fn from_ref(state: &AppState) -> Self {
+        state.entries().refunds()
     }
 }
 

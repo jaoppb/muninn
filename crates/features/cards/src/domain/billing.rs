@@ -73,6 +73,18 @@ impl Refunding {
         self.date
     }
 
+    /// The day that places it on a statement.
+    #[must_use]
+    pub const fn posted(&self) -> CalendarDate {
+        self.posted
+    }
+
+    /// What it does to the installments.
+    #[must_use]
+    pub const fn rule(&self) -> InstallmentRefund {
+        self.taking.rule
+    }
+
     /// Its whole amount.
     #[must_use]
     pub const fn amount(&self) -> Money {

@@ -55,7 +55,7 @@ struct Delta<'entry> {
 
 fn delta<'entry>(owner: &'entry str, posting: Posting<'_>) -> Delta<'entry> {
     let Posting { posted, sign } = posting;
-    let signed = posted.signed().minor_units();
+    let signed = posted.net().minor_units();
     let income = signed.max(0);
     let expenses = signed.min(0).saturating_neg();
     Delta {

@@ -16,7 +16,7 @@ use crate::domain::{
 
 fn share(entry: &HeldEntry) -> Result<Share, MoneyError> {
     let posted = &entry.posted;
-    let amount = posted.signed().checked_neg()?;
+    let amount = posted.net().checked_neg()?;
     Ok(Share::new(posted.tags().to_vec(), amount))
 }
 
@@ -46,7 +46,9 @@ fn expenses(held: &Held, query: MonthQuery) -> Result<Vec<Expense>, MoneyError> 
 }
 
 fn charges(held: &Held, query: MonthQuery) -> Result<Vec<Charge>, MoneyError> {
-    let carded = of_the_month(held, query).filter_map(|entry| {
+    let found = of_the_month(held, query);
+    let left = found.filter(|entry| entry.posted.net().minor_units() != 0);
+    let carded = left.filter_map(|entry| {
         let card = entry.posted.card()?.card();
         Some(share(entry).map(|share| Charge::new(card, share)))
     });
@@ -67,16 +69,17 @@ fn transfers(held: &Held, query: MonthQuery) -> Vec<Moved> {
     dated.collect()
 }
 
-fn purchased(entry: &HeldEntry) -> Purchased {
+fn purchased(entry: &HeldEntry) -> Option<Purchased> {
     let posted = &entry.posted;
     let tags = posted.tags().to_vec();
-    Purchased::new(posted.date(), tags, posted.installments())
+    let billable = posted.billable()?;
+    Some(Purchased::new(tags, billable))
 }
 
 fn purchases(held: &Held, query: MonthQuery, card: CardId) -> Vec<Purchased> {
     let own =
         spent(held, query).filter(|entry| entry.posted.card().map(Carded::card) == Some(card));
-    own.map(purchased).collect()
+    own.filter_map(purchased).collect()
 }
 
 /// One held card, by its id.

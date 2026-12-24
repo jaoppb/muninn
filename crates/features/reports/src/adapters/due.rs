@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use muninn_cards::events::{CycleChange, CycleHistory};
 use muninn_core::calendar::CalendarDate;
-use muninn_core::money::Money;
+use muninn_core::money::{Money, MoneyError};
 
 use super::changes::Posted;
 use crate::domain::Month;
@@ -41,12 +41,23 @@ impl CardDays {
         self.due(history, closing).map(Month::containing)
     }
 
-    /// The installments of a card purchase that are due in `month`, as amounts above zero.
-    pub(super) fn due_in(&self, purchase: &Posted, month: Month) -> Vec<Money> {
+    /// The installments of a card purchase that are due in `month`, as amounts above zero, and
+    /// the credits of its refunds on statements due then, below it.
+    pub(super) fn due_in(&self, purchase: &Posted, month: Month) -> Result<Vec<Money>, MoneyError> {
         let history = CycleHistory::new(self.changes.clone());
-        let parts = purchase.installments().into_iter();
-        let parts = parts.zip(history.closings_after(purchase.date()));
-        let due = parts.filter(|(_, closing)| self.due_month(&history, *closing) == Some(month));
-        due.map(|(part, _)| part).collect()
+        let Some(billable) = purchase.billable() else {
+            return Ok(Vec::new());
+        };
+        let billed = billable.billed(&history)?;
+        let due = |closing| self.due_month(&history, closing) == Some(month);
+        let parts = billed.installments().iter();
+        let parts = parts.filter(|found| due(found.closing()));
+        let mut found: Vec<Money> = parts.map(|part| (*part).amount()).collect();
+        let credits = billed.credits().iter();
+        let credits = credits.filter(|found| due(found.closing()));
+        for credit in credits.filter(|found| found.credit().minor_units() > 0) {
+            found.push(credit.credit().checked_neg()?);
+        }
+        Ok(found)
     }
 }

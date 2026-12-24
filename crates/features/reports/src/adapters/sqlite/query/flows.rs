@@ -31,9 +31,12 @@ const OF_ACCOUNTS: &str = "SELECT entry_id, signed_minor_units, currency, method
      WHERE owner_id = ?1 AND kind = 'entries.expense' AND voided = 0 AND account_id IS NOT NULL
          AND date >= ?2 || '-01' AND date <= ?2 || '-31'";
 
-const ON_CARDS: &str = "SELECT entry_id, signed_minor_units, currency, card_id
-     FROM reports_entries
-     WHERE owner_id = ?1 AND voided = 0 AND card_id IS NOT NULL
+/// A purchase counts less what was refunded of it, and not at all once nothing is left.
+const ON_CARDS: &str = "SELECT entry_id, net, currency, card_id
+     FROM (SELECT *, signed_minor_units + (SELECT COALESCE(SUM(minor_units), 0)
+             FROM reports_refunds AS refunds WHERE refunds.entry_id = entries.entry_id) AS net
+         FROM reports_entries AS entries)
+     WHERE owner_id = ?1 AND voided = 0 AND card_id IS NOT NULL AND net <> 0
          AND date >= ?2 || '-01' AND date <= ?2 || '-31'";
 
 fn expense(connection: &Connection, row: &Row<'_>) -> rusqlite::Result<Expense> {

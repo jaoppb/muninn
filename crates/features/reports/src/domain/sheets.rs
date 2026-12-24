@@ -106,11 +106,19 @@ struct Lines(Vec<Line>);
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Payments(Vec<Paid>);
 
+/// What the purchases put on a statement: the shares a payment is divided over, and the amounts
+/// that add up to what is owed, credits below zero.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Bills {
+    shares: Shares,
+    owed: Vec<Money>,
+}
+
 /// What one statement is made of and what was paid on it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sheet {
     closing: CalendarDate,
-    bought: Shares,
+    bought: Bills,
     lines: Lines,
     paid: Payments,
 }
@@ -121,7 +129,7 @@ impl Sheet {
     pub fn new(closing: CalendarDate) -> Self {
         Self {
             closing,
-            bought: Shares::default(),
+            bought: Bills::default(),
             lines: Lines::default(),
             paid: Payments::default(),
         }
@@ -135,7 +143,12 @@ impl Sheet {
 
     /// Puts a purchase on it.
     pub fn buy(&mut self, share: Share) {
-        self.bought.0.push(share);
+        self.bought.shares.0.push(share);
+    }
+
+    /// Adds `amount` to what is owed on it, below zero for a credit.
+    pub fn owe(&mut self, amount: Money) {
+        self.bought.owed.push(amount);
     }
 
     /// Puts a carried line on it.
@@ -151,7 +164,13 @@ impl Sheet {
     /// Its purchases.
     #[must_use]
     pub fn bought(&self) -> &[Share] {
-        &self.bought.0
+        &self.bought.shares.0
+    }
+
+    /// The amounts that add up to what is owed, without the carried lines.
+    #[must_use]
+    pub fn owed(&self) -> &[Money] {
+        &self.bought.owed
     }
 
     /// The lines carried into it.

@@ -17,12 +17,14 @@ use muninn_accounts::events::{AccountDetails, AccountEvent, TransferEvent, Trans
 use muninn_banks::events::{BankEvent, BankId as SavedBankId};
 use muninn_cards::events::{CreditCardId, LedgerEvent, PaymentId};
 use muninn_core::ids::UserId;
-use muninn_entries::events::{CounterpartyId, EntryEvent, EntryId, EntryKind, ItemEvent};
+use muninn_entries::events::{
+    CounterpartyId, EntryEvent, EntryId, EntryKind, ExpenseKind, ItemEvent, RefundEvent,
+};
 
 use self::banks::take_bank;
 use self::cards::{Banks, Cards, take_card, take_ledger};
 use self::labels::{changed, relabelled};
-use super::changes::{EntryChange, Posted, entry_change, legs, opening};
+use super::changes::{EntryChange, Posted, entry_change, legs, opening, refund_change};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
 
@@ -207,6 +209,17 @@ impl MemoryMonths {
         take_transfer(&mut self.held(), stream, event);
     }
 
+    /// Takes an event of the refunds of the expense `stream` names.
+    pub fn refund(&self, stream: Stream<EntryId>, event: &RefundEvent) {
+        let key = EntryRef {
+            stream_type: ExpenseKind::STREAM_TYPE,
+            entry_id: stream.id_in_slice.into(),
+        };
+        if let Some(entry) = self.held().entries.get_mut(&key) {
+            entry.posted.take_refund(refund_change(event));
+        }
+    }
+
     /// Takes an event of an entry.
     pub fn entry<K: EntryKind>(&self, stream: Stream<EntryId>, event: &EntryEvent<K>)
     where
@@ -219,7 +232,12 @@ impl MemoryMonths {
         let owner = stream.owner;
         let mut held = self.held();
         match entry_change(event) {
-            EntryChange::Put(posted) => held.entries.insert(key, HeldEntry { owner, posted }),
+            EntryChange::Put(posted) => {
+                let kept = held.entries.get(&key);
+                let kept = kept.map_or_else(Vec::new, |entry| entry.posted.refunds().to_vec());
+                let posted = posted.refunded(kept);
+                held.entries.insert(key, HeldEntry { owner, posted })
+            }
             EntryChange::Void => held.entries.remove(&key),
         };
     }

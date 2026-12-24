@@ -81,6 +81,7 @@ pub(super) fn apply(
         CardEvent::Archived => return archive(transaction, stream, dated.happened()),
         CardEvent::IconChanged(icon) => return redraw(transaction, stream, *icon),
         CardEvent::ColorChanged(color) => return retint(transaction, stream, *color),
+        CardEvent::InstallmentRefundChanged(_) => return Ok(()),
     };
     name(transaction, stream, details)?;
     if let CardEvent::Registered(registration) = dated.event() {

@@ -1,7 +1,7 @@
 //! The statements of every card of a person, and every tag.
 
 use muninn_cards::events::{
-    Carry, Cycle, CycleChange, DayOfMonth, DueDate, Funding, LedgerEvent, PayingAccountId, Payment,
+    Billable, Carry, Cycle, CycleChange, DayOfMonth, DueDate, Funding, LedgerEvent, PayingAccountId, Payment,
     PaymentId, PaymentKey, Settlement,
 };
 use muninn_core::calendar::CalendarDate;
@@ -12,6 +12,7 @@ use super::accounts::{currency, invalid, label, uuid};
 use super::due::plan;
 use super::shares::tags_of;
 use crate::adapters::statements::{Purchased, Recorded, of_card};
+use crate::adapters::sqlite::refunds;
 use crate::application::MonthQuery;
 use crate::domain::{Bank, BankId, Card, CardId, CardStatements, Issued, Tag, TagId};
 
@@ -86,10 +87,11 @@ fn events(
 fn purchase(connection: &Connection, row: &Row<'_>) -> rusqlite::Result<Purchased> {
     let signed = Money::new(row.get(3)?, currency(row, 4)?);
     let billed = signed.checked_neg().map_err(|error| invalid(3, error))?;
-    let parts = plan(row, billed)?.parts(billed);
     let entry_id: String = row.get(1)?;
     let tags = tags_of(connection, &entry_id)?;
-    Ok(Purchased::new(date(row, 5)?, tags, parts))
+    let billable = Billable::new(date(row, 5)?, billed).in_installments(plan(row, billed)?);
+    let billable = billable.refunded(refunds::of(connection, &entry_id)?);
+    Ok(Purchased::new(tags, billable))
 }
 
 /// The columns [`plan`] reads are at the places the due query has them.

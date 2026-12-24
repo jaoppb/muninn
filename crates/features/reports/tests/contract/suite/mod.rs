@@ -10,6 +10,7 @@ mod icons;
 mod isolation;
 mod months;
 mod payments;
+mod refunds;
 mod scene;
 mod support;
 mod transfers;

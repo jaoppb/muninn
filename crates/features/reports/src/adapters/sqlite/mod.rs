@@ -10,6 +10,7 @@ mod methods;
 mod payments;
 mod query;
 mod read_model;
+mod refunds;
 mod tags;
 mod totals;
 mod transfers;
@@ -37,6 +38,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(9, include_str!("0009_card_banks.sql")),
         Migration::new(10, include_str!("0010_colors.sql")),
         Migration::new(11, include_str!("0011_archived_at.sql")),
+        Migration::new(12, include_str!("0012_refunds.sql")),
     ],
 );
 
