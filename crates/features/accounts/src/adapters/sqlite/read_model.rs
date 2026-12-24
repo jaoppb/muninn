@@ -1,5 +1,6 @@
 //! `accounts.bank_accounts`: one row per account, from the account's own events.
 
+use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
@@ -46,9 +47,9 @@ fn insert(
         details.color().map(Color::key),
     ];
     let query = "INSERT INTO accounts_bank_accounts (account_id, owner_id, name, institution,
-                 opening_minor_units, currency, opening_date, archived, version, icon, bank_id,
+                 opening_minor_units, currency, opening_date, version, icon, bank_id,
                  color)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9, ?10, ?11)";
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -86,13 +87,18 @@ fn correct(
     Ok(())
 }
 
-fn archive(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(), Cause> {
+fn archive(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    at: Instant,
+) -> Result<(), Cause> {
     let row = params![
+        at.unix_millis(),
         i64::try_from(stream.version().get().get())?,
         stream.stream_id().to_string(),
     ];
-    let query = "UPDATE accounts_bank_accounts SET archived = 1, version = ?1
-                 WHERE account_id = ?2";
+    let query = "UPDATE accounts_bank_accounts SET archived_at = ?1, version = ?2
+                 WHERE account_id = ?3";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -133,7 +139,7 @@ impl ReadModel for AccountsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        3
+        4
     }
 
     fn event_types(&self) -> &'static [&'static str] {
@@ -146,7 +152,10 @@ impl ReadModel for AccountsReadModel {
             AccountEvent::Opened(details) => insert(transaction, stream, &details),
             AccountEvent::Renamed(name) => rename(transaction, stream, &name),
             AccountEvent::OpeningCorrected(opening) => correct(transaction, stream, opening),
-            AccountEvent::Archived => archive(transaction, stream),
+            AccountEvent::Archived => {
+                let at = event.envelope().context().occurred_at();
+                archive(transaction, stream, at)
+            }
             AccountEvent::IconChanged(icon) => redraw(transaction, stream, icon),
             AccountEvent::ColorChanged(color) => retint(transaction, stream, color),
         }

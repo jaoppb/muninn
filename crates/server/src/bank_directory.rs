@@ -8,7 +8,7 @@ use muninn_banks::adapters::sqlite::SqliteBanks;
 use muninn_banks::application::{
     Asking as BanksAsking, BankBook, BankRefusal, PortError as BanksPortError, Request, WriteError,
 };
-use muninn_banks::domain::{BankId as SavedBankId, BankProfile, BankState as SavedState};
+use muninn_banks::domain::{BankId as SavedBankId, BankProfile};
 use muninn_core::Uuid;
 use muninn_core::calendar::Clock;
 use muninn_shared::store::Store;
@@ -50,10 +50,9 @@ const fn asked(asking: Asking) -> BanksAsking {
 fn linked(found: &BankProfile) -> LinkedBank {
     let bank_id = BankId::from(Uuid::from(found.key().bank_id()));
     let title = BankTitle::new(found.name().as_str().to_owned());
-    let state = match found.state() {
-        SavedState::Active => BankState::Active,
-        SavedState::Archived => BankState::Archived,
-    };
+    let state = found
+        .archived_at()
+        .map_or(BankState::Active, BankState::Archived);
     LinkedBank::new(bank_id, title)
         .drawn(found.icon())
         .tinted(found.color())

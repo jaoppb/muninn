@@ -1,5 +1,6 @@
 //! The bank account aggregate. Its balance is not part of it: it is derived on read.
 
+use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::event_store::Aggregate;
 use muninn_core::icon::Icon;
@@ -30,6 +31,17 @@ pub enum AccountEvent {
     IconChanged(Option<Icon>),
     /// It was given another color, or none.
     ColorChanged(Option<Color>),
+}
+
+impl AccountEvent {
+    /// Since when an account is archived once this happened at `at`, having been since `before`.
+    #[must_use]
+    pub const fn archival(&self, before: Option<Instant>, at: Instant) -> Option<Instant> {
+        match self {
+            Self::Archived => Some(at),
+            _ => before,
+        }
+    }
 }
 
 /// A history that cannot be folded, or a change the account refuses.

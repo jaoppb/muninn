@@ -1,5 +1,6 @@
 //! The bank an account is held at, as this slice knows it. The bank itself is another slice's.
 
+use muninn_core::calendar::Instant;
 use std::fmt;
 
 use muninn_core::typed_id;
@@ -50,6 +51,6 @@ impl fmt::Debug for BankTitle {
 pub enum BankState {
     /// It does.
     Active,
-    /// It only stays on the accounts that already use it.
-    Archived,
+    /// It only stays on the accounts that already use it, and has since this instant.
+    Archived(Instant),
 }

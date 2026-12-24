@@ -216,11 +216,13 @@ impl<R: Accounts, M: Movements, B: BankDirectory> AccountBook<R, M, B> {
         let Current { profile, request } = current;
         let account = profile.account().clone().after(&event)?;
         let change = self.change(request, event);
+        let at = change.context().occurred_at();
+        let since = change.event().archival(profile.archived_at(), at);
         let expected = ExpectedVersion::Exact(profile.version());
         self.accounts.write(change.expecting(expected)).await?;
         let version = profile.version().advanced_by(1);
         let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
-        let profile = AccountProfile::new(profile.key(), account, version);
+        let profile = AccountProfile::new(profile.key(), account, version).since(since);
         self.answered(request.asking(), profile).await
     }
 }

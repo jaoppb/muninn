@@ -1,7 +1,7 @@
 //! [`Accounts`] over the read model and the event stream.
 
 use muninn_core::Uuid;
-use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::color::Color;
 use muninn_core::event_store::{
     AppendError, Cause, EventStream as _, ExpectedVersion, NonEmpty, StreamRef, StreamVersion,
@@ -20,7 +20,7 @@ use crate::domain::{
 };
 
 const SELECT: &str = "SELECT account_id, owner_id, name, institution, opening_minor_units,
-    currency, opening_date, archived, version, icon, bank_id, color FROM accounts_bank_accounts";
+    currency, opening_date, archived_at, version, icon, bank_id, color FROM accounts_bank_accounts";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -67,7 +67,7 @@ fn account(row: &Row<'_>) -> rusqlite::Result<BankAccount> {
     let name = name.map_err(|error| invalid(2, error))?;
     let details = AccountDetails::new(name, bank(row)?, opening(row)?);
     let account = BankAccount::new(details.drawn(icon(row)?).tinted(color(row)?));
-    if !row.get::<_, bool>(7)? {
+    if row.get::<_, Option<i64>>(7)?.is_none() {
         return Ok(account);
     }
     let archived = account.after(&AccountEvent::Archived);
@@ -80,7 +80,10 @@ fn profile(row: &Row<'_>) -> rusqlite::Result<AccountProfile> {
     let version = u64::try_from(row.get::<_, i64>(8)?).map_err(|error| invalid(8, error))?;
     let version = version.try_into().map_err(|error| invalid(8, error))?;
     let version = StreamVersion::new(version);
-    Ok(AccountProfile::new(key, account(row)?, version))
+    let since = row
+        .get::<_, Option<i64>>(7)?
+        .map(Instant::from_unix_millis);
+    Ok(AccountProfile::new(key, account(row)?, version).since(since))
 }
 
 fn select_by_id(

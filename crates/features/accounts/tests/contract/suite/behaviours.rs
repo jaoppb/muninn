@@ -1,5 +1,6 @@
 //! What both repositories must do with one account.
 
+use muninn_core::calendar::Instant;
 use muninn_accounts::application::{
     AccountBalance, AccountRefusal, Accounts, Standing, WriteError,
 };
@@ -69,6 +70,8 @@ async fn the_same_values_again_record_nothing<R: Accounts>(book: Book<R>) -> Out
 async fn an_archived_account_is_readable_and_final<R: Accounts>(book: Book<R>) -> Outcome<()> {
     let opened = open(&book, user(), "Conta").await?;
     let closed = book.archive(edit(&opened)).await?;
+    let since = closed.profile().archived_at();
+    ensure!(since == Some(Instant::from_unix_millis(1_000)), "not dated")?;
     ensure!(
         book.get(seen(opened.profile().key())).await? == closed,
         "not read"
