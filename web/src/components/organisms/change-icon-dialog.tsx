@@ -41,14 +41,14 @@ function ChangeIconDialog(props: Props): VNode {
   const { t } = useI18n();
   const { icon, setPicked, color, setColor, alert, busy, save } = useSaving(props);
   return (
-    <Dialog title={t("item.change_icon")} onClose={onClose}>
+    <Dialog title={t("item.change_icon")} onClose={onClose} roomy={true}>
       {alert === undefined ? null : <Alert kind="error" message={alert} />}
       <div class="flex items-center gap-3">
         <ItemIcon kind={kind} icon={icon} color={color} />
         <span class="min-w-0 break-words text-body">{item.name}</span>
       </div>
       {/* The sheet gives the picker what its header, item and actions leave. */}
-      <div class="flex h-[calc(100dvh-14rem)] min-h-60 flex-col md:h-100 md:max-h-[50dvh]">
+      <div class="flex h-[calc(100dvh-16rem)] min-h-60 flex-col md:h-100 md:max-h-[50dvh]">
         <IconPicker
           kind={kind}
           value={icon}

@@ -56,11 +56,13 @@ function Toast({ kind, message, onDismiss }: Props): VNode {
 function ToastRegion(props: { inDialog?: boolean; children?: ComponentChildren }): VNode {
   const { t } = useI18n();
   const Region = props.inDialog === true ? "div" : "section";
+  // Over a sheet the bottom edge holds its actions.
+  const edge = props.inDialog === true ? "top-4 md:top-auto" : "bottom-20";
   return (
     <Region
       {...(props.inDialog === true ? {} : { "aria-label": t("common.notifications") })}
       aria-live="polite"
-      class="pointer-events-none fixed inset-x-4 bottom-20 z-20 flex flex-col items-center gap-2 md:right-8 md:bottom-8 md:items-end"
+      class={`pointer-events-none fixed inset-x-4 ${edge} z-20 flex flex-col items-center gap-2 md:right-8 md:bottom-8 md:items-end`}
     >
       {props.children}
     </Region>
