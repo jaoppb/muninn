@@ -3,6 +3,7 @@
 mod book;
 mod entry;
 mod error;
+mod interest;
 mod listing;
 mod page;
 mod ports;
@@ -14,6 +15,9 @@ pub use entry::{
     EntryRepository, EntryRequest, FlowQuery, Reference, ReferenceRefusal, References,
 };
 pub use error::{Busy, ItemRefusal, PortError, WriteError};
+pub use interest::{
+    InterestAsking, InterestBook, InterestChange, InterestChoices, InterestRefusal,
+};
 pub use listing::{
     Among, Criteria, EntryList, EntryListing, EntryPage, EntryPosition, EntryQuery, Listable,
     ListedEntry, ListedKind, ListedState, Period, Selection,

@@ -10,6 +10,7 @@ pub mod entries;
 pub mod error;
 pub mod gate;
 pub mod health;
+pub mod interest;
 pub mod layers;
 pub mod money_views;
 pub mod movements;

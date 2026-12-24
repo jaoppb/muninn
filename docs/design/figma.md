@@ -369,6 +369,8 @@ The Entries list and its dialogs under the Transfers tab.
 | nothing due | `106:6369` | `106:6689` |
 | no card yet | `106:7014` | `106:7323` |
 
+The loading frames (`35:1110`, `35:1197`) hold a skeleton for the v0.2.0 blocks (#40): the `Spent or left` bar (`168:139` wide, `168:140` narrow) and the cards of by card, by method and transfers, a row of three in `150:48495` (wide) and three stacked in `150:49055` (narrow: `150:49056`, `168:141`, `168:145`).
+
 ### Cards (page `100:15346`)
 
 #### Cards frames (section `93:4510`)

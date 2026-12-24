@@ -4,6 +4,7 @@ use std::error::Error;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
+use std::sync::Arc;
 
 use super::entries::{Act, Spec, event};
 use muninn_accounts::events::{
@@ -26,6 +27,7 @@ use muninn_reports::adapters::memory::{MemoryMonths, Stream};
 use muninn_reports::adapters::sqlite::{MIGRATIONS, MonthsReadModel, SqliteMonths};
 use muninn_reports::application::{MonthQuery, MonthViews, Reports};
 use muninn_reports::domain::MonthReport;
+use muninn_shared::clock::ManualClock;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::events::EventCodec;
 use muninn_shared::store::read_models::ReadModels;
@@ -129,7 +131,9 @@ async fn to_income(store: &Store, told: Told<Entry<IncomeKind>>) -> Outcome<()> 
 }
 
 async fn summed<V: MonthViews>(views: V, query: MonthQuery) -> Outcome<MonthReport> {
-    Ok(Reports::new(views).month(query).await?)
+    // 2026-06-15, the day the month is asked.
+    let clock = ManualClock::new(Instant::from_unix_millis(1_781_481_600_000));
+    Ok(Reports::new(views, Arc::new(clock)).month(query).await?)
 }
 impl Person {
     pub(super) async fn account(&self, account: Uuid, event: AccountEvent) -> Outcome<()> {
@@ -224,16 +228,6 @@ impl World {
             world: self.clone(),
             owner: user(),
         }
-    }
-}
-
-/// An entry of `minor_units` BRL.
-pub(super) const fn spec(minor_units: i64, date: &'static str, account: Uuid) -> Spec {
-    Spec {
-        minor_units,
-        currency: "BRL",
-        date,
-        account,
     }
 }
 

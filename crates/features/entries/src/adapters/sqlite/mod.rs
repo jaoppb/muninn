@@ -4,6 +4,7 @@
 mod brands;
 mod codec;
 mod entry;
+mod interest;
 mod items;
 mod kinds;
 mod read_model;
@@ -19,6 +20,7 @@ pub use entry::{
     SqliteCardCharges, SqliteEntries, SqliteEntryKind, SqliteExpenses, SqliteFlows, SqliteIncomes,
     SqliteListing,
 };
+pub use interest::{INTEREST_TAG_CHOSEN, InterestCodec, SqliteInterest};
 pub use kinds::{
     PlaceCodec, PlacesReadModel, SourceCodec, SourcesReadModel, SqliteKind, TagCodec, TagsReadModel,
 };

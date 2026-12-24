@@ -1,6 +1,8 @@
 //! The HTTP adapter: `/months/{month}` (ADR 0011).
 
+mod detail;
 mod due;
+mod listed;
 mod month;
 mod wire;
 

@@ -3,6 +3,7 @@
 pub mod http;
 pub mod memory;
 pub mod memory_entries;
+pub mod memory_interest;
 pub mod memory_listing;
 pub mod sqlite;
 mod standings;

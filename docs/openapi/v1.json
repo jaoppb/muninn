@@ -9830,6 +9830,31 @@
           }
         }
       },
+      "MonthCard": {
+        "type": "object",
+        "description": "What went to one card.",
+        "required": [
+          "id",
+          "name",
+          "archived",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its current name."
+          }
+        }
+      },
       "MonthCurrency": {
         "allOf": [
           {
@@ -9840,6 +9865,7 @@
           },
           {
             "type": "object",
+            "description": "The accounts of a currency and its card charges due.",
             "required": [
               "accounts",
               "cardDue"
@@ -9856,9 +9882,47 @@
                 "$ref": "#/components/schemas/MonthDue"
               }
             }
+          },
+          {
+            "$ref": "#/components/schemas/MonthDetail"
           }
         ],
         "description": "The month in one currency."
+      },
+      "MonthDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthListed"
+          },
+          {
+            "type": "object",
+            "required": [
+              "byCard",
+              "byMethod",
+              "leftAccounts"
+            ],
+            "properties": {
+              "byCard": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthCard"
+                },
+                "description": "What was spent by card, purchases by their date and carried interest; the largest first."
+              },
+              "byMethod": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthMethodAmount"
+                },
+                "description": "What was spent by method, the largest first."
+              },
+              "leftAccounts": {
+                "$ref": "#/components/schemas/MonthLeft"
+              }
+            }
+          }
+        ],
+        "description": "The blocks of one currency."
       },
       "MonthDue": {
         "allOf": [
@@ -9979,6 +10043,134 @@
           }
         }
       },
+      "MonthLeft": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthLeftBy"
+          },
+          {
+            "$ref": "#/components/schemas/MonthLeftByTag"
+          },
+          {
+            "type": "object",
+            "required": [
+              "total"
+            ],
+            "properties": {
+              "total": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
+          }
+        ],
+        "description": "What left the bank accounts in the month: the expenses paid from them by their date, and the\nstatement payments by the payment date."
+      },
+      "MonthLeftBy": {
+        "type": "object",
+        "required": [
+          "byCard",
+          "byMethod"
+        ],
+        "properties": {
+          "byCard": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthCard"
+            },
+            "description": "The statement payments by card, the largest first."
+          },
+          "byMethod": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthMethodAmount"
+            },
+            "description": "All of it by method, statement payments as `credit_card`; the largest first."
+          }
+        }
+      },
+      "MonthLeftByTag": {
+        "type": "object",
+        "required": [
+          "tags",
+          "untagged",
+          "tagsOverlap"
+        ],
+        "properties": {
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthTagAmount"
+            },
+            "description": "All of it by tag, a payment divided over what its statement holds; newest tag first."
+          },
+          "tagsOverlap": {
+            "type": "boolean",
+            "description": "Some part has several tags and counts in each."
+          },
+          "untagged": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          }
+        }
+      },
+      "MonthListed": {
+        "type": "object",
+        "required": [
+          "statementsDue",
+          "transfers"
+        ],
+        "properties": {
+          "statementsDue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthStatement"
+            },
+            "description": "The statements due in the month, soonest first."
+          },
+          "transfers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthTransfer"
+            },
+            "description": "Newest first."
+          }
+        }
+      },
+      "MonthMethod": {
+        "type": "string",
+        "description": "How money was paid.",
+        "enum": [
+          "pix",
+          "boleto",
+          "debit",
+          "cash",
+          "ted",
+          "credit_card"
+        ]
+      },
+      "MonthMethodAmount": {
+        "type": "object",
+        "description": "What was paid by one method.",
+        "required": [
+          "method",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MonthMethod",
+                "description": "`null` for expenses recorded before methods."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "MonthResource": {
         "type": "object",
         "description": "A month, one section per currency.",
@@ -9999,6 +10191,93 @@
           }
         }
       },
+      "MonthStatement": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthStatementCard"
+          },
+          {
+            "$ref": "#/components/schemas/MonthStatementDates"
+          },
+          {
+            "$ref": "#/components/schemas/MonthStatementOwed"
+          },
+          {
+            "type": "object",
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "$ref": "#/components/schemas/MonthStatementStatus"
+              }
+            }
+          }
+        ],
+        "description": "A statement that falls due in the month."
+      },
+      "MonthStatementCard": {
+        "type": "object",
+        "required": [
+          "cardId",
+          "name",
+          "archived"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "cardId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "MonthStatementDates": {
+        "type": "object",
+        "required": [
+          "closingDate",
+          "dueDate"
+        ],
+        "properties": {
+          "closingDate": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, which names the statement."
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, in the month asked."
+          }
+        }
+      },
+      "MonthStatementOwed": {
+        "type": "object",
+        "required": [
+          "total",
+          "outstanding"
+        ],
+        "properties": {
+          "outstanding": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "What is still to pay or carry."
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          }
+        }
+      },
+      "MonthStatementStatus": {
+        "type": "string",
+        "description": "Where a statement stands.",
+        "enum": [
+          "open",
+          "closed",
+          "partly_paid",
+          "paid"
+        ]
+      },
       "MonthTag": {
         "allOf": [
           {
@@ -10009,6 +10288,25 @@
           }
         ],
         "description": "The entries with one tag."
+      },
+      "MonthTagAmount": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthLabel"
+          },
+          {
+            "type": "object",
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
+          }
+        ],
+        "description": "What counted in one tag."
       },
       "MonthTotals": {
         "type": "object",
@@ -10023,6 +10321,48 @@
           },
           "income": {
             "$ref": "#/components/schemas/MoneyAmount"
+          }
+        }
+      },
+      "MonthTransfer": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthTransferEnds"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "date",
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              },
+              "date": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "A transfer of the month. It is never income or expense."
+      },
+      "MonthTransferEnds": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/MonthLabel"
+          },
+          "to": {
+            "$ref": "#/components/schemas/MonthLabel"
           }
         }
       },

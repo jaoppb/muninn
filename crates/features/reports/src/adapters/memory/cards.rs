@@ -1,18 +1,25 @@
-//! The days of each card, as its events left them.
+//! The cards, their days and ledgers, and the interest tags, as their events left them.
 
-use muninn_cards::events::{CardEvent, CreditCardId, CycleChange, DueDate, LedgerEvent};
+use std::collections::HashMap;
+
+use muninn_cards::events::{
+    CardDetails, CardEvent, CreditCardId, CycleChange, DueDate, LedgerEvent,
+};
 use muninn_core::calendar::CalendarDate;
 use muninn_core::ids::UserId;
+use muninn_entries::events::InterestEvent;
 
-use super::{Held, HeldPayment, PaymentRef, Stream};
+use super::{Held, HeldPayment, MemoryMonths, PaymentRef, Stream};
 use crate::adapters::changes::paid;
 use crate::adapters::due::CardDays;
+use crate::domain::{Card, CardId, Label, Standing, TagId, Title};
 
-/// A card's days, by its owner.
+/// A card and its days, by its owner.
 #[derive(Debug)]
 pub(super) struct HeldCard {
     owner: UserId,
     days: CardDays,
+    card: Card,
 }
 
 impl HeldCard {
@@ -24,8 +31,73 @@ impl HeldCard {
         &self.days
     }
 
+    pub(super) const fn card(&self) -> &Card {
+        &self.card
+    }
+
     pub(super) fn set_due(&mut self, change: DueDate) {
         self.days.set_due(change.closing(), change.due());
+    }
+
+    fn archive(&mut self) {
+        let label = self.card.label().clone().standing_as(Standing::Archived);
+        self.card = Card::new(self.card.card_id(), label, self.card.currency());
+    }
+
+    fn take(&mut self, details: &CardDetails, day: CalendarDate) {
+        let standing = self.card.label().standing();
+        self.card = named(self.card.card_id(), details, standing);
+        self.days.change(CycleChange::new(day, details.cycle()));
+    }
+}
+
+fn named(card_id: CardId, details: &CardDetails, standing: Standing) -> Card {
+    let label = Label::new(Title::new(details.name().as_str()), standing);
+    Card::new(card_id, label, details.limit().money().currency())
+}
+
+/// One event of one card's ledger.
+#[derive(Debug)]
+struct Recorded {
+    owner: UserId,
+    card_id: CreditCardId,
+    event: LedgerEvent,
+}
+
+#[derive(Debug, Default)]
+pub(super) struct Cards {
+    held: HashMap<CreditCardId, HeldCard>,
+    ledgers: Vec<Recorded>,
+    interest: HashMap<UserId, TagId>,
+}
+
+impl Cards {
+    pub(super) fn get(&self, card_id: CreditCardId) -> Option<&HeldCard> {
+        self.held.get(&card_id)
+    }
+
+    pub(super) fn owned_by(&self, owner: UserId) -> impl Iterator<Item = &CreditCardId> {
+        let held = self.held.iter();
+        held.filter(move |found| found.1.owner == owner)
+            .map(|found| found.0)
+    }
+
+    pub(super) fn events_of(&self, owner: UserId, card_id: CreditCardId) -> Vec<LedgerEvent> {
+        let ledgers = self.ledgers.iter();
+        let own = ledgers.filter(move |found| found.owner == owner && found.card_id == card_id);
+        own.map(|found| found.event).collect()
+    }
+
+    fn note(&mut self, stream: Stream<CreditCardId>, event: &LedgerEvent) {
+        self.ledgers.push(Recorded {
+            owner: stream.owner,
+            card_id: stream.id_in_slice,
+            event: *event,
+        });
+    }
+
+    pub(super) fn interest_of(&self, owner: UserId) -> Option<TagId> {
+        self.interest.get(&owner).copied()
     }
 }
 
@@ -44,21 +116,29 @@ impl<'event> Dated<'event> {
     }
 }
 
-pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) {
-    let (CardEvent::Registered(details) | CardEvent::Edited(details)) = dated.event else {
-        return;
-    };
-    let card = held.moves.cards.entry(stream.id_in_slice);
-    let card = card.or_insert_with(|| HeldCard {
+fn opened(stream: Stream<CreditCardId>, details: &CardDetails) -> HeldCard {
+    let card_id = CardId::from(muninn_core::Uuid::from(stream.id_in_slice));
+    HeldCard {
         owner: stream.owner,
         days: CardDays::default(),
-    });
-    card.days
-        .change(CycleChange::new(dated.day, details.cycle()));
+        card: named(card_id, details, Standing::Active),
+    }
+}
+
+pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) {
+    let cards = &mut held.moves.cards.held;
+    let (CardEvent::Registered(details) | CardEvent::Edited(details)) = dated.event else {
+        let _ = cards.get_mut(&stream.id_in_slice).map(HeldCard::archive);
+        return;
+    };
+    let found = cards.entry(stream.id_in_slice);
+    let card = found.or_insert_with(|| opened(stream, details));
+    card.take(details, dated.day);
 }
 
 pub(super) fn take_ledger(held: &mut Held, stream: Stream<CreditCardId>, event: &LedgerEvent) {
     let (card_id, owner) = (stream.id_in_slice, stream.owner);
+    held.moves.cards.note(stream, event);
     let keyed = |payment_id| PaymentRef {
         card_id,
         payment_id,
@@ -75,8 +155,17 @@ pub(super) fn take_ledger(held: &mut Held, stream: Stream<CreditCardId>, event: 
             held.moves.payments.remove(&keyed(*payment_id));
         }
         LedgerEvent::DueDateChanged(change) => {
-            let found = held.moves.cards.get_mut(&card_id);
+            let found = held.moves.cards.held.get_mut(&card_id);
             let _ = found.map(|card| card.set_due(*change));
         }
+    }
+}
+
+impl MemoryMonths {
+    /// Takes the choice of the tag `owner`'s interest counts in.
+    pub fn interest(&self, owner: UserId, event: InterestEvent) {
+        let InterestEvent::TagChosen(tag) = event;
+        let tag = TagId::from(muninn_core::Uuid::from(tag));
+        self.held().moves.cards.interest.insert(owner, tag);
     }
 }

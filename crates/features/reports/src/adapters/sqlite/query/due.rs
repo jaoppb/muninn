@@ -56,7 +56,7 @@ fn count(row: &Row<'_>, column: usize) -> rusqlite::Result<InstallmentCount> {
         .ok_or_else(|| invalid(column, "installments are from 1 to 24"))
 }
 
-fn plan(row: &Row<'_>, billed: Money) -> rusqlite::Result<InstallmentPlan> {
+pub(super) fn plan(row: &Row<'_>, billed: Money) -> rusqlite::Result<InstallmentPlan> {
     let installments = count(row, 6)?;
     if row.get::<_, Option<u16>>(7)?.is_none() {
         return Ok(InstallmentPlan::over(installments));

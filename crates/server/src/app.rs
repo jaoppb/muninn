@@ -16,6 +16,8 @@ use muninn_identity::adapters::{Argon2Hasher, OsSecrets};
 use muninn_identity::application::{
     Identity, Pepper, PortError, RegistrationMode, Settings, Tools,
 };
+use muninn_reports::adapters::sqlite::SqliteMonths;
+use muninn_reports::application::Reports;
 use muninn_shared::clock::SystemClock;
 use muninn_shared::config::Registration;
 use muninn_shared::ids::UuidV7Ids;
@@ -129,10 +131,12 @@ pub async fn state_with_clock(
     );
     let accounts = accounts(store.clone(), Arc::clone(&clock));
     let transfers = transfers(&store, Arc::clone(&clock));
+    let months = SqliteMonths::new(store.clone());
+    let reports = Arc::new(Reports::new(months, Arc::clone(&clock)));
     Ok(AppState {
         records: Records::new(&store, clock, &accounts),
         identity: Arc::new(identity.await?),
-        money: MoneyViews::new(&store, accounts, transfers),
+        money: MoneyViews::new(reports, accounts, transfers),
         store,
     })
 }

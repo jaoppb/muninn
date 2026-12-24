@@ -7,8 +7,9 @@ use muninn_reports::domain::{MonthReport, Overlap, Totals};
 use muninn_shared::store::read_models::Selection;
 
 use super::balances::section;
+use super::entries::spec;
 use super::entries::{Act, Spec};
-use super::support::{Outcome, Person, World, both, opening, run, spec, sqlite};
+use super::support::{Outcome, Person, World, both, opening, run, sqlite};
 
 /// The ids of a history.
 struct Script {

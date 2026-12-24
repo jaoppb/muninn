@@ -6,9 +6,10 @@ use muninn_core::money::{InstallmentCount, InstallmentPlan, Money};
 use muninn_shared::store::events::StreamPosition;
 use rusqlite::{OptionalExtension as _, Row, Transaction, params};
 
+use super::methods::stored_method;
 use super::totals::{Posting, post};
 use crate::adapters::changes::{Carded, EntryChange, Holder, Posted};
-use crate::domain::{AccountId, CardId, TagId};
+use crate::domain::{AccountId, CardId, Method, TagId};
 
 /// Which entry, and whose.
 struct Target {
@@ -41,7 +42,8 @@ fn columns(row: &Row<'_>) -> rusqlite::Result<Columns> {
 /// What the row is on. The totals need no installments, so a card purchase reads as one.
 fn holder(columns: &Columns) -> Result<Holder, Cause> {
     if let Some(account) = &columns.account {
-        return Ok(Holder::Account(AccountId::from(uuid(account)?)));
+        let account = AccountId::from(uuid(account)?);
+        return Ok(Holder::Account(account, Method::Unstated));
     }
     let card = columns.card.as_deref().ok_or("neither account nor card")?;
     let card = CardId::from(uuid(card)?);
@@ -107,12 +109,13 @@ fn store(transaction: &Transaction<'_>, target: &Target, posted: &Posted) -> Res
         posted.signed().minor_units(),
         posted.signed().currency().code(),
         posted.date().to_string(),
+        stored_method(posted.holder()),
     ];
     transaction.execute(
         "INSERT INTO reports_entries (kind, entry_id, owner_id, account_id, signed_minor_units,
-             currency, date, voided) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)
+             currency, date, voided, method) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8)
          ON CONFLICT (kind, entry_id) DO UPDATE SET account_id = ?4, signed_minor_units = ?5,
-             currency = ?6, date = ?7",
+             currency = ?6, date = ?7, method = ?8",
         row,
     )?;
     charged(transaction, target, posted)?;

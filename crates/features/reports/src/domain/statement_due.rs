@@ -1,0 +1,109 @@
+//! A statement as it falls due.
+
+use muninn_core::calendar::CalendarDate;
+use muninn_core::money::Money;
+
+/// Where a statement stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Status {
+    /// It has not closed.
+    Open,
+    /// Closed, with nothing paid on it.
+    Closed,
+    /// Closed, with something paid and something left.
+    PartlyPaid,
+    /// Closed, with nothing left.
+    Paid,
+}
+
+/// When a statement closes and is due.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dates {
+    closing: CalendarDate,
+    due: CalendarDate,
+}
+
+impl Dates {
+    /// Closing on `closing` and due on `due`.
+    #[must_use]
+    pub const fn new(closing: CalendarDate, due: CalendarDate) -> Self {
+        Self { closing, due }
+    }
+
+    /// The closing date.
+    #[must_use]
+    pub const fn closing(&self) -> CalendarDate {
+        self.closing
+    }
+
+    /// The due date.
+    #[must_use]
+    pub const fn due(&self) -> CalendarDate {
+        self.due
+    }
+}
+
+/// What a statement adds up to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Owed {
+    total: Money,
+    outstanding: Money,
+}
+
+impl Owed {
+    /// `total`, of which `outstanding` is left.
+    #[must_use]
+    pub const fn new(total: Money, outstanding: Money) -> Self {
+        Self { total, outstanding }
+    }
+
+    /// Purchases and carried line.
+    #[must_use]
+    pub const fn total(&self) -> Money {
+        self.total
+    }
+
+    /// What is left to pay.
+    #[must_use]
+    pub const fn outstanding(&self) -> Money {
+        self.outstanding
+    }
+}
+
+/// A statement as it falls due.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatementDue {
+    dates: Dates,
+    owed: Owed,
+    status: Status,
+}
+
+impl StatementDue {
+    /// The statement with these.
+    #[must_use]
+    pub const fn new(dates: Dates, owed: Owed, status: Status) -> Self {
+        Self {
+            dates,
+            owed,
+            status,
+        }
+    }
+
+    /// Its dates.
+    #[must_use]
+    pub const fn dates(&self) -> Dates {
+        self.dates
+    }
+
+    /// Its sums.
+    #[must_use]
+    pub const fn owed(&self) -> Owed {
+        self.owed
+    }
+
+    /// Where it stands.
+    #[must_use]
+    pub const fn status(&self) -> Status {
+        self.status
+    }
+}

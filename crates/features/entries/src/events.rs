@@ -2,11 +2,14 @@
 
 use crate::adapters::sqlite::{SqliteEntryKind, SqliteKind};
 
-pub use crate::adapters::sqlite::{ExpenseCodec, IncomeCodec, TagCodec};
+pub use crate::adapters::sqlite::{
+    ExpenseCodec, INTEREST_TAG_CHOSEN, IncomeCodec, InterestCodec, TagCodec,
+};
 pub use crate::domain::{
     AccountId, Amount, CardId, CounterpartyId, Description, Entry, EntryDetails, EntryEvent,
-    EntryId, EntryKind, ExpenseKind, Flow, IncomeKind, Item, ItemEvent, ItemKind, Label,
-    MethodKind, Name, PaidFrom, PaymentMethod, PlaceId, Posting, TagId, TagKind, TagSet,
+    EntryId, EntryKind, ExpenseKind, Flow, IncomeKind, InterestChoice, InterestEvent, InterestId,
+    Item, ItemEvent, ItemKind, Label, MethodKind, Name, PaidFrom, PaymentMethod, PlaceId, Posting,
+    TagId, TagKind, TagSet,
 };
 
 /// The stored types of the expense events: registered, amended and voided.

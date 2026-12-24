@@ -8,8 +8,8 @@ use rusqlite::{Transaction, params};
 use crate::adapters::changes::paid;
 
 const PUT: &str = "INSERT INTO reports_card_payments (card_id, payment_id, owner_id, account_id,
-         minor_units, currency, date, voided)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)";
+         minor_units, currency, date, voided, closing, covered_minor_units, line_minor_units)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9, ?10)";
 
 const DUE: &str = "INSERT INTO reports_card_due_dates (card_id, closing, owner_id, due)
      VALUES (?1, ?2, ?3, ?4)
@@ -24,6 +24,7 @@ fn record(
     payment: &Payment,
 ) -> Result<(), Cause> {
     let posted = paid(payment);
+    let carry = payment.settlement().carry();
     let row = params![
         stream.stream_id().to_string(),
         payment.payment_id().to_string(),
@@ -32,6 +33,9 @@ fn record(
         posted.signed().minor_units(),
         posted.signed().currency().code(),
         posted.date().to_string(),
+        payment.closing().to_string(),
+        carry.map(|carry| carry.covered().minor_units()),
+        carry.map(|carry| carry.line().minor_units()),
     ];
     transaction.execute(PUT, row)?;
     Ok(())

@@ -2,6 +2,7 @@
 //! to both.
 
 mod entry;
+mod interest;
 mod item;
 mod kind;
 mod label;
@@ -14,6 +15,7 @@ pub use entry::{
     IncomeKind, Inconsistency, InvalidAmount, MethodKind, MethodNotAccepted, PaidFrom,
     PaymentMethod, Posting, TagSet, TooManyTags,
 };
+pub use interest::{InterestChoice, InterestError, InterestEvent, InterestId};
 pub use item::{Item, ItemError, ItemEvent, ItemState};
 pub use kind::{
     ItemKind, Place, PlaceError, PlaceEvent, PlaceId, PlaceKey, PlaceKind, PlaceProfile,

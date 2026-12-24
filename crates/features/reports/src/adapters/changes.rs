@@ -5,9 +5,11 @@ use muninn_cards::events::Payment;
 use muninn_core::Uuid;
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::{InstallmentPlan, Money};
-use muninn_entries::events::{CounterpartyId, EntryDetails, EntryEvent, EntryKind, PaidFrom};
+use muninn_entries::events::{
+    CounterpartyId, EntryDetails, EntryEvent, EntryKind, PaidFrom, PaymentMethod,
+};
 
-use crate::domain::{AccountId, CardId, Opening, TagId};
+use crate::domain::{AccountId, CardId, Method, Opening, TagId};
 
 /// A purchase on a card and its installments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,15 +35,38 @@ impl Carded {
 /// What a movement is on. A purchase on a card moves no account.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Holder {
-    Account(AccountId),
+    /// A bank account, and how it was paid.
+    Account(AccountId, Method),
     Card(Carded),
 }
 
-fn holder(paid_from: PaidFrom, plan: InstallmentPlan) -> Holder {
-    match paid_from {
-        PaidFrom::Account(account) => Holder::Account(AccountId::from(Uuid::from(account))),
+const fn method(found: Option<PaymentMethod>) -> Method {
+    match found {
+        Some(PaymentMethod::Pix) => Method::Pix,
+        Some(PaymentMethod::Boleto(_)) => Method::Boleto,
+        Some(PaymentMethod::Debit) => Method::Debit,
+        Some(PaymentMethod::Cash) => Method::Cash,
+        Some(PaymentMethod::Ted) => Method::Ted,
+        None => Method::Unstated,
+    }
+}
+
+/// How an entry was paid: from what, by which method, in how many installments.
+struct Paying {
+    paid_from: PaidFrom,
+    method: Option<PaymentMethod>,
+    plan: InstallmentPlan,
+}
+
+fn holder(paying: &Paying) -> Holder {
+    match paying.paid_from {
+        PaidFrom::Account(account) => {
+            let account = AccountId::from(Uuid::from(account));
+            Holder::Account(account, method(paying.method))
+        }
         PaidFrom::CreditCard(card) => {
-            Holder::Card(Carded::new(CardId::from(Uuid::from(card)), plan))
+            let card = CardId::from(Uuid::from(card));
+            Holder::Card(Carded::new(card, paying.plan))
         }
     }
 }
@@ -74,7 +99,7 @@ impl Posted {
 
     pub(super) const fn account(&self) -> Option<AccountId> {
         match self.holder {
-            Holder::Account(account) => Some(account),
+            Holder::Account(account, _) => Some(account),
             Holder::Card(_) => None,
         }
     }
@@ -82,8 +107,12 @@ impl Posted {
     pub(super) const fn card(&self) -> Option<Carded> {
         match self.holder {
             Holder::Card(carded) => Some(carded),
-            Holder::Account(_) => None,
+            Holder::Account(..) => None,
         }
+    }
+
+    pub(super) const fn holder(&self) -> Holder {
+        self.holder
     }
 
     pub(super) const fn signed(&self) -> Money {
@@ -123,7 +152,11 @@ where
     let money = posting.amount().money();
     let signed = K::FLOW.signed(money.minor_units());
     let tags = description.tags().iter();
-    let holder = holder(posting.paid_from(), posting.plan());
+    let holder = holder(&Paying {
+        paid_from: posting.paid_from(),
+        method: description.method(),
+        plan: posting.plan(),
+    });
     let signed = Money::new(signed, money.currency());
     let tags = tags.map(|tag| TagId::from(Uuid::from(tag)));
     Posted::new(holder, signed, posting.date()).tagged(tags.collect())
@@ -152,7 +185,7 @@ pub(super) fn legs(details: &TransferDetails) -> [Posted; 2] {
     let leg = |account: muninn_accounts::events::BankAccountId, signed: i64| {
         let account = AccountId::from(Uuid::from(account));
         Posted::new(
-            Holder::Account(account),
+            Holder::Account(account, Method::Unstated),
             Money::new(signed, money.currency()),
             movement.date(),
         )
@@ -171,5 +204,6 @@ pub(super) fn paid(payment: &Payment) -> Posted {
     let money = payment.settlement().amount();
     let out = money.minor_units().saturating_neg();
     let signed = Money::new(out, money.currency());
-    Posted::new(Holder::Account(account), signed, payment.funding().date())
+    let holder = Holder::Account(account, Method::Unstated);
+    Posted::new(holder, signed, payment.funding().date())
 }

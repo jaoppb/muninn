@@ -9,12 +9,15 @@ use muninn_entries::adapters::http::{
     EntryListService, ExpenseService, IncomeService, PlaceService, SourceService, TagService,
 };
 use muninn_entries::adapters::sqlite::{
-    SqliteExpenses, SqliteIncomes, SqliteListing, SqlitePlaces, SqliteSources, SqliteTags,
+    SqliteExpenses, SqliteIncomes, SqliteInterest, SqliteListing, SqlitePlaces, SqliteSources,
+    SqliteTags,
 };
-use muninn_entries::application::{EntryBook, EntryList, ItemBook, References};
+use muninn_entries::application::{EntryBook, EntryList, InterestBook, ItemBook, References};
+use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::Store;
 
 use crate::app::AppState;
+use crate::interest::InterestService;
 use crate::movements::BookStandings;
 
 /// The named items of the `entries` slice.
@@ -38,20 +41,32 @@ struct Books {
 pub struct Entries {
     items: Items,
     books: Books,
+    interest: Arc<InterestService>,
 }
 
 impl Entries {
     /// The slice over `store`, asking `payers` about bank accounts and cards.
     pub fn new(store: &Store, clock: Arc<dyn Clock>, payers: BookStandings) -> Self {
         let standings = AnyStandings::new(payers);
+        let items = items(store, &clock);
+        let interest = InterestBook::new(
+            SqliteInterest::new(store.clone()),
+            Arc::clone(&items.tags),
+            Arc::new(UuidV7Ids),
+        );
         Self {
-            items: items(store, &clock),
+            interest: Arc::new(interest),
+            items,
             books: Books {
                 expenses: expenses(store, Arc::clone(&clock), standings.clone()),
                 list: list(store, standings.clone()),
                 incomes: incomes(store, clock, standings),
             },
         }
+    }
+
+    pub(crate) fn interest(&self) -> Arc<InterestService> {
+        Arc::clone(&self.interest)
     }
 
     fn tags(&self) -> Arc<TagService> {

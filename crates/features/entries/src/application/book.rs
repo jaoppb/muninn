@@ -98,6 +98,20 @@ impl<R: ItemRepository> ItemBook<R> {
         Ok(Page::from_found(&query, found))
     }
 
+    /// The person's item whose name folds to `name`, archived or not.
+    pub(super) async fn holder(
+        &self,
+        owner: UserId,
+        name: &Name,
+    ) -> Result<Option<ItemProfile<R::Kind>>, ItemRefusal> {
+        Ok(self.items.named(owner, &name.key()).await?)
+    }
+
+    /// The time the slice reads.
+    pub(super) fn now(&self) -> muninn_core::calendar::Instant {
+        self.clock.now()
+    }
+
     /// A new item.
     ///
     /// # Errors

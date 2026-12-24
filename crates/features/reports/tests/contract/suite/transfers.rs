@@ -8,7 +8,8 @@ use muninn_core::Uuid;
 use muninn_reports::domain::Totals;
 
 use super::balances::{balances, section};
-use super::support::{Outcome, Person, World, both, money, new_id, opening, spec};
+use super::entries::spec;
+use super::support::{Outcome, Person, World, both, money, new_id, opening};
 
 /// A transfer in BRL of `minor_units` on `date` between `ends`, source first.
 fn transfer(ends: [Uuid; 2], minor_units: i64, date: &str) -> Outcome<TransferDetails> {
@@ -113,4 +114,30 @@ fn another_persons_transfer_moves_nothing() {
 #[test]
 fn an_amendment_and_a_void_move_the_balances_back() {
     both(|world| Box::pin(amended_then_voided(world)));
+}
+
+/// Each transfer of `month`, as `date amount`.
+async fn listed(person: &Person, month: &str) -> Outcome<Vec<String>> {
+    let report = person.month(month).await?;
+    let found = section(&report, "BRL").ok_or("no section")?.detail();
+    let rows = found.transfers().iter().map(|found| {
+        let moved = found.moved();
+        format!("{} {}", moved.date(), moved.amount().minor_units())
+    });
+    Ok(rows.collect())
+}
+
+async fn listed_until_voided(world: World) -> Outcome<()> {
+    let person = world.person();
+    let ends = ends(&person).await?;
+    let first = registered(&person, ends).await?;
+    assert_eq!(listed(&person, "2026-03").await?, ["2026-03-10 300"]);
+    person.transfer(first, TransferEvent::Voided).await?;
+    assert_eq!(listed(&person, "2026-03").await?.len(), 0);
+    Ok(())
+}
+
+#[test]
+fn a_month_lists_its_transfers_until_they_are_voided() {
+    both(|world| Box::pin(listed_until_voided(world)));
 }

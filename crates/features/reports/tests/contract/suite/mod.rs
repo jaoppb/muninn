@@ -1,11 +1,13 @@
 //! The suite, one module per concern.
 
 mod balances;
+mod details;
 mod due;
 mod entries;
 mod icons;
 mod isolation;
 mod months;
 mod payments;
+mod scene;
 mod support;
 mod transfers;
