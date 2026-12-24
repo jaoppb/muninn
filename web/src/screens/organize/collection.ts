@@ -14,7 +14,10 @@ interface NewItem {
 }
 
 // A message without parameters, of a collection's own.
-type Word = Extract<MessageKey, `tag.${string}` | "organize.tags">;
+type Word = Extract<
+  MessageKey,
+  `tag.${string}` | `place.${string}` | `source.${string}` | `organize.${string}`
+>;
 
 // The calls of one collection (ADR 0011).
 interface Calls {

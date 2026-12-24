@@ -7,11 +7,18 @@ const paths = {
   signUp: "/sign-up",
 } as const;
 
+// The tabs of the Organize section; the section opens on the first.
+const organizePaths = {
+  tags: "/organize/tags",
+  places: "/organize/places",
+  sources: "/organize/sources",
+} as const;
+
 const sectionPaths: Readonly<Record<Section, string>> = {
   month: "/",
   entries: "/entries",
   accounts: "/accounts",
-  organize: "/organize/tags",
+  organize: organizePaths.tags,
 };
 
 interface Visit {
@@ -31,6 +38,9 @@ interface Redirect {
 }
 
 function sectionOf(path: string): Section | undefined {
+  if (Object.values<string>(organizePaths).includes(path)) {
+    return "organize";
+  }
   const found = Object.entries(sectionPaths).find(([, address]) => address === path);
   return found?.[0] as Section | undefined;
 }
@@ -63,4 +73,4 @@ function destination(visit: Visit): Redirect | undefined {
   return sectionOf(visit.path) === undefined ? { to: sectionPaths.month } : undefined;
 }
 
-export { destination, paths, sectionOf, sectionPaths };
+export { destination, organizePaths, paths, sectionOf, sectionPaths };

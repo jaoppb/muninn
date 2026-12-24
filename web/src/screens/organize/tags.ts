@@ -1,27 +1,10 @@
 // The tags as a managed collection.
-import type { Api, Outcome } from "../../api/client.ts";
-import { sectionPaths } from "../../session/destination.ts";
-import type { Calls, Collection, Item, Words } from "./collection.ts";
-
-const pageSize = 100;
-
-// Every tag: the list is shown whole, so each page asks for the next.
-async function listTags(api: Api, cursor?: string): Promise<Outcome<Item[]>> {
-  const query = { limit: pageSize, ...(cursor === undefined ? {} : { cursor }) };
-  const page = await api.send((http) => http.GET("/tags", { params: { query } }));
-  if (!page.ok) {
-    return page;
-  }
-  const { items, next } = page.data;
-  if (next === null) {
-    return { ok: true, data: items };
-  }
-  const rest = await listTags(api, next);
-  return rest.ok ? { ok: true, data: [...items, ...rest.data] } : rest;
-}
+import { organizePaths } from "../../session/destination.ts";
+import type { Calls, Collection, Words } from "./collection.ts";
+import { everyPage } from "./every-page.ts";
 
 const calls: Calls = {
-  list: (api) => listTags(api),
+  list: (api) => everyPage((query) => api.send((http) => http.GET("/tags", { params: { query } }))),
   create: (api, body) => api.send((http) => http.POST("/tags", { body })),
   rename: (api, { id, version }, name) =>
     api.send((http) =>
@@ -58,6 +41,6 @@ const words: Words = {
   unarchived: "tag.unarchived_toast",
 };
 
-const tags: Collection = { kind: "tag", href: sectionPaths.organize, calls, words };
+const tags: Collection = { kind: "tag", href: organizePaths.tags, calls, words };
 
 export { tags };

@@ -30,7 +30,14 @@ function Body({ collection, items, choices }: BodyProps): VNode {
   return <ItemSet collection={collection} items={listing.items} choices={choices} />;
 }
 
-function ItemsPage({ collection, revision }: { collection: Collection; revision: number }): VNode {
+interface PageProps {
+  collection: Collection;
+  // Every collection of the section, in the order of its tabs.
+  siblings: readonly Collection[];
+  revision: number;
+}
+
+function ItemsPage({ collection, siblings, revision }: PageProps): VNode {
   const { t } = useI18n();
   const items = useItems(collection);
   const overlay = useOverlay();
@@ -43,7 +50,7 @@ function ItemsPage({ collection, revision }: { collection: Collection; revision:
     onChangeIcon: ({ id }) => overlay.setDialog({ kind: "icon", itemId: id }),
     onToggle: changes.toggle,
   };
-  const tabs = [{ href: collection.href, label: t(collection.words.listed) }];
+  const tabs = siblings.map(({ href, words }) => ({ href, label: t(words.listed) }));
   return (
     <div class="relative flex min-h-full flex-col gap-3 p-4 md:gap-4 md:p-8">
       <h1

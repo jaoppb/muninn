@@ -125,6 +125,7 @@ States are drawn where they can happen.
 | Card dialogs | add, bank picker, new bank, edit, field error, archive confirm |
 | Statement | pay, pay part, pay error, change due date |
 | Tags (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast, user menu; new tag, rename and change icon dialogs |
+| Places and Sources (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast; new, rename and change icon dialogs |
 | Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error, one card selected, nothing due, no card yet |
 
 The language switch is the user menu (signed in, see Sign out, menu open) and the link under the card on the signed-out screens.
@@ -320,7 +321,7 @@ At 1440 the filters are one line, in the Entries list and Transfers frames: the 
 
 #### Create item and brand suggestion frames (section `134:33104`, page `7:74`)
 
-The create dialog of the entry form (#128), over the Add expense frame at 1440 and full screen at 390.
+The create dialog of the entry form (#128), over the Add expense frame at 1440 and full screen at 390. "Name in use" says that an archived item is unarchived in Organize (#117).
 
 | State | 1440 | 390 |
 |-------|------|-----|
@@ -407,7 +408,7 @@ The Entries list and its dialogs under the Transfers tab.
 
 ### Organize (page `145:8`)
 
-The management screens. #117 adds its tabs and states beside the Tags ones. Created, renamed, icon changed and unarchived toasts look like the archived one, and "changed elsewhere" like the server error.
+The management screens, one tab each for tags, places and sources (#117). Created, renamed, icon changed and unarchived toasts look like the archived one, and "changed elsewhere" like the server error.
 
 #### Tags list frames (section `145:11`)
 
@@ -438,6 +439,64 @@ The management screens. #117 adds its tabs and states beside the Tags ones. Crea
 | change icon | `145:8282` | `145:8858` |
 | change icon, submitting | `145:9419` | `145:9998` |
 | change icon, server error | `145:10562` | `145:11430` |
+
+#### Places list frames (section `176:6828`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `176:6829` | `176:6937` |
+| loading | `176:7029` | `176:7117` |
+| empty | `176:7184` | `176:7252` |
+| error | `176:7304` | `176:7371` |
+| row menu | `176:7422` | `176:7537` |
+| archived row menu | `176:7636` | `176:7751` |
+| archived toast | `176:7850` | `176:7962` |
+| action failed toast | `176:8058` | `176:8170` |
+
+#### Places dialogs frames (section `176:8266`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| new place | `176:8267` | `176:8403` |
+| new place, name in use | `176:8431` | `176:8567` |
+| new place, submitting | `176:8595` | `176:8731` |
+| new place, server error | `176:8759` | `176:8899` |
+| rename, pristine | `176:8931` | `176:9061` |
+| rename, name in use | `176:9083` | `176:9213` |
+| rename, submitting | `176:9235` | `176:9365` |
+| rename, server error | `176:9387` | `176:9521` |
+| change icon | `176:9547` | `176:9947` |
+| change icon, submitting | `176:10239` | `176:10639` |
+| change icon, server error | `176:10931` | `176:11335` |
+
+#### Sources list frames (section `176:11631`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `176:11632` | `176:11741` |
+| loading | `176:11834` | `176:11922` |
+| empty | `176:11989` | `176:12057` |
+| error | `176:12109` | `176:12176` |
+| row menu | `176:12227` | `176:12343` |
+| archived row menu | `176:12443` | `176:12559` |
+| archived toast | `176:12659` | `176:12772` |
+| action failed toast | `176:12869` | `176:12982` |
+
+#### Sources dialogs frames (section `176:13079`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| new source | `176:13080` | `176:13217` |
+| new source, name in use | `176:13245` | `176:13382` |
+| new source, submitting | `176:13410` | `176:13547` |
+| new source, server error | `176:13575` | `176:13716` |
+| rename, pristine | `176:13748` | `176:13879` |
+| rename, name in use | `176:13901` | `176:14032` |
+| rename, submitting | `176:14054` | `176:14185` |
+| rename, server error | `176:14207` | `176:14342` |
+| change icon | `176:14368` | `176:14770` |
+| change icon, submitting | `176:15063` | `176:15465` |
+| change icon, server error | `176:15758` | `176:16164` |
 
 ## States as shipped in v0.1.0 (#122)
 

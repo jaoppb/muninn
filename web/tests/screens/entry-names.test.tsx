@@ -15,6 +15,8 @@ import {
 } from "./entry-support.tsx";
 import { answer, refusal, status } from "./support.tsx";
 
+const taken = /already in use/u;
+
 beforeEach(() => {
   localStorage.clear();
 });
@@ -52,14 +54,19 @@ describe("creating a name in place", () => {
     });
   });
 
-  it("says a name held by an archived one is in use", async () => {
-    await add({ "POST /places": refusal(status.conflict, "name_taken") });
+  it.each([
+    ["Place", "POST /places", "Expense"],
+    ["Tags", "POST /tags", "Expense"],
+    ["Source", "POST /sources", "Income"],
+  ])("says where to restore a %s name held by an archived one", async (label, key, kind) => {
+    await add({ [key]: refusal(status.conflict, "name_taken") });
     await ready();
+    fireEvent.click(screen.getByRole("radio", { name: kind }));
 
-    await choose("Place", "Feira");
+    await choose(label, "Feira");
 
-    expect(await screen.findByText("This name is already in use.")).toBeTruthy();
-    expect(picker("Place").value).toBe("");
+    const hint = "This name is already in use. If it is archived, unarchive it in Organize.";
+    expect(await screen.findByText(hint)).toBeTruthy();
   });
 
   it("takes the one that already has the name", async () => {
@@ -72,7 +79,7 @@ describe("creating a name in place", () => {
     await choose("Place", "feira");
 
     await waitFor(() => expect(picker("Place").value).toBe("Feira"));
-    expect(screen.queryByText("This name is already in use.")).toBeNull();
+    expect(screen.queryByText(taken)).toBeNull();
   });
 });
 

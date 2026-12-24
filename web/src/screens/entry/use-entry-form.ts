@@ -73,8 +73,10 @@ function useProblems() {
     }
   };
   const report = (catalog: Catalog, failure: Failure | undefined): void => {
-    const message = failure === undefined ? undefined : failureMessage(failure, t);
-    setErrors((before) => ({ ...before, [fields[catalog]]: message }));
+    // A name no active item has may be held by an archived one, which Organize restores.
+    const taken = failure?.kind === "api" && failure.code === "name_taken";
+    const said = taken ? t("item.name_taken_archived") : failure && failureMessage(failure, t);
+    setErrors((before) => ({ ...before, [fields[catalog]]: said }));
   };
   const clear = (): void => {
     setErrors({});

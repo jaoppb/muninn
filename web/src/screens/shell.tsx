@@ -14,7 +14,7 @@ import { EntriesPage } from "./entries/entries-page.tsx";
 import type { Kind } from "./entry/draft.ts";
 import { EntryDialog } from "./entry/entry-dialog.tsx";
 import { MonthPage } from "./month/month-page.tsx";
-import { TagsPage } from "./organize/tags-page.tsx";
+import { OrganizePage } from "./organize/organize-page.tsx";
 import { Toasts } from "./toasts.tsx";
 import { NotifyContext, useToasts } from "./use-toasts.ts";
 
@@ -91,7 +91,7 @@ interface PageProps {
 
 function Page({ section, revision, closed, onAdd }: PageProps): VNode {
   if (section === "organize") {
-    return <TagsPage revision={revision + closed} />;
+    return <OrganizePage revision={revision + closed} />;
   }
   if (section === "month") {
     return <MonthPage revision={revision} onAdd={onAdd} />;

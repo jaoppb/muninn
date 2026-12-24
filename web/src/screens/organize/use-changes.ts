@@ -20,6 +20,10 @@ const outdated: ReadonlySet<string> = new Set([
   "precondition_failed",
   "tag_already_archived",
   "tag_not_archived",
+  "place_already_archived",
+  "place_not_archived",
+  "source_already_archived",
+  "source_not_archived",
   "not_found",
 ]);
 const stale: ReadonlySet<string> = new Set(["version_conflict", "precondition_failed"]);
