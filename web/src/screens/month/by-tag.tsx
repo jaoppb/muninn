@@ -39,7 +39,7 @@ function Rows({ section, month, accountIds, kind }: Props & { kind: Kind }): VNo
           <BreakdownRow
             label={tag.name}
             mark={<Glyph kind="tag" icon={tag.icon} color={tag.color} class="size-4" />}
-            note={tag.archived ? t("month.tag_archived") : undefined}
+            note={tag.archivedAt === null ? undefined : t("month.tag_archived")}
             amount={amount}
             share={amount.minorUnits / largest}
             href={entriesHref(month, { kind, tagId: tag.id, accountIds })}

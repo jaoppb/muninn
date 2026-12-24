@@ -5,13 +5,13 @@ import { createKey, dialog, listKey, page, press, tag, type, visit } from "./tag
 
 const conflict = 409;
 const restoreKey = "POST /tags/w/unarchive";
-const works = tag("w", "Reforma", { archived: true, version: 2 });
+const works = tag("w", "Reforma", { archivedAt: "2026-03-10T12:30:05.007Z", version: 2 });
 
 async function createTaken(name: string) {
   const app = visit({
     [listKey]: [page([]), page([works])],
     [createKey]: refusal(conflict, "name_taken"),
-    [restoreKey]: { status: 200, body: { ...works, archived: false, version: 3 } },
+    [restoreKey]: { status: 200, body: { ...works, archivedAt: null, version: 3 } },
   });
   const [button] = await screen.findAllByRole("button", { name: "New tag" });
   fireEvent.click(button as HTMLElement);
@@ -51,7 +51,7 @@ describe.each([
       ...signedIn(),
       [`GET /${path}`]: [page([]), page([works])],
       [`POST /${path}`]: refusal(conflict, "name_taken"),
-      [`POST /${path}/w/unarchive`]: answer({ ...works, archived: false, version: 3 }),
+      [`POST /${path}/w/unarchive`]: answer({ ...works, archivedAt: null, version: 3 }),
     });
     const [button] = await screen.findAllByRole("button", { name: title });
     fireEvent.click(button as HTMLElement);

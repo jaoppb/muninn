@@ -26,7 +26,11 @@ const shows = (...names: string[]) => waitFor(() => expect(offered()).toEqual(na
 
 const many = Array.from({ length: 30 }, (_, index) => named(`n${index}`, `Loja ${index}`));
 const oldest = named("old", "Armazém Velho");
-const archived = { ...named("gone", "Feira"), archived: true, icon: "cafe" };
+const archived = {
+  ...named("gone", "Feira"),
+  archivedAt: "2026-03-10T12:30:05.007Z",
+  icon: "cafe",
+};
 
 const newItem = /^New (?<kind>place|source|tag)$/u;
 const iconButton = /^Icon:/u;
@@ -188,7 +192,7 @@ describe("restoring an archived name", () => {
     const { sent } = await add({
       "GET /places": stocked(bakery, archived),
       "POST /places": refusal(status.conflict, "name_taken"),
-      "POST /places/gone/unarchive": answer({ ...archived, archived: false, version: 2 }),
+      "POST /places/gone/unarchive": answer({ ...archived, archivedAt: null, version: 2 }),
     });
     await ready();
     await asked("Place", "Feira");
@@ -205,7 +209,7 @@ describe("restoring an archived name", () => {
   });
 
   it("applies to the restored item an icon the person picked", async () => {
-    const restored = { ...archived, archived: false, version: 2 };
+    const restored = { ...archived, archivedAt: null, version: 2 };
     const { sent } = await add({
       "GET /places": stocked(archived),
       "POST /places": refusal(status.conflict, "name_taken"),

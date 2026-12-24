@@ -11,7 +11,7 @@ type NewTransfer = Schemas["RegisterTransferBody"];
 type TransferChange = Schemas["AmendTransferBody"];
 
 interface Listed extends Named {
-  archived: boolean;
+  archivedAt: string | null;
 }
 
 interface Page {

@@ -55,9 +55,9 @@ function Name({ account, month }: { account: Account; month: string }): VNode {
       >
         {account.name}
       </a>
-      {account.archived ? (
+      {account.archivedAt === null ? null : (
         <span class="text-label text-text-secondary">{t("month.account_archived")}</span>
-      ) : null}
+      )}
     </span>
   );
 }

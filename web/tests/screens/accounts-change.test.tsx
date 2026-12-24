@@ -68,7 +68,10 @@ describe("archiving an account", () => {
   const key = "POST /accounts/a/archive";
 
   it("asks first, moves the card and keeps the focus on the page", async () => {
-    const archived = account("a", "Conta corrente", { archived: true, version: 2 });
+    const archived = account("a", "Conta corrente", {
+      archivedAt: "2026-03-10T12:30:05.007Z",
+      version: 2,
+    });
     const { sent } = visit({ [listKey]: page([main]), [key]: answer(archived) });
 
     await choose("Conta corrente", "Archive");
@@ -86,7 +89,10 @@ describe("archiving an account", () => {
   });
 
   it("says why when it was archived elsewhere and shows it so", async () => {
-    const archived = account("a", "Conta corrente", { archived: true, version: 2 });
+    const archived = account("a", "Conta corrente", {
+      archivedAt: "2026-03-10T12:30:05.007Z",
+      version: 2,
+    });
     visit({
       [listKey]: [page([main]), page([archived])],
       [key]: refusal(invalid, "account_archived"),
@@ -103,7 +109,7 @@ describe("archiving an account", () => {
 
   it("speaks Portuguese", async () => {
     localStorage.setItem("muninn.preferences", JSON.stringify({ locale: "pt-BR" }));
-    const archived = account("a", "Conta corrente", { archived: true });
+    const archived = account("a", "Conta corrente", { archivedAt: "2026-03-10T12:30:05.007Z" });
     visit({ [listKey]: page([main]), [key]: answer(archived) });
 
     await choose("Conta corrente", "Arquivar", "Ações de Conta corrente");

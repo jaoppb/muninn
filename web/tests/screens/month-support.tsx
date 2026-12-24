@@ -15,14 +15,14 @@ const totals = (income: number, expenses: number, currency = "BRL") => ({
 const tag = (id: string, name: string, more: Record<string, unknown>) => ({
   id,
   name,
-  archived: false,
+  archivedAt: null,
   ...more,
 });
 
 const held = (id: string, name: string, more = {}) => ({
   id,
   name,
-  archived: false,
+  archivedAt: null,
   ...totals(850_000, 490_290),
   start: money(421_075),
   end: money(757_825),
@@ -36,7 +36,7 @@ const reais = {
   tags: [
     tag("t-casa", "casa", totals(0, 182_000)),
     tag("t-mercado", "mercado", totals(0, 234_030)),
-    tag("t-salario", "salário", { ...totals(850_000, 0), archived: true }),
+    tag("t-salario", "salário", { ...totals(850_000, 0), archivedAt: "2026-03-10T12:30:05.007Z" }),
   ],
   tagsOverlap: true,
   untagged: totals(0, 33_200),
@@ -52,7 +52,7 @@ const dollars = {
   untagged: totals(0, 0, "USD"),
   accounts: [
     held("a-usd", "Wise", { ...totals(120_000, 31_000, "USD"), start: null, end: null }),
-    held("a-cash", "Cash", { ...totals(0, 0, "USD"), archived: true }),
+    held("a-cash", "Cash", { ...totals(0, 0, "USD"), archivedAt: "2026-03-10T12:30:05.007Z" }),
   ],
 };
 

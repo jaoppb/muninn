@@ -7,8 +7,8 @@ import { answer, open, type Routes, signedIn } from "./support.tsx";
 configure({ asyncUtilTimeout: 4000 });
 
 const main = account("a", "Conta corrente");
-const old = account("z", "Antiga", { archived: true });
-const travel = { ...named("v", "viagem"), archived: true };
+const old = account("z", "Antiga", { archivedAt: "2026-03-10T12:30:05.007Z" });
+const travel = { ...named("v", "viagem"), archivedAt: "2026-03-10T12:30:05.007Z" };
 
 const expense = (id: string, more: Record<string, unknown> = {}) => ({
   kind: "expense",

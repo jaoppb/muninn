@@ -99,7 +99,7 @@ describe("adding an expense", () => {
 describe("the account of an entry", () => {
   it("shows the icon of its bank when it has none of its own", async () => {
     const at = account("a", "Conta corrente", {
-      bank: { id: "n1", name: "Nubank", icon: "brand-nubank", archived: false },
+      bank: { id: "n1", name: "Nubank", icon: "brand-nubank", archivedAt: null },
     });
     await add({ "GET /accounts": answer({ items: [at], next: null }) });
     await ready();
@@ -186,8 +186,12 @@ describe("a save the server refuses", () => {
 
   it("drops a place archived elsewhere and says why", async () => {
     const { sent } = await add({
-      "GET /places": [page([{ id: "p", name: "Padaria Central" }]), page([])],
-      "GET /places/p": answer({ id: "p", name: "Padaria Central", archived: true }),
+      "GET /places": [page([{ id: "p", name: "Padaria Central", archivedAt: null }]), page([])],
+      "GET /places/p": answer({
+        id: "p",
+        name: "Padaria Central",
+        archivedAt: "2026-03-10T12:30:05.007Z",
+      }),
       "POST /expenses": refusal(invalid, "place_archived"),
     });
     await fill();

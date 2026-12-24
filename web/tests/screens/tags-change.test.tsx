@@ -210,7 +210,7 @@ describe("changing a tag's icon", () => {
 
 describe("archiving and unarchiving a tag", () => {
   it("archives at once, moves the row and keeps the focus on the page", async () => {
-    const archived = { ...home, archived: true, version: 2 };
+    const archived = { ...home, archivedAt: "2026-03-10T12:30:05.007Z", version: 2 };
     const { sent } = visit({
       [listKey]: page([home, groceries]),
       "POST /tags/h/archive": answer(archived),
@@ -226,7 +226,7 @@ describe("archiving and unarchiving a tag", () => {
   });
 
   it("unarchives at once", async () => {
-    const restored = { ...works, archived: false, version: 3 };
+    const restored = { ...works, archivedAt: null, version: 3 };
     const { sent } = visit({
       [listKey]: page([works]),
       "POST /tags/w/unarchive": answer(restored),
@@ -249,7 +249,7 @@ describe("archiving and unarchiving a tag", () => {
   });
 
   it("says why it failed and reads the list again", async () => {
-    const archived = { ...home, archived: true, version: 2 };
+    const archived = { ...home, archivedAt: "2026-03-10T12:30:05.007Z", version: 2 };
     visit({
       [listKey]: [page([home]), page([archived])],
       "POST /tags/h/archive": refusal(status.conflict, "version_conflict"),

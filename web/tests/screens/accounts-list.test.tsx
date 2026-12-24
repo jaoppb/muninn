@@ -5,7 +5,7 @@ import { account, dialog, listKey, main, page, press, visit } from "./accounts-s
 import { refusal } from "./support.tsx";
 
 const serverError = 500;
-const old = account("b", "Conta antiga", { archived: true });
+const old = account("b", "Conta antiga", { archivedAt: "2026-03-10T12:30:05.007Z" });
 
 beforeEach(() => {
   localStorage.clear();

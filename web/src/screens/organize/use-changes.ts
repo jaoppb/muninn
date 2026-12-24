@@ -144,9 +144,10 @@ function useChanges(collection: Collection, items: Items, overlay: Overlay) {
   };
   // Without a dialog to say why, a toast does.
   const toggle = async (item: Item): Promise<void> => {
-    const [send, done] = item.archived
-      ? [calls.unarchive, words.unarchived]
-      : [calls.archive, words.archived];
+    const [send, done] =
+      item.archivedAt === null
+        ? [calls.archive, words.archived]
+        : [calls.unarchive, words.unarchived];
     const refusal = await run(send(api, item), done);
     if (refusal !== undefined) {
       notify({ failure: refusal.alert ?? refusal.field ?? "" });
