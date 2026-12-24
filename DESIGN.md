@@ -259,7 +259,7 @@ Screen frames, each state as `1440` then `390` wide:
 
 **Creative North Star: "Calm ledger"**
 
-A quiet, legible record of money, watched over by Muninn, Odin's raven of memory. Warm neutral greys carry the interface, one gold marks what can be acted on, green colours income and red is kept for trouble. Density is medium: tables and lists at the wide width, stacked rows and full-screen sheets at the narrow one.
+A quiet, legible record of money, watched over by Muninn, Odin's raven of memory. Warm neutral greys carry the interface, one gold marks what can be acted on, green colours income and red is kept for trouble. Density is medium: tables and lists at the wide width, stacked rows and bottom sheets at the narrow one.
 
 **Key Characteristics:**
 
@@ -324,7 +324,7 @@ The `theme-light-*` and `theme-dark-*` colours paint the theme choices of the us
 
 ## Layout
 
-Frames are drawn at 1440px and 390px; Figma defines no intermediate breakpoint. The wide layout has a 232px sidebar with an always-visible Add button. The narrow layout has a top bar and a 64px bottom bar. Spacing uses the `4` to `48`px scale: 16px inside cards, 24px inside dialogs, 48px above and below the content of a state panel. Portuguese copy is longer than English, so layouts are checked in both.
+Frames are drawn at 1440px and 390px; Figma defines no intermediate breakpoint. The wide layout has a 232px sidebar with an always-visible Add button. The narrow layout has a top bar and a 64px bottom bar. Spacing uses the `4` to `48`px scale: 16px inside cards, 24px inside dialogs (16px inside a sheet, except the item dialogs), 48px above and below the content of a state panel. Portuguese copy is longer than English, so layouts are checked in both.
 
 ## Elevation & Depth
 
@@ -332,7 +332,7 @@ No shadows. Depth comes from the page, surface and subtle tones, 1px borders, an
 
 ## Shapes
 
-Gently rounded: 6px for segments inside a control, 8px for buttons, inputs, the calendar, action menus, alerts and toasts, 12px for cards, panels, dialogs and the user menu, fully round for chips and bars. The narrow dialog is a full-screen sheet with square corners.
+Gently rounded: 6px for segments inside a control, 8px for buttons, inputs, the calendar, action menus, alerts and toasts, 12px for cards, panels, dialogs and the user menu, fully round for chips and bars. The narrow dialog is a bottom sheet: full width, 12px top corners, square bottom corners.
 
 ## Components
 
@@ -362,7 +362,7 @@ Managed items (Organize) are 64px rows with the item icon, the name and a menu (
 
 ### Dialogs and feedback
 
-Dialogs are 480px wide, or a sheet on narrow, with a header and an action row. Add entry is one dialog with an Expense/Income/Transfer segmented toggle, "Save" and "Save and add another". Toasts use the inverse colours; alerts are tinted (`danger-subtle` for errors, `bg-subtle` for information).
+Dialogs are 480px wide with a header and an action row. On narrow every dialog is a bottom sheet over the dimmed page: it is as tall as its content, so its actions are within reach of the thumb, and they span its width. A sheet stops 48px below the top of the screen; longer content scrolls inside it. A notification shown over a sheet is at the top, clear of the actions. Add entry is one dialog with an Expense/Income/Transfer segmented toggle, "Save" and "Save and add another". Toasts use the inverse colours; alerts are tinted (`danger-subtle` for errors, `bg-subtle` for information).
 
 ### Entry rows
 
