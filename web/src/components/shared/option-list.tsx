@@ -1,19 +1,20 @@
 import type { VNode } from "preact";
 import { Icon } from "../atoms/icon.tsx";
 import { popup } from "./classes.ts";
-import type { Choice, Combobox } from "./use-combobox.ts";
+import type { Choice, Combobox, Named } from "./use-combobox.ts";
 
 interface Props {
   combobox: Combobox;
   label: string;
   createLabel: (name: string) => string;
+  leading?: (item: Named) => VNode;
 }
 
 function keyOf(choice: Choice): string {
   return choice.create ? "create" : choice.item.id;
 }
 
-function OptionList({ combobox, label, createLabel }: Props): VNode {
+function OptionList({ combobox, label, createLabel, leading }: Props): VNode {
   const { choices, active, listId, open } = combobox;
   return (
     <div
@@ -38,7 +39,7 @@ function OptionList({ combobox, label, createLabel }: Props): VNode {
               onMouseDown={(event): void => event.preventDefault()}
               onClick={(): void => combobox.pick(choice)}
             >
-              {choice.create ? <Icon name="plus" /> : null}
+              {choice.create ? <Icon name="plus" /> : leading?.(choice.item)}
               {choice.create ? createLabel(choice.name) : choice.item.name}
             </button>
           ))

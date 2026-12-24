@@ -242,6 +242,8 @@ describe("the entries list and the person", () => {
   });
 });
 
+const accountFilter = /^Account:/u;
+
 describe("the icons of the rows", () => {
   const drawn = (row: Element): (string | null)[] =>
     [...row.querySelectorAll("[data-icon]")].map((each) => each.getAttribute("data-icon"));
@@ -257,5 +259,17 @@ describe("the icons of the rows", () => {
 
     expect(drawn(spent as Element)).toEqual(["bakery", "wallet", "supermarket", "wallet"]);
     expect(drawn(earned as Element)).toEqual(["payer", "wallet", "wallet"]);
+  });
+
+  it("draws the icon of its bank for an account with none, in rows and filter", async () => {
+    const at = { ...main, bank: { ...main.bank, icon: "brand-nubank" } };
+    show({ "GET /accounts": page([at]) });
+    const [spent] = await screen.findAllByRole("listitem");
+
+    fireEvent.click(screen.getByRole("button", { name: accountFilter }));
+
+    expect(drawn(spent as Element)).toContain("brand-nubank");
+    const choice = screen.getByRole("checkbox", { name: "Conta corrente" }).closest("label");
+    expect(drawn(choice as Element)).toContain("brand-nubank");
   });
 });

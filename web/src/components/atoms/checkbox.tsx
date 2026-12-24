@@ -4,12 +4,14 @@ import { Icon } from "./icon.tsx";
 
 interface Props {
   label: string;
+  // Drawn between the box and the label.
+  icon?: VNode | undefined;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
 }
 
-function Checkbox({ label, checked, onChange, disabled = false }: Props): VNode {
+function Checkbox({ label, icon, checked, onChange, disabled = false }: Props): VNode {
   return (
     <label class="flex h-10 cursor-pointer items-center gap-2 text-body text-text-primary has-[:disabled]:opacity-45">
       <span class="relative inline-flex size-5">
@@ -25,6 +27,7 @@ function Checkbox({ label, checked, onChange, disabled = false }: Props): VNode 
           class="pointer-events-none absolute inset-0 hidden text-accent-on peer-checked:block"
         />
       </span>
+      {icon}
       {label}
     </label>
   );

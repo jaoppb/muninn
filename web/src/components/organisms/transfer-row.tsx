@@ -5,6 +5,7 @@ import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
 import { formatMoney } from "../../i18n/money.ts";
 import { Icon } from "../atoms/icon.tsx";
+import { ItemIcon } from "../atoms/item-icon.tsx";
 import { TagChip } from "../atoms/tag-chip.tsx";
 import type { Action, Transfer } from "../types.ts";
 import { ActionMenu } from "./action-menu.tsx";
@@ -14,16 +15,26 @@ interface Props {
   actions: readonly Action[];
 }
 
+// An account of a transfer: a small icon the frames do not draw, then its name.
+function Side({ account }: { account: Transfer["from"] }): VNode {
+  return (
+    <span class="inline-flex items-center gap-1.5">
+      <ItemIcon kind="account" icon={account.icon} size="inline" />
+      {account.name}
+    </span>
+  );
+}
+
 // Where it left and where it went; the chevron reads as "to".
 function Route({ transfer }: { transfer: Transfer }): VNode {
   const { t } = useI18n();
   const tone = transfer.voided === true ? "text-text-secondary" : "text-text-primary";
   return (
     <span class={`flex flex-wrap items-center gap-x-1.5 text-body-strong ${tone}`}>
-      <span>{transfer.from}</span>
+      <Side account={transfer.from} />
       <Icon name="chevron-right" class="size-4" />
       <span class="sr-only">{t("transfers.to")}</span>
-      <span>{transfer.to}</span>
+      <Side account={transfer.to} />
     </span>
   );
 }
@@ -51,7 +62,8 @@ function Main({ transfer }: { transfer: Transfer }): VNode {
 // Neither income nor expense: the amount has no sign and no colour.
 function TransferRow({ transfer, actions }: Props): VNode {
   const { locale, t } = useI18n();
-  const { from, to, voided = false } = transfer;
+  const { voided = false } = transfer;
+  const names = { from: transfer.from.name, to: transfer.to.name };
   return (
     <li class="flex items-center gap-3 border-border-default border-b bg-bg-surface px-4 py-3">
       <span class="hidden w-14 text-body text-text-secondary lg:block">
@@ -73,7 +85,7 @@ function TransferRow({ transfer, actions }: Props): VNode {
       {actions.length === 0 ? (
         <span class="size-8 shrink-0" />
       ) : (
-        <ActionMenu name={t("transfers.name", { from, to })} actions={actions} />
+        <ActionMenu name={t("transfers.name", names)} actions={actions} />
       )}
     </li>
   );

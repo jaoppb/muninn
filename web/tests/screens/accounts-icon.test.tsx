@@ -1,0 +1,85 @@
+import { fireEvent, screen } from "@testing-library/preact";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  account,
+  listKey,
+  page,
+  pickIcon,
+  press,
+  shownIcon,
+  type,
+  visit,
+} from "./accounts-support.tsx";
+import { answer, refusal } from "./support.tsx";
+
+const iconKey = "POST /accounts/a/change-icon";
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+async function choose(name: string, action: string): Promise<void> {
+  fireEvent.click(await screen.findByRole("button", { name: `Actions for ${name}` }));
+  fireEvent.click(screen.getByRole("menuitem", { name: action }));
+}
+
+describe("the icon of an existing account", () => {
+  const renameKey = "POST /accounts/a/rename";
+  const same = (more: Record<string, unknown> = {}) => account("a", "Conta corrente", more);
+
+  async function saved(before: Record<string, unknown>, act: () => void = () => undefined) {
+    const found = visit({
+      [listKey]: page([same(before)]),
+      [renameKey]: answer(same({ ...before, version: 2 })),
+      [iconKey]: answer(same({ version: 3 })),
+    });
+    await choose("Conta corrente", "Rename");
+    act();
+    press("Save");
+    await screen.findByText("Account renamed");
+    return Promise.all(found.sent(iconKey).map((request) => request.json()));
+  }
+
+  it("is changed with the version the rename answered", async () => {
+    const bodies = await saved({ icon: "brand-nubank" }, () => pickIcon("Wallet"));
+
+    expect(bodies).toEqual([{ icon: "wallet", version: 2 }]);
+  });
+
+  it("is cleared by Default", async () => {
+    const bodies = await saved({ icon: "wallet" }, () => pickIcon("Default"));
+
+    expect(bodies).toEqual([{ icon: null, version: 2 }]);
+  });
+
+  it("is the brand of the bank when it had none, and saving stores it", async () => {
+    const bodies = await saved({}, () => expect(shownIcon()).toBe("brand-nubank"));
+
+    expect(bodies).toEqual([{ icon: "brand-nubank", version: 2 }]);
+  });
+
+  it("is kept when already chosen, without another request", async () => {
+    const bodies = await saved({ icon: "wallet" }, () => expect(shownIcon()).toBe("wallet"));
+
+    expect(bodies).toEqual([]);
+  });
+
+  it("can be saved again after the server refused only the icon", async () => {
+    const renamed = account("a", "Principal", { version: 2, icon: "wallet" });
+    const { sent } = visit({
+      [listKey]: page([same({ icon: "wallet" })]),
+      [renameKey]: answer(renamed),
+      [iconKey]: [refusal(500, "internal_error"), answer({ ...renamed, icon: null })],
+    });
+    await choose("Conta corrente", "Rename");
+    type("Name", "Principal");
+    pickIcon("Default");
+    press("Save");
+    await screen.findByText("Something went wrong. Try again.");
+    press("Save");
+
+    await screen.findByText("Account renamed");
+    expect(await sent(iconKey)[1]?.json()).toEqual({ icon: null, version: 2 });
+    expect(await sent(renameKey)[1]?.json()).toEqual({ name: "Principal", version: 2 });
+  });
+});

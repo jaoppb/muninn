@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { Api } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
 import { listAccounts } from "../accounts/requests.ts";
+import { withBankIcons } from "./bank-icons.ts";
 import { type Month, readMonth } from "./requests.ts";
 
 type Found =
@@ -17,7 +18,7 @@ const failed: Found = { status: "failed" };
 const loading: Listing = { status: "loading" };
 
 async function find(api: Api, month: string): Promise<Found> {
-  const read = await readMonth(api, month);
+  const [read, accounts] = await Promise.all([readMonth(api, month), listAccounts(api)]);
   if (!read.ok) {
     return failed;
   }
@@ -25,10 +26,10 @@ async function find(api: Api, month: string): Promise<Found> {
     ({ income, expenses }) => income.minorUnits === 0 && expenses.minorUnits === 0,
   );
   if (!quiet) {
-    return { status: "ready", report: read.data };
+    // Without the accounts the report still shows, with the icons it answers.
+    return { status: "ready", report: withBankIcons(read.data, accounts.ok ? accounts.data : []) };
   }
   // A month before the first account has no currency either: only the accounts can tell.
-  const accounts = await listAccounts(api);
   return accounts.ok
     ? { status: "empty", noAccount: accounts.data.every((account) => account.archived) }
     : failed;

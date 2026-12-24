@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
-import { account, openKey } from "./accounts-support.tsx";
+import { account, bank, openKey, pickBank } from "./accounts-support.tsx";
 import {
   add,
   choose,
@@ -106,7 +106,7 @@ describe("with no open account", () => {
     await add({
       // The page behind reads first, then the form.
       "GET /accounts": [old, old, page([opened])],
-      "GET /banks": answer({ items: [{ id: "n1", name: "Cash" }], next: null }),
+      "GET /banks": page([bank("n1", "Cash")]),
       [openKey]: answer(opened, status.created),
     });
     expect(await screen.findByRole("heading", { name: "Open an account first" })).toBeTruthy();
@@ -114,7 +114,7 @@ describe("with no open account", () => {
     press("Open account");
     await screen.findByRole("dialog", { name: "Open account" });
     type(field("Name"), "Carteira");
-    type(field("Institution"), "Cash");
+    await pickBank("Cash");
     press("Open account");
 
     await screen.findByRole("dialog", { name: "Add entry" });

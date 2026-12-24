@@ -8,20 +8,22 @@ import { OptionList } from "../shared/option-list.tsx";
 import { type Choice, folded, type Named, useCombobox } from "../shared/use-combobox.ts";
 
 interface Props {
-  kind: "place" | "source";
+  kind: "bank" | "place" | "source";
   // The ones that can be chosen: the active ones.
   options: readonly Named[];
   selected: Named | undefined;
   onChange: (selected: Named | undefined) => void;
   // The caller creates it and makes it `selected`.
   onCreate: (name: string) => void;
+  // Drawn beside each name.
+  leading?: (item: Named) => VNode;
   error?: string | undefined;
   disabled?: boolean;
 }
 
-// Single choice of a place or source; creates one by typing its name.
+// Single choice of a bank, place or source; creates one by typing its name.
 function EntityPicker(props: Props): VNode {
-  const { kind, options, selected, onChange, onCreate, error, disabled = false } = props;
+  const { kind, options, selected, onChange, onCreate, leading, error, disabled = false } = props;
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const combobox = useCombobox({
@@ -49,6 +51,7 @@ function EntityPicker(props: Props): VNode {
       {(described): VNode => (
         <div class="relative">
           <div class={control}>
+            {editing || selected === undefined ? null : leading?.(selected)}
             <input
               {...combobox.input}
               {...described}
@@ -67,6 +70,7 @@ function EntityPicker(props: Props): VNode {
             combobox={combobox}
             label={label}
             createLabel={(name) => t(`picker.${kind}_create`, { name })}
+            {...(leading === undefined ? {} : { leading })}
           />
         </div>
       )}

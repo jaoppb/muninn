@@ -4,6 +4,7 @@ import type { Api, Outcome, Schemas } from "../../api/client.ts";
 type Account = Schemas["AccountResource"];
 type NewAccount = Schemas["OpenAccountBody"];
 type NewBank = Schemas["CreateBankBody"];
+type Bank = Schemas["BankResource"];
 
 const pageSize = 100;
 
@@ -22,24 +23,29 @@ async function listAccounts(api: Api, cursor?: string): Promise<Outcome<Account[
   return rest.ok ? { ok: true, data: [...items, ...rest.data] } : rest;
 }
 
-// The id of the person's bank called `name`, ignoring case and accents, made when they have
-// none. It stands in until the dialog picks a bank (#146).
-async function bankCalled(api: Api, { id, name }: NewBank): Promise<Outcome<string>> {
-  const tidy = name.trim().replace(/\s+/gu, " ");
-  const query = { search: tidy, limit: pageSize };
-  const found = await api.send((http) => http.GET("/banks", { params: { query } }));
-  if (!found.ok) {
-    return found;
+// The active banks, to pick one from: every page, as the picker searches them here.
+async function listBanks(api: Api, cursor?: string): Promise<Outcome<Bank[]>> {
+  const from = cursor === undefined ? {} : { cursor };
+  const query = { archived: false, limit: pageSize, ...from };
+  const page = await api.send((http) => http.GET("/banks", { params: { query } }));
+  if (!page.ok) {
+    return page;
   }
-  const same = found.data.items.find(
-    (bank) => bank.name.localeCompare(tidy, undefined, { sensitivity: "base" }) === 0,
-  );
-  if (same !== undefined) {
-    return { ok: true, data: same.id };
+  const { items, next } = page.data;
+  if (next === null) {
+    return { ok: true, data: items };
   }
-  const body = { id, name: tidy };
-  const made = await api.send((http) => http.POST("/banks", { body }));
-  return made.ok ? { ok: true, data: made.data.id } : made;
+  const rest = await listBanks(api, next);
+  return rest.ok ? { ok: true, data: [...items, ...rest.data] } : rest;
+}
+
+function createBank(api: Api, body: NewBank): Promise<Outcome<Bank>> {
+  return api.send((http) => http.POST("/banks", { body }));
+}
+
+// What an account is drawn with: its own icon, else its bank's. `null` is the kind's default.
+function shownIcon({ icon, bank }: Account): Account["icon"] {
+  return icon ?? bank.icon;
 }
 
 function openAccount(api: Api, body: NewAccount): Promise<Outcome<Account>> {
@@ -56,6 +62,16 @@ function renameAccount(api: Api, account: Account, name: string): Promise<Outcom
   );
 }
 
+function changeIcon(api: Api, account: Account, icon: Account["icon"]): Promise<Outcome<Account>> {
+  const { id, version } = account;
+  return api.send((http) =>
+    http.POST("/accounts/{id}/change-icon", {
+      params: { path: { id } },
+      body: { icon, version },
+    }),
+  );
+}
+
 function archiveAccount(api: Api, account: Account): Promise<Outcome<Account>> {
   const { id, version } = account;
   return api.send((http) =>
@@ -66,9 +82,13 @@ function archiveAccount(api: Api, account: Account): Promise<Outcome<Account>> {
 export {
   type Account,
   archiveAccount,
-  bankCalled,
+  type Bank,
+  changeIcon,
+  createBank,
   listAccounts,
+  listBanks,
   type NewAccount,
   openAccount,
   renameAccount,
+  shownIcon,
 };

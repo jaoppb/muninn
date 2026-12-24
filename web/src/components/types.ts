@@ -3,9 +3,16 @@ import type { Money } from "../i18n/money.ts";
 import type { IconKey } from "./shared/icon-catalogue.ts";
 
 // The data components are given.
+interface Side {
+  name: string;
+  icon?: IconKey | null | undefined;
+}
+
 interface Option {
   value: string;
   label: string;
+  // Beside the label, where the control draws one.
+  icon?: VNode;
 }
 
 // A choice drawn with its icon.
@@ -49,9 +56,9 @@ interface Entry {
 interface Transfer {
   // `YYYY-MM-DD`.
   date: string;
-  // The names of the two accounts.
-  from: string;
-  to: string;
+  // The two accounts.
+  from: Side;
+  to: Side;
   tags: readonly Tag[];
   amount: Money;
   voided?: boolean;

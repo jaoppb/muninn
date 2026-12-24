@@ -15,10 +15,12 @@ interface Props {
   // The item's name, or its institution or issuer: it may suggest a brand.
   name: string;
   value: Picked;
+  // Shown while the item has no icon of its own, such as its bank's.
+  fallback?: IconKey | null | undefined;
   onChange: (value: IconKey | null) => void;
 }
 
-function IconField({ kind, name, value, onChange }: Props): VNode {
+function IconField({ kind, name, value, fallback, onChange }: Props): VNode {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -43,7 +45,7 @@ function IconField({ kind, name, value, onChange }: Props): VNode {
             onClick={(): void => setOpen(true)}
           >
             <span class="flex scale-80">
-              <ItemIcon kind={kind} icon={icon} />
+              <ItemIcon kind={kind} icon={icon ?? fallback} />
             </span>
           </button>
         )}

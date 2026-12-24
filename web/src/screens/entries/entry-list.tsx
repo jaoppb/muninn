@@ -7,6 +7,7 @@ import { TableHeader } from "../../components/organisms/table-header.tsx";
 import { TransferRow } from "../../components/organisms/transfer-row.tsx";
 import type { Entry as Row } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
+import { shownIcon } from "../accounts/requests.ts";
 import { accountIdOf, type Choices, type Entry, type Item, type Transfer } from "./requests.ts";
 import type { More } from "./use-entries.ts";
 import type { Names } from "./use-names.ts";
@@ -28,7 +29,7 @@ function rowOf(entry: Entry, names: Names, onCard: string): Row {
     name: who?.name ?? "",
     icon: who?.icon,
     account: accountId === undefined ? onCard : (account?.name ?? ""),
-    accountIcon: account?.icon,
+    accountIcon: account === undefined ? undefined : shownIcon(account),
     onCard: accountId === undefined,
     tags: entry.tagIds.flatMap((id) => itemIn(names.tags, id) ?? []),
     amount: entry.value,
@@ -37,12 +38,16 @@ function rowOf(entry: Entry, names: Names, onCard: string): Row {
 }
 
 function transferRowOf(transfer: Transfer, names: Names) {
-  const accountName = (id: string): string =>
-    names.accounts.find((held) => held.id === id)?.name ?? "";
+  const side = (id: string) => {
+    const account = names.accounts.find((held) => held.id === id);
+    return account === undefined
+      ? { name: "", icon: null }
+      : { name: account.name, icon: shownIcon(account) };
+  };
   return {
     date: transfer.date,
-    from: accountName(transfer.sourceAccountId),
-    to: accountName(transfer.destinationAccountId),
+    from: side(transfer.sourceAccountId),
+    to: side(transfer.destinationAccountId),
     tags: transfer.tagIds.flatMap((id) => names.tags.find((tag) => tag.id === id) ?? []),
     amount: transfer.value,
     voided: transfer.voided,
