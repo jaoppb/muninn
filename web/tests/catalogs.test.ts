@@ -101,7 +101,8 @@ describe("the icon check", () => {
 describe("voiding in Portuguese", () => {
   it("is always anular", () => {
     const said = Object.entries(catalogs["pt-BR"])
-      .filter(([key]) => key.includes("void"))
+      // The server's refusals about refunds rightly say "estorno".
+      .filter(([key]) => key.includes("void") && !key.startsWith("error."))
       .map(([key, message]) => `${key}: ${JSON.stringify(message)}`);
 
     expect(said.length).toBeGreaterThan(0);
