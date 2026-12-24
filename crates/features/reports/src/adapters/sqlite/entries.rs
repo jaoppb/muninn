@@ -2,13 +2,13 @@
 
 use muninn_core::Uuid;
 use muninn_core::event_store::Cause;
-use muninn_core::money::Money;
+use muninn_core::money::{InstallmentCount, InstallmentPlan, Money};
 use muninn_shared::store::events::StreamPosition;
 use rusqlite::{OptionalExtension as _, Row, Transaction, params};
 
 use super::totals::{Posting, post};
-use crate::adapters::changes::{EntryChange, Posted};
-use crate::domain::{AccountId, TagId};
+use crate::adapters::changes::{Carded, EntryChange, Holder, Posted};
+use crate::domain::{AccountId, CardId, TagId};
 
 /// Which entry, and whose.
 struct Target {
@@ -23,17 +23,29 @@ fn uuid(text: &str) -> Result<Uuid, Cause> {
 
 /// The text columns of a counted entry. A card purchase has no account.
 struct Columns {
-    account: Option<String>,
+    holder: (Option<String>, Option<String>),
     currency: String,
     date: String,
 }
 
 fn columns(row: &Row<'_>) -> rusqlite::Result<Columns> {
     Ok(Columns {
-        account: row.get(0)?,
+        holder: (row.get(0)?, row.get(4)?),
         currency: row.get(2)?,
         date: row.get(3)?,
     })
+}
+
+/// What the row is on. The totals need no installments, so a card purchase reads as one.
+fn holder((account, card): &(Option<String>, Option<String>)) -> Result<Holder, Cause> {
+    if let Some(account) = account {
+        return Ok(Holder::Account(AccountId::from(uuid(account)?)));
+    }
+    let card = card.as_deref().ok_or("neither account nor card")?;
+    Ok(Holder::Card(Carded {
+        card: CardId::from(uuid(card)?),
+        plan: InstallmentPlan::default(),
+    }))
 }
 
 fn tags(transaction: &Transaction<'_>, target: &Target) -> Result<Vec<TagId>, Cause> {
@@ -49,30 +61,26 @@ fn tags(transaction: &Transaction<'_>, target: &Target) -> Result<Vec<TagId>, Ca
 
 /// The values the totals hold for the entry, none once it is voided or before it exists.
 fn counted(transaction: &Transaction<'_>, target: &Target) -> Result<Option<Posted>, Cause> {
-    let query = "SELECT account_id, signed_minor_units, currency, date FROM reports_entries
+    let query =
+        "SELECT account_id, signed_minor_units, currency, date, card_id FROM reports_entries
                  WHERE kind = ?1 AND entry_id = ?2 AND voided = 0";
     let found = transaction.query_row(query, [&target.kind, &target.entry_id], |row| {
         Ok((columns(row)?, row.get::<_, i64>(1)?))
     });
-    let Some((
-        Columns {
-            account,
-            currency,
-            date,
-        },
-        signed,
-    )) = found.optional()?
-    else {
+    let Some((columns, signed)) = found.optional()? else {
         return Ok(None);
     };
-    let account = account.map(|text| uuid(&text).map(AccountId::from));
-    let account = account.transpose()?;
-    let signed = Money::new(signed, currency.parse()?);
-    let posted = Posted::new(account, signed, date.parse()?);
+    let signed = Money::new(signed, columns.currency.parse()?);
+    let posted = Posted::new(holder(&columns.holder)?, signed, columns.date.parse()?);
     Ok(Some(posted.tagged(tags(transaction, target)?)))
 }
 
 fn store(transaction: &Transaction<'_>, target: &Target, posted: &Posted) -> Result<(), Cause> {
+    let carded = posted.card();
+    let plan = carded.map(|found| found.plan).unwrap_or_default();
+    let money = posted.signed();
+    let billed = Money::new(money.minor_units().saturating_neg(), money.currency());
+    let kept = plan.cancelled_after();
     let row = params![
         target.kind,
         target.entry_id,
@@ -81,12 +89,19 @@ fn store(transaction: &Transaction<'_>, target: &Target, posted: &Posted) -> Res
         posted.signed().minor_units(),
         posted.signed().currency().code(),
         posted.date().to_string(),
+        carded.map(|found| found.card.to_string()),
+        plan.count().get(),
+        kept.map(InstallmentCount::get),
+        kept.map(|_| plan.total(billed).minor_units()),
     ];
     transaction.execute(
         "INSERT INTO reports_entries (kind, entry_id, owner_id, account_id, signed_minor_units,
-             currency, date, voided) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)
+             currency, date, voided, card_id, installments, installments_kept,
+             installments_total)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9, ?10, ?11)
          ON CONFLICT (kind, entry_id) DO UPDATE SET account_id = ?4, signed_minor_units = ?5,
-             currency = ?6, date = ?7",
+             currency = ?6, date = ?7, card_id = ?8, installments = ?9, installments_kept = ?10,
+             installments_total = ?11",
         row,
     )?;
     retag(transaction, target, posted.tags())

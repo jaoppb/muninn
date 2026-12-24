@@ -8,8 +8,8 @@ use super::Held;
 use crate::adapters::changes::Posted;
 use crate::application::{MonthQuery, PortError};
 use crate::domain::{
-    Account, AccountFacts, AccountId, CardTotals, Counted, Month, MonthFacts, Tag, TagFacts, TagId,
-    Totals,
+    Account, AccountFacts, AccountId, CardTotals, Counted, DueCharge, Month, MonthFacts, Tag,
+    TagFacts, TagId, Totals,
 };
 
 fn failed(error: MoneyError) -> PortError {
@@ -181,6 +181,36 @@ fn charged(held: &Held, query: MonthQuery) -> Result<CardTotals, MoneyError> {
     Ok(sums)
 }
 
+/// The tags of a purchase that the owner still has.
+fn tags_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<Tag> {
+    let tags = posted.tags().iter().filter_map(|tag_id| {
+        let found = held.tags.get(tag_id);
+        let found = found.filter(|tag| tag.owner == query.owner())?;
+        Some(Tag::new(*tag_id, found.label.clone()))
+    });
+    tags.collect()
+}
+
+/// The card installments of the owner due in the month.
+fn due(held: &Held, query: MonthQuery) -> Vec<DueCharge> {
+    let charges = owned(held, query).flat_map(|posted| {
+        let Some(carded) = posted.card() else {
+            return Vec::new();
+        };
+        let found = held.cards.get(&muninn_cards::events::CreditCardId::from(
+            muninn_core::Uuid::from(carded.card),
+        ));
+        let found = found.filter(|card| card.owner == query.owner());
+        let parts = found.map(|card| card.days.due_in(posted, query.month()));
+        let tags = tags_of(held, query, posted);
+        let parts = parts.into_iter().flatten();
+        parts
+            .map(|part| DueCharge::new(carded.card, part, tags.clone()))
+            .collect::<Vec<_>>()
+    });
+    charges.collect()
+}
+
 pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, PortError> {
     let overlapping = owned(held, query)
         .filter(|posted| within(query.month(), posted) && posted.tags().len() > 1)
@@ -189,5 +219,6 @@ pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, Por
     let accounts = accounts(held, query).map_err(failed)?;
     let tags = tag_facts(held, query).map_err(failed)?;
     let cards = charged(held, query).map_err(failed)?;
-    Ok(MonthFacts::new(accounts, tags, overlapping).with_cards(cards))
+    let facts = MonthFacts::new(accounts, tags, overlapping).with_cards(cards);
+    Ok(facts.with_due(due(held, query)))
 }

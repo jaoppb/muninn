@@ -2,6 +2,7 @@
 
 mod accounts;
 mod cards;
+mod due;
 mod tags;
 
 use rusqlite::Connection;
@@ -16,7 +17,8 @@ fn facts(connection: &Connection, query: MonthQuery) -> rusqlite::Result<MonthFa
         tags::of_month(connection, query)?,
         tags::overlaps(connection, query)?,
     );
-    Ok(facts.with_cards(cards::of_month(connection, query)?))
+    let facts = facts.with_cards(cards::of_month(connection, query)?);
+    Ok(facts.with_due(due::of_month(connection, query)?))
 }
 
 impl MonthViews for SqliteMonths {

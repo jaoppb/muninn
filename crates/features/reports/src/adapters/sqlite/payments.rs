@@ -11,6 +11,10 @@ const PUT: &str = "INSERT INTO reports_card_payments (card_id, payment_id, owner
          minor_units, currency, date, voided)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)";
 
+const DUE: &str = "INSERT INTO reports_card_due_dates (card_id, closing, owner_id, due)
+     VALUES (?1, ?2, ?3, ?4)
+     ON CONFLICT (card_id, closing) DO UPDATE SET due = ?4";
+
 const VOID: &str = "UPDATE reports_card_payments SET voided = 1
      WHERE card_id = ?1 AND payment_id = ?2";
 
@@ -37,7 +41,15 @@ pub(super) fn apply(
         LedgerEvent::PaymentVoided(payment_id) => {
             transaction.execute(VOID, [card_id, payment_id.to_string()])?;
         }
-        LedgerEvent::DueDateChanged(_) => {}
+        LedgerEvent::DueDateChanged(change) => {
+            let row = params![
+                card_id,
+                change.closing().to_string(),
+                stream.owner().to_string(),
+                change.due().to_string(),
+            ];
+            transaction.execute(DUE, row)?;
+        }
     }
     Ok(())
 }

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use muninn_core::money::{Currency, Money, MoneyError};
 use muninn_core::typed_id;
 
-use super::{Account, Label, Totals};
+use super::{Account, DueCharge, Label, Totals};
 
 typed_id! {
     /// The id of a tag, which the `entries` slice owns.
@@ -155,6 +155,16 @@ struct Accounts(Vec<AccountFacts>);
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Tags(Vec<TagFacts>);
 
+/// What a month knows of the cards: what was bought in it and what is due in it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct CardFacts {
+    bought: CardTotals,
+    due: DueCharges,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct DueCharges(Vec<DueCharge>);
+
 /// What the purchases on cards of a month add up to, per currency. No account holds them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CardTotals(BTreeMap<Currency, Totals>);
@@ -193,7 +203,7 @@ pub struct MonthFacts {
     accounts: Accounts,
     tags: Tags,
     overlaps: Overlaps,
-    cards: CardTotals,
+    cards: CardFacts,
 }
 
 impl MonthFacts {
@@ -204,21 +214,37 @@ impl MonthFacts {
             accounts: Accounts(accounts),
             tags: Tags(tags),
             overlaps,
-            cards: CardTotals(BTreeMap::new()),
+            cards: CardFacts {
+                bought: CardTotals(BTreeMap::new()),
+                due: DueCharges(Vec::new()),
+            },
         }
     }
 
     /// The same with what was charged on cards.
     #[must_use]
     pub fn with_cards(mut self, cards: CardTotals) -> Self {
-        self.cards = cards;
+        self.cards.bought = cards;
         self
+    }
+
+    /// The same with the card charges due in the month.
+    #[must_use]
+    pub fn with_due(mut self, due: Vec<DueCharge>) -> Self {
+        self.cards.due = DueCharges(due);
+        self
+    }
+
+    /// The card charges due in the month.
+    #[must_use]
+    pub fn due(&self) -> &[DueCharge] {
+        &self.cards.due.0
     }
 
     /// What was charged on cards.
     #[must_use]
     pub const fn cards(&self) -> &CardTotals {
-        &self.cards
+        &self.cards.bought
     }
 
     /// Every account.
