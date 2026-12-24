@@ -254,6 +254,7 @@ Screen frames, each state as `1440` then `390` wide:
 - **Cards** (section `93:4510`): default `93:4511` `94:4846`; statement closed `94:4632` `94:4916`; pay statement `95:5132` `95:5228`; add card `96:5799` `95:5426`; empty `95:5537` `95:5620`; error `95:5703` `95:5785`; loading `96:5824` `96:5942`; default, Light, en `96:6034` `96:6075`; empty statement `104:4406` `104:4912`.
 - **Edit and archive card** (section `108:1745`): edit card `104:5239` `104:5411`; edit card, field error `104:5486` `104:5639`; archive confirm `104:4742` `104:5224`; archived card `104:4572` `104:5064`.
 - **Statements and banks** (section `140:28107`, Cards page): partly paid `140:28108` `140:28354`; carried balance `140:28590` `140:28858`; pay part `140:29112` `140:29231`; pay error `140:29275` `140:29375`; change due date `140:29400` `140:29513`; add card, bank picker `140:30096` `140:30267`; new bank `140:30395` `140:30583`.
+- **Statement payments** (section `187:34378`, Cards page): partly paid `187:34379` `187:34767`; carried `187:35137` `187:35525`; row menu `187:35895` `187:36291`; void confirm `187:36669` `187:37078`; void with a carry `187:37095` `187:37500`; void submitting `187:37517` `187:37926`; void refused `187:37943` `187:38356`; voided toast `187:38377` `187:38770`.
 
 ## Overview
 
@@ -362,7 +363,7 @@ Managed items (Organize) are 64px rows with the item icon, the name and a menu (
 
 ### Dialogs and feedback
 
-Dialogs are 480px wide with a header and an action row. On narrow every dialog is a bottom sheet over the dimmed page: it is as tall as its content, so its actions are within reach of the thumb, and they span its width. A sheet stops 48px below the top of the screen; longer content scrolls inside it. A notification shown over a sheet is at the top, clear of the actions. Add entry is one dialog with an Expense/Income/Transfer segmented toggle, "Save" and "Save and add another". Toasts use the inverse colours; alerts are tinted (`danger-subtle` for errors, `bg-subtle` for information).
+Dialogs are 480px wide with a header and an action row; the card dialogs are 816px, with the preview, bank and card picker in one column and the fields and action in the other. On narrow every dialog is a bottom sheet over the dimmed page: it is as tall as its content, so its actions are within reach of the thumb, and they span its width. A sheet stops 48px below the top of the screen; longer content scrolls inside it. A notification shown over a sheet is at the top, clear of the actions. Add entry is one dialog with an Expense/Income/Transfer segmented toggle, "Save" and "Save and add another". Toasts use the inverse colours; alerts are tinted (`danger-subtle` for errors, `bg-subtle` for information).
 
 ### Entry rows
 
@@ -370,7 +371,7 @@ Table rows under a header when wide, stacked rows when narrow, each as expense, 
 
 ### Statements and month
 
-A statement shows its status (`Statement status` `138:6589`: open, closed, partly paid, paid), then its dates with a "Change due date" link (`Statement dates` `138:6590`). Paying part of it asks for the amount carried to the next statement, with interest. The month view adds a Spent / Left the accounts toggle and blocks by card, by payment method and of transfers, beside the earlier ones.
+A statement shows its status (`Statement status` `138:6589`: open, closed, partly paid, paid), then its dates with a "Change due date" link (`Statement dates` `138:6590`). Paying part of it asks for the amount carried to the next statement, with interest. Its payments are listed below the purchases, and only when it has one; each is voided from its row menu after a confirmation. The month view adds a Spent / Left the accounts toggle and blocks by card, by payment method and of transfers, beside the earlier ones.
 
 ### Logo and marks
 
