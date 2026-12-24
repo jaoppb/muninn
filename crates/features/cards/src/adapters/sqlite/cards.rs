@@ -5,6 +5,7 @@ use muninn_core::event_store::{
     AppendError, Cause, EventStream as _, ExpectedVersion, NonEmpty, StreamRef, StreamVersion,
     StreamWrite,
 };
+use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
@@ -17,7 +18,7 @@ use crate::domain::{
 };
 
 const SELECT: &str = "SELECT card_id, owner_id, name, issuer, limit_minor_units, currency,
-    closing_day, due_day, archived, version FROM cards_credit_cards";
+    closing_day, due_day, archived, version, icon FROM cards_credit_cards";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -53,8 +54,14 @@ fn cycle(row: &Row<'_>) -> rusqlite::Result<Cycle> {
     Ok(Cycle::new(day(row, 6)?, day(row, 7)?))
 }
 
+fn icon(row: &Row<'_>) -> rusqlite::Result<Option<Icon>> {
+    let key: Option<String> = row.get(10)?;
+    let icon = key.map(|key| Icon::parse(&key)).transpose();
+    icon.map_err(|error| invalid(10, error))
+}
+
 fn card(row: &Row<'_>) -> rusqlite::Result<CreditCard> {
-    let card = CreditCard::new(details(row)?);
+    let card = CreditCard::new(details(row)?).drawn(icon(row)?);
     if !row.get::<_, bool>(8)? {
         return Ok(card);
     }

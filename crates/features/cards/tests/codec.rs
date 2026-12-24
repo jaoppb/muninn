@@ -3,6 +3,7 @@
 use muninn_cards::adapters::sqlite::CardCodec;
 use muninn_cards::domain::{
     CardDetails, CardEvent, CardLabels, CardName, CreditLimit, Cycle, DayOfMonth, Issuer,
+    Registration,
 };
 use muninn_core::money::{Currency, Money};
 use muninn_shared::store::events::{EventCodec as _, RecordedEvent};
@@ -26,7 +27,10 @@ fn credit_card_registered_v1_decodes() {
     let fixture = include_bytes!("fixtures/cards.CreditCardRegistered.v1.json");
     let expected = details(("Roxinho", "Nubank"), (500_000, "BRL"), (3, 10)).unwrap();
     let found = decoded("cards.CreditCardRegistered", fixture);
-    assert_eq!(found, Some(CardEvent::Registered(expected)));
+    assert_eq!(
+        found,
+        Some(CardEvent::Registered(Registration::from(expected)))
+    );
 }
 
 #[test]

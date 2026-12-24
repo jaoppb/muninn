@@ -1,10 +1,11 @@
-//! Register, edit, archive, get and list.
+//! Register, edit, change the icon, archive, get and list.
 
 use std::fmt;
 use std::sync::Arc;
 
 use muninn_core::calendar::{CalendarDate, Clock};
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
+use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
 use muninn_core::ownership::owned_by;
@@ -13,7 +14,9 @@ use super::{
     CardChange, CardRefusal, Cards, Edit, Page, PageQuery, PortError, Request, Spending,
     SpendingQuery, WriteError,
 };
-use crate::domain::{CardDetails, CardEvent, CardKey, CardProfile, CreditCard, Statement};
+use crate::domain::{
+    CardDetails, CardEvent, CardKey, CardProfile, CreditCard, Registration, Statement,
+};
 
 /// A card still at the version the person saw, and the request changing it.
 struct Current {
@@ -81,13 +84,13 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
     pub async fn register(
         &self,
         request: Request,
-        details: CardDetails,
+        registration: Registration,
     ) -> Result<CardProfile, CardRefusal> {
         let taken = self.cards.by_id(request.key().card_id()).await?;
         taken.is_none().then_some(()).ok_or(WriteError::IdTaken)?;
-        let event = CardEvent::Registered(details.clone());
+        let card = CreditCard::registered(&registration);
+        let event = CardEvent::Registered(registration);
         self.cards.write(self.change(request, event)).await?;
-        let card = CreditCard::new(details);
         Ok(CardProfile::new(request.key(), card, StreamVersion::FIRST))
     }
 
@@ -99,6 +102,23 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
     pub async fn edit(&self, edit: Edit, details: CardDetails) -> Result<CardProfile, CardRefusal> {
         let current = self.current(edit).await?;
         match current.profile.card().edit(details)? {
+            Some(event) => self.appended(current, event).await,
+            None => Ok(current.profile),
+        }
+    }
+
+    /// Another icon, or none. The same one again changes nothing and records nothing.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such card or it changed meanwhile.
+    pub async fn change_icon(
+        &self,
+        edit: Edit,
+        icon: Option<Icon>,
+    ) -> Result<CardProfile, CardRefusal> {
+        let current = self.current(edit).await?;
+        match current.profile.card().change_icon(icon) {
             Some(event) => self.appended(current, event).await,
             None => Ok(current.profile),
         }

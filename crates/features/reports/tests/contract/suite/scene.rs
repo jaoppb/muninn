@@ -37,7 +37,7 @@ fn registration() -> Outcome<CardDetails> {
 }
 
 async fn register(person: &Person, card: Uuid) -> Outcome<()> {
-    let event = CardEvent::Registered(registration()?);
+    let event = CardEvent::Registered(registration()?.into());
     tell(person, card, event).await
 }
 

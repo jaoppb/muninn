@@ -22,7 +22,7 @@ const TYPES: [&str; 26] = {
     let [earned, reearned, unearned] = muninn_entries::events::INCOME_TYPES;
     let [created, retitled, shelved, unshelved, retagged] = muninn_entries::events::TAG_TYPES;
     let [paid, unpaid, redated] = muninn_cards::events::LEDGER_EVENT_TYPES;
-    let [issued, edited, shut] = muninn_cards::events::EVENT_TYPES;
+    let [issued, edited, shut, _] = muninn_cards::events::EVENT_TYPES;
     [
         opened,
         renamed,

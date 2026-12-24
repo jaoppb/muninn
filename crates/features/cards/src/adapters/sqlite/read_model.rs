@@ -1,15 +1,16 @@
 //! `cards.credit_cards`: one row per card, from the card's own events.
 
 use muninn_core::event_store::Cause;
+use muninn_core::icon::Icon;
 use muninn_shared::store::events::{
     EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
 };
 use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
-use super::codec::{ARCHIVED, CardCodec, EDITED, REGISTERED};
+use super::codec::{ARCHIVED, CardCodec, EDITED, REDRAWN, REGISTERED};
 use super::cycles;
-use crate::domain::{CardDetails, CardEvent};
+use crate::domain::{CardDetails, CardEvent, Registration};
 
 /// The read model of credit cards.
 #[derive(Debug, Clone, Copy, Default)]
@@ -27,8 +28,9 @@ fn decoded(event: &StoredEvent) -> Result<CardEvent, Cause> {
 fn insert(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
-    details: &CardDetails,
+    registration: &Registration,
 ) -> Result<(), Cause> {
+    let details = registration.details();
     let limit = details.limit().money();
     let row = params![
         stream.stream_id().to_string(),
@@ -40,10 +42,11 @@ fn insert(
         details.cycle().closing().get(),
         details.cycle().due().get(),
         i64::try_from(stream.version().get().get())?,
+        registration.icon().map(Icon::key),
     ];
     let query = "INSERT INTO cards_credit_cards (card_id, owner_id, name, issuer,
-                 limit_minor_units, currency, closing_day, due_day, archived, version)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9)";
+                 limit_minor_units, currency, closing_day, due_day, archived, version, icon)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?10)";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -79,13 +82,28 @@ fn archive(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(),
     Ok(())
 }
 
+fn redraw(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    icon: Option<Icon>,
+) -> Result<(), Cause> {
+    let row = params![
+        icon.map(Icon::key),
+        i64::try_from(stream.version().get().get())?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE cards_credit_cards SET icon = ?1, version = ?2 WHERE card_id = ?3";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
 fn registered(
     transaction: &Transaction<'_>,
     event: &StoredEvent,
-    details: &CardDetails,
+    registration: &Registration,
 ) -> Result<(), Cause> {
-    insert(transaction, event.envelope().stream(), details)?;
-    cycles::record(transaction, event, details)
+    insert(transaction, event.envelope().stream(), registration)?;
+    cycles::record(transaction, event, registration.details())
 }
 
 fn edited(
@@ -107,15 +125,16 @@ impl ReadModel for CardsReadModel {
     }
 
     fn event_types(&self) -> &'static [&'static str] {
-        &[REGISTERED, EDITED, ARCHIVED]
+        &[REGISTERED, EDITED, ARCHIVED, REDRAWN]
     }
 
     fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
         let stream = event.envelope().stream();
         match decoded(event)? {
-            CardEvent::Registered(details) => registered(transaction, event, &details),
+            CardEvent::Registered(registration) => registered(transaction, event, &registration),
             CardEvent::Edited(details) => edited(transaction, event, &details),
             CardEvent::Archived => archive(transaction, stream),
+            CardEvent::IconChanged(icon) => redraw(transaction, stream, icon),
         }
     }
 

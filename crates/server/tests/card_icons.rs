@@ -1,0 +1,136 @@
+//! The icon of credit cards through the API, on SQLite.
+
+use std::error::Error;
+
+use axum::http::StatusCode;
+use muninn_shared::config::Registration;
+use serde_json::{Value, json};
+
+#[cfg(test)]
+pub mod support;
+
+use support::http::{Answer, Sent, send};
+use support::server::{HER, PASSWORD, Server, refused, server};
+
+type Outcome<T> = Result<T, Box<dyn Error>>;
+
+const CARD: &str = "0198c0de-0000-7000-8000-0000000000c1";
+
+struct Signed<'server> {
+    server: &'server Server,
+    cookie: String,
+    csrf: String,
+}
+
+impl Signed<'_> {
+    fn send(&self, line: String, body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: line.leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send(&self.server.app, sent)
+    }
+
+    fn register(&self, icon: &Value) -> Outcome<Answer> {
+        let body = json!({
+            "id": CARD,
+            "name": "Roxinho",
+            "issuer": "Nubank",
+            "limit": {"minorUnits": 100, "currency": "BRL"},
+            "closingDay": 3,
+            "dueDay": 10,
+            "icon": icon,
+        });
+        self.send("POST /cards".to_owned(), body)
+    }
+
+    fn change(&self, body: Value) -> Outcome<Answer> {
+        self.send(format!("POST /cards/{CARD}/change-icon"), body)
+    }
+
+    fn read_icon(&self) -> Outcome<Value> {
+        let answer = self.send(format!("GET /cards/{CARD}"), Value::Null)?;
+        let found = answer.body.get("icon").cloned();
+        found.ok_or_else(|| "no icon field".into())
+    }
+}
+
+fn signed(server: &Server) -> Outcome<Signed<'_>> {
+    server.register(HER)?;
+    let cookie = server.sign_in(HER.email, PASSWORD)?.cookie();
+    let csrf = server.csrf(&cookie)?;
+    Ok(Signed {
+        server,
+        cookie,
+        csrf,
+    })
+}
+
+/// The version, icon and read icon after asking for `icon` at `version`.
+fn changed(her: &Signed<'_>, icon: &Value, version: u64) -> Outcome<[Value; 3]> {
+    let answer = her.change(json!({"icon": icon, "version": version}))?;
+    let field = |name: &str| answer.body.get(name).cloned().unwrap_or_default();
+    Ok([field("version"), field("icon"), her.read_icon()?])
+}
+
+#[test]
+fn a_card_is_registered_with_its_icon_changes_it_and_clears_it() {
+    let server = server(Registration::Closed).unwrap();
+    let her = signed(&server).unwrap();
+    let registered = her.register(&json!("wallet")).unwrap();
+    assert_eq!(registered.status, StatusCode::CREATED);
+    assert_eq!(her.read_icon().unwrap(), "wallet");
+    let savings = json!("savings");
+    let first = changed(&her, &savings, 1).unwrap();
+    let same = changed(&her, &savings, 2).unwrap();
+    let cleared = changed(&her, &Value::Null, 2).unwrap();
+    assert_eq!(first, [json!(2), savings.clone(), savings]);
+    assert_eq!(same, first);
+    assert_eq!(cleared, [json!(3), Value::Null, Value::Null]);
+}
+
+#[test]
+fn a_card_registered_without_an_icon_answers_null_and_an_archived_one_changes_it() {
+    let server = server(Registration::Closed).unwrap();
+    let her = signed(&server).unwrap();
+    let registered = her.register(&Value::Null).unwrap();
+    assert_eq!(registered.body.get("icon"), Some(&Value::Null));
+    let archive = format!("POST /cards/{CARD}/archive");
+    her.send(archive, json!({"version": 1})).unwrap();
+    let changed = her.change(json!({"icon": "vault", "version": 2}));
+    assert_eq!(changed.unwrap().body.get("icon"), Some(&json!("vault")));
+}
+
+#[test]
+fn an_unknown_key_or_a_missing_field_is_refused() {
+    let server = server(Registration::Closed).unwrap();
+    let her = signed(&server).unwrap();
+    let answer = her.register(&json!("landmark")).unwrap();
+    refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
+    assert_eq!(answer.body.pointer("/params/field"), Some(&json!("icon")));
+    her.register(&Value::Null).unwrap();
+    let answer = her.change(json!({"icon": "", "version": 1})).unwrap();
+    refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
+    let silent = her.change(json!({"version": 1})).unwrap();
+    refused(&silent, StatusCode::BAD_REQUEST, "invalid_request");
+}
+
+#[test]
+fn an_edit_does_not_take_an_icon() {
+    let server = server(Registration::Closed).unwrap();
+    let her = signed(&server).unwrap();
+    her.register(&json!("wallet")).unwrap();
+    let body = json!({
+        "name": "Black",
+        "issuer": "Nubank",
+        "limit": {"minorUnits": 100, "currency": "BRL"},
+        "closingDay": 3,
+        "dueDay": 10,
+        "icon": "star",
+        "version": 1,
+    });
+    let answer = her.send(format!("POST /cards/{CARD}/edit"), body).unwrap();
+    refused(&answer, StatusCode::BAD_REQUEST, "invalid_request");
+}

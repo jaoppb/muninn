@@ -3,8 +3,9 @@
 use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
+use muninn_core::icon::Icon;
 use muninn_core::money::Money;
-use muninn_shared::http::{MoneyAmount, etag};
+use muninn_shared::http::{IconKey, MoneyAmount, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -17,6 +18,9 @@ pub(super) struct CardIdentity {
     card_id: String,
     name: String,
     issuer: String,
+    /// What a card with no icon of its own is drawn as.
+    #[schema(required = true, value_type = Option<IconKey>)]
+    icon: Option<&'static str>,
 }
 
 /// The limit and the statement days.
@@ -91,6 +95,7 @@ impl From<&Shown> for CardResource {
                 card_id: profile.key().card_id().to_string(),
                 name: details.name().as_str().to_owned(),
                 issuer: details.issuer().as_str().to_owned(),
+                icon: profile.card().icon().map(Icon::key),
             },
             terms: CardTerms {
                 limit: details.limit().money().into(),

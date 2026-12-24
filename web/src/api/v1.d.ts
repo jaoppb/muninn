@@ -296,6 +296,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards/{id}/change-icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a card another icon, or none. */
+        post: operations["change_card_icon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cards/{id}/edit": {
         parameters: {
             query?: never;
@@ -1211,6 +1228,7 @@ export interface components {
         };
         /** @description Which card it is. */
         CardIdentity: {
+            icon: components["schemas"]["Icon"] | null;
             id: string;
             issuer: string;
             name: string;
@@ -1267,6 +1285,15 @@ export interface components {
         };
         /** @description The icon to draw a bank with, `null` for none. The field has to be there. */
         ChangeBankIconBody: {
+            icon: components["schemas"]["Icon"] | null;
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
+        /** @description The icon to draw a card with, `null` for none. The field has to be there. */
+        ChangeCardIconBody: {
             icon: components["schemas"]["Icon"] | null;
             /**
              * Format: int64
@@ -1897,7 +1924,7 @@ export interface components {
             /** @description A UUID v7 the client chose. */
             id: string;
         };
-        /** @description The limit and nominal statement days of a new card. */
+        /** @description The limit, nominal statement days and icon of a new card. */
         RegisterTerms: {
             /**
              * Format: int64
@@ -1909,6 +1936,7 @@ export interface components {
              * @description 1 to 31. The last day of a month that lacks it.
              */
             dueDay: number;
+            icon?: components["schemas"]["Icon"] | null;
             /** @description Above zero. */
             limit: components["schemas"]["MoneyInput"];
         };
@@ -3825,7 +3853,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_name`, `invalid_amount`, `invalid_day` or `unknown_currency` */
+            /** @description `invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency` or `unknown_icon` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3996,6 +4024,135 @@ export interface operations {
                 };
             };
             /** @description `card_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_card_icon: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The card */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeCardIconBody"];
+            };
+        };
+        responses: {
+            /** @description The card as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_icon` */
             422: {
                 headers: {
                     [name: string]: unknown;

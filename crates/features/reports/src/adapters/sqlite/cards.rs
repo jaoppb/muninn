@@ -50,8 +50,11 @@ pub(super) fn apply(
     stream: &StreamPosition,
     dated: &Dated,
 ) -> Result<(), Cause> {
-    let (CardEvent::Registered(details) | CardEvent::Edited(details)) = &dated.event else {
-        return archive(transaction, stream);
+    let details = match &dated.event {
+        CardEvent::Registered(registration) => registration.details(),
+        CardEvent::Edited(details) => details,
+        CardEvent::Archived => return archive(transaction, stream),
+        CardEvent::IconChanged(_) => return Ok(()),
     };
     name(transaction, stream, details)?;
     let row = params![

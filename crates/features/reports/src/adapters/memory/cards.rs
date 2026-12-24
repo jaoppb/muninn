@@ -127,9 +127,14 @@ fn opened(stream: Stream<CreditCardId>, details: &CardDetails) -> HeldCard {
 
 pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) {
     let cards = &mut held.moves.cards.held;
-    let (CardEvent::Registered(details) | CardEvent::Edited(details)) = dated.event else {
-        let _ = cards.get_mut(&stream.id_in_slice).map(HeldCard::archive);
-        return;
+    let details = match dated.event {
+        CardEvent::Registered(registration) => registration.details(),
+        CardEvent::Edited(details) => details,
+        CardEvent::Archived => {
+            let _ = cards.get_mut(&stream.id_in_slice).map(HeldCard::archive);
+            return;
+        }
+        CardEvent::IconChanged(_) => return,
     };
     let found = cards.entry(stream.id_in_slice);
     let card = found.or_insert_with(|| opened(stream, details));

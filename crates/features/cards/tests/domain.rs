@@ -2,7 +2,7 @@
 
 use muninn_cards::domain::{
     CardDetails, CardError, CardEvent, CardLabels, CardName, CardState, CreditCard, CreditLimit,
-    Cycle, DayOfMonth, Issuer,
+    Cycle, DayOfMonth, Icon, Issuer, Registration,
 };
 use muninn_core::event_store::Aggregate as _;
 use muninn_core::money::{Currency, Money};
@@ -66,7 +66,7 @@ fn a_limit_is_above_zero() {
 #[test]
 fn a_history_folds_into_the_edited_and_archived_card() {
     let events = [
-        CardEvent::Registered(details("Nubank", Currency::BRL).unwrap()),
+        CardEvent::Registered(details("Nubank", Currency::BRL).unwrap().into()),
         CardEvent::Edited(details("Outro", Currency::BRL).unwrap()),
         CardEvent::Archived,
     ];
@@ -97,10 +97,30 @@ fn an_archived_card_refuses_every_change() {
 }
 
 #[test]
+fn an_edit_keeps_the_icon() {
+    let registration = Registration::from(details("Nubank", Currency::BRL).unwrap());
+    let events = [
+        CardEvent::Registered(registration.drawn(Icon::parse("wallet").ok())),
+        CardEvent::Edited(details("Outro", Currency::BRL).unwrap()),
+    ];
+    let folded = CreditCard::fold(&events).unwrap().unwrap();
+    assert_eq!(folded.icon(), Icon::parse("wallet").ok());
+}
+
+#[test]
+fn an_archived_card_still_changes_its_icon() {
+    let archived = card().unwrap().after(&CardEvent::Archived).unwrap();
+    let star = Icon::parse("star").ok();
+    let event = archived.change_icon(star).unwrap();
+    assert_eq!(archived.after(&event).unwrap().icon(), star);
+    assert_eq!(card().unwrap().change_icon(None), None);
+}
+
+#[test]
 fn a_history_must_start_with_one_registration() {
     let archived = [CardEvent::Archived];
     assert_eq!(CreditCard::fold(&archived), Err(CardError::Unregistered));
-    let registered = CardEvent::Registered(details("Nubank", Currency::BRL).unwrap());
+    let registered = CardEvent::Registered(details("Nubank", Currency::BRL).unwrap().into());
     let twice = [registered.clone(), registered];
     assert_eq!(CreditCard::fold(&twice), Err(CardError::RegisteredTwice));
 }
