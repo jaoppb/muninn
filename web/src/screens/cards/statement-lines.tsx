@@ -51,7 +51,7 @@ function Section({ title, children }: { title: string; children: ComponentChildr
   );
 }
 
-const list = "flex flex-col overflow-clip rounded-lg border border-border-default bg-bg-surface";
+const list = "flex flex-col rounded-lg border border-border-default bg-bg-surface";
 
 const tile = (child: ComponentChildren): VNode => (
   <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-bg-subtle text-text-primary">
