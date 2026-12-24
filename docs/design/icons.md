@@ -103,21 +103,36 @@ The design note of #128: how bank accounts, credit cards, places, sources and ta
 | `travel` | `tree-palm` |
 | `recurring` | `repeat` |
 
-### `brands`: the logos of v0.1.0 (9)
+### `brands`: held logos (24)
 
-Held by Muninn in `web/public/brands` and drawn in their own colours. The aliases are those of `web/src/components/atoms/place-brands.ts` at v0.1.0.
+Held by Muninn in `web/public/brands` and drawn in their own colours, on a rounded square tile. The first nine are the logos of v0.1.0; #160 added the other known banks of #154, each taken from the bank's own site. All are trademarks of their owners, shown only to identify them; their sources are recorded in the pull requests (#131, #160). The aliases are those of `web/src/components/shared/brand-aliases.ts`. The upcasters' copy (section 2) is frozen with the nine of v0.1.0.
 
 | Key | Aliases, normalized |
 |-----|---------------------|
 | `brand-banco-do-brasil` | banco do brasil, bb |
+| `brand-banco-pan` | pan, banco pan |
+| `brand-banrisul` | banrisul |
 | `brand-bradesco` | bradesco, banco bradesco |
+| `brand-btg-pactual` | btg, btg pactual |
+| `brand-c6` | c6, c6 bank |
+| `brand-caixa` | caixa, caixa economica federal |
 | `brand-flash` | flash |
 | `brand-icloud` | icloud |
 | `brand-inter` | inter, banco inter |
 | `brand-itau` | itau, banco itau, itau unibanco |
+| `brand-mercado-pago` | mercado pago |
+| `brand-neon` | neon, banco neon |
 | `brand-netflix` | netflix |
 | `brand-nubank` | nubank, nu, nu bank |
+| `brand-pagbank` | pagbank, pagseguro |
+| `brand-picpay` | picpay |
+| `brand-safra` | safra, banco safra |
+| `brand-santander` | santander, banco santander |
+| `brand-sicoob` | sicoob |
+| `brand-sicredi` | sicredi |
 | `brand-spotify` | spotify |
+| `brand-wise` | wise, transferwise |
+| `brand-xp` | xp, xp investimentos |
 
 ## 2. Model and events
 

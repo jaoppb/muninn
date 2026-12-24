@@ -5,14 +5,29 @@ import { folded } from "./use-combobox.ts";
 
 const aliases: Readonly<Record<BrandKey, readonly string[]>> = {
   "brand-banco-do-brasil": ["banco do brasil", "bb"],
+  "brand-banco-pan": ["pan", "banco pan"],
+  "brand-banrisul": ["banrisul"],
   "brand-bradesco": ["bradesco", "banco bradesco"],
+  "brand-btg-pactual": ["btg", "btg pactual"],
+  "brand-c6": ["c6", "c6 bank"],
+  "brand-caixa": ["caixa", "caixa economica federal"],
   "brand-flash": ["flash"],
   "brand-icloud": ["icloud"],
   "brand-inter": ["inter", "banco inter"],
   "brand-itau": ["itau", "banco itau", "itau unibanco"],
+  "brand-mercado-pago": ["mercado pago"],
+  "brand-neon": ["neon", "banco neon"],
   "brand-netflix": ["netflix"],
   "brand-nubank": ["nubank", "nu", "nu bank"],
+  "brand-pagbank": ["pagbank", "pagseguro"],
+  "brand-picpay": ["picpay"],
+  "brand-safra": ["safra", "banco safra"],
+  "brand-santander": ["santander", "banco santander"],
+  "brand-sicoob": ["sicoob"],
+  "brand-sicredi": ["sicredi"],
   "brand-spotify": ["spotify"],
+  "brand-wise": ["wise", "transferwise"],
+  "brand-xp": ["xp", "xp investimentos"],
 };
 
 // What the person picked: `null` is Default, `undefined` is nothing yet.

@@ -93,13 +93,13 @@ fn a_known_bank_answers_its_icon_key_and_products() {
 }
 
 #[test]
-fn a_bank_without_a_logo_or_products_answers_none() {
+fn a_known_bank_without_card_products_answers_none() {
     let server = server(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let wise = ana.named("Wise").unwrap();
     assert_eq!(
         (&wise["icon"], &wise["products"]),
-        (&Value::Null, &json!([]))
+        (&json!("brand-wise"), &json!([]))
     );
 }
 

@@ -65,19 +65,29 @@ pub(super) const CATALOGUE: [KnownBank; 20] = [
     KnownBank::new("bradesco", "Bradesco")
         .drawn("brand-bradesco")
         .issuing(&BRADESCO),
-    KnownBank::new("caixa", "Caixa").issuing(&INTER),
-    KnownBank::new("santander", "Santander").issuing(&SANTANDER),
-    KnownBank::new("c6", "C6 Bank").issuing(&C6_BANK),
-    KnownBank::new("btg-pactual", "BTG Pactual").issuing(&INTER),
-    KnownBank::new("xp", "XP").issuing(&XP_INVESTMENTS),
-    KnownBank::new("mercado-pago", "Mercado Pago"),
-    KnownBank::new("picpay", "PicPay"),
-    KnownBank::new("neon", "Neon"),
-    KnownBank::new("sicoob", "Sicoob"),
-    KnownBank::new("sicredi", "Sicredi"),
-    KnownBank::new("banrisul", "Banrisul"),
-    KnownBank::new("safra", "Safra"),
-    KnownBank::new("pagbank", "PagBank"),
-    KnownBank::new("banco-pan", "Banco Pan"),
-    KnownBank::new("wise", "Wise"),
+    KnownBank::new("caixa", "Caixa")
+        .drawn("brand-caixa")
+        .issuing(&INTER),
+    KnownBank::new("santander", "Santander")
+        .drawn("brand-santander")
+        .issuing(&SANTANDER),
+    KnownBank::new("c6", "C6 Bank")
+        .drawn("brand-c6")
+        .issuing(&C6_BANK),
+    KnownBank::new("btg-pactual", "BTG Pactual")
+        .drawn("brand-btg-pactual")
+        .issuing(&INTER),
+    KnownBank::new("xp", "XP")
+        .drawn("brand-xp")
+        .issuing(&XP_INVESTMENTS),
+    KnownBank::new("mercado-pago", "Mercado Pago").drawn("brand-mercado-pago"),
+    KnownBank::new("picpay", "PicPay").drawn("brand-picpay"),
+    KnownBank::new("neon", "Neon").drawn("brand-neon"),
+    KnownBank::new("sicoob", "Sicoob").drawn("brand-sicoob"),
+    KnownBank::new("sicredi", "Sicredi").drawn("brand-sicredi"),
+    KnownBank::new("banrisul", "Banrisul").drawn("brand-banrisul"),
+    KnownBank::new("safra", "Safra").drawn("brand-safra"),
+    KnownBank::new("pagbank", "PagBank").drawn("brand-pagbank"),
+    KnownBank::new("banco-pan", "Banco Pan").drawn("brand-banco-pan"),
+    KnownBank::new("wise", "Wise").drawn("brand-wise"),
 ];
