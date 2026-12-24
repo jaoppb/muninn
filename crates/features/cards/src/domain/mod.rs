@@ -17,6 +17,8 @@ pub use ledger::{
     PayingAccountId, Payment, PaymentId, PaymentKey, Proposal, Settlement, StatementStatus,
 };
 pub use profile::{CardKey, CardProfile, CreditCardId};
-pub use purchase::{PlaceRef, Purchase, PurchaseDetail, PurchaseDraft, PurchaseId, TagRef};
+pub use purchase::{
+    Installment, PlaceRef, Purchase, PurchaseDetail, PurchaseDraft, PurchaseId, TagRef,
+};
 pub use statement::{CycleChange, CycleHistory, Statement, StatementState};
 pub use terms::{CardDetails, CreditLimit, Cycle, DayOfMonth, InvalidDay, InvalidLimit};

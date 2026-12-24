@@ -60,6 +60,13 @@ impl CycleHistory {
         segments.find_map(|segment| segment.closing_after(date))
     }
 
+    /// The closing dates of the statement of `date` and of every one after it.
+    pub fn closings_after(&self, date: CalendarDate) -> impl Iterator<Item = CalendarDate> {
+        std::iter::successors(self.closing_after(date), |closing| {
+            self.closing_after(*closing)
+        })
+    }
+
     /// Whether some statement of the card closes on `date`.
     #[must_use]
     pub fn closes_on(&self, date: CalendarDate) -> bool {

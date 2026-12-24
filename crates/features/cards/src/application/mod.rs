@@ -16,7 +16,9 @@ pub use ledger_ports::{
 };
 pub use page::{Page, PageQuery, PageSize};
 pub use ports::{CardChange, Cards, Spending, SpendingQuery};
-pub use sheet::{StatementDates, StatementLines, StatementSummary, StatementView};
+pub use sheet::{
+    StatementDates, StatementLines, StatementPurchase, StatementSummary, StatementView,
+};
 pub use statements::{
     StatementBook, StatementDetail, StatementPage, StatementQuery, StatementTarget,
 };

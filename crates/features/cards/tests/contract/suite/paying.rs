@@ -15,7 +15,7 @@ use muninn_cards::domain::{
 use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::event_store::StreamVersion;
 use muninn_core::ids::{IdGenerator as _, UserId};
-use muninn_core::money::{Currency, Money};
+use muninn_core::money::{Currency, InstallmentCount, Money};
 use muninn_shared::ids::UuidV7Ids;
 
 use super::support::{Outcome, Spent, Timed, edit, register, request, timed, user};
@@ -118,6 +118,12 @@ impl<R: Cards + AccountPayments + Clone> Paying<R> {
 
     pub(super) fn buy(&self, day: &str, minor_units: i64) -> Outcome<()> {
         self.spent.bought(date(day)?, minor_units);
+        Ok(())
+    }
+
+    pub(super) fn buy_in(&self, day: &str, minor_units: i64, count: u16) -> Outcome<()> {
+        let count = InstallmentCount::new(count).ok_or("count")?;
+        self.spent.bought_in(date(day)?, minor_units, count);
         Ok(())
     }
 

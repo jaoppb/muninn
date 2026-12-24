@@ -7,8 +7,8 @@ use muninn_shared::http::{MoneyAmount, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::application::{StatementDetail, StatementPage, StatementSummary};
-use crate::domain::{Payment, Purchase, StatementStatus};
+use crate::application::{StatementDetail, StatementPage, StatementPurchase, StatementSummary};
+use crate::domain::{Payment, StatementStatus};
 
 /// Where a statement stands.
 #[derive(Serialize, ToSchema)]
@@ -73,14 +73,25 @@ impl From<StatementSummary> for StatementSummaryResource {
     }
 }
 
-/// A purchase on a statement.
+/// Which installment of how many.
+#[derive(Serialize, ToSchema)]
+pub(super) struct InstallmentResource {
+    /// From 1.
+    number: u16,
+    /// The number the purchase was made in.
+    of: u16,
+}
+
+/// The installment of a purchase that is on a statement.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct PurchaseResource {
     /// The expense.
     #[serde(rename = "id")]
     expense_id: String,
+    /// The day of the purchase.
     date: String,
+    /// What this installment adds to the statement.
     amount: MoneyAmount,
     #[serde(flatten)]
     detail: PurchaseAbout,
@@ -90,19 +101,25 @@ pub(super) struct PurchaseResource {
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct PurchaseAbout {
+    installment: InstallmentResource,
     place_id: String,
     note: Option<String>,
     tag_ids: Vec<String>,
 }
 
-impl From<&Purchase> for PurchaseResource {
-    fn from(purchase: &Purchase) -> Self {
+impl From<&StatementPurchase> for PurchaseResource {
+    fn from(found: &StatementPurchase) -> Self {
+        let (purchase, installment) = (found.purchase(), found.installment());
         let detail = purchase.detail();
         Self {
             expense_id: purchase.expense_id().to_string(),
             date: purchase.date().to_string(),
-            amount: purchase.amount().into(),
+            amount: installment.amount().into(),
             detail: PurchaseAbout {
+                installment: InstallmentResource {
+                    number: installment.number().get(),
+                    of: purchase.plan().count().get(),
+                },
                 place_id: detail.place().to_string(),
                 note: detail.note().map(|note| note.as_str().to_owned()),
                 tag_ids: detail.tags().iter().map(ToString::to_string).collect(),
