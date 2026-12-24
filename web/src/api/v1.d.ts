@@ -1558,12 +1558,8 @@ export interface components {
             untagged: components["schemas"]["MonthTotals"];
         };
         /** @description What went to one card. */
-        MonthCard: {
+        MonthCard: components["schemas"]["MonthLabel"] & {
             amount: components["schemas"]["MoneyAmount"];
-            archived: boolean;
-            id: string;
-            /** @description Its current name. */
-            name: string;
         };
         /** @description The month in one currency. */
         MonthCurrency: components["schemas"]["CurrencyTotals"] & components["schemas"]["MonthByTag"] & {
@@ -1597,9 +1593,8 @@ export interface components {
             untagged: components["schemas"]["MoneyAmount"];
         };
         /** @description What one card charges on statements due in the month. */
-        MonthDueCard: {
+        MonthDueCard: components["schemas"]["MonthLabel"] & {
             amount: components["schemas"]["MoneyAmount"];
-            id: string;
         };
         /** @description What the purchases with one tag charge on statements due in the month. */
         MonthDueTag: components["schemas"]["MonthLabel"] & {
@@ -1662,6 +1657,7 @@ export interface components {
         MonthStatementCard: {
             archived: boolean;
             cardId: string;
+            icon: components["schemas"]["Icon"] | null;
             name: string;
         };
         MonthStatementDates: {

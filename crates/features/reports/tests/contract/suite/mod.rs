@@ -1,6 +1,7 @@
 //! The suite, one module per concern.
 
 mod balances;
+mod card_rows;
 mod details;
 mod due;
 mod entries;

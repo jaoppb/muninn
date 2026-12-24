@@ -6,6 +6,7 @@ use muninn_cards::events::{
     CardDetails, CardEvent, CreditCardId, CycleChange, DueDate, LedgerEvent,
 };
 use muninn_core::calendar::CalendarDate;
+use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
 use muninn_entries::events::InterestEvent;
 
@@ -39,20 +40,31 @@ impl HeldCard {
         self.days.set_due(change.closing(), change.due());
     }
 
-    fn archive(&mut self) {
-        let label = self.card.label().clone().standing_as(Standing::Archived);
+    fn relabel(&mut self, label: Label) {
         self.card = Card::new(self.card.card_id(), label, self.card.currency());
     }
 
+    fn archive(&mut self) {
+        let label = self.card.label().clone().standing_as(Standing::Archived);
+        self.relabel(label);
+    }
+
+    fn redraw(&mut self, icon: Option<Icon>) {
+        let label = self.card.label().clone().drawn(icon);
+        self.relabel(label);
+    }
+
     fn take(&mut self, details: &CardDetails, day: CalendarDate) {
-        let standing = self.card.label().standing();
-        self.card = named(self.card.card_id(), details, standing);
+        let title = Title::new(details.name().as_str());
+        let label = self.card.label().clone().renamed(title);
+        let currency = details.limit().money().currency();
+        self.card = Card::new(self.card.card_id(), label, currency);
         self.days.change(CycleChange::new(day, details.cycle()));
     }
 }
 
-fn named(card_id: CardId, details: &CardDetails, standing: Standing) -> Card {
-    let label = Label::new(Title::new(details.name().as_str()), standing);
+fn named(card_id: CardId, details: &CardDetails) -> Card {
+    let label = Label::new(Title::new(details.name().as_str()), Standing::Active);
     Card::new(card_id, label, details.limit().money().currency())
 }
 
@@ -121,7 +133,7 @@ fn opened(stream: Stream<CreditCardId>, details: &CardDetails) -> HeldCard {
     HeldCard {
         owner: stream.owner,
         days: CardDays::default(),
-        card: named(card_id, details, Standing::Active),
+        card: named(card_id, details),
     }
 }
 
@@ -134,11 +146,19 @@ pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Da
             let _ = cards.get_mut(&stream.id_in_slice).map(HeldCard::archive);
             return;
         }
-        CardEvent::IconChanged(_) => return,
+        CardEvent::IconChanged(icon) => {
+            let _ = cards
+                .get_mut(&stream.id_in_slice)
+                .map(|card| card.redraw(*icon));
+            return;
+        }
     };
     let found = cards.entry(stream.id_in_slice);
     let card = found.or_insert_with(|| opened(stream, details));
     card.take(details, dated.day);
+    if let CardEvent::Registered(registration) = dated.event {
+        card.redraw(registration.icon());
+    }
 }
 
 pub(super) fn take_ledger(held: &mut Held, stream: Stream<CreditCardId>, event: &LedgerEvent) {

@@ -5,19 +5,14 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 use super::listed::{MonthStatement, MonthTransfer};
-use super::wire::{MonthLabel, archived_flag, label, overlap_flag};
-use crate::domain::{CardAmount, Detail, Left, Method, MethodAmount, Overlap, Standing, TagAmount};
+use super::wire::{MonthLabel, label, overlap_flag};
+use crate::domain::{CardAmount, Detail, Left, Method, MethodAmount, Overlap, TagAmount};
 
 /// What went to one card.
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthCard {
-    #[serde(rename = "id")]
-    record_id: String,
-    /// Its current name.
-    name: String,
-    #[serde(rename = "archived", serialize_with = "archived_flag")]
-    #[schema(value_type = bool)]
-    standing: Standing,
+    #[serde(flatten)]
+    label: MonthLabel,
     amount: MoneyAmount,
 }
 
@@ -110,9 +105,7 @@ impl From<&CardAmount> for MonthCard {
     fn from(row: &CardAmount) -> Self {
         let card = row.card();
         Self {
-            standing: card.label().standing(),
-            record_id: card.card_id().to_string(),
-            name: card.label().title().as_str().to_owned(),
+            label: label(card.card_id().to_string(), card.label()),
             amount: row.amount().into(),
         }
     }

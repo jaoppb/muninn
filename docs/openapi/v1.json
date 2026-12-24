@@ -10034,29 +10034,23 @@
         }
       },
       "MonthCard": {
-        "type": "object",
-        "description": "What went to one card.",
-        "required": [
-          "id",
-          "name",
-          "archived",
-          "amount"
-        ],
-        "properties": {
-          "amount": {
-            "$ref": "#/components/schemas/MoneyAmount"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthLabel"
           },
-          "archived": {
-            "type": "boolean"
-          },
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "description": "Its current name."
+          {
+            "type": "object",
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
           }
-        }
+        ],
+        "description": "What went to one card."
       },
       "MonthCurrency": {
         "allOf": [
@@ -10180,20 +10174,23 @@
         }
       },
       "MonthDueCard": {
-        "type": "object",
-        "description": "What one card charges on statements due in the month.",
-        "required": [
-          "id",
-          "amount"
-        ],
-        "properties": {
-          "amount": {
-            "$ref": "#/components/schemas/MoneyAmount"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthLabel"
           },
-          "id": {
-            "type": "string"
+          {
+            "type": "object",
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
           }
-        }
+        ],
+        "description": "What one card charges on statements due in the month."
       },
       "MonthDueTag": {
         "allOf": [
@@ -10424,6 +10421,7 @@
         "required": [
           "cardId",
           "name",
+          "icon",
           "archived"
         ],
         "properties": {
@@ -10432,6 +10430,16 @@
           },
           "cardId": {
             "type": "string"
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string"

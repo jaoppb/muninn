@@ -128,16 +128,23 @@ fn statements(
     of_card(card, recorded, today).map_err(|error| invalid(0, error))
 }
 
+/// Every card of the person, as a month names it.
+pub(super) fn named_cards(
+    connection: &Connection,
+    query: MonthQuery,
+) -> rusqlite::Result<Vec<Card>> {
+    let sql = "SELECT card_id, currency, name, archived, icon FROM reports_cards
+               WHERE owner_id = ?1";
+    let mut statement = connection.prepare(sql)?;
+    let found = statement.query_map([query.owner().to_string()], card)?;
+    found.collect()
+}
+
 pub(super) fn of_cards(
     connection: &Connection,
     query: MonthQuery,
 ) -> rusqlite::Result<Vec<CardStatements>> {
-    let sql = "SELECT card_id, currency, name, archived, NULL FROM reports_cards
-               WHERE owner_id = ?1";
-    let mut statement = connection.prepare(sql)?;
-    let cards = statement.query_map([query.owner().to_string()], card)?;
-    let cards = cards.collect::<rusqlite::Result<Vec<_>>>()?;
-    let every = cards.into_iter();
+    let every = named_cards(connection, query)?.into_iter();
     every
         .map(|card| statements(connection, query, card))
         .collect()

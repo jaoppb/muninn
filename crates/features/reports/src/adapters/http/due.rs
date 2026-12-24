@@ -10,8 +10,8 @@ use crate::domain::{Due, DueByTag, DueCard, DueTag, Overlap};
 /// What one card charges on statements due in the month.
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthDueCard {
-    #[serde(rename = "id")]
-    card_id: String,
+    #[serde(flatten)]
+    label: MonthLabel,
     amount: MoneyAmount,
 }
 
@@ -61,7 +61,7 @@ impl From<&DueTag> for MonthDueTag {
 impl From<&DueCard> for MonthDueCard {
     fn from(found: &DueCard) -> Self {
         Self {
-            card_id: found.card().to_string(),
+            label: label(found.card().card_id().to_string(), found.card().label()),
             amount: found.amount().into(),
         }
     }

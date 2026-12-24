@@ -2,12 +2,12 @@
 //! purchases dated in it. It changes no balance and no total.
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use muninn_core::money::{Currency, Money, MoneyError};
 use muninn_core::typed_id;
 
-use super::{Overlap, Tag, TagId};
+use super::{Card, Overlap, Tag, TagId};
 
 typed_id! {
     /// The id of a credit card, which the `cards` slice owns.
@@ -17,7 +17,7 @@ typed_id! {
 /// One installment due in the month.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DueCharge {
-    card: CardId,
+    card: Card,
     amount: Money,
     tags: ChargeTags,
 }
@@ -29,7 +29,7 @@ struct ChargeTags(Vec<Tag>);
 impl DueCharge {
     /// `amount`, above zero, on `card`, of a purchase with `tags`.
     #[must_use]
-    pub const fn new(card: CardId, amount: Money, tags: Vec<Tag>) -> Self {
+    pub const fn new(card: Card, amount: Money, tags: Vec<Tag>) -> Self {
         let tags = ChargeTags(tags);
         Self { card, amount, tags }
     }
@@ -42,17 +42,17 @@ impl DueCharge {
 }
 
 /// What one card charges.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DueCard {
-    card: CardId,
+    card: Card,
     amount: Money,
 }
 
 impl DueCard {
     /// The card.
     #[must_use]
-    pub const fn card(&self) -> CardId {
-        self.card
+    pub const fn card(&self) -> &Card {
+        &self.card
     }
 
     /// What it charges.
@@ -134,11 +134,14 @@ fn added<'charge>(
 }
 
 fn by_card(zero: Money, charges: &[&DueCharge]) -> Result<Vec<DueCard>, MoneyError> {
-    let cards: BTreeSet<Reverse<CardId>> =
-        charges.iter().map(|charge| Reverse(charge.card)).collect();
-    let summed = cards.into_iter().map(|Reverse(card)| {
-        let mine = charges.iter().copied().filter(|found| found.card == card);
+    let every = charges.iter();
+    let cards: BTreeMap<Reverse<CardId>, &Card> = every
+        .map(|charge| (Reverse(charge.card.card_id()), &charge.card))
+        .collect();
+    let summed = cards.into_values().map(|card| {
+        let mine = charges.iter().copied().filter(|found| &found.card == card);
         let amount = added(zero, mine)?;
+        let card = card.clone();
         Ok(DueCard { card, amount })
     });
     summed.collect()

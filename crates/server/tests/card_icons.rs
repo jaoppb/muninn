@@ -134,3 +134,44 @@ fn an_edit_does_not_take_an_icon() {
     let answer = her.send(format!("POST /cards/{CARD}/edit"), body).unwrap();
     refused(&answer, StatusCode::BAD_REQUEST, "invalid_request");
 }
+
+const PLACE: &str = "0198c0de-0000-7000-8000-0000000000f1";
+const EXPENSE: &str = "0198c0de-0000-7000-8000-0000000000e1";
+
+/// A purchase of March on the card.
+fn bought(her: &Signed<'_>) -> Outcome<()> {
+    let place = json!({"id": PLACE, "name": "Padaria"});
+    her.send("POST /places".to_owned(), place)?;
+    let body = json!({
+        "id": EXPENSE,
+        "value": {"minorUnits": 50},
+        "date": "2026-03-01",
+        "paidFrom": {"type": "credit_card", "cardId": CARD},
+        "placeId": PLACE,
+    });
+    let answer = her.send("POST /expenses".to_owned(), body)?;
+    let created = answer.status == StatusCode::CREATED;
+    Ok(created.then_some(()).ok_or_else(|| format!("{answer:?}"))?)
+}
+
+/// The card row at `path` of the March section, without its amounts.
+fn row(month: &Value, path: &str, id_field: &str) -> Vec<Value> {
+    let found = month.pointer(&format!("/currencies/0/{path}"));
+    let field = |name: &str| found.and_then(|row| row.get(name)).cloned();
+    let fields = [id_field, "name", "icon", "archived"].into_iter();
+    fields.filter_map(field).collect()
+}
+
+#[test]
+fn the_card_rows_of_a_month_carry_the_label_of_the_card() {
+    let server = server(Registration::Closed).unwrap();
+    let her = signed(&server).unwrap();
+    her.register(&json!("wallet")).unwrap();
+    bought(&her).unwrap();
+    let month = her.send("GET /months/2026-03".to_owned(), Value::Null);
+    let month = month.unwrap().body;
+    let label = [json!(CARD), json!("Roxinho"), json!("wallet"), json!(false)];
+    assert_eq!(row(&month, "byCard/0", "id"), label);
+    assert_eq!(row(&month, "cardDue/cards/0", "id"), label);
+    assert_eq!(row(&month, "statementsDue/0", "cardId"), label);
+}
