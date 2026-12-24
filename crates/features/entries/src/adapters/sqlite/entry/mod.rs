@@ -57,7 +57,7 @@ impl SqliteEntryKind for IncomeKind {
 /// Entries of one kind in the database of the event store.
 #[derive(Debug, Clone)]
 pub struct SqliteEntries<K> {
-    pub(in crate::adapters::sqlite) store: Store,
+    store: Store,
     kind: PhantomData<K>,
 }
 
@@ -74,5 +74,9 @@ impl<K: SqliteEntryKind> SqliteEntries<K> {
             store,
             kind: PhantomData,
         }
+    }
+
+    pub(in crate::adapters::sqlite) const fn store(&self) -> &Store {
+        &self.store
     }
 }

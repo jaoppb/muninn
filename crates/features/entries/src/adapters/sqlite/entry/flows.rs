@@ -7,9 +7,7 @@ use rusqlite::{Connection, params};
 use super::row::{SELECT, profile};
 use crate::adapters::sqlite::port_error;
 use crate::adapters::sqlite::refund::of_card;
-use crate::application::{
-    AccountFlows, CardCharge, CardCharges, CardQuery, FlowQuery, PortError,
-};
+use crate::application::{AccountFlows, CardCharge, CardCharges, CardQuery, FlowQuery, PortError};
 use crate::domain::ExpenseKind;
 
 /// The sums of the entries in the database.
@@ -74,10 +72,7 @@ fn charged(connection: &Connection, query: CardQuery) -> rusqlite::Result<i64> {
     connection.query_row(CHARGED, row, |found| found.get(0))
 }
 
-fn bought(
-    connection: &Connection,
-    query: CardQuery,
-) -> rusqlite::Result<Vec<CardCharge>> {
+fn bought(connection: &Connection, query: CardQuery) -> rusqlite::Result<Vec<CardCharge>> {
     let asked = format!(
         "{SELECT} WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided = 0
          ORDER BY date DESC, entry_id DESC"

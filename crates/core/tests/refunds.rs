@@ -2,7 +2,7 @@
 
 use muninn_core::money::{Currency, InstallmentRefund, Money, MoneyError};
 
-fn brl(minor_units: i64) -> Money {
+const fn brl(minor_units: i64) -> Money {
     Money::new(minor_units, Currency::BRL)
 }
 
@@ -21,51 +21,45 @@ fn three() -> Vec<Money> {
 }
 
 #[test]
-fn a_credit_leaves_the_installments_alone() -> Result<(), MoneyError> {
-    let found = taken(InstallmentRefund::Credit, three(), 150)?;
+fn a_credit_leaves_the_installments_alone() {
+    let found = taken(InstallmentRefund::Credit, three(), 150).unwrap();
     assert_eq!(found, (vec![100, 100, 100], 150));
-    Ok(())
 }
 
 #[test]
-fn cancelling_the_last_reduces_from_the_end() -> Result<(), MoneyError> {
-    let found = taken(InstallmentRefund::CancelLast, three(), 150)?;
+fn cancelling_the_last_reduces_from_the_end() {
+    let found = taken(InstallmentRefund::CancelLast, three(), 150).unwrap();
     assert_eq!(found, (vec![100, 50, 0], 0));
-    Ok(())
 }
 
 #[test]
-fn cancelling_the_next_reduces_from_the_start() -> Result<(), MoneyError> {
-    let found = taken(InstallmentRefund::CancelNext, three(), 150)?;
+fn cancelling_the_next_reduces_from_the_start() {
+    let found = taken(InstallmentRefund::CancelNext, three(), 150).unwrap();
     assert_eq!(found, (vec![0, 50, 100], 0));
-    Ok(())
 }
 
 #[test]
-fn spreading_puts_the_remainder_on_the_first() -> Result<(), MoneyError> {
-    let found = taken(InstallmentRefund::Spread, three(), 100)?;
+fn spreading_puts_the_remainder_on_the_first() {
+    let found = taken(InstallmentRefund::Spread, three(), 100).unwrap();
     assert_eq!(found, (vec![66, 67, 67], 0));
-    Ok(())
 }
 
 #[test]
-fn spreading_passes_what_a_small_part_cannot_take_to_the_others() -> Result<(), MoneyError> {
+fn spreading_passes_what_a_small_part_cannot_take_to_the_others() {
     let parts = vec![brl(10), brl(100), brl(100)];
-    let found = taken(InstallmentRefund::Spread, parts, 90)?;
+    let found = taken(InstallmentRefund::Spread, parts, 90).unwrap();
     assert_eq!(found, (vec![0, 60, 60], 0));
-    Ok(())
 }
 
 #[test]
-fn what_exceeds_the_open_installments_stays_a_credit() -> Result<(), MoneyError> {
+fn what_exceeds_the_open_installments_stays_a_credit() {
     for rule in [
         InstallmentRefund::CancelLast,
         InstallmentRefund::CancelNext,
         InstallmentRefund::Spread,
     ] {
-        assert_eq!(taken(rule, three(), 350)?, (vec![0, 0, 0], 50));
+        assert_eq!(taken(rule, three(), 350).unwrap(), (vec![0, 0, 0], 50));
     }
-    Ok(())
 }
 
 #[test]

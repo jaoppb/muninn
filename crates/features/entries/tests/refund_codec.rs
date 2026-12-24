@@ -13,30 +13,33 @@ fn decoded(event_type: &str, json: &[u8]) -> Option<RefundEvent> {
     RefundCodec.decode(record).ok()
 }
 
-/// Decodes the fixture and expects the same bytes when written back.
-fn round_trip(event_type: &'static str, fixture: &[u8]) {
-    let found = decoded(event_type, fixture).unwrap();
-    let written = RefundCodec.encode(&found).unwrap();
+/// The fixture decoded and written back, beside what was expected.
+fn round_trip(event_type: &'static str, fixture: &[u8]) -> Option<(EncodedEvent, EncodedEvent)> {
+    let found = decoded(event_type, fixture)?;
+    let written = RefundCodec.encode(&found).ok()?;
     let expected = fixture.trim_ascii_end().to_vec();
-    assert_eq!(written, EncodedEvent::new(event_type, 1, expected));
+    Some((written, EncodedEvent::new(event_type, 1, expected)))
 }
 
 #[test]
 fn a_registration_round_trips() {
     let fixture = include_bytes!("fixtures/entries.RefundRegistered.v1.json");
-    round_trip(REGISTERED, fixture);
+    let (written, expected) = round_trip(REGISTERED, fixture).unwrap();
+    assert_eq!(written, expected);
 }
 
 #[test]
 fn an_amendment_round_trips() {
     let fixture = include_bytes!("fixtures/entries.RefundAmended.v1.json");
-    round_trip(AMENDED, fixture);
+    let (written, expected) = round_trip(AMENDED, fixture).unwrap();
+    assert_eq!(written, expected);
 }
 
 #[test]
 fn a_void_round_trips() {
     let fixture = include_bytes!("fixtures/entries.RefundVoided.v1.json");
-    round_trip(VOIDED, fixture);
+    let (written, expected) = round_trip(VOIDED, fixture).unwrap();
+    assert_eq!(written, expected);
 }
 
 #[test]

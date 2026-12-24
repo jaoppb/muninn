@@ -155,10 +155,9 @@ where
         let proposed = Proposed::new(owner, after.details()).keeping(entry.details());
         self.references.check(proposed).await?;
         let change = Restated::new(owner, entry.details(), after.details());
-        self.keeps_closed_statements(change).await?;
         let key = current.profile.key();
-        self.keeps_refunds(key, entry.details(), after.details())
-            .await?;
+        self.keeps_refunds(key, &change).await?;
+        self.keeps_closed_statements(change).await?;
         self.record(current, event).await
     }
 

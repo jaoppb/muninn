@@ -8,9 +8,9 @@ use rusqlite::{Connection, Row, params};
 
 use super::accounts::{currency, invalid, label, uuid};
 use super::sheets::named_cards;
-use crate::adapters::sqlite::refunds;
 use crate::adapters::changes::{Carded, Holder, Posted};
 use crate::adapters::due::CardDays;
+use crate::adapters::sqlite::refunds;
 use crate::application::MonthQuery;
 use crate::domain::{Card, CardId, DueCharge, Tag, TagId};
 
@@ -127,7 +127,7 @@ fn purchases(connection: &Connection, query: MonthQuery) -> rusqlite::Result<Vec
 
 /// The purchase with its refunds.
 fn refunded(connection: &Connection, mut found: Purchase) -> rusqlite::Result<Purchase> {
-    let refunds = refunds::of(connection, &found.key[1])?;
+    let refunds = refunds::of_entry(connection, &found.key[1])?;
     found.posted = found.posted.refunded(refunds);
     Ok(found)
 }

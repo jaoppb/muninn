@@ -14,9 +14,9 @@ use super::support::{Outcome, Split, ensure, run, store};
 const APRIL: &str = "2026-04-10";
 const MAY: &str = "2026-05-10";
 
-fn refunding(amount: i64, on: &str, rule: InstallmentRefund) -> Outcome<Refunding> {
-    let refund = Refunding::new(UuidV7Ids.generate(), date(on)?, brl(amount));
-    Ok(refund.by(rule))
+fn refunding(amount: i64, day: &str, rule: InstallmentRefund) -> Outcome<Refunding> {
+    let refund = Refunding::new(UuidV7Ids.generate(), date(day)?, brl(amount));
+    Ok(refund.ruled_by(rule))
 }
 
 fn total(found: &StatementDetail) -> i64 {
@@ -29,7 +29,9 @@ fn status(found: &StatementDetail) -> StatementStatus {
 
 fn bought(found: &StatementDetail) -> i64 {
     let lines = found.view().lines().purchases().iter();
-    lines.map(|line| line.installment().amount().minor_units()).sum()
+    lines
+        .map(|line| line.installment().amount().minor_units())
+        .sum()
 }
 
 fn credited(found: &StatementDetail) -> Vec<i64> {
@@ -108,7 +110,10 @@ where
     let open = paying.get(APRIL).await?;
     ensure!(received(&open) == 700, "passed on")?;
     ensure!(total(&open) == -700, "the open one")?;
-    ensure!(received(&paying.get(MAY).await?) == 0, "not before it closes")?;
+    ensure!(
+        received(&paying.get(MAY).await?) == 0,
+        "not before it closes"
+    )?;
     let refused = paying.paid(CLOSED_MARCH, pay(1, 1, None)).await;
     ensure!(refused.is_err(), "a payment of nothing owed")
 }

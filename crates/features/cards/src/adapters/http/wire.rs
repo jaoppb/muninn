@@ -30,8 +30,7 @@ pub(super) struct LabelsInput {
     last_four: Option<String>,
 }
 
-/// The fields a body holds that the API does not know. `deny_unknown_fields` does not work with
-/// `flatten`, so they are collected and refused.
+/// The fields a body holds that the API does not know, collected to be refused.
 #[derive(Default, Deserialize)]
 pub(super) struct Unknown(Map<String, Value>);
 
@@ -52,6 +51,7 @@ pub(super) struct RegisterHead {
     installment_refund: Option<InstallmentRefundKey>,
 }
 
+// No `flatten` nests below: its fields would be left over in `Unknown`.
 /// A new credit card.
 #[derive(Deserialize, ToSchema)]
 pub(super) struct RegisterCardBody {
@@ -66,7 +66,6 @@ pub(super) struct RegisterCardBody {
     unknown: Unknown,
 }
 
-// No other `flatten` nests in here: its fields would be left over in `Unknown`.
 /// The limit and nominal statement days of a new card.
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -201,8 +200,8 @@ impl RegisterCardBody {
         let drawn = icon(self.head.icon.as_deref())?;
         let tinted = color(self.head.color.as_deref())?;
         let rule = self.head.installment_refund.map(Into::into);
-        let registration = Registration::from(details).drawn(drawn).tinted(tinted);
-        Ok(registration.refunding(rule.unwrap_or_default()))
+        let drawn = Registration::from(details).drawn(drawn).tinted(tinted);
+        Ok(drawn.refunding(rule.unwrap_or_default()))
     }
 }
 

@@ -37,6 +37,12 @@ fn to_cards(error: EntriesPortError) -> CardsPortError {
     }
 }
 
+/// What a card that cannot be read means for a refund's rule.
+fn without_rule(refusal: CardRefusal) -> Result<InstallmentRefund, EntriesPortError> {
+    let gone = absent(refusal)?;
+    gone.ok_or_else(|| EntriesPortError::Failed("the card is gone".into()))
+}
+
 impl<C: CardCharges> Spending for EntrySpending<C> {
     async fn spent(&self, query: SpendingQuery) -> Result<Money, CardsPortError> {
         let key = query.key();
@@ -58,11 +64,11 @@ impl<C: CardCharges> Spending for EntrySpending<C> {
 fn refunding(refund: &Refund) -> Refunding {
     let registration = refund.registration();
     let details = registration.details();
-    let id = RefundRef::from(Uuid::from(registration.refund_id()));
-    let refunding = Refunding::new(id, details.date(), details.amount().money());
-    refunding
+    let reference = RefundRef::from(Uuid::from(registration.refund_id()));
+    let found = Refunding::new(reference, details.date(), details.amount().money());
+    found
         .posted_on(details.posted())
-        .by(details.terms().rule())
+        .ruled_by(details.terms().rule())
 }
 
 /// An expense as a statement lists it.
@@ -121,10 +127,7 @@ impl CardStandings for BookStandings {
         let found = self.cards().get(card_key(owner, card)).await;
         let found = match found {
             Ok(found) => found,
-            Err(refusal) => {
-                let gone = absent::<InstallmentRefund>(refusal)?;
-                return gone.ok_or_else(|| EntriesPortError::Failed("the card is gone".into()));
-            }
+            Err(refusal) => return without_rule(refusal),
         };
         Ok(found.card().installment_refund())
     }

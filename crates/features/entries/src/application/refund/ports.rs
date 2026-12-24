@@ -139,6 +139,5 @@ pub trait RefundRepository: Send + Sync + 'static {
     ) -> impl Future<Output = Result<Option<EntryKey>, PortError>> + Send;
 
     /// Appends the event, unless the stream moved.
-    fn record(&self, change: RefundChange)
-    -> impl Future<Output = Result<(), WriteError>> + Send;
+    fn record(&self, change: RefundChange) -> impl Future<Output = Result<(), WriteError>> + Send;
 }

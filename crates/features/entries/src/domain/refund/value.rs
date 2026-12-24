@@ -172,21 +172,26 @@ impl Refund {
 /// What the refunds that count add up to on a purchase.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Refunded {
-    minor_units: i128,
+    sum: Sum,
     first: CalendarDate,
 }
+
+/// Minor units of the currency of the purchase, wide enough to add without overflow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Sum(i128);
 
 impl Refunded {
     /// `minor_units` refunded, the earliest on `first`.
     #[must_use]
     pub const fn new(minor_units: i128, first: CalendarDate) -> Self {
-        Self { minor_units, first }
+        let sum = Sum(minor_units);
+        Self { sum, first }
     }
 
     /// The sum, in the currency of the purchase.
     #[must_use]
     pub const fn minor_units(self) -> i128 {
-        self.minor_units
+        self.sum.0
     }
 
     /// The earliest date of them.

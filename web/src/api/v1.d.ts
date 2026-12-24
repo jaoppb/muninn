@@ -1763,7 +1763,8 @@ export interface components {
         /** @description An income. */
         IncomeResource: components["schemas"]["PostingFields"] & components["schemas"]["IncomeDescriptionFields"] & components["schemas"]["StandingFields"];
         /**
-         * @description What a refund does to the installments of a purchase that are not on closed statements:
+         * @description What a refund does to the installments that are not on closed statements.
+         *
          *     `credit` leaves them and credits the whole refund, `cancel_last` and `cancel_next` remove or
          *     reduce the last or the next ones first, `spread` takes the same amount off each.
          * @enum {string}
@@ -1794,11 +1795,7 @@ export interface components {
             product?: string | null;
         };
         /** @description What a statement is made of. */
-        Lines: {
-            /** @description The line carried from the statement before, zero without one. */
-            carried: components["schemas"]["MoneyAmount"];
-            /** @description The credit left over from the statement before, zero without one. */
-            carriedCredit: components["schemas"]["MoneyAmount"];
+        Lines: components["schemas"]["Received"] & {
             payments: components["schemas"]["PaymentResource"][];
             /** @description The installments billed; one wholly cancelled by a refund is not listed. */
             purchases: components["schemas"]["PurchaseResource"][];
@@ -2195,6 +2192,13 @@ export interface components {
             date: string;
             /** @description The expense. */
             id: string;
+        };
+        /** @description What a statement receives from the one before. */
+        Received: {
+            /** @description The line carried, zero without one. */
+            carried: components["schemas"]["MoneyAmount"];
+            /** @description The credit left over, zero without one. */
+            carriedCredit: components["schemas"]["MoneyAmount"];
         };
         /** @description What it says. */
         RefundFields: {

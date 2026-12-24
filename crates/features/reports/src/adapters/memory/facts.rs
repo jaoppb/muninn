@@ -194,11 +194,7 @@ fn tags_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<Tag> {
 }
 
 /// The installments of one purchase due in the month.
-fn due_of(
-    held: &Held,
-    query: MonthQuery,
-    posted: &Posted,
-) -> Result<Vec<DueCharge>, MoneyError> {
+fn due_of(held: &Held, query: MonthQuery, posted: &Posted) -> Result<Vec<DueCharge>, MoneyError> {
     let carded = posted.card();
     let found = carded.and_then(|carded| {
         let card_id = CreditCardId::from(Uuid::from(carded.card()));

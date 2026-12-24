@@ -1,16 +1,16 @@
 //! The JSON of requests and responses about refunds.
 
+use std::borrow::Borrow;
+
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
-use muninn_shared::http::{
-    ErrorCode, Failure, InstallmentRefundKey, MoneyAmount, MoneyInput,
-};
-use serde::{Deserialize, Serialize};
+use muninn_shared::http::{ErrorCode, Failure, InstallmentRefundKey, MoneyAmount, MoneyInput};
+use serde::{Deserialize, Serialize, Serializer};
 use utoipa::ToSchema;
 
 use super::super::wire::item_id;
-use crate::application::{RefundProfile, RefundValues};
-use crate::domain::{Amount, EntryId, EntryState, Note, RefundId};
+use crate::application::{RefundDraft, RefundProfile, RefundValues};
+use crate::domain::{Amount, EntryState, Note, RefundId};
 
 /// The values of a refund, as sent.
 #[derive(Deserialize, ToSchema)]
@@ -75,14 +75,31 @@ impl ValuesInput {
     }
 }
 
+/// The refund a registration creates.
+pub(super) struct Asked {
+    refund_id: RefundId,
+    draft: RefundDraft,
+}
+
+impl Asked {
+    pub(super) const fn refund_id(&self) -> RefundId {
+        self.refund_id
+    }
+
+    pub(super) fn draft(self) -> RefundDraft {
+        self.draft
+    }
+}
+
 impl RegisterRefundBody {
-    /// The refund's id, the purchase's and the values.
-    pub(super) fn asked(&self) -> Result<(RefundId, EntryId, RefundValues), Failure> {
+    /// The refund's id and what it refunds.
+    pub(super) fn asked(&self) -> Result<Asked, Failure> {
         let invalid = |field| ErrorCode::InvalidRequest.naming(field);
         let refund_id = item_id(&self.refund_id).ok_or_else(|| invalid("id"))?;
         let expense = item_id(&self.expense_id);
         let expense = expense.ok_or_else(|| invalid("expenseId"))?;
-        Ok((refund_id, expense, self.values.values()?))
+        let draft = RefundDraft::new(expense, self.values.values()?);
+        Ok(Asked { refund_id, draft })
     }
 }
 
@@ -91,9 +108,11 @@ impl RegisterRefundBody {
 #[serde(rename_all = "camelCase")]
 pub(super) struct RefundIdentity {
     #[serde(rename = "id")]
-    refund_id: String,
-    expense_id: String,
-    card_id: String,
+    refund: String,
+    #[serde(rename = "expenseId")]
+    expense: String,
+    #[serde(rename = "cardId")]
+    card: String,
 }
 
 /// What it says.
@@ -108,6 +127,10 @@ pub(super) struct RefundFields {
     note: Option<String>,
 }
 
+fn voided<S: Serializer>(state: impl Borrow<EntryState>, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.serialize_bool(*state.borrow() == EntryState::Voided)
+}
+
 /// Where it stands.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -116,7 +139,9 @@ pub(super) struct RefundStanding {
     /// recorded when the former had closed by then.
     statement_closing_date: String,
     /// A voided refund counts nowhere.
-    voided: bool,
+    #[serde(rename = "voided", serialize_with = "voided")]
+    #[schema(value_type = bool)]
+    state: EntryState,
     version: u64,
 }
 
@@ -147,14 +172,14 @@ impl RefundResource {
         let registration = found.refund().registration();
         Self {
             identity: RefundIdentity {
-                refund_id: registration.refund_id().to_string(),
-                expense_id: found.purchase().entry_id().to_string(),
-                card_id: registration.card().to_string(),
+                refund: registration.refund_id().to_string(),
+                expense: found.purchase().entry_id().to_string(),
+                card: registration.card().to_string(),
             },
             fields: fields(found),
             standing: RefundStanding {
                 statement_closing_date: closing.to_string(),
-                voided: found.refund().state() == EntryState::Voided,
+                state: found.refund().state(),
                 version: found.version().get().get(),
             },
         }

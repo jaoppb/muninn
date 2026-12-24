@@ -11788,7 +11788,7 @@
       },
       "InstallmentRefundKey": {
         "type": "string",
-        "description": "What a refund does to the installments of a purchase that are not on closed statements:\n`credit` leaves them and credits the whole refund, `cancel_last` and `cancel_next` remove or\nreduce the last or the next ones first, `spread` takes the same amount off each.",
+        "description": "What a refund does to the installments that are not on closed statements.\n\n`credit` leaves them and credits the whole refund, `cancel_last` and `cancel_next` remove or\nreduce the last or the next ones first, `spread` takes the same amount off each.",
         "enum": [
           "credit",
           "cancel_last",
@@ -11851,44 +11851,41 @@
         }
       },
       "Lines": {
-        "type": "object",
-        "description": "What a statement is made of.",
-        "required": [
-          "purchases",
-          "refunds",
-          "carriedCredit",
-          "carried",
-          "payments"
-        ],
-        "properties": {
-          "carried": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "The line carried from the statement before, zero without one."
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Received"
           },
-          "carriedCredit": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "The credit left over from the statement before, zero without one."
-          },
-          "payments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PaymentResource"
-            }
-          },
-          "purchases": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PurchaseResource"
-            },
-            "description": "The installments billed; one wholly cancelled by a refund is not listed."
-          },
-          "refunds": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RefundLineResource"
+          {
+            "type": "object",
+            "required": [
+              "purchases",
+              "refunds",
+              "payments"
+            ],
+            "properties": {
+              "payments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PaymentResource"
+                }
+              },
+              "purchases": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PurchaseResource"
+                },
+                "description": "The installments billed; one wholly cancelled by a refund is not listed."
+              },
+              "refunds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RefundLineResource"
+                }
+              }
             }
           }
-        }
+        ],
+        "description": "What a statement is made of."
       },
       "LocaleTag": {
         "type": "string",
@@ -13344,6 +13341,24 @@
           }
         ],
         "description": "The installment of a purchase that is on a statement."
+      },
+      "Received": {
+        "type": "object",
+        "description": "What a statement receives from the one before.",
+        "required": [
+          "carriedCredit",
+          "carried"
+        ],
+        "properties": {
+          "carried": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The line carried, zero without one."
+          },
+          "carriedCredit": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The credit left over, zero without one."
+          }
+        }
       },
       "RefundFields": {
         "type": "object",

@@ -65,7 +65,7 @@ impl Lined {
     }
 
     /// The installment on the statement closing on `closing`, if it has one there.
-    pub(super) fn on(&self, closing: CalendarDate) -> Option<StatementPurchase> {
+    pub(super) fn installment_on(&self, closing: CalendarDate) -> Option<StatementPurchase> {
         let mut installments = self.billed.installments().iter();
         let installment = installments.find(|found| found.closing() == closing)?;
         Some(StatementPurchase {

@@ -75,7 +75,7 @@ fn counted(transaction: &Transaction<'_>, target: &Target) -> Result<Option<Post
     };
     let signed = Money::new(signed, columns.currency.parse()?);
     let posted = Posted::new(holder(&columns)?, signed, columns.date.parse()?);
-    let refunds = refunds::of(transaction, &target.entry_id)?;
+    let refunds = refunds::of_entry(transaction, &target.entry_id)?;
     let posted = posted.tagged(tags(transaction, target)?);
     Ok(Some(posted.refunded(refunds)))
 }
@@ -181,7 +181,7 @@ pub(super) fn apply(
     match change {
         EntryChange::Put(posted) => {
             store(transaction, &target, &posted)?;
-            let refunds = refunds::of(transaction, &target.entry_id)?;
+            let refunds = refunds::of_entry(transaction, &target.entry_id)?;
             let posted = posted.refunded(refunds);
             post(transaction, &target.owner, Posting::added(&posted))?;
             Ok(())

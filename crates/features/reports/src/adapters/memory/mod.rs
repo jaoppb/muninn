@@ -6,6 +6,7 @@ mod cards;
 mod details;
 mod facts;
 mod labels;
+mod refunds;
 
 pub use cards::Dated;
 use muninn_core::calendar::Instant;
@@ -24,7 +25,8 @@ use muninn_entries::events::{
 use self::banks::take_bank;
 use self::cards::{Banks, Cards, take_card, take_ledger};
 use self::labels::{changed, relabelled};
-use super::changes::{EntryChange, Posted, entry_change, legs, opening, refund_change};
+use self::refunds::{keeping_refunds, take_refund};
+use super::changes::{EntryChange, Posted, entry_change, legs, opening};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
 
@@ -55,7 +57,6 @@ impl<I: Copy> Stream<I> {
     }
 }
 
-/// An account as its events left it.
 #[derive(Debug, Clone)]
 struct HeldAccount {
     owner: UserId,
@@ -75,7 +76,6 @@ struct HeldEntry {
     posted: Posted,
 }
 
-/// An entry id is unique within its stream type only.
 #[derive(Debug, PartialEq, Eq, Hash)]
 struct EntryRef {
     stream_type: &'static str,
@@ -88,7 +88,6 @@ struct HeldTransfer {
     legs: [Posted; 2],
 }
 
-/// A payment id is unique within its card only.
 #[derive(Debug, PartialEq, Eq, Hash)]
 struct PaymentRef {
     card_id: CreditCardId,
@@ -101,7 +100,7 @@ struct HeldPayment {
     posted: Posted,
 }
 
-/// What moves a balance and no total, a voided one being gone, and the days of each card.
+/// What moves a balance and no total, voided ones gone, and the days of each card.
 #[derive(Debug, Default)]
 struct Moves {
     transfers: HashMap<TransferId, HeldTransfer>,
@@ -215,9 +214,7 @@ impl MemoryMonths {
             stream_type: ExpenseKind::STREAM_TYPE,
             entry_id: stream.id_in_slice.into(),
         };
-        if let Some(entry) = self.held().entries.get_mut(&key) {
-            entry.posted.take_refund(refund_change(event));
-        }
+        take_refund(&mut self.held(), &key, event);
     }
 
     /// Takes an event of an entry.
@@ -231,13 +228,9 @@ impl MemoryMonths {
         };
         let owner = stream.owner;
         let mut held = self.held();
-        match entry_change(event) {
-            EntryChange::Put(posted) => {
-                let kept = held.entries.get(&key);
-                let kept = kept.map_or_else(Vec::new, |entry| entry.posted.refunds().to_vec());
-                let posted = posted.refunded(kept);
-                held.entries.insert(key, HeldEntry { owner, posted })
-            }
+        let change = keeping_refunds(&held, &key, entry_change(event));
+        match change {
+            EntryChange::Put(posted) => held.entries.insert(key, HeldEntry { owner, posted }),
             EntryChange::Void => held.entries.remove(&key),
         };
     }

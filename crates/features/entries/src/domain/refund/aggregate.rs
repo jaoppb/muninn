@@ -30,6 +30,32 @@ pub enum RefundError {
     Voided,
 }
 
+fn alone(refund: &Refund) -> Refunded {
+    let details = refund.registration().details();
+    let minor_units = i128::from(details.amount().money().minor_units());
+    Refunded::new(minor_units, details.date())
+}
+
+fn added(one: Refunded, other: Refunded) -> Refunded {
+    let minor_units = one.minor_units().saturating_add(other.minor_units());
+    Refunded::new(minor_units, one.first().min(other.first()))
+}
+
+/// A purchase as it was and as it would be.
+struct Change<'posting> {
+    before: &'posting Posting,
+    after: &'posting Posting,
+}
+
+impl Change<'_> {
+    fn keeps(&self, refunded: Refunded) -> bool {
+        let held = self.before.paid_from() == self.after.paid_from();
+        let dated = self.after.date() <= refunded.first();
+        let billed = i128::from(self.after.amount().money().minor_units());
+        held && dated && refunded.minor_units() <= billed
+    }
+}
+
 /// Every refund of one purchase, voided ones too.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Refunds(Vec<Refund>);
@@ -59,35 +85,23 @@ impl Refunds {
         let others = self
             .active()
             .filter(|found| Some(found.registration().refund_id()) != except);
-        others.fold(None, |sum, found| {
-            let details = found.registration().details();
-            let minor_units = i128::from(details.amount().money().minor_units());
-            let (held, first) = sum.map_or((0, details.date()), |sum: Refunded| {
-                (sum.minor_units(), sum.first().min(details.date()))
-            });
-            Some(Refunded::new(held.saturating_add(minor_units), first))
-        })
+        others.map(alone).reduce(added)
     }
 
-    /// Whether `asked` more, besides all but `except`, stays within what `bought` bills.
+    /// What of `bought` is left to refund, besides `except`.
     #[must_use]
-    pub fn fits(&self, bought: Amount, asked: Amount, except: Option<RefundId>) -> bool {
+    pub fn left_of(&self, bought: Amount, except: Option<RefundId>) -> i128 {
         let others = self.refunded(except).map_or(0, Refunded::minor_units);
-        let asked = i128::from(asked.money().minor_units());
-        others.saturating_add(asked) <= i128::from(bought.money().minor_units())
+        i128::from(bought.money().minor_units()).saturating_sub(others)
     }
 
     /// Whether the purchase may change from `before` to `after`: the card stays, no refund is
     /// dated before it and no more is refunded than it bills.
     #[must_use]
     pub fn allows(&self, before: &Posting, after: &Posting) -> bool {
-        let Some(refunded) = self.refunded(None) else {
-            return true;
-        };
-        let held = before.paid_from() == after.paid_from();
-        let dated = after.date() <= refunded.first();
-        let billed = i128::from(after.amount().money().minor_units());
-        held && dated && refunded.minor_units() <= billed
+        let change = Change { before, after };
+        self.refunded(None)
+            .is_none_or(|refunded| change.keeps(refunded))
     }
 
     fn register(&mut self, registration: &Registration) -> Result<(), RefundError> {
@@ -105,6 +119,11 @@ impl Refunds {
         active.then_some(found).ok_or(RefundError::Voided)
     }
 
+    fn restate(&mut self, refund_id: RefundId, details: &RefundDetails) -> Result<(), RefundError> {
+        self.counting(refund_id)?.restate(details.clone());
+        Ok(())
+    }
+
     /// These after `event`.
     ///
     /// # Errors
@@ -113,9 +132,7 @@ impl Refunds {
     pub fn after(mut self, event: &RefundEvent) -> Result<Self, RefundError> {
         match event {
             RefundEvent::Registered(registration) => self.register(registration)?,
-            RefundEvent::Amended(refund_id, details) => {
-                self.counting(*refund_id)?.restate(details.clone());
-            }
+            RefundEvent::Amended(refund_id, details) => self.restate(*refund_id, details)?,
             RefundEvent::Voided(refund_id) => self.counting(*refund_id)?.void(),
         }
         Ok(self)

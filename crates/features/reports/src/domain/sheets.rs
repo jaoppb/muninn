@@ -111,8 +111,11 @@ struct Payments(Vec<Paid>);
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Bills {
     shares: Shares,
-    owed: Vec<Money>,
+    owed: Amounts,
 }
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Amounts(Vec<Money>);
 
 /// What one statement is made of and what was paid on it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -148,7 +151,7 @@ impl Sheet {
 
     /// Adds `amount` to what is owed on it, below zero for a credit.
     pub fn owe(&mut self, amount: Money) {
-        self.bought.owed.push(amount);
+        self.bought.owed.0.push(amount);
     }
 
     /// Puts a carried line on it.
@@ -170,7 +173,7 @@ impl Sheet {
     /// The amounts that add up to what is owed, without the carried lines.
     #[must_use]
     pub fn owed(&self) -> &[Money] {
-        &self.bought.owed
+        &self.bought.owed.0
     }
 
     /// The lines carried into it.

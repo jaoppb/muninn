@@ -1,11 +1,10 @@
 //! The uniform error body: a stable `code` plus parameters, never prose.
 
+mod response;
+
 use std::collections::BTreeMap;
 
-use axum::Json;
-use axum::http::header::RETRY_AFTER;
-use axum::http::{HeaderValue, StatusCode};
-use axum::response::{IntoResponse, Response};
+use axum::http::StatusCode;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -238,21 +237,5 @@ impl From<ErrorCode> for ErrorBody {
             params: BTreeMap::new(),
             wait: None,
         }
-    }
-}
-
-impl IntoResponse for ErrorBody {
-    fn into_response(self) -> Response {
-        let wait = self.wait;
-        let mut response = (self.code.status(), Json(self)).into_response();
-        let retry = wait.map(|seconds| (RETRY_AFTER, HeaderValue::from(seconds)));
-        response.headers_mut().extend(retry);
-        response
-    }
-}
-
-impl IntoResponse for ErrorCode {
-    fn into_response(self) -> Response {
-        ErrorBody::from(self).into_response()
     }
 }

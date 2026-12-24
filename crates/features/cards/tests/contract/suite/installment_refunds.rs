@@ -37,7 +37,10 @@ async fn a_rule_is_changed<R: Cards>(book: Book<R>) -> Outcome<()> {
     let changed = book
         .change_installment_refund(edit(&first), InstallmentRefund::CancelLast)
         .await?;
-    ensure!(rule_of(&changed) == InstallmentRefund::CancelLast, "not changed")?;
+    ensure!(
+        rule_of(&changed) == InstallmentRefund::CancelLast,
+        "not changed"
+    )?;
     ensure!(book.get(first.key()).await? == changed, "not stored")
 }
 
@@ -74,7 +77,10 @@ async fn a_stale_or_foreign_change_is_refused<R: Cards>(book: Book<R>) -> Outcom
         first.version(),
     );
     let foreign = book.change_installment_refund(other, rule).await;
-    ensure!(matches!(foreign, Err(CardRefusal::Unknown)), "another's card")
+    ensure!(
+        matches!(foreign, Err(CardRefusal::Unknown)),
+        "another's card"
+    )
 }
 
 macro_rules! contract {

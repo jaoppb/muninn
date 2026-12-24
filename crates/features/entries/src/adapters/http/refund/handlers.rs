@@ -56,9 +56,10 @@ pub(super) async fn register(
     caller: Caller,
     body: Result<Json<RegisterRefundBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let (refund_id, expense, values) = read(body)?.asked()?;
+    let asked_for = read(body)?.asked()?;
+    let refund_id = asked_for.refund_id();
     let asked = request(&caller, refund_id);
-    let found = service.register(asked, expense, values).await;
+    let found = service.register(asked, asked_for.draft()).await;
     let found = found.map_err(|error| refusal(&error))?;
     let location = format!("{API_BASE}/refunds/{refund_id}");
     let headers = AppendHeaders([(header::LOCATION, location)]);
@@ -121,9 +122,9 @@ pub(super) async fn amend(
     body: Result<Json<AmendRefundBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let (edit, seen) = target.seen(body.version)?;
-    let found = service.amend(edit, body.values.values()?).await;
-    let found = found.map_err(|error| refused(&error, seen))?;
+    let seen = target.seen(body.version)?;
+    let found = service.amend(seen.edit(), body.values.values()?).await;
+    let found = found.map_err(|error| refused(&error, seen.precondition()))?;
     answer(&service, &found).await
 }
 
@@ -159,8 +160,8 @@ pub(super) async fn void(
     body: Result<Json<RefundVersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let (edit, seen) = target.seen(body.version)?;
-    let found = service.void(edit).await;
-    let found = found.map_err(|error| refused(&error, seen))?;
+    let seen = target.seen(body.version)?;
+    let found = service.void(seen.edit()).await;
+    let found = found.map_err(|error| refused(&error, seen.precondition()))?;
     answer(&service, &found).await
 }

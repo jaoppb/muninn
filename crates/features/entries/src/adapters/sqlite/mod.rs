@@ -22,10 +22,10 @@ pub use entry::{
     SqliteListing,
 };
 pub use interest::{INTEREST_TAG_CHOSEN, InterestCodec, SqliteInterest};
-pub use refund::{REFUND_TYPES, RefundCodec, RefundsReadModel};
 pub use kinds::{
     PlaceCodec, PlacesReadModel, SourceCodec, SourcesReadModel, SqliteKind, TagCodec, TagsReadModel,
 };
+pub use refund::{REFUND_TYPES, RefundCodec, RefundsReadModel};
 
 use crate::application::{Busy, PortError};
 use crate::domain::{PlaceKind, SourceKind, TagKind};

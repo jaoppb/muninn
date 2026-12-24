@@ -108,16 +108,25 @@ impl Spent {
     }
 }
 
+fn refunded_by(found: &Purchase, refunding: Refunding) -> Purchase {
+    let drafted = Purchase::drafted(found.expense_id(), found.date(), found.amount());
+    let drafted = drafted.in_installments(found.plan());
+    drafted
+        .refunded(vec![refunding])
+        .with(found.detail().clone())
+}
+
 impl Spent {
+    fn restate_latest(&self, refunding: Refunding) {
+        let mut held = self.1.lock().unwrap_or_else(PoisonError::into_inner);
+        let latest = held.first().cloned();
+        let restated = latest.map(|found| refunded_by(&found, refunding));
+        held.splice(..restated.iter().len(), restated);
+    }
+
     /// Refunds the latest purchase recorded.
     pub(super) fn refunded(&self, refunding: Refunding) {
-        let mut held = self.1.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(found) = held.first_mut() {
-            let refunds = vec![refunding];
-            let drafted = Purchase::drafted(found.expense_id(), found.date(), found.amount());
-            let drafted = drafted.in_installments(found.plan()).refunded(refunds);
-            *found = drafted.with(found.detail().clone());
-        }
+        self.restate_latest(refunding);
         self.0
             .fetch_sub(refunding.amount().minor_units(), Ordering::SeqCst);
     }

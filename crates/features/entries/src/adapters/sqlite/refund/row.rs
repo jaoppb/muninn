@@ -8,7 +8,7 @@ use muninn_core::ids::UserId;
 use muninn_core::money::{InstallmentRefund, Money};
 use rusqlite::{Connection, Row, params};
 
-use crate::application::CardQuery;
+use crate::application::{CardQuery, RefundStream};
 use crate::domain::{
     Amount, CardId, EntryId, EntryKey, Note, Refund, RefundDetails, RefundEvent, RefundId,
     RefundTerms, Refunds, Registration,
@@ -75,7 +75,7 @@ fn folded(events: &[RefundEvent]) -> rusqlite::Result<Refunds> {
 fn selected(
     connection: &Connection,
     filter: &str,
-    row: [String; 2],
+    row: &[String; 2],
 ) -> rusqlite::Result<Vec<Stored>> {
     let query = format!("{SELECT} WHERE owner_id = ?1 AND {filter} = ?2 ORDER BY refund_id");
     let mut statement = connection.prepare(&query)?;
@@ -87,15 +87,15 @@ fn selected(
 pub(in crate::adapters::sqlite) fn of_purchase(
     connection: &Connection,
     purchase: EntryKey,
-) -> rusqlite::Result<(Refunds, Option<StreamVersion>)> {
+) -> rusqlite::Result<RefundStream> {
     let row = [
         purchase.owner().to_string(),
         purchase.entry_id().to_string(),
     ];
-    let found = selected(connection, "expense_id", row)?;
+    let found = selected(connection, "expense_id", &row)?;
     let version = found.first().map(|stored| stored.version);
     let events: Vec<_> = found.into_iter().flat_map(|stored| stored.events).collect();
-    Ok((folded(&events)?, version))
+    Ok(RefundStream::new(folded(&events)?, version))
 }
 
 /// The refunds that count on the purchases of a card, by purchase.
@@ -105,7 +105,7 @@ pub(in crate::adapters::sqlite) fn of_card(
 ) -> rusqlite::Result<HashMap<EntryId, Vec<Refund>>> {
     let row = [query.owner().to_string(), query.card().to_string()];
     let mut by_purchase: HashMap<EntryId, Vec<Refund>> = HashMap::new();
-    for stored in selected(connection, "card_id", row)? {
+    for stored in selected(connection, "card_id", &row)? {
         let refunds = folded(&stored.events)?;
         let counting = refunds.active().cloned();
         by_purchase

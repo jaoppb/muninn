@@ -25,10 +25,16 @@ struct MoneyV1 {
 }
 
 #[derive(Serialize, Deserialize)]
-struct DetailsV1 {
-    value: MoneyV1,
+struct DaysV1 {
     date: String,
     posted_on: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct DetailsV1 {
+    value: MoneyV1,
+    #[serde(flatten)]
+    days: DaysV1,
     installment_refund: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     note: Option<String>,
@@ -62,8 +68,10 @@ fn stored(details: &RefundDetails) -> DetailsV1 {
             minor_units: money.minor_units(),
             currency: money.currency().code().to_owned(),
         },
-        date: details.date().to_string(),
-        posted_on: details.posted().to_string(),
+        days: DaysV1 {
+            date: details.date().to_string(),
+            posted_on: details.posted().to_string(),
+        },
         installment_refund: details.terms().rule().code().to_owned(),
         note: details.terms().note().map(|note| note.as_str().to_owned()),
     }
@@ -76,8 +84,8 @@ fn read(record: DetailsV1) -> Result<RefundDetails, Cause> {
     let rule = rule.ok_or("unknown installment refund")?;
     let note = record.note.map(|text| Note::parse(&text)).transpose()?;
     let terms = RefundTerms::new(rule, note.flatten());
-    let details = RefundDetails::new(amount, record.date.parse()?, terms);
-    Ok(details.posted_on(record.posted_on.parse()?))
+    let details = RefundDetails::new(amount, record.days.date.parse()?, terms);
+    Ok(details.posted_on(record.days.posted_on.parse()?))
 }
 
 fn refund_id(text: &str) -> Result<RefundId, Cause> {
@@ -108,7 +116,8 @@ fn voided(refund: RefundId) -> Result<Vec<u8>, serde_json::Error> {
 fn decode_registered(json: &[u8]) -> Result<RefundEvent, Cause> {
     let record: RegisteredV1 = serde_json::from_slice(json)?;
     let card = CardId::from(Uuid::parse_str(&record.card_id)?);
-    let registration = Registration::new(refund_id(&record.refund_id)?, card, read(record.details)?);
+    let registration =
+        Registration::new(refund_id(&record.refund_id)?, card, read(record.details)?);
     Ok(RefundEvent::Registered(registration))
 }
 

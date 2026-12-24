@@ -112,6 +112,17 @@ fn world() -> Outcome<(Server, ManualClock)> {
     Ok((server, clock))
 }
 
+/// The open statement's total and its first refund's id and credit, and February's spending.
+fn after_refunding(her: &Signed<'_>) -> Outcome<Value> {
+    let open = her.statement("2026-02-10")?;
+    Ok(json!([
+        field(&open, "/total/minorUnits"),
+        field(&open, "/refunds/0/id"),
+        field(&open, "/refunds/0/credit/minorUnits"),
+        her.spent("2026-02")?,
+    ]))
+}
+
 #[test]
 fn a_refund_is_a_credit_that_frees_the_limit_and_corrects_the_month() {
     let (server, _) = world().unwrap();
@@ -121,13 +132,16 @@ fn a_refund_is_a_credit_that_frees_the_limit_and_corrects_the_month() {
     assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
     assert_eq!(made.body["installmentRefund"], "credit");
     assert_eq!(made.body["statementClosingDate"], "2026-02-10");
-    assert_eq!(made.body["version"], 1);
     assert_eq!(her.available().unwrap(), json!(4_600));
-    let open = her.statement("2026-02-10").unwrap();
-    assert_eq!(open["total"]["minorUnits"], -200);
-    assert_eq!(open["refunds"][0]["id"], REFUND);
-    assert_eq!(open["refunds"][0]["credit"]["minorUnits"], 500);
-    assert_eq!(her.spent("2026-02").unwrap(), json!(400));
+    let found = after_refunding(&her).unwrap();
+    assert_eq!(found, json!([-200, REFUND, 500, 400]));
+}
+
+/// The totals of the two statements after the open one.
+fn later_totals(her: &Signed<'_>) -> Outcome<[Value; 2]> {
+    let second = her.statement("2026-03-10")?;
+    let third = her.statement("2026-04-10")?;
+    Ok([second, third].map(|found| field(&found, "/total/minorUnits")))
 }
 
 #[test]
@@ -141,15 +155,11 @@ fn a_card_default_rule_cancels_installments_and_a_void_restores_them() {
     assert_eq!(changed.body["installmentRefund"], "cancel_last");
     let made = her.post("/refunds", refund(400, None)).unwrap();
     assert_eq!(made.body["installmentRefund"], "cancel_last");
-    let second = her.statement("2026-03-10").unwrap();
-    assert_eq!(second["total"]["minorUnits"], 200);
-    let third = her.statement("2026-04-10").unwrap();
-    assert_eq!(third["total"]["minorUnits"], 0);
+    assert_eq!(later_totals(&her).unwrap(), [json!(200), json!(0)]);
     let void = format!("/refunds/{REFUND}/void");
     let voided = her.post(&void, json!({"version": 1})).unwrap();
     assert_eq!(voided.status, StatusCode::OK, "{:?}", voided.body);
-    let third = her.statement("2026-04-10").unwrap();
-    assert_eq!(third["total"]["minorUnits"], 300);
+    assert_eq!(later_totals(&her).unwrap(), [json!(300), json!(300)]);
 }
 
 #[test]

@@ -9,9 +9,9 @@ use muninn_core::money::{Currency, Money};
 use muninn_entries::adapters::memory::{MemoryPlaces, MemorySources, MemoryTags};
 use muninn_entries::adapters::memory_entries::{MemoryExpenses, MemoryIncomes};
 use muninn_entries::adapters::sqlite::{
-    ExpensesReadModel, IncomesReadModel, MIGRATIONS, PlacesReadModel, RefundsReadModel, SourcesReadModel,
-    SqliteExpenses, SqliteFlows, SqliteIncomes, SqlitePlaces, SqliteSources, SqliteTags,
-    TagsReadModel,
+    ExpensesReadModel, IncomesReadModel, MIGRATIONS, PlacesReadModel, RefundsReadModel,
+    SourcesReadModel, SqliteExpenses, SqliteFlows, SqliteIncomes, SqlitePlaces, SqliteSources,
+    SqliteTags, TagsReadModel,
 };
 use muninn_entries::application::{
     AccountFlows, AccountStanding, EntryBook, EntryRefusal, EntryRepository, EntryRequest,

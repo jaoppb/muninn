@@ -1,11 +1,13 @@
 //! Refunds of card purchases in the month view: the purchase's month is corrected, and the
 //! statements and the charges due follow the card's rules.
 
+use muninn_core::Uuid;
 use muninn_core::money::InstallmentRefund;
-use muninn_entries::events::RefundEvent;
+use muninn_entries::events::{RefundEvent, RefundId};
 use muninn_reports::domain::{MonthReport, Section};
 
-use super::scene::{Scene, brl, cards, refunded, scene, spent_by_tag};
+use super::scene::{Scene, brl, cards, scene, spent_by_tag};
+use super::scene_refunds::refunded;
 use super::support::{Outcome, World, both};
 
 async fn section_of(scene: &Scene, month: &str) -> Outcome<MonthReport> {
@@ -31,83 +33,112 @@ fn statements(found: &Section) -> Vec<i64> {
 async fn a_refund_corrects_the_month_of_the_purchase(world: World) -> Outcome<()> {
     let scene = scene(world).await?;
     let tag = scene.tags[0];
-    let (entry, _) = scene.bought((300, "2026-03-05"), &[tag], 1).await?;
+    let (entry, _) = scene.bought((300, "2026-03-05", 1), &[tag]).await?;
     scene
-        .refund(entry, (100, "2026-04-05"), InstallmentRefund::Credit)
+        .refund(entry, (100, "2026-04-05", InstallmentRefund::Credit))
         .await?;
     let report = section_of(&scene, "2026-03").await?;
     let march = brl(&report)?;
-    assert_eq!(spent(march), 200);
-    assert_eq!(spent_by_tag(march, tag), Some(200));
-    assert_eq!(cards(march.detail().by_card()), [200]);
     let april = section_of(&scene, "2026-04").await?;
-    assert_eq!(spent(brl(&april)?), 0);
+    let found = (spent(march), spent_by_tag(march, tag), spent(brl(&april)?));
+    assert_eq!(found, (200, Some(200), 0));
+    assert_eq!(cards(march.detail().by_card()), [200]);
     Ok(())
 }
 
 async fn an_amended_or_voided_refund_is_taken_back(world: World) -> Outcome<()> {
     let scene = scene(world).await?;
-    let (entry, details) = scene.bought((300, "2026-03-05"), &[], 1).await?;
+    let (entry, details) = scene.bought((300, "2026-03-05", 1), &[]).await?;
+    let refund = refunded_then_amended(&scene, entry).await?;
+    // Amending the purchase keeps its refunds.
+    scene.amends(entry, details).await?;
+    let found = before_and_after_voiding(&scene, entry, refund).await?;
+    assert_eq!(found, (50, 300));
+    Ok(())
+}
+
+/// A refund of 100 amended to 250.
+async fn refunded_then_amended(scene: &Scene, entry: Uuid) -> Outcome<RefundId> {
     let rule = InstallmentRefund::Credit;
-    let refund = scene.refund(entry, (100, "2026-03-06"), rule).await?;
+    let refund = scene.refund(entry, (100, "2026-03-06", rule)).await?;
     let amended = refunded((250, "2026-03-06"), rule)?;
     scene
         .refunds(entry, RefundEvent::Amended(refund, amended))
         .await?;
-    // Amending the purchase keeps its refunds.
-    scene.amends(entry, details).await?;
-    let report = section_of(&scene, "2026-03").await?;
-    assert_eq!(spent(brl(&report)?), 50);
+    Ok(refund)
+}
+
+/// What March spent with the refund, and once it is voided.
+async fn before_and_after_voiding(
+    scene: &Scene,
+    entry: Uuid,
+    refund: RefundId,
+) -> Outcome<(i64, i64)> {
+    let before = spent_in_march(scene).await?;
     scene.refunds(entry, RefundEvent::Voided(refund)).await?;
-    let report = section_of(&scene, "2026-03").await?;
-    assert_eq!(spent(brl(&report)?), 300);
-    Ok(())
+    Ok((before, spent_in_march(scene).await?))
+}
+
+async fn spent_in_march(scene: &Scene) -> Outcome<i64> {
+    let report = section_of(scene, "2026-03").await?;
+    Ok(spent(brl(&report)?))
 }
 
 async fn a_wholly_refunded_purchase_charges_no_card(world: World) -> Outcome<()> {
     let scene = scene(world).await?;
-    let (entry, _) = scene.bought((300, "2026-03-05"), &[], 1).await?;
+    let (entry, _) = scene.bought((300, "2026-03-05", 1), &[]).await?;
     scene
-        .refund(entry, (300, "2026-03-06"), InstallmentRefund::Credit)
+        .refund(entry, (300, "2026-03-06", InstallmentRefund::Credit))
         .await?;
     let report = section_of(&scene, "2026-03").await?;
     let march = brl(&report)?;
-    assert_eq!(spent(march), 0);
-    assert!(march.detail().by_card().is_empty());
-    assert!(statements(march).is_empty());
+    let carded = cards(march.detail().by_card());
+    let found = (spent(march), carded, statements(march));
+    assert_eq!(found, (0, Vec::new(), Vec::new()));
     Ok(())
+}
+
+/// The totals of the statements due in each month.
+async fn totals_due(scene: &Scene, months: [&str; 3]) -> Outcome<Vec<Vec<i64>>> {
+    let mut found = Vec::new();
+    for month in months {
+        found.push(owed_in(scene, month).await?.1);
+    }
+    Ok(found)
+}
+
+/// What the card charges and the statements total in the month.
+async fn owed_in(scene: &Scene, month: &str) -> Outcome<(i64, Vec<i64>)> {
+    let report = section_of(scene, month).await?;
+    let found = brl(&report)?;
+    Ok((due(found), statements(found)))
 }
 
 async fn cancelled_installments_leave_the_charges_due(world: World) -> Outcome<()> {
     let scene = scene(world).await?;
-    let (entry, _) = scene.bought((900, "2026-03-05"), &[], 3).await?;
-    scene
-        .refund(entry, (400, "2026-03-15"), InstallmentRefund::CancelLast)
-        .await?;
-    for (month, expected) in [("2026-03", 300), ("2026-04", 200), ("2026-05", 0)] {
-        let report = section_of(&scene, month).await?;
-        let found = brl(&report)?;
-        assert_eq!(due(found), expected, "{month}");
-        let listed = (expected > 0).then_some(expected);
-        assert_eq!(statements(found), Vec::from_iter(listed), "{month}");
-    }
+    let (entry, _) = scene.bought((900, "2026-03-05", 3), &[]).await?;
+    let rule = InstallmentRefund::CancelLast;
+    scene.refund(entry, (400, "2026-03-15", rule)).await?;
+    let found = [
+        owed_in(&scene, "2026-03").await?,
+        owed_in(&scene, "2026-04").await?,
+        owed_in(&scene, "2026-05").await?,
+    ];
+    assert_eq!(found, [(300, vec![300]), (200, vec![200]), (0, vec![])]);
     Ok(())
 }
 
 async fn a_negative_statement_passes_its_credit_to_the_next(world: World) -> Outcome<()> {
     let scene = scene(world).await?;
-    let (entry, _) = scene.bought((1_000, "2026-01-05"), &[], 1).await?;
+    let (entry, _) = scene.bought((1_000, "2026-01-05", 1), &[]).await?;
     scene
-        .refund(entry, (1_000, "2026-01-15"), InstallmentRefund::Credit)
+        .refund(entry, (1_000, "2026-01-15", InstallmentRefund::Credit))
         .await?;
-    scene.bought((300, "2026-03-05"), &[], 1).await?;
-    scene.bought((900, "2026-03-15"), &[], 1).await?;
-    let report = section_of(&scene, "2026-02").await?;
-    assert!(statements(brl(&report)?).is_empty());
-    let report = section_of(&scene, "2026-03").await?;
-    assert!(statements(brl(&report)?).is_empty());
-    let report = section_of(&scene, "2026-04").await?;
-    assert_eq!(statements(brl(&report)?), [200]);
+    scene.bought((300, "2026-03-05", 1), &[]).await?;
+    scene.bought((900, "2026-03-15", 1), &[]).await?;
+    let months = ["2026-02", "2026-03", "2026-04"];
+    let found = totals_due(&scene, months).await?;
+    assert_eq!(found, [vec![], vec![], vec![200]]);
     Ok(())
 }
 

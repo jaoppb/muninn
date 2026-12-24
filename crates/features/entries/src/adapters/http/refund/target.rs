@@ -28,6 +28,22 @@ pub(super) fn key(
         .ok_or_else(|| ErrorCode::NotFound.into())
 }
 
+/// A change to make, and how to answer when the refund has moved on.
+pub(super) struct Seen {
+    edit: Amendment,
+    precondition: Precondition,
+}
+
+impl Seen {
+    pub(super) const fn edit(&self) -> Amendment {
+        self.edit
+    }
+
+    pub(super) const fn precondition(&self) -> Precondition {
+        self.precondition
+    }
+}
+
 /// The refund an action is on, and the headers that may state the version it saw.
 pub(super) struct Target {
     request: RefundRequest,
@@ -36,10 +52,10 @@ pub(super) struct Target {
 
 impl Target {
     /// The change the action makes, to the version the body field or `If-Match` states.
-    pub(super) fn seen(&self, body: Option<u64>) -> Result<(Amendment, Precondition), Failure> {
+    pub(super) fn seen(&self, body: Option<u64>) -> Result<Seen, Failure> {
         let precondition = Precondition::stated(body, &self.headers)?;
         let edit = Amendment::new(self.request, precondition.version());
-        Ok((edit, precondition))
+        Ok(Seen { edit, precondition })
     }
 }
 

@@ -63,11 +63,14 @@ fn refunding(row: &Row<'_>) -> rusqlite::Result<Refunding> {
     let rule = InstallmentRefund::parse(&row.get::<_, String>(5)?);
     let rule = rule.ok_or_else(|| invalid(5, "unknown installment refund"))?;
     let found = Refunding::new(refund, parsed(row, 3)?, amount);
-    Ok(found.posted_on(parsed(row, 4)?).by(rule))
+    Ok(found.posted_on(parsed(row, 4)?).ruled_by(rule))
 }
 
 /// The refunds that count of the purchase `entry_id`.
-pub(super) fn of(connection: &Connection, entry_id: &str) -> rusqlite::Result<Vec<Refunding>> {
+pub(super) fn of_entry(
+    connection: &Connection,
+    entry_id: &str,
+) -> rusqlite::Result<Vec<Refunding>> {
     let query = "SELECT refund_id, minor_units, currency, date, posted_on, rule
                  FROM reports_refunds WHERE entry_id = ?1 ORDER BY refund_id";
     let mut statement = connection.prepare(query)?;

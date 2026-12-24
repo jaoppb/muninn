@@ -156,13 +156,17 @@ impl CardQuery {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CardCharge {
     purchase: EntryProfile<ExpenseKind>,
-    refunds: Vec<Refund>,
+    refunds: Refunds,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Refunds(Vec<Refund>);
 
 impl CardCharge {
     /// `purchase`, refunded by `refunds`.
     #[must_use]
     pub const fn new(purchase: EntryProfile<ExpenseKind>, refunds: Vec<Refund>) -> Self {
+        let refunds = Refunds(refunds);
         Self { purchase, refunds }
     }
 
@@ -175,7 +179,7 @@ impl CardCharge {
     /// Its refunds, in the order registered.
     #[must_use]
     pub fn refunds(&self) -> &[Refund] {
-        &self.refunds
+        &self.refunds.0
     }
 }
 

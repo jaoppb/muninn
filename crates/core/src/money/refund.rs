@@ -34,7 +34,7 @@ fn in_order<'part>(
     parts.try_fold(amount, |left, part| drained(part, left))
 }
 
-fn holding(part: &Money) -> bool {
+const fn holding(part: &Money) -> bool {
     part.minor_units() > 0
 }
 
@@ -57,10 +57,7 @@ fn round(parts: &mut [Money], count: NonZeroU16, amount: Money) -> Result<Money,
 
 fn spread(parts: &mut [Money], amount: Money) -> Result<Money, MoneyError> {
     let mut left = amount;
-    while left.minor_units() > 0 {
-        let Some(count) = held(parts) else {
-            break;
-        };
+    while let Some(count) = held(parts).filter(|_| left.minor_units() > 0) {
         left = round(parts, count, left)?;
     }
     Ok(left)

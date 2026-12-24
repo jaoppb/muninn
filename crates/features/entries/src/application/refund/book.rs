@@ -4,154 +4,19 @@ use std::fmt;
 use std::sync::Arc;
 
 use muninn_core::calendar::{CalendarDate, Clock};
-use muninn_core::event_store::{EventContext, StreamVersion};
-use muninn_core::ids::CorrelationId;
-use muninn_core::money::InstallmentRefund;
+use muninn_core::event_store::EventContext;
 use muninn_core::ownership::owned_by;
-use muninn_core::text::Note;
 
-use super::{RefundChange, RefundKey, RefundRefusal, RefundRepository, RefundStream};
-use crate::application::entry::{CardPurchase, CardStandings, EntryRepository};
+use super::bought::{Appending, Bought, Current, Proposed};
+use super::{
+    Amendment, RefundChange, RefundDraft, RefundKey, RefundProfile, RefundRefusal,
+    RefundRepository, RefundRequest, RefundValues,
+};
+use crate::application::entry::{CardPurchase, CardStandings, CardStatement, EntryRepository};
 use crate::application::{PortError, WriteError};
 use crate::domain::{
-    Amount, CardId, EntryId, EntryKey, EntryProfile, EntryState, ExpenseKind, Refund,
-    RefundDetails, RefundError, RefundEvent, RefundTerms, Registration,
+    EntryKey, EntryState, ExpenseKind, RefundDetails, RefundError, RefundEvent, Registration,
 };
-
-/// The request changing a refund, and the request it belongs to.
-#[derive(Debug, Clone, Copy)]
-pub struct RefundRequest {
-    key: RefundKey,
-    correlation: CorrelationId,
-}
-
-impl RefundRequest {
-    /// A request about `key`.
-    #[must_use]
-    pub const fn new(key: RefundKey, correlation: CorrelationId) -> Self {
-        Self { key, correlation }
-    }
-}
-
-/// What the person states about a refund. Without a rule, a new one takes the card's and an
-/// amended one keeps its own.
-#[derive(Debug, Clone)]
-pub struct RefundValues {
-    amount: Amount,
-    date: CalendarDate,
-    rule: Option<InstallmentRefund>,
-    note: Option<Note>,
-}
-
-impl RefundValues {
-    /// `amount` on `date`, with no rule and no note.
-    #[must_use]
-    pub const fn new(amount: Amount, date: CalendarDate) -> Self {
-        Self {
-            amount,
-            date,
-            rule: None,
-            note: None,
-        }
-    }
-
-    /// The same refunding installments by `rule`.
-    #[must_use]
-    pub const fn ruled(mut self, rule: Option<InstallmentRefund>) -> Self {
-        self.rule = rule;
-        self
-    }
-
-    /// The same with `note`.
-    #[must_use]
-    pub fn noted(mut self, note: Option<Note>) -> Self {
-        self.note = note;
-        self
-    }
-
-    fn details(&self, rule: InstallmentRefund) -> RefundDetails {
-        let terms = RefundTerms::new(self.rule.unwrap_or(rule), self.note.clone());
-        RefundDetails::new(self.amount, self.date, terms)
-    }
-}
-
-/// A change to the refund, at the version the person saw.
-#[derive(Debug, Clone, Copy)]
-pub struct Amendment {
-    request: RefundRequest,
-    seen: StreamVersion,
-}
-
-impl Amendment {
-    /// `request` having seen `seen`.
-    #[must_use]
-    pub const fn new(request: RefundRequest, seen: StreamVersion) -> Self {
-        Self { request, seen }
-    }
-}
-
-/// A refund as it stands, and the version of its purchase's refunds.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RefundProfile {
-    purchase: EntryKey,
-    refund: Refund,
-    version: StreamVersion,
-}
-
-impl RefundProfile {
-    /// The purchase it refunds.
-    #[must_use]
-    pub const fn purchase(&self) -> EntryKey {
-        self.purchase
-    }
-
-    /// The refund.
-    #[must_use]
-    pub const fn refund(&self) -> &Refund {
-        &self.refund
-    }
-
-    /// The version an action on it names.
-    #[must_use]
-    pub const fn version(&self) -> StreamVersion {
-        self.version
-    }
-}
-
-/// A refund as read before a change.
-struct Current {
-    purchase: EntryKey,
-    stream: RefundStream,
-    refund: Refund,
-}
-
-/// A card purchase that can be refunded.
-struct Bought {
-    purchase: EntryProfile<ExpenseKind>,
-    card: CardId,
-}
-
-impl Bought {
-    /// Refuses values the purchase cannot take; `except` is the refund being restated.
-    fn takes(
-        &self,
-        stream: &RefundStream,
-        values: &RefundValues,
-        except: Option<&Refund>,
-    ) -> Result<(), RefundRefusal> {
-        let posting = self.purchase.entry().details().posting();
-        let currency = posting.amount().money().currency();
-        let same = values.amount.money().currency() == currency;
-        same.then_some(()).ok_or(RefundRefusal::Currency)?;
-        let after = values.date >= posting.date();
-        after.then_some(()).ok_or(RefundRefusal::BeforePurchase)?;
-        let except = except.map(|found| found.registration().refund_id());
-        let fits = stream
-            .refunds()
-            .fits(posting.amount(), values.amount, except);
-        Ok(fits.then_some(()).ok_or(RefundRefusal::ExceedsPurchase)?)
-    }
-}
 
 /// The refund use cases.
 pub struct RefundBook<R, A> {
@@ -188,12 +53,13 @@ where
     /// [`RefundRefusal::Unknown`] when they have none with this id.
     pub async fn get(&self, key: RefundKey) -> Result<RefundProfile, RefundRefusal> {
         let current = self.current(key).await?;
-        let version = current.stream.version();
-        Ok(RefundProfile {
-            purchase: current.purchase,
-            refund: current.refund,
-            version: version.ok_or(RefundRefusal::Unknown)?,
-        })
+        let version = current.stream().version();
+        let version = version.ok_or(RefundRefusal::Unknown)?;
+        Ok(RefundProfile::new(
+            current.purchase(),
+            current.refund().clone(),
+            version,
+        ))
     }
 
     /// The closing date of the statement the refund is on.
@@ -205,8 +71,8 @@ where
         &self,
         found: &RefundProfile,
     ) -> Result<CalendarDate, RefundRefusal> {
-        let registration = found.refund.registration();
-        let owner = found.purchase.owner();
+        let registration = found.refund().registration();
+        let owner = found.purchase().owner();
         let posted = registration.details().posted();
         let asked = CardPurchase::new(owner, registration.card(), posted);
         let statement = self.cards.statement(asked).await?;
@@ -214,7 +80,7 @@ where
         Ok(statement.closing())
     }
 
-    /// A new refund of the person's card purchase `purchase`.
+    /// A new refund of a card purchase of the person.
     ///
     /// # Errors
     ///
@@ -222,20 +88,21 @@ where
     pub async fn register(
         &self,
         request: RefundRequest,
-        purchase: EntryId,
-        values: RefundValues,
+        draft: RefundDraft,
     ) -> Result<RefundProfile, RefundRefusal> {
-        let taken = self.entries.purchase_of(request.key.refund_id()).await?;
+        let taken = self.entries.purchase_of(request.key().refund_id()).await?;
         taken.is_none().then_some(()).ok_or(WriteError::IdTaken)?;
-        let owner = request.key.owner();
-        let bought = self.bought(EntryKey::new(owner, purchase)).await?;
-        let stream = self.entries.refunds(bought.purchase.key()).await?;
-        bought.takes(&stream, &values, None)?;
-        let rule = self.cards.refund_rule(owner, bought.card).await?;
-        let details = values.details(rule).posted_on(self.posted(values.date));
-        let registration = Registration::new(request.key.refund_id(), bought.card, details);
-        let event = RefundEvent::Registered(registration);
-        self.recorded(request, (bought.purchase.key(), stream), event)
+        let owner = request.key().owner();
+        let bought = self.bought(EntryKey::new(owner, draft.purchase())).await?;
+        let stream = self.entries.refunds(bought.purchase().key()).await?;
+        let values = draft.values();
+        let proposed = Proposed::new(values, None);
+        bought.takes(&stream, proposed)?;
+        let rule = self.cards.refund_rule(owner, bought.card()).await?;
+        let details = values.details(rule).posted_on(self.posted(values.date()));
+        let registration = Registration::new(request.key().refund_id(), bought.card(), details);
+        let appending = Appending::new(request, bought.purchase().key(), stream);
+        self.recorded(appending, RefundEvent::Registered(registration))
             .await
     }
 
@@ -251,21 +118,27 @@ where
         values: RefundValues,
     ) -> Result<RefundProfile, RefundRefusal> {
         let current = self.changeable(edit).await?;
-        let bought = self.bought(current.purchase).await?;
-        bought.takes(&current.stream, &values, Some(&current.refund))?;
-        let held = current.refund.registration().details();
-        let posted = if held.date() == values.date {
-            held.posted()
-        } else {
-            self.posted(values.date)
-        };
-        let details = values.details(held.terms().rule()).posted_on(posted);
-        if *held == details {
-            return self.get(edit.request.key).await;
+        let bought = self.bought(current.purchase()).await?;
+        let except = Some(edit.request().key().refund_id());
+        let proposed = Proposed::new(&values, except);
+        bought.takes(current.stream(), proposed)?;
+        let held = current.refund().registration().details();
+        let details = self.restated(held, &values);
+        let changed = (*held != details).then_some(details);
+        let refund = edit.request().key().refund_id();
+        let event = changed.map(|details| RefundEvent::Amended(refund, details));
+        let appending = current.appending(edit.request());
+        match event {
+            Some(event) => self.recorded(appending, event).await,
+            None => self.get(edit.request().key()).await,
         }
-        let event = RefundEvent::Amended(edit.request.key.refund_id(), details);
-        let at = (current.purchase, current.stream);
-        self.recorded(edit.request, at, event).await
+    }
+
+    /// `values` as they replace `held`, which stays posted where it was while its date does.
+    fn restated(&self, held: &RefundDetails, values: &RefundValues) -> RefundDetails {
+        let kept = (held.date() == values.date()).then(|| held.posted());
+        let posted = kept.unwrap_or_else(|| self.posted(values.date()));
+        values.details(held.terms().rule()).posted_on(posted)
     }
 
     /// Stops a refund from counting, for good.
@@ -276,9 +149,9 @@ where
     /// statement.
     pub async fn void(&self, edit: Amendment) -> Result<RefundProfile, RefundRefusal> {
         let current = self.changeable(edit).await?;
-        let event = RefundEvent::Voided(edit.request.key.refund_id());
-        let at = (current.purchase, current.stream);
-        self.recorded(edit.request, at, event).await
+        let event = RefundEvent::Voided(edit.request().key().refund_id());
+        self.recorded(current.appending(edit.request()), event)
+            .await
     }
 
     /// The day that places a refund dated `date`: that day, or today when it is later, so that a
@@ -293,26 +166,23 @@ where
         let purchase = purchase.ok_or(RefundRefusal::Unknown)?;
         let stream = self.entries.refunds(purchase).await?;
         let refund = stream.refunds().find(key.refund_id()).cloned();
-        Ok(Current {
-            purchase,
-            refund: refund.ok_or(RefundRefusal::Unknown)?,
-            stream,
-        })
+        let refund = refund.ok_or(RefundRefusal::Unknown)?;
+        Ok(Current::new(purchase, stream, refund))
     }
 
     /// The refund, if it is at the version seen, counts and its statement is open.
     async fn changeable(&self, edit: Amendment) -> Result<Current, RefundRefusal> {
-        let current = self.current(edit.request.key).await?;
-        let unchanged = current.stream.version() == Some(edit.seen);
+        let current = self.current(edit.request().key()).await?;
+        let unchanged = current.stream().version() == Some(edit.seen());
         unchanged.then_some(()).ok_or(WriteError::Stale)?;
-        let active = current.refund.state() == EntryState::Active;
+        let active = current.refund().state() == EntryState::Active;
         active.then_some(()).ok_or(RefundError::Voided)?;
-        let registration = current.refund.registration();
+        let registration = current.refund().registration();
         let posted = registration.details().posted();
-        let owner = edit.request.key.owner();
+        let owner = edit.request().key().owner();
         let asked = CardPurchase::new(owner, registration.card(), posted);
         let found = self.cards.statement(asked).await?;
-        let closed = found.is_some_and(|statement| statement.is_closed());
+        let closed = found.is_some_and(CardStatement::is_closed);
         (!closed)
             .then_some(current)
             .ok_or(RefundRefusal::StatementClosed)
@@ -325,20 +195,20 @@ where
         active.then_some(()).ok_or(RefundRefusal::ExpenseVoided)?;
         let card = purchase.entry().details().posting().paid_from().card();
         let card = card.ok_or(RefundRefusal::NotACardPurchase)?;
-        Ok(Bought { purchase, card })
+        Ok(Bought::new(purchase, card))
     }
 
     async fn recorded(
         &self,
-        request: RefundRequest,
-        (purchase, stream): (EntryKey, RefundStream),
+        appending: Appending,
         event: RefundEvent,
     ) -> Result<RefundProfile, RefundRefusal> {
-        let actor = request.key.owner();
-        let context = EventContext::new(actor, self.clock.now(), request.correlation);
+        let (request, purchase) = (appending.request(), appending.purchase());
+        let actor = request.key().owner();
+        let context = EventContext::new(actor, self.clock.now(), request.correlation());
         let change = RefundChange::new(purchase, event, context);
-        let change = change.expecting(stream.expected());
+        let change = change.expecting(appending.stream().expected());
         self.entries.record(change).await?;
-        self.get(request.key).await
+        self.get(request.key()).await
     }
 }

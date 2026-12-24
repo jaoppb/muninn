@@ -4,7 +4,8 @@ use muninn_core::money::InstallmentRefund;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-/// What a refund does to the installments of a purchase that are not on closed statements:
+/// What a refund does to the installments that are not on closed statements.
+///
 /// `credit` leaves them and credits the whole refund, `cancel_last` and `cancel_next` remove or
 /// reduce the last or the next ones first, `spread` takes the same amount off each.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]

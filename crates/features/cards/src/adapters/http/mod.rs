@@ -40,6 +40,6 @@ where
         .routes(routes!(actions::edit))
         .routes(routes!(actions::change_icon))
         .routes(routes!(actions::change_color))
-        .routes(routes!(refunding::change_installment_refund))
         .routes(routes!(actions::archive))
+        .merge(refunding::routes())
 }

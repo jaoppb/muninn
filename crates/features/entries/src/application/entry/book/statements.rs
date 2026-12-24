@@ -153,11 +153,11 @@ where
     pub(super) async fn keeps_refunds(
         &self,
         key: EntryKey,
-        before: &EntryDetails<R::Kind>,
-        after: &EntryDetails<R::Kind>,
+        change: &Restated<'_, R::Kind>,
     ) -> Result<(), EntryRefusal> {
         let stream = self.entries.refunds(key).await?;
-        let allowed = stream.refunds().allows(before.posting(), after.posting());
+        let (before, after) = (change.before.posting(), change.after.posting());
+        let allowed = stream.refunds().allows(before, after);
         allowed.then_some(()).ok_or(EntryRefusal::Refunded)
     }
 

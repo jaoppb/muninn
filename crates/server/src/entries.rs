@@ -14,7 +14,7 @@ use muninn_entries::adapters::sqlite::{
     SqliteTags,
 };
 use muninn_entries::application::{
-    EntryBook, EntryList, InterestBook, ItemBook, RefundBook, References,
+    EntryBook, EntryList, InterestBook, ItemBook, References, RefundBook,
 };
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::Store;

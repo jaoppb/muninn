@@ -3,10 +3,12 @@
 use std::sync::Arc;
 
 use axum::Json;
-use axum::extract::State;
 use axum::extract::rejection::JsonRejection;
+use axum::extract::{FromRef, State};
 use axum::response::IntoResponse;
 use muninn_shared::http::{ErrorBody, ErrorCode, Failure};
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
 
 use super::CardService;
 use super::extract::Target;
@@ -15,6 +17,14 @@ use super::resources::{CardResource, answer};
 use super::shown::shown;
 use super::wire::ChangeCardInstallmentRefundBody;
 use crate::application::Edit;
+
+pub(super) fn routes<S>() -> OpenApiRouter<S>
+where
+    S: Clone + Send + Sync + 'static,
+    Arc<CardService>: FromRef<S>,
+{
+    OpenApiRouter::new().routes(routes!(change_installment_refund))
+}
 
 /// Set what refunds of the card's installment purchases do by default. Refunds already
 /// registered keep the rule they were registered with.

@@ -33,14 +33,16 @@ fn refused(error: AppendError) -> WriteError {
 
 impl MemoryRefunds {
     fn purchases(&self) -> MutexGuard<'_, HashMap<RefundId, EntryKey>> {
-        self.purchases.lock().unwrap_or_else(PoisonError::into_inner)
+        self.purchases
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     pub(super) fn purchase_of(&self, refund_id: RefundId) -> Option<EntryKey> {
         self.purchases().get(&refund_id).copied()
     }
 
-    pub(super) async fn of(&self, purchase: EntryKey) -> Result<RefundStream, PortError> {
+    pub(super) async fn stream_of(&self, purchase: EntryKey) -> Result<RefundStream, PortError> {
         let stream = StreamRef::new(purchase.owner(), purchase.entry_id());
         let loaded = match self.events.load(stream).await {
             Err(LoadError::NotFound) => return Ok(RefundStream::default()),
@@ -48,10 +50,7 @@ impl MemoryRefunds {
         };
         let version = loaded.version();
         let folded = Refunds::fold(&loaded.into_events()).map_err(failed)?;
-        Ok(RefundStream::new(
-            folded.unwrap_or_default(),
-            Some(version),
-        ))
+        Ok(RefundStream::new(folded.unwrap_or_default(), Some(version)))
     }
 
     pub(super) async fn record(&self, change: RefundChange) -> Result<(), WriteError> {
@@ -61,10 +60,16 @@ impl MemoryRefunds {
         let stream = StreamRef::new(purchase.owner(), purchase.entry_id());
         let appended = self.events.append(stream, write).await;
         appended.map_err(refused)?;
-        if let RefundEvent::Registered(registration) = change.event() {
-            self.purchases()
-                .insert(registration.refund_id(), purchase);
-        }
+        let registered = registered(change.event()).map(|refund| (refund, purchase));
+        self.purchases().extend(registered);
         Ok(())
+    }
+}
+
+/// The refund an event brings into being.
+const fn registered(event: &RefundEvent) -> Option<RefundId> {
+    match event {
+        RefundEvent::Registered(registration) => Some(registration.refund_id()),
+        RefundEvent::Amended(..) | RefundEvent::Voided(_) => None,
     }
 }
