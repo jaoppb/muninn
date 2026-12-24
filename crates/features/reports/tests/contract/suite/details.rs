@@ -214,3 +214,17 @@ fn each_installment_is_on_its_own_statement() {
 fn a_rebuild_gives_the_same_blocks() {
     both(|world| Box::pin(rebuilt_the_same(world)));
 }
+
+async fn an_archived_card_still_falls_due(world: World) -> Outcome<()> {
+    let scene = scene(world).await?;
+    carried_once(&scene).await?;
+    scene.archives_the_card().await?;
+    let april = due_in(&scene, "2026-04").await?;
+    assert_eq!(april, ["2026-04-20 240 240 Closed"]);
+    Ok(())
+}
+
+#[test]
+fn an_archived_cards_statement_is_still_listed() {
+    both(|world| Box::pin(an_archived_card_still_falls_due(world)));
+}

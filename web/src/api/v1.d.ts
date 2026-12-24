@@ -1521,6 +1521,10 @@ export interface components {
             end: components["schemas"]["MoneyAmount"] | null;
             start: components["schemas"]["MoneyAmount"] | null;
         };
+        /** @description What a month says beside its totals. */
+        MonthBlocks: components["schemas"]["MonthDetail"] & {
+            cardDue: components["schemas"]["MonthDue"];
+        };
         /** @description The same entries by tag. */
         MonthByTag: {
             /** @description The tags with entries in the month, newest first. */
@@ -1539,10 +1543,9 @@ export interface components {
             name: string;
         };
         /** @description The month in one currency. */
-        MonthCurrency: components["schemas"]["CurrencyTotals"] & components["schemas"]["MonthByTag"] & components["schemas"]["MonthDetail"] & {
+        MonthCurrency: components["schemas"]["CurrencyTotals"] & components["schemas"]["MonthByTag"] & components["schemas"]["MonthBlocks"] & {
             /** @description Newest first. */
             accounts: components["schemas"]["MonthAccount"][];
-            cardDue: components["schemas"]["MonthDue"];
         };
         /** @description The blocks of one currency. */
         MonthDetail: components["schemas"]["MonthListed"] & {

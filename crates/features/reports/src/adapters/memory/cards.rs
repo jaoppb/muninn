@@ -88,6 +88,14 @@ impl Cards {
         own.map(|found| found.event).collect()
     }
 
+    fn note(&mut self, stream: Stream<CreditCardId>, event: &LedgerEvent) {
+        self.ledgers.push(Recorded {
+            owner: stream.owner,
+            card_id: stream.id_in_slice,
+            event: *event,
+        });
+    }
+
     pub(super) fn interest_of(&self, owner: UserId) -> Option<TagId> {
         self.interest.get(&owner).copied()
     }
@@ -130,11 +138,7 @@ pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Da
 
 pub(super) fn take_ledger(held: &mut Held, stream: Stream<CreditCardId>, event: &LedgerEvent) {
     let (card_id, owner) = (stream.id_in_slice, stream.owner);
-    held.moves.cards.ledgers.push(Recorded {
-        owner,
-        card_id,
-        event: *event,
-    });
+    held.moves.cards.note(stream, event);
     let keyed = |payment_id| PaymentRef {
         card_id,
         payment_id,

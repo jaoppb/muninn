@@ -100,6 +100,13 @@ pub(super) struct MonthCurrency {
     by_tag: MonthByTag,
     /// Newest first.
     accounts: Vec<MonthAccount>,
+    #[serde(flatten)]
+    blocks: MonthBlocks,
+}
+
+/// What a month says beside its totals.
+#[derive(Serialize, ToSchema)]
+pub(super) struct MonthBlocks {
     #[serde(rename = "cardDue")]
     due: MonthDue,
     #[serde(flatten)]
@@ -208,8 +215,10 @@ impl TryFrom<&Section> for MonthCurrency {
             totals: section.totals().try_into()?,
             by_tag: section.by_tag().into(),
             accounts: section.accounts().iter().map(MonthAccount::from).collect(),
-            due: section.due().into(),
-            detail: section.detail().into(),
+            blocks: MonthBlocks {
+                due: section.due().into(),
+                detail: section.detail().into(),
+            },
         })
     }
 }

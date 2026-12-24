@@ -27,6 +27,11 @@ impl Purchased {
     pub(super) const fn new(date: CalendarDate, tags: Vec<TagId>, parts: Vec<Money>) -> Self {
         Self { date, tags, parts }
     }
+
+    /// `part` of it, with its tags.
+    fn share(&self, part: Money) -> Share {
+        Share::new(self.tags.clone(), part)
+    }
 }
 
 /// What the events of one card left.
@@ -76,6 +81,10 @@ fn sheet(sheets: &mut Sheets, closing: CalendarDate) -> &mut Sheet {
     sheets.entry(closing).or_insert_with(|| Sheet::new(closing))
 }
 
+fn bill(sheets: &mut Sheets, closing: CalendarDate, share: Share) {
+    sheet(sheets, closing).buy(share);
+}
+
 fn carried_of(payment: &Payment) -> Result<Option<Carried>, MoneyError> {
     let carry = payment.settlement().carry();
     carry
@@ -93,9 +102,7 @@ impl Told<'_> {
     fn place(&self, sheets: &mut Sheets, found: &Purchased) {
         let closings = self.history.closings_after(found.date);
         let billed = found.parts.iter().zip(closings);
-        billed.for_each(|(part, closing)| {
-            sheet(sheets, closing).buy(Share::new(found.tags.clone(), *part));
-        });
+        billed.for_each(|(part, closing)| bill(sheets, closing, found.share(*part)));
     }
 
     fn settle(&self, sheets: &mut Sheets, payment: &Payment) -> Result<(), MoneyError> {

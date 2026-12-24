@@ -38,6 +38,10 @@ fn registration() -> Outcome<CardDetails> {
 
 async fn register(person: &Person, card: Uuid) -> Outcome<()> {
     let event = CardEvent::Registered(registration()?);
+    tell(person, card, event).await
+}
+
+async fn tell(person: &Person, card: Uuid, event: CardEvent) -> Outcome<()> {
     let key = CreditCardId::from(card);
     match &person.world {
         World::Memory(months) => {
@@ -122,6 +126,10 @@ impl Scene {
         let posting = found.posting().in_installments(plan);
         let description = found.description().clone();
         self.record(EntryDetails::new(posting, description)).await
+    }
+
+    pub(super) async fn archives_the_card(&self) -> Outcome<()> {
+        tell(&self.person, self.card, CardEvent::Archived).await
     }
 
     pub(super) async fn pays_by_pix(&self, minor_units: i64, date: &str) -> Outcome<()> {

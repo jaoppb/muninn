@@ -9804,6 +9804,25 @@
           }
         }
       },
+      "MonthBlocks": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthDetail"
+          },
+          {
+            "type": "object",
+            "required": [
+              "cardDue"
+            ],
+            "properties": {
+              "cardDue": {
+                "$ref": "#/components/schemas/MonthDue"
+              }
+            }
+          }
+        ],
+        "description": "What a month says beside its totals."
+      },
       "MonthByTag": {
         "type": "object",
         "description": "The same entries by tag.",
@@ -9864,13 +9883,12 @@
             "$ref": "#/components/schemas/MonthByTag"
           },
           {
-            "$ref": "#/components/schemas/MonthDetail"
+            "$ref": "#/components/schemas/MonthBlocks"
           },
           {
             "type": "object",
             "required": [
-              "accounts",
-              "cardDue"
+              "accounts"
             ],
             "properties": {
               "accounts": {
@@ -9879,9 +9897,6 @@
                   "$ref": "#/components/schemas/MonthAccount"
                 },
                 "description": "Newest first."
-              },
-              "cardDue": {
-                "$ref": "#/components/schemas/MonthDue"
               }
             }
           }
