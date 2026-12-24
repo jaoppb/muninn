@@ -4,12 +4,12 @@ use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
 use muninn_core::money::Money;
-use muninn_shared::http::{LookResource, MoneyAmount, etag};
+use muninn_shared::http::{LookResource, MoneyAmount, Timestamp, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::application::LinkedBank;
-use crate::domain::{BankState, CardProfile, CardState, CreditCardId, ProductKey};
+use crate::domain::{BankState, CardProfile, CreditCardId, ProductKey};
 
 /// Which card it is.
 #[derive(Serialize, ToSchema)]
@@ -32,16 +32,10 @@ pub(super) struct CardBankResource {
     name: String,
     #[serde(flatten)]
     look: LookResource,
-    #[serde(rename = "archived", serialize_with = "bank_archived")]
-    #[schema(value_type = bool)]
-    state: BankState,
-}
-
-fn bank_archived<S: serde::Serializer>(
-    state: impl std::borrow::Borrow<BankState>,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    serializer.serialize_bool(*state.borrow() == BankState::Archived)
+    /// When it was archived, `null` while it is not.
+    #[serde(rename = "archivedAt")]
+    #[schema(required = true)]
+    archived_at: Option<Timestamp>,
 }
 
 /// A card product of its bank.
@@ -72,27 +66,14 @@ pub(super) struct CardTerms {
     due_day: u8,
 }
 
-/// Serializes the state as the boolean `archived`.
-mod archived_flag {
-    use serde::Serializer;
-
-    use crate::domain::CardState;
-
-    pub(super) fn serialize<S: Serializer>(
-        state: impl std::borrow::Borrow<CardState>,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bool(*state.borrow() == CardState::Archived)
-    }
-}
-
 /// Where the card stands.
 #[derive(Serialize, ToSchema)]
 pub(super) struct CardStanding {
-    /// An archived card keeps its history and takes no change.
-    #[serde(rename = "archived", serialize_with = "archived_flag::serialize")]
-    #[schema(value_type = bool)]
-    state: CardState,
+    /// When it was archived, `null` while it is not. An archived card keeps its history and takes
+    /// no change.
+    #[serde(rename = "archivedAt")]
+    #[schema(required = true)]
+    archived_at: Option<Timestamp>,
     version: u64,
 }
 
@@ -136,7 +117,10 @@ fn bank_resource(bank: &LinkedBank) -> CardBankResource {
         bank_id: bank.bank_id().to_string(),
         name: bank.title().as_str().to_owned(),
         look: bank.look().into(),
-        state: bank.state(),
+        archived_at: match bank.state() {
+            BankState::Active => None,
+            BankState::Archived(since) => Some(since.into()),
+        },
     }
 }
 
@@ -176,7 +160,7 @@ impl From<&Shown> for CardResource {
                 due_day: details.cycle().due().get(),
             },
             standing: CardStanding {
-                state: profile.card().state(),
+                archived_at: profile.archived_at().map(Timestamp::from),
                 version: profile.version().get().get(),
             },
             available: shown.available.into(),

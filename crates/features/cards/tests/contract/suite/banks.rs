@@ -1,5 +1,6 @@
 //! What both repositories must do with the bank, product and digits of a card.
 
+use muninn_core::calendar::Instant;
 use muninn_cards::adapters::memory::MemoryCards;
 use muninn_cards::adapters::sqlite::SqliteCards;
 use muninn_cards::application::{BankProblem, CardRefusal, Cards, LinkedBank, PageQuery};
@@ -36,7 +37,7 @@ fn kept<R>(cards: &Timed<R>, owner: UserId, key: &str) -> LinkedBank {
 }
 
 fn archive<R>(cards: &Timed<R>, owner: UserId, bank: &LinkedBank) {
-    let archived = bank.clone().standing(BankState::Archived);
+    let archived = bank.clone().standing(BankState::Archived(Instant::from_unix_millis(5)));
     cards.banks.0.keep(owner, archived);
 }
 

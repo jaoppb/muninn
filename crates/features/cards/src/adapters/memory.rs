@@ -1,10 +1,12 @@
 //! The in-memory fake of [`Cards`]: queries fold the in-memory events.
 
 use std::cmp::Reverse;
+use std::collections::HashMap;
 use std::fmt;
 use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{
     Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
     NonEmpty, StreamRef, StreamWrite,
@@ -25,8 +27,15 @@ use crate::domain::{
 pub struct MemoryCards {
     events: MemoryEventStream<CreditCard>,
     registered: Arc<Mutex<Vec<CardKey>>>,
-    cycles: Arc<Mutex<Vec<Recorded>>>,
+    history: Arc<Mutex<History>>,
     ledgers: MemoryLedgers,
+}
+
+/// What the events say that folding them does not keep: when.
+#[derive(Default)]
+struct History {
+    cycles: Vec<Recorded>,
+    archived: HashMap<CreditCardId, Instant>,
 }
 
 /// The days of one card from a day on.
@@ -85,23 +94,32 @@ impl MemoryCards {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn cycle_changes(&self) -> MutexGuard<'_, Vec<Recorded>> {
-        self.cycles.lock().unwrap_or_else(PoisonError::into_inner)
+    fn history(&self) -> MutexGuard<'_, History> {
+        self.history.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Notes the closing day a stored event gives the card.
+    /// Notes the closing day a stored event gives the card, and when it was archived.
     fn note(&self, change: &CardChange) {
-        let found = recorded(change);
-        self.cycle_changes().extend(found);
+        let card_id = change.key().card_id();
+        let at = change.context().occurred_at();
+        let mut history = self.history();
+        history.cycles.extend(recorded(change));
+        let before = history.archived.remove(&card_id);
+        let since = change.event().archival(before, at);
+        history.archived.extend(since.map(|since| (card_id, since)));
     }
 
     async fn folded(&self, key: CardKey) -> Result<Option<CardProfile>, PortError> {
         let stream = StreamRef::new(key.owner(), key.card_id());
         match self.events.load(stream).await {
             Err(LoadError::NotFound) => Ok(None),
-            other => other
-                .map_err(failed)
-                .and_then(|stream| profile(key, stream)),
+            other => {
+                let found = other
+                    .map_err(failed)
+                    .and_then(|stream| profile(key, stream))?;
+                let since = self.history().archived.get(&key.card_id()).copied();
+                Ok(found.map(|found| found.since(since)))
+            }
         }
     }
 }
@@ -153,7 +171,7 @@ impl Cards for MemoryCards {
         &self,
         card_id: CreditCardId,
     ) -> impl Future<Output = Result<CycleHistory, PortError>> + Send {
-        let every = self.cycle_changes().clone().into_iter();
+        let every = self.history().cycles.clone().into_iter();
         let own = every.filter(|found| found.card_id == card_id);
         ready(Ok(CycleHistory::new(
             own.map(|found| found.change).collect(),

@@ -2,7 +2,7 @@
 
 use muninn_banks::application::{Asking as BanksAsking, BankRefusal, Request, WriteError};
 use muninn_banks::domain::{
-    BankId as SavedBankId, BankProfile, BankState as SavedState, KnownBank,
+    BankId as SavedBankId, BankProfile, KnownBank,
 };
 use muninn_cards::application::{Asking, CardBanks, LinkedBank, LinkedProduct, PortError};
 use muninn_cards::domain::{BankId, BankState, BankTitle, ProductKey};
@@ -37,10 +37,9 @@ fn products(found: &BankProfile) -> Result<Vec<LinkedProduct>, PortError> {
 fn linked(found: &BankProfile) -> Result<LinkedBank, PortError> {
     let bank_id = BankId::from(Uuid::from(found.key().bank_id()));
     let title = BankTitle::new(found.name().as_str().to_owned());
-    let state = match found.state() {
-        SavedState::Active => BankState::Active,
-        SavedState::Archived => BankState::Archived,
-    };
+    let state = found
+        .archived_at()
+        .map_or(BankState::Active, BankState::Archived);
     let bank = LinkedBank::new(bank_id, title).drawn(found.icon());
     let bank = bank.tinted(found.color());
     let bank = bank.tinted(found.color());

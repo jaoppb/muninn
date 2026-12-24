@@ -1,5 +1,6 @@
 //! The credit card aggregate. What it owes is not part of it.
 
+use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::event_store::Aggregate;
 use muninn_core::icon::Icon;
@@ -29,6 +30,17 @@ pub enum CardEvent {
     IconChanged(Option<Icon>),
     /// It got another color, or none.
     ColorChanged(Option<Color>),
+}
+
+impl CardEvent {
+    /// Since when a card is archived once this happened at `at`, having been since `before`.
+    #[must_use]
+    pub const fn archival(&self, before: Option<Instant>, at: Instant) -> Option<Instant> {
+        match self {
+            Self::Archived => Some(at),
+            _ => before,
+        }
+    }
 }
 
 /// A history that cannot be folded, or a change the card refuses.

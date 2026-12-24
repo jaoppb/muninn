@@ -1,5 +1,6 @@
 //! A credit card as read back.
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::StreamVersion;
 use muninn_core::ids::UserId;
 use muninn_core::ownership::Owned;
@@ -45,13 +46,32 @@ pub struct CardProfile {
     key: CardKey,
     card: CreditCard,
     version: StreamVersion,
+    archived_at: Option<Instant>,
 }
 
 impl CardProfile {
     /// The card `key` at `version`.
     #[must_use]
     pub const fn new(key: CardKey, card: CreditCard, version: StreamVersion) -> Self {
-        Self { key, card, version }
+        Self {
+            key,
+            card,
+            version,
+            archived_at: None,
+        }
+    }
+
+    /// The same card, archived since `archived_at`.
+    #[must_use]
+    pub const fn since(mut self, archived_at: Option<Instant>) -> Self {
+        self.archived_at = archived_at;
+        self
+    }
+
+    /// When it was archived, `None` while it is not.
+    #[must_use]
+    pub const fn archived_at(&self) -> Option<Instant> {
+        self.archived_at
     }
 
     /// Which card, of whom.

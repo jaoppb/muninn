@@ -1,5 +1,6 @@
 //! What both repositories must do with one card.
 
+use muninn_core::calendar::Instant;
 use muninn_cards::application::{CardRefusal, Cards, PageQuery, WriteError};
 use muninn_cards::domain::{CardError, CardProfile};
 use muninn_shared::store::read_models::Selection;
@@ -51,6 +52,8 @@ async fn the_same_values_again_record_nothing<R: Cards>(book: Book<R>) -> Outcom
 async fn an_archived_card_is_readable_and_final<R: Cards>(book: Book<R>) -> Outcome<()> {
     let registered = register(&book, user(), "Roxinho").await?;
     let closed = book.archive(edit(&registered)).await?;
+    let since = Some(Instant::from_unix_millis(1_000));
+    ensure!(closed.archived_at() == since, "not dated")?;
     ensure!(book.get(registered.key()).await? == closed, "not read")?;
     archived(&book.edit(edit(&closed), details("Black")?).await)?;
     archived(&book.archive(edit(&closed)).await)
