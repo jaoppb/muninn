@@ -115,7 +115,8 @@ function PaidWithCard({ state }: { state: EntryForm }): VNode {
       value={card?.id ?? ""}
       onChange={(cardId): void => draft.change(() => ({ cardId }))}
       error={none ? t("entry.no_card") : problems.errors.card}
-      disabled={none || status !== "ready" || fixed(state)}
+      // With no card it looks as drawn, not dimmed; there is just nothing to open.
+      disabled={status !== "ready" || fixed(state)}
     />
   );
 }

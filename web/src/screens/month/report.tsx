@@ -38,8 +38,8 @@ function Breakdowns(props: Props): VNode {
   const [reading, setReading] = useState<Reading>("spent");
   return (
     <>
-      {several ? <CurrencyName section={section} /> : null}
       {props.due ? <Due section={section} month={month} heading={heading} /> : null}
+      {several ? <CurrencyName section={section} /> : null}
       <Readings section={section} reading={reading} onChange={setReading} heading={heading} />
       <div class="grid items-start gap-3 xl:grid-cols-[26.25rem_minmax(0,1fr)]">
         <ByTag

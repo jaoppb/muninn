@@ -94,8 +94,9 @@ function Control(props: Props & { described: ControlProps }): VNode {
         value={value}
         disabled={disabled}
         class={`${frame} cursor-pointer text-left focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent-graphic aria-invalid:outline-2 aria-invalid:-outline-offset-1 aria-invalid:outline-danger-solid disabled:bg-bg-subtle disabled:text-text-secondary`}
-        onClick={listbox.toggle}
-        onKeyDown={listbox.onKeyDown}
+        // An empty list has nothing to open.
+        onClick={options.length === 0 ? undefined : listbox.toggle}
+        onKeyDown={options.length === 0 ? undefined : listbox.onKeyDown}
         onBlur={listbox.close}
       >
         {selected?.icon}

@@ -7,21 +7,27 @@ import { columns } from "./layout.ts";
 
 const leftRows = ["1", "2"];
 const rightRows = ["1", "2", "3", "4", "5"];
+// A narrow page is drawn with four.
+const narrowRows = 4;
 
 function Skeletons(): VNode {
   return (
     <LoadingRegion>
-      <div class={columns}>
+      <div class={`${columns} gap-6`}>
         <div class="flex flex-col gap-3">
           <SkeletonCard />
           {leftRows.map((row) => (
-            <SkeletonRow key={row} />
+            <div key={row} class="hidden lg:block">
+              <SkeletonRow />
+            </div>
           ))}
         </div>
         <div class="flex flex-col gap-3">
           <SkeletonCard />
-          {rightRows.map((row) => (
-            <SkeletonRow key={row} />
+          {rightRows.map((row, index) => (
+            <div key={row} class={index < narrowRows ? "" : "hidden lg:block"}>
+              <SkeletonRow />
+            </div>
           ))}
         </div>
       </div>
