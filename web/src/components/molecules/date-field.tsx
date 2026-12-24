@@ -16,6 +16,8 @@ interface Props {
   value: string | undefined;
   // `undefined` while the text is not a date; the text stays for the person to fix.
   onChange: (value: string | undefined) => void;
+  // What was typed or picked, to tell an empty field from a wrong one.
+  onText?: (text: string) => void;
   error?: string | undefined;
   disabled?: boolean;
   // The edge of the field the calendar lines up with: `start` in a column at the left of a dialog,
@@ -24,7 +26,7 @@ interface Props {
 }
 
 function Input({ described, ...props }: Props & { described: ControlProps }): VNode {
-  const { value, onChange, disabled = false } = props;
+  const { value, onChange, onText, disabled = false } = props;
   const { locale, t } = useI18n();
   const [text, setText] = useTypedText(value, locale, {
     parse: parseTypedDate,
@@ -40,6 +42,7 @@ function Input({ described, ...props }: Props & { described: ControlProps }): VN
       disabled={disabled}
       onInput={(event): void => {
         setText(event.currentTarget.value);
+        onText?.(event.currentTarget.value);
         onChange(parseTypedDate(event.currentTarget.value, locale));
       }}
       onBlur={(): void => {
@@ -65,7 +68,7 @@ function useShown(open: boolean) {
 
 // Typed in the locale's order, or picked from the calendar.
 function DateField(props: Props): VNode {
-  const { label, value, onChange, error, disabled = false, align = "end" } = props;
+  const { label, value, onChange, onText, error, disabled = false, align = "end" } = props;
   const { t } = useI18n();
   const popup = useDisclosure();
   const shown = useShown(popup.open);
@@ -95,6 +98,7 @@ function DateField(props: Props): VNode {
                 value={value}
                 focusOnOpen={true}
                 onSelect={(date): void => {
+                  onText?.(date);
                   onChange(date);
                   popup.close();
                 }}

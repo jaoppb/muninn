@@ -20,7 +20,7 @@ const expense = (id: string, more: Record<string, unknown> = {}) => ({
   placeId: "p",
   note: null,
   tagIds: ["t"],
-  method: null,
+  method: { type: "pix" },
   voided: false,
   version: 1,
   ...more,

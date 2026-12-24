@@ -7,6 +7,8 @@ type NewExpense = Schemas["RegisterExpenseBody"];
 type NewIncome = Schemas["RegisterIncomeBody"];
 type ExpenseChange = Schemas["AmendExpenseBody"];
 type IncomeChange = Schemas["AmendIncomeBody"];
+type NewTransfer = Schemas["RegisterTransferBody"];
+type TransferChange = Schemas["AmendTransferBody"];
 
 interface Listed extends Named {
   archived: boolean;
@@ -18,9 +20,6 @@ interface Page {
 }
 
 const pageSize = 100;
-
-// Stopgap: the API needs a payment method and the form cannot ask for one before #41.
-const unchosenMethod = { type: "pix" } as const;
 
 // The form's values as an expense names what paid it: always an account here (#42 adds cards).
 function paidByAccount<Posting extends { accountId: string }>({ accountId, ...rest }: Posting) {
@@ -67,9 +66,18 @@ function registerIncome(api: Api, body: NewIncome): Promise<Outcome<unknown>> {
   return api.send((http) => http.POST("/incomes", { body }));
 }
 
+function amendTransfer(api: Api, id: string, body: TransferChange): Promise<Outcome<unknown>> {
+  return api.send((http) => http.POST("/transfers/{id}/amend", { params: { path: { id } }, body }));
+}
+
+function registerTransfer(api: Api, body: NewTransfer): Promise<Outcome<unknown>> {
+  return api.send((http) => http.POST("/transfers", { body }));
+}
+
 export {
   amendExpense,
   amendIncome,
+  amendTransfer,
   type Catalog,
   createNamed,
   type Listed,
@@ -77,5 +85,5 @@ export {
   paidByAccount,
   registerExpense,
   registerIncome,
-  unchosenMethod,
+  registerTransfer,
 };

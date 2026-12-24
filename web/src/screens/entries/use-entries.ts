@@ -4,10 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { Api } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
 import { type Filters, searchOf } from "./filters.ts";
-import { anyEntry, type Entry, listEntries } from "./requests.ts";
+import { anyEntry, type Item, listEntries } from "./requests.ts";
 
 interface Loaded {
-  readonly items: readonly Entry[];
+  readonly items: readonly Item[];
   readonly next: string | null;
   readonly pages: number;
   // With nothing listed: whether anything was ever recorded.
@@ -44,7 +44,7 @@ async function find(api: Api, filters: Filters, pages: number): Promise<Listing>
   if (read.items.length > 0) {
     return { status: "ready", ...read };
   }
-  const any = await anyEntry(api);
+  const any = await anyEntry(api, filters.tab);
   return any.ok
     ? { status: "ready", ...read, recorded: any.data.items.length > 0 }
     : { status: "failed" };

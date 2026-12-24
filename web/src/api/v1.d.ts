@@ -2754,7 +2754,7 @@ export interface operations {
                 to?: string;
                 /** @description With any of these tags. */
                 tagId?: string[];
-                /** @description `active` when absent, or `voided`. */
+                /** @description `active` when absent, `voided`, or `all` for both. */
                 state?: string;
                 /** @description Found in the note, ignoring case, accents and extra spaces. */
                 search?: string;
@@ -7854,7 +7854,7 @@ export interface operations {
                 accountId?: string[];
                 /** @description With any of these tags. */
                 tagId?: string[];
-                /** @description `active` when absent, or `voided`. */
+                /** @description `active` when absent, `voided`, or `all` for both. */
                 state?: string;
                 /** @description Found in the note, ignoring case, accents and extra spaces. */
                 search?: string;

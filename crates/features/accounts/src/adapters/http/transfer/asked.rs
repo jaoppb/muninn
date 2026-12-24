@@ -57,6 +57,7 @@ fn state(text: &str) -> Option<ListedState> {
     match text {
         "active" => Some(ListedState::Active),
         "voided" => Some(ListedState::Voided),
+        "all" => Some(ListedState::All),
         _ => None,
     }
 }

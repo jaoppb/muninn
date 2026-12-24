@@ -55,7 +55,7 @@ function Sheet({ filters, names, onChange, onClose }: Props & { onClose: () => v
       <div class="flex flex-col gap-3">
         <FilterFields filters={draft} names={names} onChange={setDraft} />
         <Button onClick={(): void => apply(draft)}>{t("entries.apply")}</Button>
-        <Button variant="secondary" onClick={(): void => apply(cleared)}>
+        <Button variant="secondary" onClick={(): void => apply({ ...cleared, tab: filters.tab })}>
           {t("entries.clear_filters")}
         </Button>
       </div>
@@ -78,7 +78,11 @@ function FilterBar(props: Props): VNode {
             type: "text",
             name: "search",
             autocomplete: "off",
-            placeholder: t("entries.search_placeholder"),
+            placeholder: t(
+              props.filters.tab === "transfers"
+                ? "transfers.search_placeholder"
+                : "entries.search_placeholder",
+            ),
             maxLength: longestSearch,
           }}
         />

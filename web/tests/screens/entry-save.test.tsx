@@ -18,6 +18,7 @@ import {
   type,
 } from "./entry-support.tsx";
 import { answer, open, refusal, status, user } from "./support.tsx";
+import { pick } from "./transfers-support.tsx";
 
 const unavailable = 503;
 const invalid = 422;
@@ -42,7 +43,7 @@ describe("adding an expense", () => {
     await ready();
 
     expect(document.activeElement).toBe(field("Amount"));
-    expect(field("Account").value).toBe("a");
+    expect(field("Paid with").value).toBe("a");
     expect(await violations(container)).toEqual([]);
   });
 
@@ -100,9 +101,8 @@ describe("the account of an entry", () => {
     remember("b");
     await add({ "GET /accounts": page([main, savings]) });
     await fill();
-    expect(field("Account").value).toBe("b");
-    type(field("Account"), "a");
-    field("Account").dispatchEvent(new Event("change", { bubbles: true }));
+    expect(field("Paid with").value).toBe("b");
+    pick("Paid with", "Conta corrente");
 
     press("Save");
 
@@ -115,7 +115,7 @@ describe("the account of an entry", () => {
     await add({ "GET /accounts": page([main, savings]) });
     await ready();
 
-    expect(field("Account").value).toBe("");
+    expect(field("Paid with").value).toBe("");
   });
 });
 
@@ -123,8 +123,7 @@ describe("saving and adding another", () => {
   it("keeps the date and account and clears the rest", async () => {
     const { sent } = await add({ "GET /accounts": page([main, savings]) });
     await ready();
-    type(field("Account"), "b");
-    field("Account").dispatchEvent(new Event("change", { bubbles: true }));
+    pick("Paid with", "Poupança");
     type(field("Date"), "01/05/2026");
     await fill();
     await choose("Tags", "merc");
@@ -134,7 +133,7 @@ describe("saving and adding another", () => {
     expect(await screen.findByText("Expense saved")).toBeTruthy();
     await waitFor(() => expect(field("Amount").value).toBe(""));
     expect(field("Date").value).toBe("01/05/2026");
-    expect(field("Account").value).toBe("b");
+    expect(field("Paid with").value).toBe("b");
     expect(picker("Place").value).toBe("");
     expect(screen.queryByRole("button", { name: "Remove tag mercado" })).toBeNull();
     await vi.waitFor(() => expect(document.activeElement).toBe(field("Amount")));
