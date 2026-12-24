@@ -61,8 +61,11 @@ const errorsPtBr = {
   "error.method_not_accepted": "Esta forma de pagamento não pode ser usada aqui.",
   "error.same_account": "Escolha duas contas diferentes.",
   "error.transfer_voided": "Esta transferência foi anulada e não pode mais mudar.",
-  "error.statement_open": "Esta fatura ainda não fechou, então não pode ser paga.",
-  "error.payment_before_closing": "O pagamento não pode ter data anterior ao fechamento da fatura.",
+  "error.statement_open": "Antes do fechamento, só a fatura aberta atual pode ser paga.",
+  "error.payment_date_outside_statement":
+    "Informe uma data do início da fatura até hoje. Um pagamento datado a partir do fechamento exige a fatura fechada.",
+  "error.carry_before_closing":
+    "Um pagamento feito antes do fechamento não pode levar saldo para a próxima fatura.",
   "error.payment_exceeds_outstanding": "O valor é maior do que falta pagar.",
   "error.carry_below_remainder":
     "O valor a levar para a próxima fatura não pode ser menor do que falta pagar.",
