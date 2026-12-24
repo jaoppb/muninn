@@ -101,7 +101,9 @@ describe("a card the server refuses", () => {
     press("Add card");
 
     const said = await within(dialog()).findByRole("alert");
-    await waitFor(() => expect(shown.mock.contexts.at(-1)?.contains(said)).toBe(true));
+    await waitFor(() =>
+      expect((shown.mock.contexts.at(-1) as Element | undefined)?.contains(said)).toBe(true),
+    );
   });
 });
 
