@@ -1,19 +1,42 @@
 //! What a month adds up to.
 
 mod account;
+mod card;
 mod card_facts;
+mod detail;
 mod due;
 mod facts;
+mod flows;
+mod groups;
+mod left;
+mod listing;
 mod month;
+mod moves;
+mod payments;
 mod report;
 mod rows;
+mod shares;
+mod sheets;
+mod statement_due;
+mod tags;
 mod totals;
 
 pub use account::{Account, AccountId, Label, Opening, Standing, Title};
+pub use card::Card;
 pub use card_facts::CardTotals;
+pub use detail::Detail;
 pub use due::{CardId, Due, DueByTag, DueCard, DueCharge, DueTag};
-pub use facts::{AccountFacts, Counted, MonthFacts, Overlaps, Tag, TagFacts, TagId};
+pub use facts::{AccountFacts, Counted, MonthFacts, Overlaps};
+pub use flows::{Charge, Details, Entries, Expense, Method};
+pub use groups::{CardAmount, MethodAmount, TagAmount, Tagged};
+pub use left::Left;
+pub use listing::{Falling, Party, Transfer};
 pub use month::{InvalidMonth, Month};
+pub use moves::{Moved, Movement, Route, TransferId};
 pub use report::{MonthReport, Section};
 pub use rows::{AccountRow, Balances, ByTag, Overlap, TagRow};
+pub use shares::{Share, divided, total};
+pub use sheets::{CardStatements, Carried, Line, Paid, Sheet};
+pub use statement_due::{Dates, Owed, StatementDue, Status};
+pub use tags::{Tag, TagFacts, TagId};
 pub use totals::Totals;

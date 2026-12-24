@@ -2,6 +2,7 @@
 //! query.
 
 mod cards;
+mod details;
 mod facts;
 
 pub use cards::Dated;
@@ -14,7 +15,7 @@ use muninn_cards::events::{CreditCardId, LedgerEvent, PaymentId};
 use muninn_core::ids::UserId;
 use muninn_entries::events::{CounterpartyId, EntryEvent, EntryId, EntryKind, ItemEvent};
 
-use self::cards::{HeldCard, take_card, take_ledger};
+use self::cards::{Cards, take_card, take_ledger};
 use super::changes::{EntryChange, Posted, entry_change, legs, opening};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
@@ -85,7 +86,7 @@ struct HeldPayment {
 struct Moves {
     transfers: HashMap<TransferId, HeldTransfer>,
     payments: HashMap<PaymentRef, HeldPayment>,
-    cards: HashMap<CreditCardId, HeldCard>,
+    cards: Cards,
 }
 
 #[derive(Debug, Default)]

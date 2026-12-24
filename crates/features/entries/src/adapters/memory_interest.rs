@@ -1,6 +1,7 @@
 //! The in-memory fake of [`InterestChoices`].
 
 use std::collections::HashMap;
+use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use muninn_core::ids::UserId;
@@ -18,18 +19,29 @@ impl MemoryInterest {
     }
 }
 
-impl InterestChoices for MemoryInterest {
-    async fn chosen(&self, owner: UserId) -> Result<Option<TagId>, PortError> {
-        Ok(self.held().get(&owner).copied())
-    }
-
-    async fn choose(&self, change: InterestChange) -> Result<(), WriteError> {
+impl MemoryInterest {
+    fn keep(&self, change: InterestChange) -> Result<(), WriteError> {
         let InterestEvent::TagChosen(tag) = change.event();
         let mut held = self.held();
-        if held.contains_key(&change.owner()) {
-            return Err(WriteError::IdTaken);
-        }
-        held.insert(change.owner(), tag);
-        Ok(())
+        let free = !held.contains_key(&change.owner());
+        free.then(|| held.insert(change.owner(), tag));
+        drop(held);
+        free.then_some(()).ok_or(WriteError::IdTaken)
+    }
+}
+
+impl InterestChoices for MemoryInterest {
+    fn chosen(
+        &self,
+        owner: UserId,
+    ) -> impl Future<Output = Result<Option<TagId>, PortError>> + Send {
+        ready(Ok(self.held().get(&owner).copied()))
+    }
+
+    fn choose(
+        &self,
+        change: InterestChange,
+    ) -> impl Future<Output = Result<(), WriteError>> + Send {
+        ready(self.keep(change))
     }
 }

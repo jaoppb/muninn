@@ -22,6 +22,11 @@ impl CardDays {
         self.changes.push(change);
     }
 
+    /// The days, oldest first.
+    pub(super) fn changes(&self) -> &[CycleChange] {
+        &self.changes
+    }
+
     /// Notes the due date set for the statement closing on `closing`.
     pub(super) fn set_due(&mut self, closing: CalendarDate, due: CalendarDate) {
         self.set.insert(closing, due);

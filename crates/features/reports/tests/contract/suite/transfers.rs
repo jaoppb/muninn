@@ -8,7 +8,8 @@ use muninn_core::Uuid;
 use muninn_reports::domain::Totals;
 
 use super::balances::{balances, section};
-use super::support::{Outcome, Person, World, both, money, new_id, opening, spec};
+use super::entries::spec;
+use super::support::{Outcome, Person, World, both, money, new_id, opening};
 
 /// A transfer in BRL of `minor_units` on `date` between `ends`, source first.
 fn transfer(ends: [Uuid; 2], minor_units: i64, date: &str) -> Outcome<TransferDetails> {

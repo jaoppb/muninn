@@ -2,16 +2,11 @@
 
 use std::collections::BTreeSet;
 
-use muninn_core::money::{Currency, Money};
-use muninn_core::typed_id;
+use muninn_core::money::{Currency, Money, MoneyError};
 
 use super::card_facts::CardFacts;
-use super::{Account, CardTotals, DueCharge, Label, Totals};
-
-typed_id! {
-    /// The id of a tag, which the `entries` slice owns.
-    TagId
-}
+use super::tags::Tags;
+use super::{Account, CardTotals, Details, DueCharge, Share, Tag, TagFacts, TagId, Totals};
 
 /// What moved an account's balance: entries dated on or after its opening date only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,60 +73,6 @@ impl AccountFacts {
     }
 }
 
-/// A tag with its current name.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Tag {
-    tag_id: TagId,
-    label: Label,
-}
-
-impl Tag {
-    /// The tag `tag_id`.
-    #[must_use]
-    pub const fn new(tag_id: TagId, label: Label) -> Self {
-        Self { tag_id, label }
-    }
-
-    /// Its id.
-    #[must_use]
-    pub const fn tag_id(&self) -> TagId {
-        self.tag_id
-    }
-
-    /// Its name and whether it is archived.
-    #[must_use]
-    pub const fn label(&self) -> &Label {
-        &self.label
-    }
-}
-
-/// The month's entries of one currency with one tag, or with none.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TagFacts {
-    tag: Option<Tag>,
-    totals: Totals,
-}
-
-impl TagFacts {
-    /// `totals` of the entries with `tag`.
-    #[must_use]
-    pub const fn new(tag: Option<Tag>, totals: Totals) -> Self {
-        Self { tag, totals }
-    }
-
-    /// The tag, none for the untagged entries.
-    #[must_use]
-    pub const fn tag(&self) -> Option<&Tag> {
-        self.tag.as_ref()
-    }
-
-    /// What they add up to.
-    #[must_use]
-    pub const fn totals(&self) -> Totals {
-        self.totals
-    }
-}
-
 /// The currencies in which some entry of the month has more than one tag.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Overlaps(BTreeSet<Currency>);
@@ -153,8 +94,16 @@ impl FromIterator<Currency> for Overlaps {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Accounts(Vec<AccountFacts>);
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct Tags(Vec<TagFacts>);
+/// The tags of `wanted` as `tags` names them; the untagged key without any.
+fn named(tags: &[Tag], wanted: &[TagId]) -> Vec<Option<Tag>> {
+    if wanted.is_empty() {
+        return vec![None];
+    }
+    let found = wanted.iter();
+    found
+        .map(|wanted| tags.iter().find(|tag| tag.tag_id() == *wanted).cloned())
+        .collect()
+}
 
 /// A person's accounts and tags in one month.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -168,10 +117,10 @@ pub struct MonthFacts {
 impl MonthFacts {
     /// Every account, listed or not, and every tag with entries.
     #[must_use]
-    pub const fn new(accounts: Vec<AccountFacts>, tags: Vec<TagFacts>, overlaps: Overlaps) -> Self {
+    pub fn new(accounts: Vec<AccountFacts>, tags: Vec<TagFacts>, overlaps: Overlaps) -> Self {
         Self {
             accounts: Accounts(accounts),
-            tags: Tags(tags),
+            tags: Tags::new(tags),
             overlaps,
             cards: CardFacts::empty(),
         }
@@ -189,6 +138,33 @@ impl MonthFacts {
     pub fn with_due(mut self, due: Vec<DueCharge>) -> Self {
         self.cards.set_due(due);
         self
+    }
+
+    /// The same with its entries, cards and tags.
+    #[must_use]
+    pub fn with_details(mut self, details: Details) -> Self {
+        self.cards.set_details(details);
+        self
+    }
+
+    /// Its entries, cards and tags.
+    #[must_use]
+    pub const fn details(&self) -> &Details {
+        self.cards.details()
+    }
+
+    /// The same with `charged` counted as an expense in its currency and tags.
+    ///
+    /// # Errors
+    ///
+    /// [`MoneyError`] when a sum is out of range.
+    pub fn charging(mut self, charged: &Share) -> Result<Self, MoneyError> {
+        let signed = charged.amount().checked_neg()?;
+        self.cards.buy(signed)?;
+        let keys = named(self.cards.details().tags(), charged.tags());
+        keys.into_iter()
+            .try_for_each(|tag| self.tags.add(tag, signed))?;
+        Ok(self)
     }
 
     /// The card charges due in the month.
@@ -212,7 +188,7 @@ impl MonthFacts {
     /// The tags with entries, and the untagged entries.
     #[must_use]
     pub fn tags(&self) -> &[TagFacts] {
-        &self.tags.0
+        self.tags.found()
     }
 
     /// Where the tag totals overlap.

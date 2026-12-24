@@ -140,7 +140,9 @@ fn the_named_lists_are_searched_by_part_of_the_name() {
         let (names, next) = found(&her, &rest).unwrap();
         assert_eq!((names, next), (vec!["Padaria São João".to_owned()], None));
         let (blank, _) = found(&her, &format!("/{collection}?search=%20")).unwrap();
-        assert_eq!(blank.len(), 3, "{collection}");
+        // A person also has the built-in tag for carried interest.
+        let made = 3 + usize::from(collection == "tags");
+        assert_eq!(blank.len(), made, "{collection}");
         let twice = format!("GET /{collection}?search=a&search=b");
         let answer = her.send(twice, Value::Null).unwrap();
         assert_eq!(answer.status, StatusCode::BAD_REQUEST, "{collection}");

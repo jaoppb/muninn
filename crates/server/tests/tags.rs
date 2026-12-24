@@ -91,15 +91,23 @@ fn renamed_and_archived(ana: &Signed<'_>) -> Outcome<[Value; 4]> {
     let archived = ana.act(&format!("{CASA}/archive"), version)?;
     let listed = ana.get("?archived=true")?;
     let active = ana.get("?archived=false")?;
-    Ok([renamed.body, archived.body, listed.body, active.body])
+    let active = json!(names(&active.body));
+    Ok([renamed.body, archived.body, listed.body, active])
+}
+
+/// The names a list answered.
+fn names(listed: &Value) -> Vec<&str> {
+    let items = listed["items"].as_array().into_iter().flatten();
+    items.filter_map(|item| item["name"].as_str()).collect()
 }
 
 fn renamed_then_archived() -> [Value; 4] {
     let archived = resource(3, "Lar", "archived");
     let listed = json!({"items": [archived], "next": null});
     let renamed = resource(2, "Lar", "active");
-    let empty = json!({"items": [], "next": null});
-    [renamed, archived, listed, empty]
+    // Only the built-in tag for carried interest is left active.
+    let left = json!(["Juros"]);
+    [renamed, archived, listed, left]
 }
 
 #[test]
@@ -125,7 +133,10 @@ fn a_list_pages_by_cursor() {
     let ana = signed(&server, HER).unwrap();
     ana.create(CASA, "Casa").unwrap();
     ana.create(LAZER, "Lazer").unwrap();
-    let first = ana.get("?limit=1").unwrap();
+    let interest = ana.get("?limit=1").unwrap();
+    assert_eq!(names(&interest.body), ["Juros"]);
+    let cursor = interest.body["next"].as_str().unwrap().to_owned();
+    let first = ana.get(&format!("?limit=1&cursor={cursor}")).unwrap();
     assert_eq!(first.body["items"][0]["name"], "Lazer");
     assert_eq!(first.body["next"], LAZER);
     let rest = ana.get(&format!("?limit=1&cursor={LAZER}")).unwrap();
@@ -219,7 +230,7 @@ fn another_person_cannot_see_or_change_a_tag() {
     let theirs = answers_about(&bia, CASA).unwrap();
     assert_eq!(theirs, answers_about(&bia, LAZER).unwrap());
     assert_eq!(theirs[0].0, StatusCode::NOT_FOUND);
-    assert_eq!(bia.get("").unwrap().body["items"], json!([]));
+    assert_eq!(names(&bia.get("").unwrap().body), ["Juros"]);
     assert_eq!(ana.get(&format!("/{CASA}")).unwrap().body, casa.body);
     let same_name = bia.create(LAZER, "Casa").unwrap();
     assert_eq!(same_name.status, StatusCode::CREATED);

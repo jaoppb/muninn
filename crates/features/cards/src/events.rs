@@ -2,7 +2,8 @@
 
 pub use crate::adapters::sqlite::{CardCodec, EVENT_TYPES, LEDGER_EVENT_TYPES, LedgerCodec};
 pub use crate::domain::{
-    CardDetails, CardEvent, CardLabels, CardName, CreditCard, CreditCardId, CreditLimit, Cycle,
-    CycleChange, CycleHistory, DayOfMonth, DueDate, Funding, Issuer, Ledger, LedgerEvent,
-    PayingAccountId, Payment, PaymentId, PaymentKey, Settlement,
+    Balance, Bought, CardDetails, CardEvent, CardLabels, CardName, Carry, CreditCard, CreditCardId,
+    CreditLimit, Cycle, CycleChange, CycleHistory, DayOfMonth, DueDate, Funding, Issuer, Ledger,
+    LedgerError, LedgerEvent, PayingAccountId, Payment, PaymentId, PaymentKey, Settlement,
+    Statement, StatementState, StatementStatus,
 };

@@ -35,6 +35,16 @@ where
     ))
 }
 
+/// An entry of `minor_units` BRL.
+pub(super) const fn spec(minor_units: i64, date: &'static str, account: Uuid) -> Spec {
+    Spec {
+        minor_units,
+        currency: "BRL",
+        date,
+        account,
+    }
+}
+
 /// What happens to an entry.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Act<'spec> {

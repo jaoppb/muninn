@@ -1530,11 +1530,27 @@ export interface components {
             /** @description The entries without a tag. */
             untagged: components["schemas"]["MonthTotals"];
         };
+        /** @description What went to one card. */
+        MonthCard: {
+            amount: components["schemas"]["MoneyAmount"];
+            archived: boolean;
+            id: string;
+            /** @description Its current name. */
+            name: string;
+        };
         /** @description The month in one currency. */
-        MonthCurrency: components["schemas"]["CurrencyTotals"] & components["schemas"]["MonthByTag"] & {
+        MonthCurrency: components["schemas"]["CurrencyTotals"] & components["schemas"]["MonthByTag"] & components["schemas"]["MonthDetail"] & {
             /** @description Newest first. */
             accounts: components["schemas"]["MonthAccount"][];
             cardDue: components["schemas"]["MonthDue"];
+        };
+        /** @description The blocks of one currency. */
+        MonthDetail: components["schemas"]["MonthListed"] & {
+            /** @description What was spent by card, purchases by their date and carried interest; the largest first. */
+            byCard: components["schemas"]["MonthCard"][];
+            /** @description What was spent by method, the largest first. */
+            byMethod: components["schemas"]["MonthMethodAmount"][];
+            leftAccounts: components["schemas"]["MonthLeft"];
         };
         /**
          * @description The card installments on statements due in the month, those of earlier purchases included,
@@ -1570,18 +1586,93 @@ export interface components {
             /** @description Its current name. */
             name: string;
         };
+        /**
+         * @description What left the bank accounts in the month: the expenses paid from them by their date, and the
+         *     statement payments by the payment date.
+         */
+        MonthLeft: components["schemas"]["MonthLeftBy"] & components["schemas"]["MonthLeftByTag"] & {
+            total: components["schemas"]["MoneyAmount"];
+        };
+        MonthLeftBy: {
+            /** @description The statement payments by card, the largest first. */
+            byCard: components["schemas"]["MonthCard"][];
+            /** @description All of it by method, statement payments as `credit_card`; the largest first. */
+            byMethod: components["schemas"]["MonthMethodAmount"][];
+        };
+        MonthLeftByTag: {
+            /** @description All of it by tag, a payment divided over what its statement holds; newest tag first. */
+            tags: components["schemas"]["MonthTagAmount"][];
+            /** @description Some part has several tags and counts in each. */
+            tagsOverlap: boolean;
+            untagged: components["schemas"]["MoneyAmount"];
+        };
+        MonthListed: {
+            /** @description The statements due in the month, soonest first. */
+            statementsDue: components["schemas"]["MonthStatement"][];
+            /** @description Newest first. */
+            transfers: components["schemas"]["MonthTransfer"][];
+        };
+        /**
+         * @description How money was paid.
+         * @enum {string}
+         */
+        MonthMethod: "pix" | "boleto" | "debit" | "cash" | "ted" | "credit_card";
+        /** @description What was paid by one method. */
+        MonthMethodAmount: {
+            amount: components["schemas"]["MoneyAmount"];
+            method: components["schemas"]["MonthMethod"] | null;
+        };
         /** @description A month, one section per currency. */
         MonthResource: {
             currencies: components["schemas"]["MonthCurrency"][];
             /** @description `YYYY-MM`. */
             month: string;
         };
+        /** @description A statement that falls due in the month. */
+        MonthStatement: components["schemas"]["MonthStatementCard"] & components["schemas"]["MonthStatementDates"] & components["schemas"]["MonthStatementOwed"] & {
+            status: components["schemas"]["MonthStatementStatus"];
+        };
+        MonthStatementCard: {
+            archived: boolean;
+            cardId: string;
+            name: string;
+        };
+        MonthStatementDates: {
+            /** @description `YYYY-MM-DD`, which names the statement. */
+            closingDate: string;
+            /** @description `YYYY-MM-DD`, in the month asked. */
+            dueDate: string;
+        };
+        MonthStatementOwed: {
+            /** @description What is still to pay or carry. */
+            outstanding: components["schemas"]["MoneyAmount"];
+            total: components["schemas"]["MoneyAmount"];
+        };
+        /**
+         * @description Where a statement stands.
+         * @enum {string}
+         */
+        MonthStatementStatus: "open" | "closed" | "partly_paid" | "paid";
         /** @description The entries with one tag. */
         MonthTag: components["schemas"]["MonthLabel"] & components["schemas"]["MonthTotals"];
+        /** @description What counted in one tag. */
+        MonthTagAmount: components["schemas"]["MonthLabel"] & {
+            amount: components["schemas"]["MoneyAmount"];
+        };
         /** @description Income and expenses. */
         MonthTotals: {
             expenses: components["schemas"]["MoneyAmount"];
             income: components["schemas"]["MoneyAmount"];
+        };
+        /** @description A transfer of the month. It is never income or expense. */
+        MonthTransfer: components["schemas"]["MonthTransferEnds"] & {
+            amount: components["schemas"]["MoneyAmount"];
+            date: string;
+            id: string;
+        };
+        MonthTransferEnds: {
+            from: components["schemas"]["MonthLabel"];
+            to: components["schemas"]["MonthLabel"];
         };
         /** @description What moved, as answered. */
         MovementFields: {

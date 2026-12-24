@@ -2,6 +2,10 @@
 
 use std::future::Future;
 
+use std::fmt;
+use std::sync::Arc;
+
+use muninn_core::calendar::{CalendarDate, Clock};
 use muninn_core::event_store::Cause;
 use muninn_core::ids::UserId;
 use muninn_core::money::MoneyError;
@@ -40,13 +44,31 @@ pub enum ReportError {
 pub struct MonthQuery {
     owner: UserId,
     month: Month,
+    today: Option<CalendarDate>,
 }
 
 impl MonthQuery {
     /// `month` of `owner`.
     #[must_use]
     pub const fn new(owner: UserId, month: Month) -> Self {
-        Self { owner, month }
+        Self {
+            owner,
+            month,
+            today: None,
+        }
+    }
+
+    /// The same asked on `today`, which decides which statements are closed.
+    #[must_use]
+    pub const fn asked_on(mut self, today: CalendarDate) -> Self {
+        self.today = Some(today);
+        self
+    }
+
+    /// The day it is asked, when it was said.
+    #[must_use]
+    pub const fn today(&self) -> Option<CalendarDate> {
+        self.today
     }
 
     /// Whose.
@@ -72,14 +94,23 @@ pub trait MonthViews: Send + Sync + 'static {
 }
 
 /// The report use cases.
-#[derive(Debug, Clone)]
-pub struct Reports<V>(V);
+#[derive(Clone)]
+pub struct Reports<V> {
+    views: V,
+    clock: Arc<dyn Clock>,
+}
+
+impl<V> fmt::Debug for Reports<V> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("Reports").finish_non_exhaustive()
+    }
+}
 
 impl<V: MonthViews> Reports<V> {
-    /// Over `views`.
+    /// Over `views`, reading the day from `clock`.
     #[must_use]
-    pub const fn new(views: V) -> Self {
-        Self(views)
+    pub fn new(views: V, clock: Arc<dyn Clock>) -> Self {
+        Self { views, clock }
     }
 
     /// The month view.
@@ -88,7 +119,8 @@ impl<V: MonthViews> Reports<V> {
     ///
     /// [`ReportError`].
     pub async fn month(&self, query: MonthQuery) -> Result<MonthReport, ReportError> {
-        let facts = self.0.facts(query).await?;
+        let query = query.asked_on(self.clock.now().utc_date());
+        let facts = self.views.facts(query).await?;
         Ok(MonthReport::summed(query.month(), &facts)?)
     }
 }

@@ -1,7 +1,7 @@
 //! Carrying, voiding, changing the due date, and what is refused.
 
 use axum::http::StatusCode;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::support::server::{HER, HIM, refused};
 use super::{CARD, EXPENSE, PAYMENT, closed, payment, signed, statement_path, world};
@@ -27,6 +27,60 @@ fn a_carry_is_a_line_on_the_next_statement_until_the_payment_is_voided() {
     let body = json!({"paymentId": PAYMENT, "version": 3});
     let again = her.post(&void, body).unwrap();
     refused(&again, StatusCode::CONFLICT, "payment_voided");
+}
+
+/// The values of a month's first section at each of the pointers.
+fn read<const N: usize>(section: &Value, paths: [&str; N]) -> [Value; N] {
+    paths.map(|path| section.pointer(path).cloned().unwrap_or_default())
+}
+
+fn assert_spent(section: &Value) {
+    // 98.00 bought, and 3.00 that 48.00 cost to carry as 51.00.
+    let paths = [
+        "/expenses/minorUnits",
+        "/tags/0/name",
+        "/tags/0/expenses/minorUnits",
+        "/byCard/0/amount/minorUnits",
+        "/byMethod/0/method",
+    ];
+    let expected = [
+        json!(10_100),
+        json!("Juros"),
+        json!(300),
+        json!(10_100),
+        json!("credit_card"),
+    ];
+    assert_eq!(read(section, paths), expected);
+}
+
+fn assert_left_and_due(section: &Value) {
+    let paths = [
+        "/leftAccounts/total/minorUnits",
+        "/leftAccounts/byCard/0/amount/minorUnits",
+        "/statementsDue/0/closingDate",
+        "/statementsDue/0/status",
+    ];
+    let expected = [
+        json!(5_000),
+        json!(5_000),
+        json!("2026-02-10"),
+        json!("paid"),
+    ];
+    assert_eq!(read(section, paths), expected);
+}
+
+#[test]
+fn carried_interest_is_spent_in_the_month_of_the_payment_under_the_interest_tag() {
+    let (server, clock) = world().unwrap();
+    let her = signed(&server, HER).unwrap();
+    her.furnished().unwrap();
+    closed(&clock);
+    let carried = payment(5_000, Some(5_100), 1);
+    her.pay("2026-02-10", carried).unwrap();
+    let month = her.get("/months/2026-02").unwrap().body;
+    let section = &month["currencies"][0];
+    assert_spent(section);
+    assert_left_and_due(section);
 }
 
 #[test]

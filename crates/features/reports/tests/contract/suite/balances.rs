@@ -5,7 +5,8 @@ use muninn_core::Uuid;
 use muninn_core::money::Money;
 use muninn_reports::domain::{MonthReport, Section};
 
-use super::support::{Outcome, Person, World, both, opening, spec};
+use super::entries::spec;
+use super::support::{Outcome, Person, World, both, opening};
 
 /// The section of `currency`.
 pub(super) fn section<'report>(

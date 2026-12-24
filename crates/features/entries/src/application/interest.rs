@@ -127,18 +127,26 @@ impl<C: InterestChoices, T: ItemRepository<Kind = TagKind>> InterestBook<C, T> {
     ///
     /// [`InterestRefusal`] when the store fails.
     pub async fn ensure(&self, asking: InterestAsking) -> Result<TagId, InterestRefusal> {
-        if let Some(chosen) = self.choices.chosen(asking.owner).await? {
-            return Ok(chosen);
+        match self.choices.chosen(asking.owner).await? {
+            Some(chosen) => Ok(chosen),
+            None => self.first(&asking).await,
         }
-        let tag = self.named(&asking).await?;
-        self.choose(&asking, tag).await
+    }
+
+    async fn first(&self, asking: &InterestAsking) -> Result<TagId, InterestRefusal> {
+        let tag = self.named(asking).await?;
+        self.choose(asking, tag).await
     }
 
     async fn named(&self, asking: &InterestAsking) -> Result<TagId, InterestRefusal> {
         let held = self.tags.holder(asking.owner, &asking.name).await?;
-        if let Some(found) = held {
-            return Ok(found.key().item_id());
+        match held {
+            Some(found) => Ok(found.key().item_id()),
+            None => self.made(asking).await,
         }
+    }
+
+    async fn made(&self, asking: &InterestAsking) -> Result<TagId, InterestRefusal> {
         let tag_id: TagId = TagId::from(self.ids.next_uuid());
         let key = TagKey::new(asking.owner, tag_id);
         let request = Request::new(key, asking.correlation);
@@ -162,8 +170,14 @@ impl<C: InterestChoices, T: ItemRepository<Kind = TagKind>> InterestBook<C, T> {
         let change = InterestChange::new(asking.owner, event, context);
         match self.choices.choose(change).await {
             Ok(()) => Ok(tag),
-            Err(WriteError::IdTaken) => Ok(self.choices.chosen(asking.owner).await?.unwrap_or(tag)),
+            Err(WriteError::IdTaken) => self.theirs(asking, tag).await,
             Err(error) => Err(error.into()),
         }
+    }
+
+    /// Another request chose first.
+    async fn theirs(&self, asking: &InterestAsking, tag: TagId) -> Result<TagId, InterestRefusal> {
+        let first = self.choices.chosen(asking.owner).await?;
+        Ok(first.unwrap_or(tag))
     }
 }

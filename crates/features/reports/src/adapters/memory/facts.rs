@@ -198,7 +198,7 @@ fn due_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<DueCharge> {
     let carded = posted.card();
     let found = carded.and_then(|carded| {
         let card_id = CreditCardId::from(Uuid::from(carded.card()));
-        let found = held.moves.cards.get(&card_id);
+        let found = held.moves.cards.get(card_id);
         let found = found.filter(|card| card.owner() == query.owner())?;
         Some((carded.card(), found.days().due_in(posted, query.month())))
     });
@@ -227,5 +227,6 @@ pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, Por
     let tags = tag_facts(held, query).map_err(failed)?;
     let cards = charged(held, query).map_err(failed)?;
     let facts = MonthFacts::new(accounts, tags, overlapping).with_cards(cards);
-    Ok(facts.with_due(due(held, query)))
+    let facts = facts.with_due(due(held, query));
+    Ok(facts.with_details(super::details::of_month(held, query)?))
 }

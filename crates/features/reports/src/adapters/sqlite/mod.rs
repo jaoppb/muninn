@@ -3,6 +3,8 @@
 mod accounts;
 mod cards;
 mod entries;
+mod interest;
+mod methods;
 mod payments;
 mod query;
 mod read_model;
@@ -28,6 +30,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(4, include_str!("0004_cards.sql")),
         Migration::new(5, include_str!("0005_card_payments.sql")),
         Migration::new(6, include_str!("0006_card_due.sql")),
+        Migration::new(7, include_str!("0007_month_details.sql")),
     ],
 );
 

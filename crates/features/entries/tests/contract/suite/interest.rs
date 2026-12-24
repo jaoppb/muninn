@@ -8,7 +8,7 @@ use muninn_entries::adapters::sqlite::{SqliteInterest, SqliteTags};
 use muninn_entries::application::{
     Edit, InterestAsking, InterestBook, InterestChoices, PageQuery, TagBook, Tags,
 };
-use muninn_entries::domain::{Name, TagId};
+use muninn_entries::domain::{Name, TagId, TagKey};
 use muninn_shared::ids::UuidV7Ids;
 
 use super::support::{Outcome, book, create, memory, request, run, store, user};
@@ -54,19 +54,25 @@ async fn takes_the_persons_own_tag<C: InterestChoices, T: Tags>(desk: Desk<C, T>
     Ok(())
 }
 
+async fn renamed_then_archived<C: InterestChoices, T: Tags>(
+    desk: &Desk<C, T>,
+    ana: UserId,
+    tag_id: TagId,
+) -> Outcome<()> {
+    let tag = desk.tags.get(TagKey::new(ana, tag_id)).await?;
+    let edit = Edit::new(request(ana, tag_id), tag.version());
+    let renamed = desk.tags.rename(edit, Name::parse("Banco")?).await?;
+    let edit = Edit::new(request(ana, tag_id), renamed.version());
+    desk.tags.archive(edit).await?;
+    Ok(())
+}
+
 async fn keeps_it_renamed_and_archived<C: InterestChoices, T: Tags>(
     desk: Desk<C, T>,
 ) -> Outcome<()> {
     let ana = user();
     let chosen = desk.ensure(ana, "Juros").await?;
-    let tag = desk
-        .tags
-        .get(muninn_entries::domain::TagKey::new(ana, chosen))
-        .await?;
-    let edit = Edit::new(request(ana, chosen), tag.version());
-    let renamed = desk.tags.rename(edit, Name::parse("Banco")?).await?;
-    let edit = Edit::new(request(ana, chosen), renamed.version());
-    desk.tags.archive(edit).await?;
+    renamed_then_archived(&desk, ana, chosen).await?;
     assert_eq!(desk.ensure(ana, "Juros").await?, chosen);
     assert_eq!(desk.names(ana).await?, ["Banco"]);
     Ok(())

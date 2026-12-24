@@ -6,8 +6,10 @@ use std::collections::BTreeSet;
 
 use muninn_core::money::{Currency, MoneyError};
 
+use super::detail::currencies;
+use super::payments::interest;
 use super::rows::added;
-use super::{AccountRow, ByTag, Due, Month, MonthFacts, Totals};
+use super::{AccountRow, ByTag, Detail, Due, Month, MonthFacts, Totals};
 
 /// The accounts of one currency, newest first.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,15 +21,19 @@ pub struct Section {
     totals: Totals,
     by_tag: ByTag,
     accounts: AccountRows,
+    blocks: Blocks,
+}
+
+/// What a section says beside its totals.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Blocks {
+    detail: Detail,
     due: Due,
 }
 
 impl Section {
-    fn listing(
-        facts: &MonthFacts,
-        rows: &[AccountRow],
-        currency: Currency,
-    ) -> Result<Self, MoneyError> {
+    fn listing(month: Month, facts: &MonthFacts, currency: Currency) -> Result<Self, MoneyError> {
+        let rows = listed(month, facts)?;
         let held = rows
             .iter()
             .filter(|row| row.account().currency() == currency);
@@ -39,7 +45,10 @@ impl Section {
             totals,
             by_tag: ByTag::from_facts(facts, currency)?,
             accounts: AccountRows(accounts),
-            due: Due::summed(currency, facts.due())?,
+            blocks: Blocks {
+                detail: Detail::computed(month, facts, currency)?,
+                due: Due::summed(currency, facts.due())?,
+            },
         })
     }
 
@@ -58,7 +67,13 @@ impl Section {
     /// The card charges on statements due in the month. It is in no other total.
     #[must_use]
     pub const fn due(&self) -> &Due {
-        &self.due
+        &self.blocks.due
+    }
+
+    /// The blocks by card, by method, of what left the accounts, due and moved.
+    #[must_use]
+    pub const fn detail(&self) -> &Detail {
+        &self.blocks.detail
     }
 
     /// The accounts in this currency, newest first.
@@ -89,6 +104,24 @@ fn listed(month: Month, facts: &MonthFacts) -> Result<Vec<AccountRow>, MoneyErro
     Ok(rows)
 }
 
+/// `facts` with the interest charged in `month` counted as spent.
+fn with_interest(month: Month, facts: &MonthFacts) -> Result<MonthFacts, MoneyError> {
+    let charged = interest(month, facts.details());
+    let mut charged = charged.iter();
+    charged.try_fold(facts.clone(), |facts, charge| {
+        facts.charging(charge.share())
+    })
+}
+
+/// The currencies with something to show.
+fn shown(month: Month, facts: &MonthFacts) -> Result<BTreeSet<Currency>, MoneyError> {
+    let rows = listed(month, facts)?;
+    let held = rows.iter().map(|row| row.account().currency());
+    let due = facts.due().iter().map(|charge| charge.amount().currency());
+    let held = held.chain(facts.cards().currencies()).chain(due);
+    Ok(held.chain(currencies(month, facts)?).collect())
+}
+
 impl MonthReport {
     /// The view of `month`, from what is known of it: one section per currency with an account to
     /// list, a purchase on a card or a card charge due.
@@ -97,13 +130,9 @@ impl MonthReport {
     ///
     /// [`MoneyError`] when a sum is out of range.
     pub fn summed(month: Month, facts: &MonthFacts) -> Result<Self, MoneyError> {
-        let rows = listed(month, facts)?;
-        let currencies = rows.iter().map(|row| row.account().currency());
-        let due = facts.due().iter().map(|charge| charge.amount().currency());
-        let currencies = currencies.chain(facts.cards().currencies()).chain(due);
-        let currencies: BTreeSet<Currency> = currencies.collect();
-        let sections = currencies.into_iter();
-        let sections = sections.map(|currency| Section::listing(facts, &rows, currency));
+        let facts = with_interest(month, facts)?;
+        let found = shown(month, &facts)?.into_iter();
+        let sections = found.map(|currency| Section::listing(month, &facts, currency));
         Ok(Self {
             month,
             sections: Sections(sections.collect::<Result<_, _>>()?),

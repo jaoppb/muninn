@@ -10,6 +10,7 @@ use tower_http::catch_panic::CatchPanicLayer;
 use crate::app::AppState;
 use crate::edge::Edge;
 use crate::gate::{self, Gate};
+use crate::interest;
 use crate::layers::{self, REQUEST_TIMEOUT};
 use crate::web::{self, WebApp};
 use crate::{error, openapi};
@@ -18,7 +19,9 @@ use crate::{error, openapi};
 pub fn router(request_ids: RequestIdPolicy, edge: Edge, state: AppState) -> Router {
     let (routes, _document) = openapi::api().split_for_parts();
     let gate = Gate::new(state.shared_identity(), edge.clone());
+    let interest = state.entries().interest();
     let api = Router::new().nest(API_BASE, routes.with_state(state));
+    let api = api.route_layer(from_fn_with_state(interest, interest::ensure));
     let routes = guard(api, gate);
     wrap(web::beside(routes, WebApp::embedded()), request_ids, edge)
 }

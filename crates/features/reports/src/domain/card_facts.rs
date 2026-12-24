@@ -4,21 +4,33 @@ use std::collections::BTreeMap;
 
 use muninn_core::money::{Currency, Money, MoneyError};
 
-use super::{DueCharge, Totals};
+use super::{Details, DueCharge, Totals};
 
-/// What a month knows of the cards: what was bought in it and what is due in it.
+/// What a month knows of the cards, what was bought in it and what is due in it, and all it
+/// lists one by one.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct CardFacts {
     bought: CardTotals,
     due: DueCharges,
+    details: Details,
 }
 
 impl CardFacts {
-    pub(super) const fn empty() -> Self {
-        Self {
-            bought: CardTotals(BTreeMap::new()),
-            due: DueCharges(Vec::new()),
-        }
+    pub(super) fn empty() -> Self {
+        Self::default()
+    }
+
+    pub(super) fn set_details(&mut self, details: Details) {
+        self.details = details;
+    }
+
+    pub(super) const fn details(&self) -> &Details {
+        &self.details
+    }
+
+    /// Counts `signed`, below zero, as bought.
+    pub(super) fn buy(&mut self, signed: Money) -> Result<(), MoneyError> {
+        self.bought.add(signed)
     }
 
     pub(super) fn set_bought(&mut self, bought: CardTotals) {

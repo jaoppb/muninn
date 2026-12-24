@@ -5,9 +5,6 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use muninn_accounts::adapters::http::{AccountService, TransferService};
 use muninn_reports::adapters::http::ReportService;
-use muninn_reports::adapters::sqlite::SqliteMonths;
-use muninn_reports::application::Reports;
-use muninn_shared::store::Store;
 
 use crate::app::AppState;
 
@@ -20,17 +17,16 @@ pub struct MoneyViews {
 }
 
 impl MoneyViews {
-    /// `accounts`, their `transfers`, and the reports over `store`.
+    /// `accounts`, their `transfers`, and the `reports`.
     #[must_use]
-    pub fn new(
-        store: &Store,
+    pub const fn new(
+        reports: Arc<ReportService>,
         accounts: Arc<AccountService>,
         transfers: Arc<TransferService>,
     ) -> Self {
-        let months = SqliteMonths::new(store.clone());
         Self {
             accounts,
-            reports: Arc::new(Reports::new(months)),
+            reports,
             transfers,
         }
     }

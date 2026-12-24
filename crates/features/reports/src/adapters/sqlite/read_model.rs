@@ -4,17 +4,18 @@ use muninn_accounts::events::{AccountCodec, BankAccount, Transfer, TransferCodec
 use muninn_cards::events::{CardCodec, CreditCard, Ledger, LedgerCodec};
 use muninn_core::event_store::{Aggregate, Cause};
 use muninn_entries::events::{
-    Entry, ExpenseCodec, ExpenseKind, IncomeCodec, IncomeKind, Item, TagCodec, TagKind,
+    Entry, ExpenseCodec, ExpenseKind, INTEREST_TAG_CHOSEN, IncomeCodec, IncomeKind, InterestChoice,
+    InterestCodec, Item, TagCodec, TagKind,
 };
 use muninn_shared::store::events::{EventCodec, RecordedEvent, StoredEvent, StoredPayload};
 use muninn_shared::store::read_models::ReadModel;
 use rusqlite::Transaction;
 
-use super::{accounts, cards, entries, payments, tags, transfers};
+use super::{accounts, cards, entries, interest, payments, tags, transfers};
 use crate::adapters::changes::entry_change;
 
 /// The types of every event a month is made of.
-const TYPES: [&str; 25] = {
+const TYPES: [&str; 26] = {
     let [opened, renamed, corrected, archived, redrawn] = muninn_accounts::events::EVENT_TYPES;
     let [moved, remade, unmoved] = muninn_accounts::events::TRANSFER_TYPES;
     let [spent, respent, unspent] = muninn_entries::events::EXPENSE_TYPES;
@@ -23,13 +24,36 @@ const TYPES: [&str; 25] = {
     let [paid, unpaid, redated] = muninn_cards::events::LEDGER_EVENT_TYPES;
     let [issued, edited, shut] = muninn_cards::events::EVENT_TYPES;
     [
-        opened, renamed, corrected, archived, spent, respent, unspent, earned, reearned, unearned,
-        created, retitled, shelved, unshelved, moved, remade, unmoved, redrawn, retagged, paid,
-        unpaid, redated, issued, edited, shut,
+        opened,
+        renamed,
+        corrected,
+        archived,
+        spent,
+        respent,
+        unspent,
+        earned,
+        reearned,
+        unearned,
+        created,
+        retitled,
+        shelved,
+        unshelved,
+        moved,
+        remade,
+        unmoved,
+        redrawn,
+        retagged,
+        paid,
+        unpaid,
+        redated,
+        issued,
+        edited,
+        shut,
+        INTEREST_TAG_CHOSEN,
     ]
 };
 
-const TABLES: [&str; 12] = [
+const TABLES: [&str; 14] = [
     "reports_accounts",
     "reports_tags",
     "reports_entries",
@@ -42,6 +66,8 @@ const TABLES: [&str; 12] = [
     "reports_card_payments",
     "reports_card_cycles",
     "reports_card_due_dates",
+    "reports_cards",
+    "reports_interest_tags",
 ];
 
 /// The read model of the months.
@@ -84,6 +110,9 @@ fn applied(transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cau
         }
         Ledger::STREAM_TYPE => payments::apply(transaction, stream, &decoded(&LedgerCodec, event)?),
         CreditCard::STREAM_TYPE => cards::apply(transaction, stream, &dated(event)?),
+        InterestChoice::STREAM_TYPE => {
+            interest::apply(transaction, stream, decoded(&InterestCodec, event)?)
+        }
         Item::<TagKind>::STREAM_TYPE => {
             tags::apply(transaction, stream, &decoded(&TagCodec, event)?)
         }
@@ -100,7 +129,7 @@ impl ReadModel for MonthsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        5
+        6
     }
 
     fn event_types(&self) -> &'static [&'static str] {

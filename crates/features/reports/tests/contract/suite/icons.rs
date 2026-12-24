@@ -7,7 +7,8 @@ use muninn_core::Uuid;
 use muninn_entries::events::{ItemEvent, Label, Name};
 
 use super::balances::section;
-use super::support::{Outcome, Person, World, both, new_id, opening, spec};
+use super::entries::spec;
+use super::support::{Outcome, Person, World, both, new_id, opening};
 
 fn icon(key: &str) -> Option<Icon> {
     Icon::parse(key).ok()

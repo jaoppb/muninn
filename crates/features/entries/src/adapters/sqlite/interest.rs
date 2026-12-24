@@ -39,9 +39,11 @@ impl EventCodec<InterestEvent> for InterestCodec {
     }
 
     fn decode(&self, record: RecordedEvent<'_>) -> Result<InterestEvent, Cause> {
-        if record.event_type() != INTEREST_TAG_CHOSEN || record.schema_version() != 1 {
-            return Err("not a choice of the interest tag".into());
-        }
+        let kind = (record.event_type(), record.schema_version());
+        let known = kind == (INTEREST_TAG_CHOSEN, 1);
+        known
+            .then_some(())
+            .ok_or("not a choice of the interest tag")?;
         let found: ChosenV1 = serde_json::from_slice(record.json())?;
         let tag = Uuid::parse_str(&found.tag_id)?;
         Ok(InterestEvent::TagChosen(TagId::from(tag)))
@@ -64,6 +66,13 @@ fn stream(owner: UserId) -> StreamRef<InterestChoice> {
     StreamRef::new(owner, InterestId::from(Uuid::from(owner)))
 }
 
+fn refused(error: AppendError) -> WriteError {
+    match error {
+        AppendError::VersionConflict { .. } | AppendError::NotFound => WriteError::IdTaken,
+        other => port_error(other).into(),
+    }
+}
+
 impl InterestChoices for SqliteInterest {
     async fn chosen(&self, owner: UserId) -> Result<Option<TagId>, PortError> {
         let events = self.0.events::<InterestChoice, _>(InterestCodec);
@@ -82,9 +91,6 @@ impl InterestChoices for SqliteInterest {
         let new = NonEmpty::new(change.event());
         let write = StreamWrite::new(ExpectedVersion::NoStream, new, change.context());
         let appended = events.append(stream(change.owner()), write).await;
-        appended.map(drop).map_err(|error| match error {
-            AppendError::VersionConflict { .. } | AppendError::NotFound => WriteError::IdTaken,
-            other => port_error(other).into(),
-        })
+        appended.map(drop).map_err(refused)
     }
 }
