@@ -6,7 +6,7 @@ mod error;
 mod ports;
 mod references;
 
-pub(super) use book::closing_date;
+pub(super) use book::statement_of;
 pub use book::{EntryBook, EntryEdit, EntryRequest};
 pub use card_ports::{
     CardCharge, CardCharges, CardPurchase, CardQuery, CardStanding, CardStandings, CardStatement,

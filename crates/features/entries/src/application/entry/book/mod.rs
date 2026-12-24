@@ -18,7 +18,7 @@ use crate::domain::{Entry, EntryDetails, EntryEvent, EntryKey, EntryKind, EntryP
 mod statements;
 
 use statements::Restated;
-pub(in crate::application) use statements::closing_date;
+pub(in crate::application) use statements::statement_of;
 
 fn fit<K: EntryKind>(details: &EntryDetails<K>) -> Result<(), EntryRefusal> {
     let fits = details.posting().installments_fit();

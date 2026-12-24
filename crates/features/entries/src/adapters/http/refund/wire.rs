@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use utoipa::ToSchema;
 
 use super::super::wire::item_id;
-use crate::application::{RefundDraft, RefundProfile, RefundValues};
+use crate::application::{CardStatement, RefundDraft, RefundProfile, RefundValues};
 use crate::domain::{Amount, EntryState, Note, RefundId};
 
 /// The values of a refund, as sent.
@@ -131,13 +131,23 @@ fn voided<S: Serializer>(state: impl Borrow<EntryState>, serializer: S) -> Resul
     serializer.serialize_bool(*state.borrow() == EntryState::Voided)
 }
 
+/// The statement it is on: that of its date, or of the day it was recorded when the former had
+/// closed by then.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct RefundStatement {
+    /// Its closing date.
+    statement_closing_date: String,
+    /// `YYYY-MM`, the month it is called by.
+    statement_month: String,
+}
+
 /// Where it stands.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct RefundStanding {
-    /// The closing date of the statement it is on: that of its date, or of the day it was
-    /// recorded when the former had closed by then.
-    statement_closing_date: String,
+    #[serde(flatten)]
+    statement: RefundStatement,
     /// A voided refund counts nowhere.
     #[serde(rename = "voided", serialize_with = "voided")]
     #[schema(value_type = bool)]
@@ -168,7 +178,7 @@ fn fields(found: &RefundProfile) -> RefundFields {
 }
 
 impl RefundResource {
-    pub(super) fn new(found: &RefundProfile, closing: CalendarDate) -> Self {
+    pub(super) fn new(found: &RefundProfile, statement: CardStatement) -> Self {
         let registration = found.refund().registration();
         Self {
             identity: RefundIdentity {
@@ -178,7 +188,10 @@ impl RefundResource {
             },
             fields: fields(found),
             standing: RefundStanding {
-                statement_closing_date: closing.to_string(),
+                statement: RefundStatement {
+                    statement_closing_date: statement.closing().to_string(),
+                    statement_month: statement.month().to_string(),
+                },
                 state: found.refund().state(),
                 version: found.version().get().get(),
             },

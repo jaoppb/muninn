@@ -26,10 +26,10 @@ async fn answer(
     service: &RefundService,
     found: &RefundProfile,
 ) -> Result<impl IntoResponse + use<>, Failure> {
-    let closing = service.statement_closing(found).await;
-    let closing = closing.map_err(|error| refusal(&error))?;
+    let statement = service.statement(found).await;
+    let statement = statement.map_err(|error| refusal(&error))?;
     let headers = AppendHeaders([(header::ETAG, etag(found.version()))]);
-    Ok((headers, Json(RefundResource::new(found, closing))))
+    Ok((headers, Json(RefundResource::new(found, statement))))
 }
 
 /// Refund a card purchase, wholly or in part. It lands on the statement open on its date, or on

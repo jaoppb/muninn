@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::{CalendarDate, Month};
 use muninn_core::ids::UserId;
 use muninn_core::money::InstallmentRefund;
 use muninn_entries::application::{
@@ -92,12 +92,17 @@ fn day(text: &str) -> Result<CalendarDate, PortError> {
     parsed.map_err(|error| PortError::Failed(error.into()))
 }
 
+/// The open statement of the test closing on `closing`, named by the month it closes in.
+fn statement_closing(closing: CalendarDate) -> CardStatement {
+    CardStatement::open(closing, Month::containing(closing))
+}
+
 fn statement_of(purchase: CalendarDate) -> Result<CardStatement, PortError> {
     let open_from = day(OPEN_FROM)?;
     if purchase < open_from {
-        return Ok(CardStatement::open(open_from).closed());
+        return Ok(statement_closing(open_from).closed());
     }
-    Ok(CardStatement::open(day(NEXT)?))
+    Ok(statement_closing(day(NEXT)?))
 }
 
 /// The day the open statement of every test card starts: purchases before it are closed.

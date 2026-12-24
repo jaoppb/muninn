@@ -47,13 +47,24 @@ pub(super) struct Sums {
     outstanding: MoneyAmount,
 }
 
+/// Which statement, what it is called and when it is due.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct StatementName {
+    /// The closing date, which identifies the statement.
+    closing_date: String,
+    /// `YYYY-MM`, the month it is called by: that of its normal due day, by the card's days when
+    /// it was made.
+    month: String,
+    due_date: String,
+}
+
 /// A statement of a card.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct StatementSummaryResource {
-    /// The closing date, which names the statement.
-    closing_date: String,
-    due_date: String,
+    #[serde(flatten)]
+    named: StatementName,
     status: Status,
     #[serde(flatten)]
     sums: Sums,
@@ -63,8 +74,11 @@ impl From<StatementSummary> for StatementSummaryResource {
     fn from(summary: StatementSummary) -> Self {
         let balance = summary.balance();
         Self {
-            closing_date: summary.dates().closing().to_string(),
-            due_date: summary.dates().due().to_string(),
+            named: StatementName {
+                closing_date: summary.dates().closing().to_string(),
+                month: summary.dates().month().to_string(),
+                due_date: summary.dates().due().to_string(),
+            },
             status: summary.status().into(),
             sums: Sums {
                 total: balance.total().into(),
@@ -197,6 +211,26 @@ pub(super) struct StatementResource {
     summary: StatementSummaryResource,
     #[serde(flatten)]
     lines: Lines,
+    #[serde(flatten)]
+    neighbours: NeighbourMonths,
+    #[serde(flatten)]
+    acting: ActingOn,
+}
+
+/// The months of the statements around one, `YYYY-MM`.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct NeighbourMonths {
+    /// That of the statement whose carried line and credit come into this one.
+    previous_month: String,
+    /// That of the statement a rest is carried to.
+    next_month: String,
+}
+
+/// What an action on a statement starts from.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ActingOn {
     /// The account to suggest for paying: the one that paid this card most.
     #[schema(required = true)]
     suggested_account_id: Option<String>,
@@ -218,8 +252,14 @@ impl From<&StatementDetail> for StatementResource {
                 },
                 payments: lines.payments().iter().map(Into::into).collect(),
             },
-            suggested_account_id: detail.suggested().map(|account| account.to_string()),
-            version: view.version().get().get(),
+            neighbours: NeighbourMonths {
+                previous_month: view.neighbours().previous().to_string(),
+                next_month: view.neighbours().next().to_string(),
+            },
+            acting: ActingOn {
+                suggested_account_id: detail.suggested().map(|account| account.to_string()),
+                version: view.version().get().get(),
+            },
         }
     }
 }

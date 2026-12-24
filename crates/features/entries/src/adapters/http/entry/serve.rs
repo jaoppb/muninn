@@ -3,7 +3,6 @@
 use axum::Json;
 use axum::http::{StatusCode, header};
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_core::calendar::CalendarDate;
 use muninn_shared::http::{API_BASE, ErrorCode, Failure, etag};
 use serde::Serialize;
 
@@ -11,7 +10,7 @@ use super::extract::{Creation, Seen};
 use super::refusal::{Counterparty, refusal, refused};
 use crate::adapters::AnyStandings;
 use crate::adapters::sqlite::{SqliteEntries, SqliteEntryKind, SqliteTags};
-use crate::application::{EntryBook, ItemRepository};
+use crate::application::{CardStatement, EntryBook, ItemRepository};
 use crate::domain::{EntryDetails, EntryId, EntryKey, EntryProfile};
 
 /// A kind of entry as the API serves it.
@@ -23,8 +22,8 @@ pub(super) trait HttpEntry: SqliteEntryKind {
     /// One entry, as answered.
     type Resource: Serialize;
 
-    /// `found`, on the statement closing on `closing` when a card paid it.
-    fn resource(found: &EntryProfile<Self>, closing: Option<CalendarDate>) -> Self::Resource;
+    /// `found`, on `statement` when a card paid it.
+    fn resource(found: &EntryProfile<Self>, statement: Option<CardStatement>) -> Self::Resource;
 }
 
 /// The use cases of a kind, over the items `P` of its counterparties.
@@ -40,12 +39,10 @@ where
     P: ItemRepository<Kind = K::Counterparty>,
 {
     let owner = found.key().owner();
-    let closing = service
-        .statement_closing(owner, found.entry().details())
-        .await;
-    let closing = closing.map_err(|error| refusal(&error, K::COUNTERPARTY))?;
+    let statement = service.statement(owner, found.entry().details()).await;
+    let statement = statement.map_err(|error| refusal(&error, K::COUNTERPARTY))?;
     let headers = AppendHeaders([(header::ETAG, etag(found.version()))]);
-    Ok((headers, Json(K::resource(found, closing))))
+    Ok((headers, Json(K::resource(found, statement))))
 }
 
 /// The id a body names for the entry it creates.

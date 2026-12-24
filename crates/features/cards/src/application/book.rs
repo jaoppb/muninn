@@ -10,8 +10,8 @@ use muninn_core::money::Money;
 use muninn_core::ownership::owned_by;
 
 use super::{
-    CardChange, CardRefusal, Cards, Edit, Page, PageQuery, PortError, Request, Spending,
-    SpendingQuery, WriteError,
+    CardChange, CardRefusal, Cards, Edit, NamedStatement, Page, PageQuery, PortError, Request,
+    Spending, SpendingQuery, WriteError,
 };
 use crate::domain::{CardEvent, CardKey, CardProfile, Statement};
 
@@ -164,7 +164,8 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         self.clock.as_ref()
     }
 
-    /// The statement a purchase on `date` of the person's card is on, as of today (UTC).
+    /// The statement a purchase on `date` of the person's card is on, as of today (UTC), and
+    /// the month it is named by.
     ///
     /// # Errors
     ///
@@ -173,12 +174,13 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         &self,
         key: CardKey,
         date: CalendarDate,
-    ) -> Result<Statement, CardRefusal> {
+    ) -> Result<NamedStatement, CardRefusal> {
         self.get(key).await?;
         let history = self.cards.cycles(key.card_id()).await?;
         let closing = history.closing_after(date);
-        let closing = closing.ok_or_else(|| PortError::Failed("no statement".into()))?;
+        let named = closing.zip(closing.and_then(|closing| history.month_of(closing)));
+        let (closing, month) = named.ok_or_else(|| PortError::Failed("no statement".into()))?;
         let today = self.clock.now().utc_date();
-        Ok(Statement::as_of(closing, today))
+        Ok(NamedStatement::new(Statement::as_of(closing, today), month))
     }
 }

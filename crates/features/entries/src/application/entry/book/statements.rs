@@ -33,7 +33,7 @@ impl<'entry, K: EntryKind> Restated<'entry, K> {
 }
 
 /// The statement of a card entry, `None` for one on an account.
-async fn statement_of<C: CardStandings, K: EntryKind>(
+pub(in crate::application) async fn statement_of<C: CardStandings, K: EntryKind>(
     cards: &C,
     owner: UserId,
     details: &EntryDetails<K>,
@@ -44,16 +44,6 @@ async fn statement_of<C: CardStandings, K: EntryKind>(
     };
     let purchase = CardPurchase::new(owner, card, posting.date());
     Ok(cards.statement(purchase).await?)
-}
-
-/// The closing date of the statement of a card entry, `None` for one on an account.
-pub(in crate::application) async fn closing_date<C: CardStandings, K: EntryKind>(
-    cards: &C,
-    owner: UserId,
-    details: &EntryDetails<K>,
-) -> Result<Option<CalendarDate>, EntryRefusal> {
-    let found = statement_of(cards, owner, details).await?;
-    Ok(found.map(CardStatement::closing))
 }
 
 async fn open<C: CardStandings, K: EntryKind>(
@@ -127,17 +117,17 @@ where
     T: ItemRepository<Kind = TagKind>,
     A: AccountStandings + CardStandings,
 {
-    /// The closing date of the statement a card entry of `owner` is on, `None` otherwise.
+    /// The statement a card entry of `owner` is on, `None` otherwise.
     ///
     /// # Errors
     ///
     /// When the cards cannot be read.
-    pub async fn statement_closing(
+    pub async fn statement(
         &self,
         owner: UserId,
         details: &EntryDetails<R::Kind>,
-    ) -> Result<Option<CalendarDate>, EntryRefusal> {
-        closing_date(self.references.payers(), owner, details).await
+    ) -> Result<Option<CardStatement>, EntryRefusal> {
+        statement_of(self.references.payers(), owner, details).await
     }
 
     /// Refuses to change the amount, date or card of a purchase on a closed statement, and to

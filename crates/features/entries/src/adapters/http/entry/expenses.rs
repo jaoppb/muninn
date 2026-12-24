@@ -6,7 +6,6 @@ use axum::Json;
 use axum::extract::rejection::{JsonRejection, PathRejection};
 use axum::extract::{FromRef, Path, State};
 use axum::response::IntoResponse;
-use muninn_core::calendar::CalendarDate;
 use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -19,6 +18,7 @@ use super::extract::{Creation, Target, key};
 use super::refusal::Counterparty;
 use super::serve::{HttpEntry, amended, chosen, registered, shown, voided};
 use super::wire::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody};
+use crate::application::CardStatement;
 use crate::domain::{EntryProfile, ExpenseKind};
 
 impl HttpEntry for ExpenseKind {
@@ -27,8 +27,8 @@ impl HttpEntry for ExpenseKind {
         Counterparty::new("placeId", ErrorCode::UnknownPlace).archived_as(ErrorCode::PlaceArchived);
     type Resource = ExpenseResource;
 
-    fn resource(found: &EntryProfile<Self>, closing: Option<CalendarDate>) -> ExpenseResource {
-        ExpenseResource::new(found, closing)
+    fn resource(found: &EntryProfile<Self>, statement: Option<CardStatement>) -> ExpenseResource {
+        ExpenseResource::new(found, statement)
     }
 }
 

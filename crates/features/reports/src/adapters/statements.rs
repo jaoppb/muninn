@@ -167,7 +167,9 @@ impl Told<'_> {
         let closing = sheet.closing();
         let set = self.ledger.due_override(closing);
         let due = set.or_else(|| self.history.due_after(closing));
-        let dates = Dates::new(closing, due.ok_or(Unreadable::NoDueDate)?);
+        let due = due.ok_or(Unreadable::NoDueDate)?;
+        let month = self.history.month_of(closing);
+        let dates = Dates::new(closing, due, month.ok_or(Unreadable::NoDueDate)?);
         let owed = Owed::new(balance.total(), balance.outstanding());
         Ok(StatementDue::new(
             dates,

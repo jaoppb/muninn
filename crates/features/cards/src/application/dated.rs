@@ -2,13 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::{CalendarDate, Month};
 use muninn_core::money::Money;
 
 use super::sheet::{Sheet, failed};
-use super::statement_view::{Bills, Received};
+use super::statement_view::{Bills, Placed, Received};
 use super::{
-    CardRefusal, PortError, StatementDates, StatementLines, StatementSummary, StatementView,
+    CardRefusal, Neighbouring, PortError, StatementDates, StatementLines, StatementSummary,
+    StatementView,
 };
 use crate::domain::{Bought, Installment, Statement};
 
@@ -48,6 +49,19 @@ impl Dated<'_> {
         Ok(due.ok_or_else(|| PortError::Failed("no due date".into()))?)
     }
 
+    fn month(&self, closing: Option<CalendarDate>) -> Result<Month, CardRefusal> {
+        let history = self.sheet.history();
+        let month = closing.and_then(|closing| history.month_of(closing));
+        Ok(month.ok_or_else(|| PortError::Failed("no statement month".into()))?)
+    }
+
+    fn neighbours(&self, closing: CalendarDate) -> Result<Neighbouring, CardRefusal> {
+        let history = self.sheet.history();
+        let previous = self.month(history.opening_of(closing))?;
+        let next = self.month(history.closing_after(closing))?;
+        Ok(Neighbouring::new(previous, next))
+    }
+
     /// The summary of the statement closing on `closing`.
     pub(super) fn summary(&self, closing: CalendarDate) -> Result<StatementSummary, CardRefusal> {
         let net = self.sheet.net(closing).map_err(failed)?;
@@ -55,7 +69,7 @@ impl Dated<'_> {
         let ledger = self.sheet.stream().ledger();
         let balance = ledger.balance(Bought::new(closing, bought), self.sheet.history())?;
         let due = self.due(closing)?;
-        let dates = StatementDates::new(closing, due);
+        let dates = StatementDates::new(closing, due, self.month(Some(closing))?);
         let status = balance.status(Statement::as_of(closing, self.today).state());
         Ok(StatementSummary::new(dates, status, balance))
     }
@@ -81,11 +95,11 @@ impl Dated<'_> {
     pub(super) fn statement(&self, closing: CalendarDate) -> Result<StatementView, CardRefusal> {
         let exists = self.sheet.history().closes_on(closing);
         exists.then_some(()).ok_or(CardRefusal::Unknown)?;
-        let version = self.sheet.stream().shown();
+        let placed = Placed::new(self.neighbours(closing)?, self.sheet.stream().shown());
         Ok(StatementView::new(
             self.summary(closing)?,
             self.lines(closing)?,
-            version,
+            placed,
         ))
     }
 

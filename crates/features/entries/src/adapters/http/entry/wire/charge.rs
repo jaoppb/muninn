@@ -1,12 +1,12 @@
 //! What moves money on an expense, which an account or a card paid.
 
-use muninn_core::calendar::CalendarDate;
 use muninn_core::money::{InstallmentCount, InstallmentPlan};
 use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use super::{amount_of, day_of, id_of};
+use crate::application::CardStatement;
 use crate::domain::{AccountId, CardId, EntryProfile, ExpenseKind, PaidFrom, Posting};
 
 /// What paid an expense, as sent.
@@ -147,6 +147,9 @@ pub(super) struct Charged {
     /// The closing date of the card statement it is on, `null` for one paid from an account.
     #[schema(required = true)]
     statement_closing_date: Option<String>,
+    /// `YYYY-MM`, the month that statement is called by, `null` as its closing date is.
+    #[schema(required = true)]
+    statement_month: Option<String>,
 }
 
 /// What moves money on an expense.
@@ -163,7 +166,7 @@ pub(super) struct ChargeFields {
 }
 
 impl ChargeFields {
-    pub(super) fn new(found: &EntryProfile<ExpenseKind>, closing: Option<CalendarDate>) -> Self {
+    pub(super) fn new(found: &EntryProfile<ExpenseKind>, statement: Option<CardStatement>) -> Self {
         let posting = found.entry().details().posting();
         Self {
             entry_id: found.key().entry_id().to_string(),
@@ -171,7 +174,8 @@ impl ChargeFields {
             date: posting.date().to_string(),
             charged: Charged {
                 paid_from: posting.into(),
-                statement_closing_date: closing.map(|date| date.to_string()),
+                statement_closing_date: statement.map(|found| found.closing().to_string()),
+                statement_month: statement.map(|found| found.month().to_string()),
             },
         }
     }

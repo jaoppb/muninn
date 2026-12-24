@@ -12,6 +12,8 @@ use serde_json::{Value, json};
 #[cfg(test)]
 mod actions;
 #[cfg(test)]
+mod months;
+#[cfg(test)]
 #[path = "../support/mod.rs"]
 pub mod support;
 
