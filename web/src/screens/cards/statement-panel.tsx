@@ -1,0 +1,100 @@
+// The statement of the chosen card, with what is done to it.
+import type { VNode } from "preact";
+import { useState } from "preact/hooks";
+import { Button } from "../../components/atoms/button.tsx";
+import { LoadingRegion, SkeletonCard, SkeletonRow } from "../../components/atoms/skeleton.tsx";
+import { Alert } from "../../components/molecules/alert.tsx";
+import { useI18n } from "../../i18n/context.ts";
+import { Dialogs } from "../entries/dialogs.tsx";
+import type { Card } from "./requests.ts";
+import { StatementDialogs } from "./statement-dialogs.tsx";
+import { Header, Switcher, Totals } from "./statement-header.tsx";
+import { Payments, Purchases } from "./statement-lines.tsx";
+import type { Asked } from "./statement-requests.ts";
+import { usePurchaseActions } from "./use-purchase-actions.ts";
+import { type Found, useStatements } from "./use-statements.ts";
+
+const rows = ["1", "2", "3", "4", "5"];
+
+function Waiting(): VNode {
+  return (
+    <LoadingRegion>
+      <SkeletonCard />
+      {rows.map((row) => (
+        <SkeletonRow key={row} />
+      ))}
+    </LoadingRegion>
+  );
+}
+
+function Failed({ onRetry }: { onRetry: () => void }): VNode {
+  const { t } = useI18n();
+  return (
+    <div class="flex flex-col items-start gap-3">
+      <Alert kind="error" message={t("statement.load_failed")} />
+      <Button onClick={onRetry}>{t("common.retry")}</Button>
+    </div>
+  );
+}
+
+interface Props {
+  card: Card;
+  closing: string | undefined;
+  revision: number;
+  onShow: (closing: string) => void;
+  // The card's limit may have moved.
+  onChanged: () => void;
+}
+
+interface ShownProps extends Props {
+  found: Found;
+  onStale: () => Promise<void>;
+}
+
+function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
+  const [asked, setAsked] = useState<Asked>();
+  const purchases = usePurchaseActions();
+  const { statement, statements } = found;
+  const owing = statement.status === "closed" || statement.status === "partly_paid";
+  const changed = (): void => {
+    onStale();
+    onChanged();
+  };
+  return (
+    <>
+      <Header
+        card={card}
+        onPay={owing ? (): void => setAsked("pay") : undefined}
+        switcher={<Switcher statements={statements} statement={statement} onShow={onShow} />}
+        totals={<Totals statement={statement} onChangeDue={() => setAsked("due")} />}
+      />
+      <Purchases found={found} card={card} actionsOf={purchases.actionsOf} />
+      <Payments found={found} />
+      <StatementDialogs
+        asked={asked}
+        found={found}
+        card={card}
+        onClose={(): void => setAsked(undefined)}
+        onChanged={changed}
+        onStale={onStale}
+      />
+      <Dialogs dialogs={purchases.dialogs} onChanged={changed} onVoidedElsewhere={changed} />
+    </>
+  );
+}
+
+// Keyed by card, so that nothing of another card stays.
+function StatementPanel(props: Props): VNode {
+  const { card, closing, revision } = props;
+  const { shown, refresh, retry } = useStatements({ cardId: card.id, closing }, revision);
+  if (shown.status !== "ready") {
+    return shown.status === "loading" ? <Waiting /> : <Failed onRetry={retry} />;
+  }
+  return (
+    <div class="flex min-w-0 flex-col gap-4">
+      <Shown {...props} found={shown} onStale={refresh} />
+    </div>
+  );
+}
+
+export { StatementPanel };

@@ -1,0 +1,90 @@
+import { fireEvent, screen, within } from "@testing-library/preact";
+import { card, page, reais, visit } from "./cards-support.tsx";
+import { bakery } from "./entry-support.tsx";
+import { answer, type Routes } from "./support.tsx";
+
+const ana = card("c1", "Nubank da Ana");
+
+interface Sums {
+  status: string;
+  total: number;
+  paid?: number;
+}
+
+const summary = (closingDate: string, dueDate: string, { status, total, paid = 0 }: Sums) => ({
+  closingDate,
+  dueDate,
+  status,
+  total: reais(total),
+  paid: reais(paid),
+  outstanding: reais(total - paid),
+});
+
+const purchase = (id: string, more: Record<string, unknown> = {}) => ({
+  id,
+  date: "2026-11-15",
+  amount: reais(14_990),
+  placeId: "p",
+  note: null,
+  tagIds: [],
+  installment: { number: 1, of: 4 },
+  ...more,
+});
+
+const detail = (of: ReturnType<typeof summary>, more: Record<string, unknown> = {}) => ({
+  ...of,
+  purchases: [purchase("e1")],
+  carried: reais(0),
+  payments: [],
+  suggestedAccountId: "a",
+  version: 3,
+  ...more,
+});
+
+// Named by the month each is due: November is owed, December is open.
+const november = summary("2026-11-21", "2026-11-28", { status: "closed", total: 98_000 });
+const december = summary("2999-12-21", "2999-12-28", { status: "open", total: 0 });
+
+const statementsKey = "GET /cards/c1/statements";
+const statementKey = (closing: string) => `GET /cards/c1/statements/${closing}`;
+const payKey = "POST /cards/c1/statements/2026-11-21/pay";
+const dueKey = "POST /cards/c1/statements/2026-11-21/change-due-date";
+
+const stated = (routes: Routes = {}, path = "/cards") =>
+  visit(
+    {
+      "GET /cards": page([ana]),
+      "GET /places": page([bakery]),
+      [statementsKey]: page([december, november]),
+      [statementKey(november.closingDate)]: answer(detail(november)),
+      [statementKey(december.closingDate)]: answer(detail(december, { purchases: [] })),
+      ...routes,
+    },
+    path,
+  );
+
+const heading = (name: string) => screen.findByRole("heading", { name });
+const inDialog = () => within(screen.getByRole("dialog"));
+const press = (name: string): void => {
+  fireEvent.click(inDialog().getByRole("button", { name }));
+};
+const fill = (label: string, value: string): void => {
+  fireEvent.input(inDialog().getByLabelText(label), { target: { value } });
+};
+
+export {
+  december,
+  detail,
+  dueKey,
+  fill,
+  heading,
+  inDialog,
+  november,
+  payKey,
+  press,
+  purchase,
+  stated,
+  statementKey,
+  statementsKey,
+  summary,
+};

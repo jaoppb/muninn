@@ -9,11 +9,14 @@ import { Actions, Archived, Stack } from "./card-list.tsx";
 import { Dialogs } from "./dialogs.tsx";
 import { columns } from "./layout.ts";
 import type { Card } from "./requests.ts";
+import { StatementPanel } from "./statement-panel.tsx";
 import { Empty, Failed, Skeletons } from "./states.tsx";
 import { useCards } from "./use-cards.ts";
 import { type Open, useOverlay } from "./use-overlay.ts";
 
 interface SetProps {
+  revision: number;
+  onChanged: () => void;
   cards: readonly Card[];
   banks: Parameters<typeof Stack>[0]["banks"];
   onOpen: (dialog: Open) => void;
@@ -25,12 +28,14 @@ function useChosen(cards: readonly Card[]) {
   const open = cards.filter((card) => card.archivedAt === null);
   const chosen = cards.find((card) => card.id === query.card) ?? open[0] ?? cards[0];
   const choose = (card: Card): void => route(`${sectionPaths.cards}?card=${card.id}`, true);
-  return { open, chosen, choose };
+  const show = (closing: string): void =>
+    route(`${sectionPaths.cards}?card=${chosen?.id ?? ""}&statement=${closing}`, true);
+  return { open, chosen, choose, closing: query.statement, show };
 }
 
-function CardSet({ cards, banks, onOpen }: SetProps): VNode {
+function CardSet({ cards, banks, onOpen, revision, onChanged }: SetProps): VNode {
   const { t } = useI18n();
-  const { open, chosen, choose } = useChosen(cards);
+  const { open, chosen, choose, closing, show } = useChosen(cards);
   const archived = cards.filter((card) => card.archivedAt !== null);
   const shown = chosen?.archivedAt === null ? open : [...open, chosen as Card];
   const stack = { banks, chosen: chosen?.id ?? "", onChoose: choose };
@@ -51,6 +56,18 @@ function CardSet({ cards, banks, onOpen }: SetProps): VNode {
             />
           )}
         </div>
+        {chosen === undefined ? null : (
+          <div class="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <StatementPanel
+              key={chosen.id}
+              card={chosen}
+              closing={closing}
+              revision={revision}
+              onShow={show}
+              onChanged={onChanged}
+            />
+          </div>
+        )}
         {archived.length === 0 ? null : (
           <div class="min-w-0 lg:col-start-1">
             <Archived cards={archived} {...stack} />
@@ -77,7 +94,14 @@ function CardsPage({ revision }: { revision: number }): VNode {
     return listing.cards.length === 0 ? (
       <Empty onAdd={(): void => overlay.setDialog({ kind: "add" })} />
     ) : (
-      <CardSet cards={listing.cards} banks={banks} onOpen={overlay.setDialog} />
+      <CardSet
+        cards={listing.cards}
+        banks={banks}
+        onOpen={overlay.setDialog}
+        // What was edited may move the open statements.
+        revision={revision + overlay.done}
+        onChanged={cards.refresh}
+      />
     );
   };
   return (
