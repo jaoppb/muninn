@@ -4,6 +4,7 @@
 mod expense;
 mod income;
 mod method;
+mod plan;
 
 use muninn_core::Uuid;
 use muninn_core::event_store::Cause;
@@ -15,11 +16,11 @@ use serde_json::{Map, Value};
 
 use super::SqliteEntryKind;
 use crate::domain::{
-    AccountId, Amount, CardId, CounterpartyId, Description, EntryDetails, EntryEvent, Note,
-    PaidFrom, Posting, TagId, TagSet,
+    Amount, CounterpartyId, Description, EntryDetails, EntryEvent, Note, Posting, TagId, TagSet,
 };
 
 use method::MethodV2;
+use plan::PostingV4;
 
 pub use expense::ExpenseCodec;
 pub use income::IncomeCodec;
@@ -89,31 +90,6 @@ impl From<&Posting> for PostingV1 {
     }
 }
 
-impl From<&Posting> for PostingV3 {
-    fn from(posting: &Posting) -> Self {
-        let paid_from = match posting.paid_from() {
-            PaidFrom::Account(account) => PaidFromV3::Account {
-                account_id: account.to_string(),
-            },
-            PaidFrom::CreditCard(card) => PaidFromV3::CreditCard {
-                card_id: card.to_string(),
-            },
-        };
-        Self {
-            value: posting.amount().money().into(),
-            date: posting.date().to_string(),
-            paid_from,
-        }
-    }
-}
-
-fn source(paid: &PaidFromV3) -> Result<PaidFrom, Cause> {
-    Ok(match paid {
-        PaidFromV3::Account { account_id } => AccountId::from(Uuid::parse_str(account_id)?).into(),
-        PaidFromV3::CreditCard { card_id } => CardId::from(Uuid::parse_str(card_id)?).into(),
-    })
-}
-
 fn amount(value: &MoneyV1) -> Result<Amount, Cause> {
     let money = Money::new(value.minor_units, value.currency.parse()?);
     Ok(Amount::new(money)?)
@@ -123,20 +99,7 @@ impl TryFrom<PostingV1> for Posting {
     type Error = Cause;
 
     fn try_from(record: PostingV1) -> Result<Self, Cause> {
-        PostingV3::from(record).try_into()
-    }
-}
-
-impl TryFrom<PostingV3> for Posting {
-    type Error = Cause;
-
-    fn try_from(record: PostingV3) -> Result<Self, Cause> {
-        let paid = source(&record.paid_from)?;
-        Ok(Self::new(
-            amount(&record.value)?,
-            record.date.parse()?,
-            paid,
-        ))
+        PostingV4::from(PostingV3::from(record)).try_into()
     }
 }
 

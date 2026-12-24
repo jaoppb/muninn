@@ -61,7 +61,11 @@ impl InstallmentPlan {
     /// The plan of `count` installments of `total` of which the first `kept` stayed. `None` unless
     /// `kept` is below `count`.
     #[must_use]
-    pub fn cancelled(count: InstallmentCount, kept: InstallmentCount, total: Money) -> Option<Self> {
+    pub fn cancelled(
+        count: InstallmentCount,
+        kept: InstallmentCount,
+        total: Money,
+    ) -> Option<Self> {
         let cut = Some(Cut { kept, total });
         (kept < count).then_some(Self { count, cut })
     }

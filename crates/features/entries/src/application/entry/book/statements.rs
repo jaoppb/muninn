@@ -2,13 +2,14 @@
 
 use muninn_core::calendar::CalendarDate;
 use muninn_core::ids::UserId;
+use muninn_core::money::InstallmentCount;
 
 use super::EntryBook;
 use crate::application::ItemRepository;
 use crate::application::entry::{
     AccountStandings, CardPurchase, CardStandings, CardStatement, EntryRefusal, EntryRepository,
 };
-use crate::domain::{EntryDetails, EntryKind, TagKind};
+use crate::domain::{Entry, EntryDetails, EntryEvent, EntryKind, TagKind};
 
 /// What an amendment turns an entry into.
 pub(super) struct Restated<'entry, K: EntryKind> {
@@ -65,6 +66,29 @@ async fn open<C: CardStandings, K: EntryKind>(
     (!closed).then_some(()).ok_or(EntryRefusal::StatementClosed)
 }
 
+/// How many of the first installments of a card entry are on closed statements, 0 for one on an
+/// account.
+async fn closed_installments<C: CardStandings, K: EntryKind>(
+    cards: &C,
+    owner: UserId,
+    details: &EntryDetails<K>,
+) -> Result<u16, EntryRefusal> {
+    let posting = details.posting();
+    let Some(card) = posting.paid_from().card() else {
+        return Ok(0);
+    };
+    let (mut date, mut closed) = (posting.date(), 0_u16);
+    while closed < posting.plan().billed_count().get() {
+        let purchase = CardPurchase::new(owner, card, date);
+        let found = cards.statement(purchase).await?;
+        let Some(found) = found.filter(|found| found.is_closed()) else {
+            break;
+        };
+        (date, closed) = (found.closing(), closed.saturating_add(1));
+    }
+    Ok(closed)
+}
+
 async fn kept<C: CardStandings, K: EntryKind>(
     cards: &C,
     change: Restated<'_, K>,
@@ -108,12 +132,20 @@ where
         kept(self.references.payers(), change).await
     }
 
-    /// Refuses when the entry is on a closed statement.
-    pub(super) async fn leaves_closed_statements(
+    /// What voiding does: the whole entry while nothing of it is on a closed statement,
+    /// otherwise only the installments after those that are.
+    pub(super) async fn voiding(
         &self,
         owner: UserId,
-        details: &EntryDetails<R::Kind>,
-    ) -> Result<(), EntryRefusal> {
-        open(self.references.payers(), owner, details).await
+        entry: &Entry<R::Kind>,
+    ) -> Result<EntryEvent<R::Kind>, EntryRefusal> {
+        let void = entry.void()?;
+        let details = entry.details();
+        let closed = closed_installments(self.references.payers(), owner, details).await?;
+        let Some(closed) = InstallmentCount::new(closed) else {
+            return Ok(void);
+        };
+        let left = details.cancelled_after(closed).map(EntryEvent::Amended);
+        left.ok_or(EntryRefusal::StatementClosed)
     }
 }

@@ -11,8 +11,8 @@ mod profile;
 pub use entry::{
     AccountId, Amount, CardId, CounterpartyId, Description, Entry, EntryDetails, EntryError,
     EntryEvent, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind, Flow,
-    IncomeKind, InvalidAmount, MethodKind, MethodNotAccepted, PaidFrom, PaymentMethod, Posting,
-    TagSet, TooManyTags,
+    IncomeKind, Inconsistency, InvalidAmount, MethodKind, MethodNotAccepted, PaidFrom,
+    PaymentMethod, Posting, TagSet, TooManyTags,
 };
 pub use item::{Item, ItemError, ItemEvent, ItemState};
 pub use kind::{

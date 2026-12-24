@@ -1,7 +1,7 @@
 //! Every released version of the expense events has a committed record that must decode forever.
 
 use muninn_core::Uuid;
-use muninn_core::money::{Currency, Money};
+use muninn_core::money::{Currency, InstallmentCount, InstallmentPlan, Money};
 use muninn_entries::adapters::sqlite::ExpenseCodec;
 use muninn_entries::domain::{
     AccountId, Amount, CardId, Description, EntryDetails, EntryEvent, ExpenseKind, Note,
@@ -142,6 +142,44 @@ fn a_version_three_record_refuses_a_card_with_a_method_and_what_it_does_not_know
     let stray = fixture.replacen(r#""card_id""#, r#""colour":"red","card_id""#, 1);
     for text in [method, stray] {
         let found = decoded_at(3, "entries.ExpenseRegistered", text.as_bytes());
+        assert_eq!(found, None);
+    }
+}
+
+fn carded_in(installments: u16) -> Outcome<EntryDetails<ExpenseKind>> {
+    let plain = full()?;
+    let posting = *plain.posting();
+    let card: CardId = typed("d1")?;
+    let count = InstallmentCount::new(installments).ok_or("bad count")?;
+    let posting = Posting::new(posting.amount(), posting.date(), card);
+    let posting = posting.in_installments(InstallmentPlan::of(count));
+    Ok(EntryDetails::new(posting, plain.description().clone()))
+}
+
+#[test]
+fn expense_registered_and_amended_v4_decode() {
+    let registered = include_bytes!("fixtures/entries.ExpenseRegistered.v4.json");
+    let amended = include_bytes!("fixtures/entries.ExpenseAmended.v4.json");
+    let first = carded_in(3).unwrap();
+    let kept = InstallmentCount::new(1).unwrap();
+    let last = first.cancelled_after(kept).unwrap();
+    assert_eq!(
+        decoded_at(4, "entries.ExpenseRegistered", registered),
+        Some(EntryEvent::Registered(first))
+    );
+    assert_eq!(
+        decoded_at(4, "entries.ExpenseAmended", amended),
+        Some(EntryEvent::Amended(last))
+    );
+}
+
+#[test]
+fn a_version_four_record_refuses_too_many_installments_and_what_it_does_not_know() {
+    let fixture = include_str!("fixtures/entries.ExpenseRegistered.v4.json");
+    let many = fixture.replacen(r#""installments":3"#, r#""installments":25"#, 1);
+    let stray = fixture.replacen(r#""card_id""#, r#""colour":"red","card_id""#, 1);
+    for text in [many, stray] {
+        let found = decoded_at(4, "entries.ExpenseRegistered", text.as_bytes());
         assert_eq!(found, None);
     }
 }

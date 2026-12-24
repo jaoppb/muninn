@@ -1,7 +1,8 @@
 //! What moves money on an expense, which an account or a card paid.
 
 use muninn_core::calendar::CalendarDate;
-use muninn_shared::http::{Failure, MoneyAmount, MoneyInput};
+use muninn_core::money::{InstallmentCount, InstallmentPlan};
+use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -21,6 +22,9 @@ pub(super) enum PaidFromInput {
     CreditCard {
         #[serde(rename = "cardId")]
         card_id: String,
+        /// How many consecutive statements the purchase is split over, 1 to 24; 1 when absent.
+        #[schema(required = false, minimum = 1, maximum = 24)]
+        installments: u16,
     },
 }
 
@@ -41,15 +45,19 @@ pub(super) struct SentSource {
     account_id: Option<String>,
     #[serde(rename = "cardId")]
     card_id: Option<String>,
+    installments: Option<u16>,
 }
 
 impl TryFrom<SentSource> for PaidFromInput {
     type Error = &'static str;
 
     fn try_from(sent: SentSource) -> Result<Self, Self::Error> {
-        match (sent.kind, sent.account_id, sent.card_id) {
-            (SentType::Account, Some(account_id), None) => Ok(Self::Account { account_id }),
-            (SentType::CreditCard, None, Some(card_id)) => Ok(Self::CreditCard { card_id }),
+        match (sent.kind, sent.account_id, sent.card_id, sent.installments) {
+            (SentType::Account, Some(account_id), None, None) => Ok(Self::Account { account_id }),
+            (SentType::CreditCard, None, Some(card_id), installments) => Ok(Self::CreditCard {
+                card_id,
+                installments: installments.unwrap_or(1),
+            }),
             _ => Err("name the account or the card that paid, and only that"),
         }
     }
@@ -71,15 +79,25 @@ impl PaidFromInput {
     fn source(&self) -> Result<PaidFrom, Failure> {
         Ok(match self {
             Self::Account { account_id } => id_of::<AccountId>(account_id, "accountId")?.into(),
-            Self::CreditCard { card_id } => id_of::<CardId>(card_id, "cardId")?.into(),
+            Self::CreditCard { card_id, .. } => id_of::<CardId>(card_id, "cardId")?.into(),
         })
+    }
+
+    fn plan(&self) -> Result<InstallmentPlan, Failure> {
+        let Self::CreditCard { installments, .. } = self else {
+            return Ok(InstallmentPlan::default());
+        };
+        let count = InstallmentCount::new(*installments);
+        let count = count.ok_or_else(|| ErrorCode::InvalidRequest.naming("installments"))?;
+        Ok(InstallmentPlan::of(count))
     }
 }
 
 impl ChargeInput {
     pub(super) fn posting(&self) -> Result<Posting, Failure> {
         let (amount, date) = (amount_of(&self.value)?, day_of(&self.date)?);
-        Ok(Posting::new(amount, date, self.paid_from.source()?))
+        let posting = Posting::new(amount, date, self.paid_from.source()?);
+        Ok(posting.in_installments(self.paid_from.plan()?))
     }
 }
 
@@ -94,17 +112,27 @@ pub(super) enum PaidFromBody {
     CreditCard {
         #[serde(rename = "cardId")]
         card_id: String,
+        /// The number of installments the purchase was made in.
+        installments: u16,
+        /// The installments that stayed after the rest were cancelled, `null` without that. The
+        /// value is then what they add up to.
+        #[serde(rename = "cancelledAfter")]
+        #[schema(required = true)]
+        cancelled_after: Option<u16>,
     },
 }
 
-impl From<PaidFrom> for PaidFromBody {
-    fn from(source: PaidFrom) -> Self {
-        match source {
+impl From<&Posting> for PaidFromBody {
+    fn from(posting: &Posting) -> Self {
+        let plan = posting.plan();
+        match posting.paid_from() {
             PaidFrom::Account(account) => Self::Account {
                 account_id: account.to_string(),
             },
             PaidFrom::CreditCard(card) => Self::CreditCard {
                 card_id: card.to_string(),
+                installments: plan.count().get(),
+                cancelled_after: plan.cancelled_after().map(InstallmentCount::get),
             },
         }
     }
@@ -141,7 +169,7 @@ impl ChargeFields {
             value: posting.amount().money().into(),
             date: posting.date().to_string(),
             charged: Charged {
-                paid_from: posting.paid_from().into(),
+                paid_from: posting.into(),
                 statement_closing_date: closing.map(|date| date.to_string()),
             },
         }

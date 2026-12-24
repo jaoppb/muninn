@@ -3,9 +3,9 @@
 use std::collections::BTreeSet;
 
 use muninn_core::calendar::CalendarDate;
-use muninn_core::money::Money;
+use muninn_core::money::{InstallmentCount, InstallmentPlan, Money};
 
-use super::{Description, EntryKind, MethodNotAccepted, PaidFrom};
+use super::{Description, EntryKind, PaidFrom};
 use crate::domain::TagId;
 
 /// The most tags an entry has.
@@ -73,12 +73,24 @@ impl TagSet {
     }
 }
 
-/// What moves money: how much, on which day, from what.
+/// Values that cannot go together.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum Inconsistency {
+    /// A card purchase with a payment method.
+    #[error("a card purchase has no payment method")]
+    Method,
+    /// Installments on an account.
+    #[error("only a card purchase is in installments")]
+    Installments,
+}
+
+/// What moves money: how much, on which day, from what, in how many installments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Posting {
     amount: Amount,
     date: CalendarDate,
     source: PaidFrom,
+    plan: InstallmentPlan,
 }
 
 impl Posting {
@@ -89,7 +101,46 @@ impl Posting {
             amount,
             date,
             source: source.into(),
+            plan: InstallmentPlan::default(),
         }
+    }
+
+    /// The same, charged as `plan`.
+    #[must_use]
+    pub const fn in_installments(mut self, plan: InstallmentPlan) -> Self {
+        self.plan = plan;
+        self
+    }
+
+    /// The installments, one for anything but a card purchase in several.
+    #[must_use]
+    pub const fn plan(&self) -> InstallmentPlan {
+        self.plan
+    }
+
+    /// Whether every installment has at least a minor unit.
+    #[must_use]
+    pub fn installments_fit(&self) -> bool {
+        self.plan.fits(self.amount.money())
+    }
+
+    /// This purchase once only its first `kept` installments stay, `None` when that cancels
+    /// nothing.
+    #[must_use]
+    pub fn cancelled_after(&self, kept: InstallmentCount) -> Option<Self> {
+        let (billed, plan) = self.plan.cut_after(self.amount.money(), kept)?;
+        let amount = Amount::new(billed).ok()?;
+        Some(Self {
+            amount,
+            plan,
+            ..*self
+        })
+    }
+
+    /// Whether `other` asks for what this one charges, a cancellation aside.
+    fn restates(&self, other: &Self) -> bool {
+        let same = self.amount == other.amount && self.date == other.date;
+        same && self.source == other.source && self.plan.count() == other.plan.count()
     }
 
     /// How much.
@@ -134,15 +185,42 @@ impl<K: EntryKind> EntryDetails<K> {
         &self.posting
     }
 
-    /// These, unless a card purchase names a payment method: the card is how it was paid.
+    /// These, unless a card purchase names a payment method (the card is how it was paid) or
+    /// anything else is in installments.
     ///
     /// # Errors
     ///
-    /// [`MethodNotAccepted`].
-    pub fn consistent(self) -> Result<Self, MethodNotAccepted> {
+    /// [`Inconsistency`].
+    pub fn consistent(self) -> Result<Self, Inconsistency> {
         let carded = self.posting.paid_from().card().is_some();
-        let both = carded && self.description.method().is_some();
-        (!both).then_some(self).ok_or(MethodNotAccepted)
+        if carded && self.description.method().is_some() {
+            return Err(Inconsistency::Method);
+        }
+        let split = self.posting.plan().count() > InstallmentCount::ONE;
+        (carded || !split)
+            .then_some(self)
+            .ok_or(Inconsistency::Installments)
+    }
+
+    /// These with the cancelled installments of `old`, when they restate what it charges.
+    #[must_use]
+    pub fn keeping_cancellation(mut self, old: &Self) -> Self {
+        let cancelled = old.posting.plan().cancelled_after().is_some();
+        if cancelled && self.posting.restates(&old.posting) {
+            self.posting = old.posting;
+        }
+        self
+    }
+
+    /// The same entry once only its first `kept` installments stay, `None` when that cancels
+    /// nothing.
+    #[must_use]
+    pub fn cancelled_after(&self, kept: InstallmentCount) -> Option<Self> {
+        let posting = self.posting.cancelled_after(kept)?;
+        Some(Self {
+            posting,
+            description: self.description.clone(),
+        })
     }
 
     /// The rest.
