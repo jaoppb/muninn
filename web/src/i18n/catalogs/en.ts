@@ -1,10 +1,12 @@
 import { errorsEn } from "./errors-en.ts";
 import { iconsEn } from "./icons-en.ts";
+import { organizeEn } from "./organize-en.ts";
 
 // The source catalog: its keys and parameters type every other language.
 const en = {
   ...iconsEn,
   ...errorsEn,
+  ...organizeEn,
   brand: "Muninn",
   "common.close": "Close",
   "common.loading": "Loading…",

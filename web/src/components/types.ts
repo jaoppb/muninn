@@ -64,4 +64,10 @@ interface ControlProps {
   "aria-describedby": string | undefined;
 }
 
-export type { Action, ControlProps, Entry, IconOption, Option, Segment, Tag, Transfer };
+// Why it was not accepted: on the name, or about the whole request.
+interface Refusal {
+  readonly field?: string;
+  readonly alert?: string;
+}
+
+export type { Action, ControlProps, Entry, IconOption, Option, Refusal, Segment, Tag, Transfer };

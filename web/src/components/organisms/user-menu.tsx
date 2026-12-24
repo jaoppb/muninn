@@ -15,6 +15,22 @@ interface Props {
   onSignOut: () => void;
   signingOut?: boolean;
   signOutFailed?: boolean;
+  // The Organize section, linked where the navigation does not show it.
+  organizeHref?: string | undefined;
+  onNavigate?: () => void;
+}
+
+function OrganizeLink({ href, onNavigate }: { href: string; onNavigate: () => void }): VNode {
+  const { t } = useI18n();
+  return (
+    <a
+      href={href}
+      class={`inline-flex h-10 items-center justify-center rounded-md text-body-strong text-accent-text hover:bg-accent-subtle ${focusRing}`}
+      onClick={onNavigate}
+    >
+      {t("nav.organize")}
+    </a>
+  );
 }
 
 function Choices(): VNode {
@@ -44,12 +60,17 @@ function Choices(): VNode {
 }
 
 // Language, theme and sign out.
-function UserMenu({ email, onSignOut, signingOut = false, signOutFailed = false }: Props): VNode {
+function UserMenu(props: Props): VNode {
+  const { email, onSignOut, signingOut = false, signOutFailed = false } = props;
+  const { organizeHref, onNavigate = (): void => undefined } = props;
   const { t } = useI18n();
   return (
     <div class="flex w-65 flex-col gap-3 rounded-lg border border-border-control bg-bg-surface p-3">
       <p class="break-all text-label text-text-secondary">{email}</p>
       <Choices />
+      {organizeHref === undefined ? null : (
+        <OrganizeLink href={organizeHref} onNavigate={onNavigate} />
+      )}
       {signOutFailed ? <Alert kind="error" message={t("menu.sign_out_failed")} /> : null}
       <Button variant="ghost" block={true} loading={signingOut} onClick={onSignOut}>
         {t(signingOut ? "menu.signing_out" : "menu.sign_out")}
@@ -84,7 +105,7 @@ function UserMenuButton({ place, ...menu }: Props & { place: "sidebar" | "top-ba
           aria-label={t("menu.open")}
           class={`motion-enter absolute z-10 m-0 bg-transparent p-0 ${place === "top-bar" ? "top-full right-0 left-auto" : "bottom-full left-0"}`}
         >
-          <UserMenu {...menu} />
+          <UserMenu {...menu} onNavigate={popup.close} />
         </dialog>
       ) : null}
     </div>

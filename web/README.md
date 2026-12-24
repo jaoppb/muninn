@@ -36,13 +36,13 @@ The export holds, from the file in `fileKey`:
 
 ## Screens and session
 
-`src/session/` holds who is signed in: it asks the server on load, keeps the CSRF token in the API client and turns any `unauthenticated` answer into a return to sign-in. `destination.ts` decides where an address leads. `src/screens/` has the signed-out screens and the signed-in shell; a new section gets its page inside `Shell` (the bank accounts page is `screens/accounts/`). Screens call the server with `useApi()` (`src/api/context.ts`), the client that holds the session's CSRF token.
+`src/session/` holds who is signed in: it asks the server on load, keeps the CSRF token in the API client and turns any `unauthenticated` answer into a return to sign-in. `destination.ts` decides where an address leads. `src/screens/` has the signed-out screens and the signed-in shell; a new section gets its page inside `Shell` (the bank accounts page is `screens/accounts/`). A management screen of the Organize section is a `Collection` (its calls and messages) given to `screens/organize/items-page.tsx`. Screens call the server with `useApi()` (`src/api/context.ts`), the client that holds the session's CSRF token.
 
 In development the app and the API must share one origin, and `MUNINN_PUBLIC_URL` must be the address the browser shows.
 
 ## Messages
 
-No text outside `src/i18n/catalogs/`. Add each key to `en.ts` and `pt-br.ts`; `tsc` and `just web-i18n-check` fail otherwise. Components read text with `useI18n().t` (`src/i18n/context.ts`), with `{name}` parameters and, for a `{one, other}` message, `count`. Money, numbers and dates go through `src/i18n/money.ts` and `format.ts`, never `toLocaleString`.
+No text outside `src/i18n/catalogs/`. Add each key to `en.ts` and `pt-br.ts`, or to the `organize-*.ts` pair for the Organize section (no catalog file passes 300 lines); `tsc` and `just web-i18n-check` fail otherwise. Components read text with `useI18n().t` (`src/i18n/context.ts`), with `{name}` parameters and, for a `{one, other}` message, `count`. Money, numbers and dates go through `src/i18n/money.ts` and `format.ts`, never `toLocaleString`.
 
 ## Theme
 
