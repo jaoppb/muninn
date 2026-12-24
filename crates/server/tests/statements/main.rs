@@ -16,7 +16,7 @@ mod actions;
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{HER, PASSWORD, Person, Server, server_timed};
+use support::server::{HER, HER_INTER, PASSWORD, Person, Server, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -82,7 +82,7 @@ impl Signed<'_> {
     /// An account holding 1000.00, a card closing on the 10th and due on the 17th, and a
     /// purchase of 98.00 on its February statement.
     fn furnished(&self) -> Outcome<()> {
-        let account = json!({"id": ACCOUNT, "name": "Conta", "institution": "Inter",
+        let account = json!({"id": ACCOUNT, "name": "Conta", "bankId": HER_INTER,
             "opening": {"balance": {"minorUnits": 100_000}, "date": "2026-01-01"}});
         self.post("/accounts", account)?;
         let card = json!({"id": CARD, "name": "Roxinho", "issuer": "Nubank",

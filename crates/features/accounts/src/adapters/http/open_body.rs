@@ -3,6 +3,7 @@
 
 use std::borrow::Cow;
 
+use muninn_core::Uuid;
 use muninn_core::money::Money;
 use muninn_shared::http::{ErrorCode, Failure, IconKey, icon};
 use serde::Deserialize;
@@ -12,13 +13,14 @@ use utoipa::{PartialSchema, ToSchema};
 
 use super::unknown::Unknown;
 use super::wire::{OpeningInput, name, opening};
-use crate::domain::{AccountDetails, Institution};
+use crate::domain::{AccountBank, AccountDetails, BankId};
 
 /// What a new account is told apart by.
 #[derive(Deserialize)]
 struct NewAccountLabels {
     name: String,
-    institution: String,
+    #[serde(rename = "bankId")]
+    bank_id: String,
     icon: Option<String>,
 }
 
@@ -39,11 +41,12 @@ impl OpenAccountBody {
     pub(super) fn details(&self) -> Result<AccountDetails, Failure> {
         self.unknown.refuse()?;
         let labels = &self.labels;
-        let institution = Institution::parse(&labels.institution)
-            .map_err(|_| ErrorCode::InvalidName.naming("institution"))?;
+        let bank_id = Uuid::parse_str(&labels.bank_id)
+            .map_err(|_| ErrorCode::InvalidRequest.naming("bankId"))?;
+        let bank = AccountBank::Saved(BankId::from(bank_id));
         let balance = Money::try_from(&self.opening.balance);
         let opening = opening(balance, &self.opening.date)?;
-        let details = AccountDetails::new(name(&labels.name)?, institution, opening);
+        let details = AccountDetails::new(name(&labels.name)?, bank, opening);
         Ok(details.drawn(icon(labels.icon.as_deref())?))
     }
 }
@@ -70,8 +73,8 @@ fn properties(object: ObjectBuilder) -> ObjectBuilder {
         .property("id", text("A UUID v7 the client chose."))
         .property("name", text("1 to 100 characters."))
         .property(
-            "institution",
-            text("The bank or wallet, 1 to 100 characters."),
+            "bankId",
+            text("The id of one of the person's active banks."),
         )
         .property("opening", opening)
         .property("icon", optional_icon())
@@ -83,7 +86,7 @@ impl PartialSchema for OpenAccountBody {
             .description(Some("A new bank account."))
             .required("id")
             .required("name")
-            .required("institution")
+            .required("bankId")
             .required("opening")
             .additional_properties(Some(AdditionalProperties::FreeForm(false)));
         object.into()

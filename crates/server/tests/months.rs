@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{HER, HIM, PASSWORD, Person, Server, refused, server, server_in};
+use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server, server_in};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -74,7 +74,7 @@ impl Signed<'_> {
 
     fn open(&self, account: &str, currency: &str) -> Outcome<()> {
         let balance = json!({"minorUnits": 10_000, "currency": currency});
-        let body = json!({"id": account, "name": currency, "institution": "Inter",
+        let body = json!({"id": account, "name": currency, "bankId": HER_INTER,
             "opening": {"balance": balance, "date": "2026-02-10"}});
         self.post("/accounts", body)
     }

@@ -143,7 +143,8 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     invalid_amount invalid_note too_many_tags method_not_accepted same_account transfer_voided
     unknown_icon bank_already_archived bank_not_archived statement_open payment_before_closing
     payment_exceeds_outstanding carry_below_remainder payment_voided next_statement_paid
-    due_date_before_closing";
+    due_date_before_closing
+    unknown_bank archived_bank";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {

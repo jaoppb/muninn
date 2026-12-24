@@ -137,6 +137,10 @@ pub enum ErrorCode {
     NextStatementPaid,
     /// A statement is not due before it closes.
     DueDateBeforeClosing,
+    /// The person has no bank with this id.
+    UnknownBank,
+    /// The bank is archived, so no account can start using it.
+    ArchivedBank,
 }
 
 impl ErrorCode {

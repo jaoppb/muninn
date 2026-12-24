@@ -13,7 +13,7 @@ use muninn_core::money::{Currency, Money};
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::read_models::Selection;
 
-use super::support::{Outcome, day, run, store, user};
+use super::support::{Outcome, day, run, seen, store, user};
 use super::transfer_support::{
     World, annotated, balance, edit, memory_world, pair, request, spec, sqlite_world, world,
 };
@@ -50,7 +50,7 @@ impl<R: Accounts, T: Transfers + Movements> Scene<R, T> {
 
     async fn edit_of(&self, account: BankAccountId) -> Outcome<Edit> {
         let key = AccountKey::new(self.ana, account);
-        let found = self.world.accounts.get(key).await?;
+        let found = self.world.accounts.get(seen(key)).await?;
         let request = super::support::request(self.ana, account);
         Ok(Edit::new(request, found.profile().version()))
     }

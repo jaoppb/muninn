@@ -5,8 +5,8 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use muninn_accounts::adapters::http::AccountService;
 use muninn_accounts::adapters::sqlite::{SqliteAccounts, SqliteTransfers};
-use muninn_accounts::adapters::{AnyMovements, Summed};
-use muninn_accounts::application::AccountBook;
+use muninn_accounts::adapters::{AnyBankDirectory, AnyMovements, Summed};
+use muninn_accounts::application::{AccountBook, Neighbours};
 use muninn_cards::adapters::sqlite::SqliteCards;
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::sqlite::SqliteFlows;
@@ -21,6 +21,7 @@ use muninn_shared::config::Registration;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::{PASSWORD_PEPPER, Store, Subkey};
 
+use crate::bank_directory::BookBanks;
 use crate::cards::Records;
 use crate::entries::Entries;
 use crate::money_views::MoneyViews;
@@ -86,8 +87,10 @@ fn accounts(store: Store, clock: Arc<dyn Clock>) -> Arc<AccountService> {
     let cards = CardPayments::new(SqliteCards::new(store.clone()));
     let own = Summed::new(SqliteTransfers::new(store.clone()), cards);
     let movements = AnyMovements::new(Summed::new(entries, own));
+    let banks = BookBanks::new(store.clone(), Arc::clone(&clock));
+    let neighbours = Neighbours::new(movements, AnyBankDirectory::new(banks));
     let accounts = SqliteAccounts::new(store);
-    Arc::new(AccountBook::new(accounts, movements, clock))
+    Arc::new(AccountBook::new(accounts, neighbours, clock))
 }
 
 const fn mode(registration: Registration) -> RegistrationMode {

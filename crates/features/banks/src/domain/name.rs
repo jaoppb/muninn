@@ -35,6 +35,17 @@ impl BankName {
             .ok_or(InvalidName)
     }
 
+    /// Tidies `raw` and keeps as much of it as a name holds.
+    ///
+    /// # Errors
+    ///
+    /// When nothing is left or a control character is.
+    pub fn truncated(raw: &str) -> Result<Self, InvalidName> {
+        let spaced = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+        let cut: String = spaced.nfc().take(LONGEST).collect();
+        Self::parse(&cut)
+    }
+
     /// The name.
     #[must_use]
     pub fn as_str(&self) -> &str {

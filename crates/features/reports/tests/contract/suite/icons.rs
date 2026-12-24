@@ -1,6 +1,8 @@
 //! The current icon of the accounts and tags of a month.
 
-use muninn_accounts::events::{AccountDetails, AccountEvent, AccountName, Icon, Institution};
+use muninn_accounts::events::{
+    AccountBank, AccountDetails, AccountEvent, AccountName, Icon, Institution,
+};
 use muninn_core::Uuid;
 use muninn_entries::events::{ItemEvent, Label, Name};
 
@@ -34,7 +36,7 @@ async fn drawn_history(world: World) -> Outcome<Drawn> {
     let account = new_id();
     let details = AccountDetails::new(
         AccountName::parse("Conta")?,
-        Institution::parse("Inter")?,
+        AccountBank::Institution(Institution::parse("Inter")?),
         opening(0, "BRL", "2026-01-01")?,
     );
     let opened = AccountEvent::Opened(details.drawn(icon("wallet")));

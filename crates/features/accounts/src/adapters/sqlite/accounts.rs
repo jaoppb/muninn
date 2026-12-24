@@ -14,12 +14,12 @@ use rusqlite::{Connection, OptionalExtension as _, Row, params};
 use super::{AccountCodec, SqliteAccounts, port_error};
 use crate::application::{AccountChange, Accounts, PageQuery, PortError, WriteError};
 use crate::domain::{
-    AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile, BankAccount,
-    BankAccountId, Institution, Opening,
+    AccountBank, AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile,
+    BankAccount, BankAccountId, BankId, Institution, Opening,
 };
 
 const SELECT: &str = "SELECT account_id, owner_id, name, institution, opening_minor_units,
-    currency, opening_date, archived, version, icon FROM accounts_bank_accounts";
+    currency, opening_date, archived, version, icon, bank_id FROM accounts_bank_accounts";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -45,12 +45,20 @@ fn icon(row: &Row<'_>) -> rusqlite::Result<Option<Icon>> {
     icon.map_err(|error| invalid(9, error))
 }
 
+/// The saved bank, or else the typed institution: the table holds exactly one.
+fn bank(row: &Row<'_>) -> rusqlite::Result<AccountBank> {
+    if row.get::<_, Option<String>>(10)?.is_some() {
+        return Ok(AccountBank::Saved(BankId::from(uuid(row, 10)?)));
+    }
+    let institution = Institution::parse(&row.get::<_, String>(3)?);
+    let institution = institution.map_err(|error| invalid(3, error))?;
+    Ok(AccountBank::Institution(institution))
+}
+
 fn account(row: &Row<'_>) -> rusqlite::Result<BankAccount> {
     let name = AccountName::parse(&row.get::<_, String>(2)?);
     let name = name.map_err(|error| invalid(2, error))?;
-    let institution = Institution::parse(&row.get::<_, String>(3)?);
-    let institution = institution.map_err(|error| invalid(3, error))?;
-    let details = AccountDetails::new(name, institution, opening(row)?);
+    let details = AccountDetails::new(name, bank(row)?, opening(row)?);
     let account = BankAccount::new(details.drawn(icon(row)?));
     if !row.get::<_, bool>(7)? {
         return Ok(account);

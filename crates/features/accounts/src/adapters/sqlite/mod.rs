@@ -2,6 +2,7 @@
 //! repositories.
 
 mod accounts;
+mod bank_columns;
 mod brands;
 mod codec;
 mod listing;
@@ -30,6 +31,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(1, include_str!("0001_bank_accounts.sql")),
         Migration::new(2, include_str!("0002_transfers.sql")),
         Migration::new(3, include_str!("0003_account_icons.sql")),
+        Migration::new(4, include_str!("0004_account_banks.sql")),
     ],
 );
 

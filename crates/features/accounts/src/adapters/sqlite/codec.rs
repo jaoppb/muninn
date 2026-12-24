@@ -8,6 +8,7 @@ use muninn_shared::store::events::{EncodedEvent, EventCodec, RecordedEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::bank_columns::{bank_of, saved, typed};
 use super::brands::brand_of;
 use crate::domain::{AccountDetails, AccountEvent, AccountName, Institution, Opening};
 
@@ -41,7 +42,11 @@ struct BankAccountOpenedV1 {
 #[derive(Serialize, Deserialize)]
 struct LabelsV2 {
     name: String,
-    institution: String,
+    /// Exactly one of the two: the institution typed before banks, or the saved bank.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    institution: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bank_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     icon: Option<String>,
 }
@@ -79,7 +84,8 @@ impl TryFrom<BankAccountOpenedV1> for BankAccountOpenedV2 {
         let brand = brand_of(&Institution::parse(&record.institution)?);
         let labels = LabelsV2 {
             name: record.name,
-            institution: record.institution,
+            institution: Some(record.institution),
+            bank_id: None,
             icon: brand.map(owned),
         };
         let held = HeldV2 {
@@ -130,7 +136,8 @@ fn opening(balance: &MoneyV1, date: &str) -> Result<Opening, Cause> {
 fn opened(details: &AccountDetails) -> Result<Vec<u8>, serde_json::Error> {
     let labels = LabelsV2 {
         name: details.name().as_str().to_owned(),
-        institution: details.institution().as_str().to_owned(),
+        institution: typed(details.bank()),
+        bank_id: saved(details.bank()),
         icon: details.icon().map(owned),
     };
     let held = HeldV2 {
@@ -163,9 +170,9 @@ fn opened_from(record: BankAccountOpenedV2) -> Result<AccountEvent, Cause> {
     }
     let (labels, held) = (record.labels, record.held);
     let name = AccountName::parse(&labels.name)?;
-    let institution = Institution::parse(&labels.institution)?;
+    let bank = bank_of(labels.institution, labels.bank_id)?;
     let opening = opening(&held.opening_balance, &held.opening_date)?;
-    let details = AccountDetails::new(name, institution, opening);
+    let details = AccountDetails::new(name, bank, opening);
     Ok(AccountEvent::Opened(details.drawn(read(labels.icon)?)))
 }
 

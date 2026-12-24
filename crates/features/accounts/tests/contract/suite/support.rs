@@ -6,15 +6,17 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use muninn_accounts::adapters::memory::MemoryAccounts;
+use muninn_accounts::adapters::memory_banks::MemoryBankDirectory;
 use muninn_accounts::adapters::sqlite::{
     AccountsReadModel, MIGRATIONS, SqliteAccounts, TransfersReadModel,
 };
 use muninn_accounts::application::{
-    AccountBalance, AccountBook, AccountRefusal, Accounts, Edit, MovementWindow, Movements,
-    PortError, Request,
+    AccountBalance, AccountBook, AccountRefusal, Accounts, Asking, BankDirectory, Edit, LinkedBank,
+    MovementWindow, Movements, Neighbours, PortError, Request,
 };
 use muninn_accounts::domain::{
-    AccountDetails, AccountKey, AccountName, BankAccountId, Institution, Opening,
+    AccountBank, AccountDetails, AccountKey, AccountName, BankAccountId, BankId, BankTitle,
+    Institution, Opening,
 };
 use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::ids::{IdGenerator as _, UserId};
@@ -74,15 +76,57 @@ impl Movements for Ledger {
     }
 }
 
-pub(super) type Book<R> = AccountBook<R, Ledger>;
+/// The banks of the tests: everyone has [`inter`], and each their own besides.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Directory(pub(super) MemoryBankDirectory);
+
+impl BankDirectory for Directory {
+    async fn find(&self, asking: Asking, bank_id: BankId) -> Result<Option<LinkedBank>, PortError> {
+        let title = || BankTitle::new("Inter".to_owned());
+        let shared = (bank_id == inter()).then(|| LinkedBank::new(bank_id, title()));
+        match shared {
+            Some(bank) => Ok(Some(bank)),
+            None => self.0.find(asking, bank_id).await,
+        }
+    }
+
+    async fn adopt(
+        &self,
+        asking: Asking,
+        institution: &Institution,
+    ) -> Result<LinkedBank, PortError> {
+        self.0.adopt(asking, institution).await
+    }
+}
+
+pub(super) type Book<R> = AccountBook<R, Ledger, Directory>;
 
 pub(super) fn run<T>(future: impl Future<Output = T>) -> Outcome<T> {
     Ok(tokio::runtime::Runtime::new()?.block_on(future))
 }
 
 pub(super) fn book<R: Accounts>(accounts: R, ledger: Ledger) -> Book<R> {
+    banked(accounts, ledger, Directory::default())
+}
+
+pub(super) fn banked<R: Accounts>(accounts: R, ledger: Ledger, banks: Directory) -> Book<R> {
     let clock = ManualClock::new(Instant::from_unix_millis(1_000));
-    AccountBook::new(accounts, ledger, Arc::new(clock))
+    let neighbours = Neighbours::new(ledger, banks);
+    AccountBook::new(accounts, neighbours, Arc::new(clock))
+}
+
+pub(super) fn asking(owner: UserId) -> Asking {
+    Asking::new(owner, UuidV7Ids.generate())
+}
+
+/// The request to read the account `key`.
+pub(super) fn seen(key: AccountKey) -> Request {
+    Request::new(key, UuidV7Ids.generate())
+}
+
+/// The bank every account of [`details`] is held at.
+pub(super) fn inter() -> BankId {
+    BankId::from(muninn_core::Uuid::from_u128(1))
 }
 
 pub(super) fn memory() -> Book<MemoryAccounts> {
@@ -144,10 +188,9 @@ pub(super) fn opening(minor_units: i64, date: &str) -> Outcome<Opening> {
 }
 
 pub(super) fn details(text: &str) -> Outcome<AccountDetails> {
-    let institution = Institution::parse("Inter")?;
     Ok(AccountDetails::new(
         name(text)?,
-        institution,
+        AccountBank::Saved(inter()),
         opening(1_000, "2026-03-01")?,
     ))
 }

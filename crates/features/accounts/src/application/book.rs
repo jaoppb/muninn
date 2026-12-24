@@ -5,16 +5,16 @@ use std::sync::Arc;
 
 use muninn_core::calendar::Clock;
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
-use muninn_core::ids::UserId;
 use muninn_core::ownership::owned_by;
 
+use super::balance::all_answered;
 use super::{
-    AccountBalance, AccountChange, AccountRefusal, Accounts, Edit, MovementWindow, Movements, Page,
-    PageQuery, PortError, Request, Standing, WriteError,
+    AccountBalance, AccountChange, AccountRefusal, Accounts, Asking, BankDirectory, Edit,
+    Movements, Neighbours, Page, PageQuery, PortError, Request, Standing, WriteError,
 };
 use crate::domain::{
-    AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile, BankAccount, Icon,
-    Opening,
+    AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile, BankAccount, BankState,
+    Icon, Opening,
 };
 
 /// An account still at the version the person saw, and the request changing it.
@@ -24,13 +24,13 @@ struct Current {
 }
 
 /// The bank account use cases.
-pub struct AccountBook<R, M> {
+pub struct AccountBook<R, M, B> {
     accounts: R,
-    movements: M,
+    neighbours: Neighbours<M, B>,
     clock: Arc<dyn Clock>,
 }
 
-impl<R, M> fmt::Debug for AccountBook<R, M> {
+impl<R, M, B> fmt::Debug for AccountBook<R, M, B> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
             .debug_struct("AccountBook")
@@ -38,15 +38,19 @@ impl<R, M> fmt::Debug for AccountBook<R, M> {
     }
 }
 
-impl<R: Accounts, M: Movements> AccountBook<R, M> {
-    /// The use cases over `accounts`, whose balances `movements` changes.
+impl<R: Accounts, M: Movements, B: BankDirectory> AccountBook<R, M, B> {
+    /// The use cases over `accounts` and what their `neighbours` say.
     #[must_use]
-    pub fn new(accounts: R, movements: M, clock: Arc<dyn Clock>) -> Self {
+    pub fn new(accounts: R, neighbours: Neighbours<M, B>, clock: Arc<dyn Clock>) -> Self {
         Self {
             accounts,
-            movements,
+            neighbours,
             clock,
         }
+    }
+
+    pub(super) const fn neighbours(&self) -> &Neighbours<M, B> {
+        &self.neighbours
     }
 
     /// The person's account.
@@ -54,9 +58,9 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
     /// # Errors
     ///
     /// [`AccountRefusal::Unknown`] when they have none with this id.
-    pub async fn get(&self, key: AccountKey) -> Result<AccountBalance, AccountRefusal> {
-        let profile = self.profile(key).await?;
-        self.balanced(profile).await
+    pub async fn get(&self, request: Request) -> Result<AccountBalance, AccountRefusal> {
+        let profile = self.profile(request.key()).await?;
+        self.answered(request.asking(), profile).await
     }
 
     /// Whether the person has the account, whether it is open and its currency: what an entry
@@ -75,18 +79,18 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
     ///
     /// # Errors
     ///
-    /// When the store or the movements fail.
+    /// When the store, the movements or the banks fail.
     pub async fn list(
         &self,
-        owner: UserId,
+        asking: Asking,
         query: PageQuery,
     ) -> Result<Page<AccountBalance>, AccountRefusal> {
-        let mut found = self.accounts.list(owner, query).await?;
+        let mut found = self.accounts.list(asking.owner(), query).await?;
         let size = usize::try_from(query.size().get()).unwrap_or(usize::MAX);
         let more = found.len() > size;
         found.truncate(size);
         let last = found.last().map(|profile| profile.key().account_id());
-        let items = all_balanced(self, found).await?;
+        let items = all_answered(self, asking, found).await?;
         Ok(Page::new(items, last.filter(|_| more)))
     }
 
@@ -94,7 +98,7 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
     ///
     /// # Errors
     ///
-    /// When the id is taken.
+    /// When the id is taken, or the bank is not the person's or is archived.
     pub async fn open(
         &self,
         request: Request,
@@ -102,11 +106,24 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
     ) -> Result<AccountBalance, AccountRefusal> {
         let taken = self.accounts.by_id(request.key().account_id()).await?;
         taken.is_none().then_some(()).ok_or(WriteError::IdTaken)?;
+        self.ensure_offered(request.asking(), &details).await?;
         let event = AccountEvent::Opened(details.clone());
         self.accounts.write(self.change(request, event)).await?;
         let account = BankAccount::new(details);
         let profile = AccountProfile::new(request.key(), account, StreamVersion::FIRST);
-        self.balanced(profile).await
+        self.answered(request.asking(), profile).await
+    }
+
+    /// Only an active bank of the person takes a new account.
+    async fn ensure_offered(
+        &self,
+        asking: Asking,
+        details: &AccountDetails,
+    ) -> Result<(), AccountRefusal> {
+        let bank = self.linked(asking, details.bank()).await?;
+        let state = bank.ok_or(AccountRefusal::UnknownBank)?.state();
+        let offered = state == BankState::Active;
+        offered.then_some(()).ok_or(AccountRefusal::ArchivedBank)
     }
 
     /// Another name. The same name again changes nothing and records nothing.
@@ -170,16 +187,6 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
         owned_by(found, key.owner()).ok_or(AccountRefusal::Unknown)
     }
 
-    async fn balanced(&self, profile: AccountProfile) -> Result<AccountBalance, AccountRefusal> {
-        let opening = profile.account().details().opening();
-        let currency = opening.balance().currency();
-        let window = MovementWindow::new(profile.key(), opening.date(), currency);
-        let moved = self.movements.net(window).await?;
-        let balance = opening.balance().checked_add(moved);
-        let balance = balance.map_err(|error| PortError::Failed(error.into()))?;
-        Ok(AccountBalance::new(profile, balance))
-    }
-
     /// The account, if it is still at the version the person saw.
     async fn current(&self, edit: Edit) -> Result<Current, AccountRefusal> {
         let profile = self.profile(edit.request().key()).await?;
@@ -203,9 +210,10 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
         current: Current,
         event: Option<AccountEvent>,
     ) -> Result<AccountBalance, AccountRefusal> {
+        let asking = current.request.asking();
         match event {
             Some(event) => self.appended(current, event).await,
-            None => self.balanced(current.profile).await,
+            None => self.answered(asking, current.profile).await,
         }
     }
 
@@ -222,7 +230,7 @@ impl<R: Accounts, M: Movements> AccountBook<R, M> {
         let version = profile.version().advanced_by(1);
         let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
         let profile = AccountProfile::new(profile.key(), account, version);
-        self.balanced(profile).await
+        self.answered(request.asking(), profile).await
     }
 }
 
@@ -230,15 +238,4 @@ const fn standing_of(profile: &AccountProfile) -> Standing {
     let account = profile.account();
     let currency = account.details().opening().balance().currency();
     Standing::new(account.state(), currency)
-}
-
-async fn all_balanced<R: Accounts, M: Movements>(
-    book: &AccountBook<R, M>,
-    profiles: Vec<AccountProfile>,
-) -> Result<Vec<AccountBalance>, AccountRefusal> {
-    let mut items = Vec::with_capacity(profiles.len());
-    for profile in profiles {
-        items.push(book.balanced(profile).await?);
-    }
-    Ok(items)
 }

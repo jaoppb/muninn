@@ -1,13 +1,13 @@
 //! The isolation contract of `muninn-core` on bank accounts.
 
 use muninn_accounts::application::{AccountBalance, AccountRefusal, Accounts, Edit, PageQuery};
-use muninn_accounts::domain::{AccountKey, BankAccountId};
+use muninn_accounts::domain::BankAccountId;
 use muninn_core::event_store::{Cause, StreamVersion};
 use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_core::testing::isolation::{Subject, check};
 use muninn_shared::ids::UuidV7Ids;
 
-use super::support::{Book, memory, name, open, request, run, sqlite, user};
+use super::support::{Book, asking, memory, name, open, request, run, sqlite, user};
 
 struct Accounted<R>(Book<R>);
 
@@ -25,11 +25,11 @@ impl<R: Accounts> Subject for Accounted<R> {
     }
 
     async fn read(&self, actor: UserId, record: BankAccountId) -> Result<Self::Answer, Cause> {
-        Ok(answer(self.0.get(AccountKey::new(actor, record)).await))
+        Ok(answer(self.0.get(request(actor, record)).await))
     }
 
     async fn change(&self, actor: UserId, record: BankAccountId) -> Result<Self::Answer, Cause> {
-        let found = self.0.get(AccountKey::new(actor, record)).await;
+        let found = self.0.get(request(actor, record)).await;
         let seen = found.map_or(StreamVersion::FIRST, |found| found.profile().version());
         let edit = Edit::new(request(actor, record), seen);
         let name = name(&UuidV7Ids.next_uuid().to_string())?;
@@ -37,7 +37,7 @@ impl<R: Accounts> Subject for Accounted<R> {
     }
 
     async fn list(&self, actor: UserId) -> Result<Vec<BankAccountId>, Cause> {
-        let page = self.0.list(actor, PageQuery::default()).await?;
+        let page = self.0.list(asking(actor), PageQuery::default()).await?;
         let ids = page.items().iter();
         Ok(ids
             .map(|found| found.profile().key().account_id())

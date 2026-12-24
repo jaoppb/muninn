@@ -1,10 +1,10 @@
-//! What a bank account is opened with: its name, institution, opening and icon.
+//! What a bank account is opened with: its name, bank, opening and icon.
 
 use muninn_core::calendar::CalendarDate;
 use muninn_core::icon::Icon;
 use muninn_core::money::Money;
 
-use super::{AccountName, Institution};
+use super::{AccountBank, AccountName};
 
 /// What an account held, and since which day. The currency of the balance is the account's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,18 +37,18 @@ impl Opening {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccountDetails {
     name: AccountName,
-    institution: Institution,
+    bank: AccountBank,
     opening: Opening,
     icon: Option<Icon>,
 }
 
 impl AccountDetails {
-    /// An account called `name` at `institution`, with no icon.
+    /// An account called `name` at `bank`, with no icon.
     #[must_use]
-    pub const fn new(name: AccountName, institution: Institution, opening: Opening) -> Self {
+    pub const fn new(name: AccountName, bank: AccountBank, opening: Opening) -> Self {
         Self {
             name,
-            institution,
+            bank,
             opening,
             icon: None,
         }
@@ -75,8 +75,8 @@ impl AccountDetails {
 
     /// Where it is held.
     #[must_use]
-    pub const fn institution(&self) -> &Institution {
-        &self.institution
+    pub const fn bank(&self) -> &AccountBank {
+        &self.bank
     }
 
     /// Its opening balance and date.

@@ -8,7 +8,7 @@ use muninn_core::ids::CorrelationId;
 use muninn_shared::http::{Actor, ErrorCode, Failure, Precondition};
 
 use super::listing::account_id;
-use crate::application::Request;
+use crate::application::{Asking, Request};
 use crate::domain::{AccountKey, BankAccountId};
 
 /// The signed-in person and the request they make.
@@ -18,6 +18,11 @@ pub(super) struct Caller {
 }
 
 impl Caller {
+    /// This request of theirs.
+    pub(super) const fn asking(&self) -> Asking {
+        Asking::new(self.actor.user(), self.correlation)
+    }
+
     /// This request, about their account `account_id`.
     pub(super) const fn about(&self, account_id: BankAccountId) -> Request {
         Request::new(

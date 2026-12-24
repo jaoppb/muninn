@@ -1,7 +1,9 @@
 //! Every released event version has a committed record that must decode forever.
 
 use muninn_accounts::adapters::sqlite::AccountCodec;
-use muninn_accounts::domain::{AccountDetails, AccountEvent, AccountName, Institution, Opening};
+use muninn_accounts::domain::{
+    AccountBank, AccountDetails, AccountEvent, AccountName, Institution, Opening,
+};
 use muninn_core::money::{Currency, Money};
 use muninn_shared::store::events::{EventCodec as _, RecordedEvent};
 
@@ -25,7 +27,7 @@ fn bank_account_opened_v1_decodes() {
     let fixture = include_bytes!("fixtures/accounts.BankAccountOpened.v1.json");
     let details = AccountDetails::new(
         name("Conta corrente").unwrap(),
-        Institution::parse("Inter").unwrap(),
+        AccountBank::Institution(Institution::parse("Inter").unwrap()),
         opening((-2500, "BRL"), "2026-01-31").unwrap(),
     )
     .drawn(muninn_accounts::domain::Icon::parse("brand-inter").ok());

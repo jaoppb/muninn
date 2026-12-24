@@ -3,7 +3,7 @@
 
 use muninn_accounts::adapters::sqlite::AccountCodec;
 use muninn_accounts::domain::{
-    AccountDetails, AccountEvent, AccountName, Icon, Institution, Opening,
+    AccountBank, AccountDetails, AccountEvent, AccountName, BankId, Icon, Institution, Opening,
 };
 use muninn_core::money::{Currency, Money};
 use muninn_shared::store::events::{EncodedEvent, EventCodec as _, RecordedEvent};
@@ -20,7 +20,7 @@ fn details(name: &str, institution: &str, icon: Option<&str>) -> Option<AccountD
     let balance = Money::new(-2500, Currency::BRL);
     let opening = Opening::new(balance, "2026-01-31".parse().ok()?);
     let name = AccountName::parse(name).ok()?;
-    let institution = Institution::parse(institution).ok()?;
+    let institution = AccountBank::Institution(Institution::parse(institution).ok()?);
     let icon = icon.map(Icon::parse).transpose().ok()?;
     Some(AccountDetails::new(name, institution, opening).drawn(icon))
 }
@@ -39,6 +39,32 @@ fn record_v1(institution: &str) -> String {
 fn an_opening_of_version_2_keeps_its_icon() {
     let fixture = include_bytes!("fixtures/accounts.BankAccountOpened.v2.json");
     assert_eq!(decoded(OPENED, 2, fixture), opened("Inter", Some("wallet")));
+}
+
+#[test]
+fn an_opening_of_version_2_names_its_bank() {
+    let fixture = include_bytes!("fixtures/accounts.BankAccountOpened.v2.bank.json");
+    let found = decoded(OPENED, 2, fixture);
+    let Some(AccountEvent::Opened(details)) = &found else {
+        panic!("not an opening");
+    };
+    let bank_id = "0198c0de-0000-7000-8000-0000000000e1".parse().ok();
+    let bank = bank_id.map(|uuid: muninn_core::Uuid| AccountBank::Saved(BankId::from(uuid)));
+    assert_eq!(Some(details.bank()), bank.as_ref());
+    let written = AccountCodec.encode(&found.unwrap()).unwrap();
+    assert_eq!(
+        written,
+        EncodedEvent::new(OPENED, 2, fixture.trim_ascii_end().to_vec())
+    );
+}
+
+#[test]
+fn an_opening_of_version_2_names_one_bank_or_one_institution() {
+    let both =
+        record_v1("Inter").replace('{', r#"{"bank_id":"0198c0de-0000-7000-8000-0000000000e1","#);
+    assert_eq!(decoded(OPENED, 2, both.as_bytes()), None);
+    let neither = record_v1("Inter").replace(r#""institution":"Inter","#, "");
+    assert_eq!(decoded(OPENED, 2, neither.as_bytes()), None);
 }
 
 #[test]

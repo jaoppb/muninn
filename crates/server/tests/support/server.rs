@@ -25,6 +25,9 @@ pub const ANA_ID: &str = "0198c0de-0000-7000-8000-000000000001";
 /// His id.
 pub const BIA_ID: &str = "0198c0de-0000-7000-8000-000000000002";
 
+/// The id of the Inter that Ana gets from the known banks, derived from her id.
+pub const HER_INTER: &str = "00339a78-612b-5cfe-8a58-4956d87d9e96";
+
 /// What one registration sends.
 #[derive(Debug, Clone, Copy)]
 pub struct Person {

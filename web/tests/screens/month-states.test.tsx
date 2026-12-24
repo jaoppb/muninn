@@ -114,6 +114,7 @@ describe("an empty month", () => {
     const { sent } = visit({
       [monthKey(december)]: report(december),
       "GET /accounts": [accountsPage(), accountsPage(main)],
+      "GET /banks": answer({ items: [{ id: "n1", name: "Nubank" }], next: null }),
       "POST /accounts": answer(main, status.created),
     });
 

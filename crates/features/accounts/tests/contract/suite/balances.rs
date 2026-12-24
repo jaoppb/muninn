@@ -7,7 +7,8 @@ use muninn_accounts::domain::BankAccountId;
 use muninn_shared::store::read_models::Selection;
 
 use super::support::{
-    Ledger, Movement, Outcome, book, day, edit, ensure, name, open, opening, run, store, user,
+    Ledger, Movement, Outcome, asking, book, day, edit, ensure, name, open, opening, run, seen,
+    store, user,
 };
 
 /// A movement before the opening date, one on it and one long after.
@@ -35,12 +36,12 @@ async fn movements_count_from_the_opening_date<R: Accounts>(accounts: R) -> Outc
     let opened = open(&book, ana, "Conta").await?;
     let account = opened.profile().key().account_id();
     record(&ledger, account)?;
-    let found = book.get(opened.profile().key()).await?;
+    let found = book.get(seen(opened.profile().key())).await?;
     ensure!(
         found.balance().minor_units() == 750,
         "from the opening date"
     )?;
-    let page = book.list(ana, PageQuery::default()).await?;
+    let page = book.list(asking(ana), PageQuery::default()).await?;
     ensure!(page.items() == [found.clone()], "the list differs")?;
     let wanted = opening(1_000, "2026-02-28")?;
     let corrected = book.correct_opening(edit(&found), wanted).await?;
@@ -76,9 +77,9 @@ fn a_rebuild_gives_the_same_accounts_and_balances() {
         let corrected = book.correct_opening(edit(&renamed.unwrap()), wanted).await;
         book.archive(edit(&corrected.unwrap())).await.unwrap();
         open(&book, ana, "Outra").await.unwrap();
-        let before = book.list(ana, PageQuery::default()).await.unwrap();
+        let before = book.list(asking(ana), PageQuery::default()).await.unwrap();
         store.rebuild(&Selection::All).await.unwrap();
-        let after = book.list(ana, PageQuery::default()).await.unwrap();
+        let after = book.list(asking(ana), PageQuery::default()).await.unwrap();
         assert_eq!(after, before);
     })
     .unwrap();
