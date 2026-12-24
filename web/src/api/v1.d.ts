@@ -1226,18 +1226,36 @@ export interface components {
              */
             version?: number | null;
         };
-        /** @description Which card it is. */
-        CardIdentity: {
+        /** @description The bank of a card, as it is now. */
+        CardBankResource: {
+            archived: boolean;
             icon: components["schemas"]["Icon"] | null;
             id: string;
-            issuer: string;
             name: string;
+        };
+        /** @description Which card it is. */
+        CardIdentity: components["schemas"]["CardIssue"] & {
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
+            name: string;
+        };
+        /** @description Where the card is from. */
+        CardIssue: {
+            bank: components["schemas"]["CardBankResource"];
+            lastFour: string | null;
+            product: components["schemas"]["CardProductOfCard"] | null;
         };
         /** @description A page of cards, newest first. */
         CardList: {
             items: components["schemas"]["CardResource"][];
             /** @description The `cursor` of the next page, `null` on the last one. */
             next: string | null;
+        };
+        /** @description A card product of its bank. */
+        CardProductOfCard: {
+            key: string;
+            /** @description Its brand name, never translated. */
+            name: string;
         };
         /** @description A card product of a known bank. */
         CardProductResource: {
@@ -1457,7 +1475,7 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four";
         /** @description An expense. */
         ExpenseResource: components["schemas"]["ChargeFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"];
         /** @description The answer of a passing health check. */
@@ -1502,12 +1520,16 @@ export interface components {
              */
             of: number;
         };
-        /** @description What a card is called, as sent. */
+        /** @description What a card is called and where it is from, as sent. */
         LabelsInput: {
-            /** @description The bank or company, 1 to 100 characters. */
-            issuer: string;
-            /** @description 1 to 100 characters. */
+            /** @description One of the person's banks. */
+            bankId: string;
+            /** @description The last 4 digits of the card's number. The number itself is never taken. */
+            lastFour?: string | null;
+            /** @description 1 to 100 characters, not holding a card number. */
             name: string;
+            /** @description The key of a card product of that bank. */
+            product?: string | null;
         };
         /** @description What a statement is made of. */
         Lines: {
@@ -1560,6 +1582,7 @@ export interface components {
         /** @description What went to one card. */
         MonthCard: components["schemas"]["MonthLabel"] & {
             amount: components["schemas"]["MoneyAmount"];
+            bank: components["schemas"]["MonthLabel"];
         };
         /** @description The month in one currency. */
         MonthCurrency: components["schemas"]["CurrencyTotals"] & components["schemas"]["MonthByTag"] & {
@@ -1595,12 +1618,13 @@ export interface components {
         /** @description What one card charges on statements due in the month. */
         MonthDueCard: components["schemas"]["MonthLabel"] & {
             amount: components["schemas"]["MoneyAmount"];
+            bank: components["schemas"]["MonthLabel"];
         };
         /** @description What the purchases with one tag charge on statements due in the month. */
         MonthDueTag: components["schemas"]["MonthLabel"] & {
             amount: components["schemas"]["MoneyAmount"];
         };
-        /** @description A tag or an account. */
+        /** @description A tag, an account, a card or a bank. */
         MonthLabel: {
             archived: boolean;
             icon: components["schemas"]["Icon"] | null;
@@ -1654,17 +1678,21 @@ export interface components {
         MonthStatement: components["schemas"]["MonthStatementCard"] & components["schemas"]["MonthStatementDates"] & components["schemas"]["MonthStatementOwed"] & {
             status: components["schemas"]["MonthStatementStatus"];
         };
-        MonthStatementCard: {
-            archived: boolean;
+        MonthStatementCard: components["schemas"]["MonthStatementName"] & {
+            bank: components["schemas"]["MonthLabel"];
             cardId: string;
-            icon: components["schemas"]["Icon"] | null;
-            name: string;
         };
         MonthStatementDates: {
             /** @description `YYYY-MM-DD`, which names the statement. */
             closingDate: string;
             /** @description `YYYY-MM-DD`, in the month asked. */
             dueDate: string;
+        };
+        /** @description The current name and icon of the card, and whether it is archived. */
+        MonthStatementName: {
+            archived: boolean;
+            icon: components["schemas"]["Icon"] | null;
+            name: string;
         };
         MonthStatementOwed: {
             /** @description What is still to pay or carry. */
@@ -3849,7 +3877,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency` or `unknown_icon` */
+            /** @description `invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `unknown_icon`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4277,7 +4305,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch` or `card_archived` */
+            /** @description `invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch`, `card_archived`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four` */
             422: {
                 headers: {
                     [name: string]: unknown;

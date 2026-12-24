@@ -1,8 +1,8 @@
 //! The card installments due in a month, next to the purchases dated in it.
 
 use muninn_cards::events::{
-    CardCodec, CardDetails, CardEvent, CardLabels, CardName, CreditCard, CreditCardId, CreditLimit,
-    Cycle, DayOfMonth, DueDate, Issuer, Ledger, LedgerCodec, LedgerEvent,
+    BankId, CardBank, CardCodec, CardDetails, CardEvent, CardLabels, CardName, CreditCard,
+    CreditCardId, CreditLimit, Cycle, DayOfMonth, DueDate, Ledger, LedgerCodec, LedgerEvent,
 };
 use muninn_core::Uuid;
 use muninn_core::event_store::Aggregate;
@@ -16,6 +16,7 @@ use muninn_reports::adapters::memory::{Dated, MemoryMonths, Stream};
 use muninn_shared::store::Store;
 
 use super::balances::section;
+use super::scene::banks_at;
 use super::support::{Outcome, Person, World, append, both, money, new_id};
 
 type Told<A> = (UserId, <A as Aggregate>::Identity, <A as Aggregate>::Event);
@@ -40,8 +41,9 @@ async fn to_entry(store: &Store, told: Told<Entry<ExpenseKind>>) -> Outcome<()> 
 }
 
 /// A BRL card closing on the 5th and due on the 12th.
-fn registration() -> Outcome<CardEvent> {
-    let labels = CardLabels::new(CardName::parse("Roxinho")?, Issuer::parse("Inter")?);
+fn registration(bank: Uuid) -> Outcome<CardEvent> {
+    let bank = CardBank::new(BankId::from(bank));
+    let labels = CardLabels::new(CardName::parse("Roxinho")?, bank);
     let limit = CreditLimit::new(money(100_000, "BRL")?)?;
     let cycle = Cycle::new(DayOfMonth::new(5)?, DayOfMonth::new(12)?);
     let details = CardDetails::new(labels, limit, cycle);
@@ -50,7 +52,8 @@ fn registration() -> Outcome<CardEvent> {
 
 impl Person {
     async fn card(&self) -> Outcome<Uuid> {
-        let (card, event) = (new_id(), registration()?);
+        let bank = banks_at(self, "Inter").await?;
+        let (card, event) = (new_id(), registration(bank)?);
         match &self.world {
             World::Memory(months) => told_card(months, self.owner, (card, &event))?,
             World::Sqlite(store) => to_card(store, (self.owner, card.into(), event)).await?,

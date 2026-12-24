@@ -1,5 +1,6 @@
 //! The stored JSON of the card events. One wire struct per released version, never changed.
 
+use muninn_core::Uuid;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
 use muninn_core::money::Money;
@@ -8,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::domain::{
-    CardDetails, CardEvent, CardLabels, CardName, CreditLimit, Cycle, DayOfMonth, Issuer,
-    Registration,
+    BankId, CardBank, CardDetails, CardEvent, CardLabels, CardName, CreditLimit, Cycle, DayOfMonth,
+    LastFour, ProductKey, Registration,
 };
 
 pub(super) const REGISTERED: &str = "cards.CreditCardRegistered";
@@ -30,7 +31,11 @@ struct MoneyV1 {
 #[derive(Serialize, Deserialize)]
 struct LabelsV1 {
     name: String,
-    issuer: String,
+    bank_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    product: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_four: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -77,13 +82,20 @@ fn read(icon: Option<String>) -> Result<Option<Icon>, Cause> {
     Ok(icon.map(|key| Icon::parse(&key)).transpose()?)
 }
 
+fn labelled(details: &CardDetails) -> LabelsV1 {
+    let bank = details.bank();
+    LabelsV1 {
+        name: details.name().as_str().to_owned(),
+        bank_id: bank.bank_id().to_string(),
+        product: bank.product().map(|key| key.as_str().to_owned()),
+        last_four: bank.last_four().map(|digits| digits.as_str().to_owned()),
+    }
+}
+
 fn stored(details: &CardDetails) -> CreditCardV1 {
     let limit = details.limit().money();
     CreditCardV1 {
-        labels: LabelsV1 {
-            name: details.name().as_str().to_owned(),
-            issuer: details.issuer().as_str().to_owned(),
-        },
+        labels: labelled(details),
         limit: MoneyV1 {
             minor_units: limit.minor_units(),
             currency: limit.currency().code().to_owned(),
@@ -116,10 +128,18 @@ fn cycle(days: &DaysV1) -> Result<Cycle, Cause> {
     Ok(Cycle::new(closing, DayOfMonth::new(days.due_day.into())?))
 }
 
+fn labels(record: &LabelsV1) -> Result<CardLabels, Cause> {
+    let bank_id = BankId::from(Uuid::parse_str(&record.bank_id)?);
+    let product = record.product.as_deref().map(ProductKey::parse);
+    let digits = record.last_four.as_deref().map(LastFour::parse);
+    let bank = CardBank::new(bank_id).as_product(product.transpose()?);
+    let name = CardName::parse(&record.name)?;
+    Ok(CardLabels::new(name, bank.ending(digits.transpose()?)))
+}
+
 fn details(record: CreditCardV1) -> Result<CardDetails, Cause> {
     let record = checked(record)?;
-    let name = CardName::parse(&record.labels.name)?;
-    let labels = CardLabels::new(name, Issuer::parse(&record.labels.issuer)?);
+    let labels = labels(&record.labels)?;
     let currency = record.limit.currency.parse()?;
     let limit = CreditLimit::new(Money::new(record.limit.minor_units, currency))?;
     Ok(CardDetails::new(labels, limit, cycle(&record.days)?))

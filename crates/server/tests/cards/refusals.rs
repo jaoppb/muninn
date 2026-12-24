@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use super::support::http::Answer;
 use super::support::server::{HER, refused, server};
-use super::{FIRST, Outcome, SECOND, Signed, edited_values, registration, signed, with};
+use super::{FIRST, HER_INTER, Outcome, SECOND, Signed, edited_values, registration, signed, with};
 
 /// An answer, the status and code it must have, and the field it must name.
 type Refusals = Vec<(Answer, u16, &'static str, &'static str)>;
@@ -22,7 +22,12 @@ fn refused_values(ana: &Signed<'_>) -> Outcome<Refusals> {
     let zero = json!({"minorUnits": 0});
     Ok(vec![
         (send("name", json!("  "))?, 422, "invalid_name", "name"),
-        (send("issuer", json!(""))?, 422, "invalid_name", "issuer"),
+        (
+            send("name", json!("4111 1111 1111 1111"))?,
+            422,
+            "invalid_name",
+            "name",
+        ),
         (send("limit", zero)?, 422, "invalid_amount", "limit"),
         (send("limit", unknown)?, 422, "unknown_currency", "limit"),
         (
@@ -35,6 +40,26 @@ fn refused_values(ana: &Signed<'_>) -> Outcome<Refusals> {
     ])
 }
 
+/// What a card says of where it is from.
+fn refused_origins(ana: &Signed<'_>) -> Outcome<Refusals> {
+    let send = |field, value| ana.register_card(registration_with(field, value));
+    Ok(vec![
+        (send("bankId", json!("x"))?, 422, "unknown_bank", "bankId"),
+        (
+            send("product", json!("ultravioleta"))?,
+            422,
+            "unknown_card_product",
+            "product",
+        ),
+        (
+            send("lastFour", json!("12345"))?,
+            422,
+            "invalid_last_four",
+            "lastFour",
+        ),
+    ])
+}
+
 fn refused_registrations(ana: &Signed<'_>) -> Outcome<Refusals> {
     let send = |field, value| ana.register_card(registration_with(field, value));
     let taken = ana.register_card(registration(FIRST))?;
@@ -42,6 +67,19 @@ fn refused_registrations(ana: &Signed<'_>) -> Outcome<Refusals> {
         (taken, 409, "already_exists", "id"),
         (send("id", json!("card"))?, 400, "invalid_request", "id"),
         (send("bank", json!("x"))?, 400, "invalid_request", "bank"),
+        (
+            send("issuer", json!("x"))?,
+            400,
+            "invalid_request",
+            "issuer",
+        ),
+        (
+            send("number", json!("x"))?,
+            400,
+            "invalid_request",
+            "number",
+        ),
+        (send("cvv", json!("123"))?, 400, "invalid_request", "cvv"),
     ])
 }
 
@@ -73,6 +111,7 @@ fn a_refused_request_answers_a_stable_code_and_field() {
     ana.register_card(registration(FIRST)).unwrap();
     let refusals = [
         refused_values(&ana).unwrap(),
+        refused_origins(&ana).unwrap(),
         refused_registrations(&ana).unwrap(),
         refused_actions(&ana).unwrap(),
     ];
@@ -81,6 +120,22 @@ fn a_refused_request_answers_a_stable_code_and_field() {
         let named = answer.body["params"]["field"].as_str().unwrap_or_default();
         assert_eq!(named, field, "{code}");
     }
+}
+
+#[test]
+fn an_archived_bank_is_kept_by_its_card_and_taken_by_no_other() {
+    let server = server(Registration::Closed).unwrap();
+    let ana = signed(&server, HER).unwrap();
+    ana.register_card(registration(FIRST)).unwrap();
+    let archive = format!("POST /banks/{HER_INTER}/archive");
+    ana.ask(archive, json!({"version": 1})).unwrap();
+    let new = ana.register_card(registration(SECOND)).unwrap();
+    refused(&new, StatusCode::UNPROCESSABLE_ENTITY, "archived_bank");
+    let kept = with(edited_values(1), "bankId", json!(HER_INTER));
+    let kept = with(kept, "product", json!("black"));
+    let edited = ana.act(&format!("{FIRST}/edit"), kept).unwrap();
+    assert_eq!(edited.status, StatusCode::OK, "{}", edited.body);
+    assert_eq!(edited.body["bank"]["archived"], true);
 }
 
 #[test]

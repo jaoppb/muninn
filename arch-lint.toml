@@ -161,6 +161,6 @@ paths = ["crates/features/reports/**"]
 [[restrict-use]]
 name = "reports-reads-events-only"
 scope = "reports"
-deny = ["muninn_banks::**", "muninn_accounts::adapters::**", "muninn_accounts::application::**", "muninn_accounts::domain::**", "muninn_entries::adapters::**", "muninn_entries::application::**", "muninn_entries::domain::**", "muninn_identity::**", "muninn_cards::adapters::**", "muninn_cards::application::**", "muninn_cards::domain::**", "muninn_recurrences::**"]
+deny = ["muninn_banks::adapters::**", "muninn_banks::application::**", "muninn_banks::domain::**", "muninn_accounts::adapters::**", "muninn_accounts::application::**", "muninn_accounts::domain::**", "muninn_entries::adapters::**", "muninn_entries::application::**", "muninn_entries::domain::**", "muninn_identity::**", "muninn_cards::adapters::**", "muninn_cards::application::**", "muninn_cards::domain::**", "muninn_recurrences::**"]
 message = "reports reads another slice through its public `events` module only"
 severity = "error"

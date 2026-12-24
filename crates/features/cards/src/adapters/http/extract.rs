@@ -4,7 +4,7 @@ use axum::extract::rejection::PathRejection;
 use axum::extract::{Extension, FromRequestParts, Path};
 use axum::http::HeaderMap;
 use axum::http::request::Parts;
-use muninn_core::ids::CorrelationId;
+use muninn_core::ids::{CorrelationId, UserId};
 use muninn_shared::http::{Actor, ErrorCode, Failure, Precondition};
 
 use super::wire::card_id;
@@ -18,6 +18,15 @@ pub(super) struct Caller {
 }
 
 impl Caller {
+    /// The person.
+    pub(super) const fn user(&self) -> UserId {
+        self.actor.user()
+    }
+
+    pub(super) const fn actor(&self) -> Actor {
+        self.actor
+    }
+
     /// This request, about their card `card_id`.
     pub(super) const fn about(&self, card_id: CreditCardId) -> Request {
         Request::new(CardKey::new(self.actor.user(), card_id), self.correlation)

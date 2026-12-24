@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{HER, PASSWORD, Server, refused, server};
+use support::server::{HER, HER_INTER, PASSWORD, Server, refused, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -37,7 +37,7 @@ impl Signed<'_> {
         let body = json!({
             "id": CARD,
             "name": "Roxinho",
-            "issuer": "Nubank",
+            "bankId": HER_INTER,
             "limit": {"minorUnits": 100, "currency": "BRL"},
             "closingDay": 3,
             "dueDay": 10,
@@ -124,7 +124,7 @@ fn an_edit_does_not_take_an_icon() {
     her.register(&json!("wallet")).unwrap();
     let body = json!({
         "name": "Black",
-        "issuer": "Nubank",
+        "bankId": HER_INTER,
         "limit": {"minorUnits": 100, "currency": "BRL"},
         "closingDay": 3,
         "dueDay": 10,
@@ -174,4 +174,9 @@ fn the_card_rows_of_a_month_carry_the_label_of_the_card() {
     assert_eq!(row(&month, "byCard/0", "id"), label);
     assert_eq!(row(&month, "cardDue/cards/0", "id"), label);
     assert_eq!(row(&month, "statementsDue/0", "cardId"), label);
+    let bank = json!({"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "archived": false});
+    for path in ["byCard/0", "cardDue/cards/0", "statementsDue/0"] {
+        let found = month.pointer(&format!("/currencies/0/{path}/bank"));
+        assert_eq!(found, Some(&bank), "{path}");
+    }
 }

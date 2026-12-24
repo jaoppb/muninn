@@ -48,6 +48,8 @@ const errorsPtBr = {
   "error.bank_not_archived": "Este banco não está arquivado.",
   "error.archived_bank": "Este banco está arquivado.",
   "error.unknown_bank": "Esse banco não existe.",
+  "error.unknown_card_product": "Este banco não tem esse produto de cartão.",
+  "error.invalid_last_four": "Informe exatamente os 4 últimos dígitos.",
   "error.place_archived": "Este local está arquivado.",
   "error.source_archived": "Esta fonte está arquivada.",
   "error.tag_archived": "Esta etiqueta está arquivada.",

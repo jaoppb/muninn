@@ -23,6 +23,10 @@ impl BookBanks {
     pub fn new(store: Store, clock: Arc<dyn Clock>) -> Self {
         Self(BankBook::new(SqliteBanks::new(store), clock))
     }
+
+    pub(crate) const fn book(&self) -> &BankBook<SqliteBanks> {
+        &self.0
+    }
 }
 
 fn to_port(error: BanksPortError) -> PortError {

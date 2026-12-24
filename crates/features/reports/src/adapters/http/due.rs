@@ -4,7 +4,7 @@ use muninn_shared::http::MoneyAmount;
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use super::wire::{MonthLabel, label, overlap_flag};
+use super::wire::{MonthLabel, bank_label, label, overlap_flag};
 use crate::domain::{Due, DueByTag, DueCard, DueTag, Overlap};
 
 /// What one card charges on statements due in the month.
@@ -12,6 +12,7 @@ use crate::domain::{Due, DueByTag, DueCard, DueTag, Overlap};
 pub(super) struct MonthDueCard {
     #[serde(flatten)]
     label: MonthLabel,
+    bank: MonthLabel,
     amount: MoneyAmount,
 }
 
@@ -62,6 +63,7 @@ impl From<&DueCard> for MonthDueCard {
     fn from(found: &DueCard) -> Self {
         Self {
             label: label(found.card().card_id().to_string(), found.card().label()),
+            bank: bank_label(found.card()),
             amount: found.amount().into(),
         }
     }

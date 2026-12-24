@@ -48,6 +48,20 @@ pub enum AccountProblem {
     Currency,
 }
 
+/// Why the bank or product named cannot be the card's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum BankProblem {
+    /// The person has no such bank.
+    #[error("there is no such bank")]
+    Unknown,
+    /// It takes no new card.
+    #[error("the bank is archived")]
+    Archived,
+    /// The bank does not offer the product.
+    #[error("the bank has no such product")]
+    Product,
+}
+
 /// Why a card use case refused.
 #[derive(Debug, thiserror::Error)]
 pub enum CardRefusal {
@@ -60,6 +74,9 @@ pub enum CardRefusal {
     /// The statements refuse the change.
     #[error(transparent)]
     Ledger(#[from] LedgerError),
+    /// The bank or product is refused.
+    #[error(transparent)]
+    Bank(#[from] BankProblem),
     /// The account cannot pay.
     #[error(transparent)]
     Account(#[from] AccountProblem),

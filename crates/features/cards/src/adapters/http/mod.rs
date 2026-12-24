@@ -15,14 +15,17 @@ use axum::extract::FromRef;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use crate::adapters::AnySpending;
 use crate::adapters::sqlite::SqliteCards;
-use crate::application::CardBook;
+use crate::adapters::{AnyCardBanks, AnySpending};
+use crate::application::{CardBook, Neighbours};
 
 pub use statements::{StatementService, routes as statement_routes};
 
 /// The card use cases as the server runs them.
-pub type CardService = CardBook<SqliteCards, AnySpending>;
+pub type CardService = CardBook<SqliteCards, CardNeighbours>;
+
+/// What the cards ask of the other slices, as the server wires it.
+pub type CardNeighbours = Neighbours<AnySpending, AnyCardBanks>;
 
 /// The routes, relative to the API root.
 pub fn routes<S>() -> OpenApiRouter<S>

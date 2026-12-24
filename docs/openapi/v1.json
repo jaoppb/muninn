@@ -2260,7 +2260,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency` or `unknown_icon`",
+            "description": "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `unknown_icon`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2792,7 +2792,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch` or `card_archived`",
+            "description": "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch`, `card_archived`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8803,21 +8803,23 @@
         },
         "additionalProperties": false
       },
-      "CardIdentity": {
+      "CardBankResource": {
         "type": "object",
-        "description": "Which card it is.",
+        "description": "The bank of a card, as it is now.",
         "required": [
           "id",
           "name",
-          "issuer",
-          "icon"
+          "icon",
+          "archived"
         ],
         "properties": {
+          "archived": {
+            "type": "boolean"
+          },
           "icon": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/Icon",
-                "description": "What a card with no icon of its own is drawn as."
+                "$ref": "#/components/schemas/Icon"
               },
               {
                 "type": "null"
@@ -8827,11 +8829,73 @@
           "id": {
             "type": "string"
           },
-          "issuer": {
-            "type": "string"
-          },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "CardIdentity": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CardIssue"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "icon"
+            ],
+            "properties": {
+              "icon": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Icon",
+                    "description": "What a card with no icon of its own is drawn as; without it, the bank's."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "Which card it is."
+      },
+      "CardIssue": {
+        "type": "object",
+        "description": "Where the card is from.",
+        "required": [
+          "bank",
+          "product",
+          "lastFour"
+        ],
+        "properties": {
+          "bank": {
+            "$ref": "#/components/schemas/CardBankResource"
+          },
+          "lastFour": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "product": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CardProductOfCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -8855,6 +8919,23 @@
               "null"
             ],
             "description": "The `cursor` of the next page, `null` on the last one."
+          }
+        }
+      },
+      "CardProductOfCard": {
+        "type": "object",
+        "description": "A card product of its bank.",
+        "required": [
+          "key",
+          "name"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its brand name, never translated."
           }
         }
       },
@@ -9634,7 +9715,9 @@
           "next_statement_paid",
           "due_date_before_closing",
           "unknown_bank",
-          "archived_bank"
+          "archived_bank",
+          "unknown_card_product",
+          "invalid_last_four"
         ]
       },
       "ExpenseResource": {
@@ -9867,19 +9950,33 @@
       },
       "LabelsInput": {
         "type": "object",
-        "description": "What a card is called, as sent.",
+        "description": "What a card is called and where it is from, as sent.",
         "required": [
           "name",
-          "issuer"
+          "bankId"
         ],
         "properties": {
-          "issuer": {
+          "bankId": {
             "type": "string",
-            "description": "The bank or company, 1 to 100 characters."
+            "description": "One of the person's banks."
+          },
+          "lastFour": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The last 4 digits of the card's number. The number itself is never taken."
           },
           "name": {
             "type": "string",
-            "description": "1 to 100 characters."
+            "description": "1 to 100 characters, not holding a card number."
+          },
+          "product": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key of a card product of that bank."
           }
         }
       },
@@ -10041,11 +10138,15 @@
           {
             "type": "object",
             "required": [
+              "bank",
               "amount"
             ],
             "properties": {
               "amount": {
                 "$ref": "#/components/schemas/MoneyAmount"
+              },
+              "bank": {
+                "$ref": "#/components/schemas/MonthLabel"
               }
             }
           }
@@ -10181,11 +10282,15 @@
           {
             "type": "object",
             "required": [
+              "bank",
               "amount"
             ],
             "properties": {
               "amount": {
                 "$ref": "#/components/schemas/MoneyAmount"
+              },
+              "bank": {
+                "$ref": "#/components/schemas/MonthLabel"
               }
             }
           }
@@ -10213,7 +10318,7 @@
       },
       "MonthLabel": {
         "type": "object",
-        "description": "A tag or an account.",
+        "description": "A tag, an account, a card or a bank.",
         "required": [
           "id",
           "name",
@@ -10417,34 +10522,26 @@
         "description": "A statement that falls due in the month."
       },
       "MonthStatementCard": {
-        "type": "object",
-        "required": [
-          "cardId",
-          "name",
-          "icon",
-          "archived"
-        ],
-        "properties": {
-          "archived": {
-            "type": "boolean"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthStatementName"
           },
-          "cardId": {
-            "type": "string"
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
+          {
+            "type": "object",
+            "required": [
+              "cardId",
+              "bank"
+            ],
+            "properties": {
+              "bank": {
+                "$ref": "#/components/schemas/MonthLabel"
               },
-              {
-                "type": "null"
+              "cardId": {
+                "type": "string"
               }
-            ]
-          },
-          "name": {
-            "type": "string"
+            }
           }
-        }
+        ]
       },
       "MonthStatementDates": {
         "type": "object",
@@ -10460,6 +10557,33 @@
           "dueDate": {
             "type": "string",
             "description": "`YYYY-MM-DD`, in the month asked."
+          }
+        }
+      },
+      "MonthStatementName": {
+        "type": "object",
+        "description": "The current name and icon of the card, and whether it is archived.",
+        "required": [
+          "name",
+          "icon",
+          "archived"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
           }
         }
       },

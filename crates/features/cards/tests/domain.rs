@@ -1,9 +1,10 @@
 //! The rules of names, limits, days and of the card itself.
 
 use muninn_cards::domain::{
-    CardDetails, CardError, CardEvent, CardLabels, CardName, CardState, CreditCard, CreditLimit,
-    Cycle, DayOfMonth, Icon, Issuer, Registration,
+    BankId, CardBank, CardDetails, CardError, CardEvent, CardLabels, CardName, CardState,
+    CreditCard, CreditLimit, Cycle, DayOfMonth, Icon, LastFour, ProductKey, Registration,
 };
+use muninn_core::Uuid;
 use muninn_core::event_store::Aggregate as _;
 use muninn_core::money::{Currency, Money};
 
@@ -23,9 +24,9 @@ fn cycle() -> Option<Cycle> {
 }
 
 fn details(called: &str, currency: Currency) -> Option<CardDetails> {
-    let issuer = Issuer::parse("Inter").ok()?;
+    let bank = CardBank::new(BankId::from(Uuid::from_u128(1)));
     let limit = limit(500_000, currency)?;
-    let labels = CardLabels::new(name(called)?, issuer);
+    let labels = CardLabels::new(name(called)?, bank);
     Some(CardDetails::new(labels, limit, cycle()?))
 }
 
@@ -34,7 +35,7 @@ fn card() -> Option<CreditCard> {
 }
 
 #[test]
-fn a_name_and_an_issuer_are_trimmed_and_hold_1_to_100_characters() {
+fn a_name_is_trimmed_and_holds_1_to_100_characters() {
     assert_eq!(name("  Gold  ").unwrap().as_str(), "Gold");
     assert_eq!(
         name(&"é".repeat(100)).unwrap().as_str().chars().count(),
@@ -42,7 +43,37 @@ fn a_name_and_an_issuer_are_trimmed_and_hold_1_to_100_characters() {
     );
     for refused in ["", "   ", "a\nb", &"a".repeat(101)] {
         assert!(CardName::parse(refused).is_err(), "{refused:?}");
-        assert!(Issuer::parse(refused).is_err(), "{refused:?}");
+    }
+}
+
+#[test]
+fn a_name_holding_a_card_number_is_refused() {
+    for refused in [
+        "4111111111111111",
+        "Nu 4111 1111 1111 1111",
+        "4111-1111-1111-1",
+        "card 41111111111111111111",
+    ] {
+        assert!(CardName::parse(refused).is_err(), "{refused:?}");
+    }
+    for taken in ["Card 123456789012", "4111 1111 gold 1111 1111", "Nu 2026"] {
+        assert!(CardName::parse(taken).is_ok(), "{taken:?}");
+    }
+}
+
+#[test]
+fn the_last_four_digits_are_exactly_4_ascii_digits() {
+    assert_eq!(LastFour::parse("0042").unwrap().as_str(), "0042");
+    for refused in ["", "123", "12345", "12a4", " 1234", "１２３４"] {
+        assert!(LastFour::parse(refused).is_err(), "{refused:?}");
+    }
+}
+
+#[test]
+fn a_product_key_is_short_lower_case_and_hyphens() {
+    assert_eq!(ProductKey::parse("the-one").unwrap().as_str(), "the-one");
+    for refused in ["", "The One", &"a".repeat(51)] {
+        assert!(ProductKey::parse(refused).is_err(), "{refused:?}");
     }
 }
 

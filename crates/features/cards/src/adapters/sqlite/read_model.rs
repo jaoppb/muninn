@@ -10,7 +10,7 @@ use rusqlite::{Transaction, params};
 
 use super::codec::{ARCHIVED, CardCodec, EDITED, REDRAWN, REGISTERED};
 use super::cycles;
-use crate::domain::{CardDetails, CardEvent, Registration};
+use crate::domain::{CardDetails, CardEvent, LastFour, ProductKey, Registration};
 
 /// The read model of credit cards.
 #[derive(Debug, Clone, Copy, Default)]
@@ -36,17 +36,20 @@ fn insert(
         stream.stream_id().to_string(),
         stream.owner().to_string(),
         details.name().as_str(),
-        details.issuer().as_str(),
+        details.bank().bank_id().to_string(),
         limit.minor_units(),
         limit.currency().code(),
         details.cycle().closing().get(),
         details.cycle().due().get(),
         i64::try_from(stream.version().get().get())?,
         registration.icon().map(Icon::key),
+        details.bank().product().map(ProductKey::as_str),
+        details.bank().last_four().map(LastFour::as_str),
     ];
-    let query = "INSERT INTO cards_credit_cards (card_id, owner_id, name, issuer,
-                 limit_minor_units, currency, closing_day, due_day, archived, version, icon)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?10)";
+    let query = "INSERT INTO cards_credit_cards (card_id, owner_id, name, bank_id,
+                 limit_minor_units, currency, closing_day, due_day, archived, version, icon,
+                 product, last_four)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?10, ?11, ?12)";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -59,15 +62,18 @@ fn replace(
 ) -> Result<(), Cause> {
     let row = params![
         details.name().as_str(),
-        details.issuer().as_str(),
+        details.bank().bank_id().to_string(),
         details.limit().money().minor_units(),
         details.cycle().closing().get(),
         details.cycle().due().get(),
         i64::try_from(stream.version().get().get())?,
         stream.stream_id().to_string(),
+        details.bank().product().map(ProductKey::as_str),
+        details.bank().last_four().map(LastFour::as_str),
     ];
-    let query = "UPDATE cards_credit_cards SET name = ?1, issuer = ?2, limit_minor_units = ?3,
-                 closing_day = ?4, due_day = ?5, version = ?6 WHERE card_id = ?7";
+    let query = "UPDATE cards_credit_cards SET name = ?1, bank_id = ?2, limit_minor_units = ?3,
+                 closing_day = ?4, due_day = ?5, version = ?6, product = ?8, last_four = ?9
+                 WHERE card_id = ?7";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -121,7 +127,7 @@ impl ReadModel for CardsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        3
+        4
     }
 
     fn event_types(&self) -> &'static [&'static str] {

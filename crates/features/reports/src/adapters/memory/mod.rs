@@ -1,6 +1,7 @@
 //! The in-memory fake of [`MonthViews`]: it keeps what the events said and adds it up on each
 //! query.
 
+mod banks;
 mod cards;
 mod details;
 mod facts;
@@ -11,11 +12,13 @@ use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use muninn_accounts::events::{AccountDetails, AccountEvent, TransferEvent, TransferId};
+use muninn_banks::events::{BankEvent, BankId as SavedBankId};
 use muninn_cards::events::{CreditCardId, LedgerEvent, PaymentId};
 use muninn_core::ids::UserId;
 use muninn_entries::events::{CounterpartyId, EntryEvent, EntryId, EntryKind, ItemEvent};
 
-use self::cards::{Cards, take_card, take_ledger};
+use self::banks::take_bank;
+use self::cards::{Banks, Cards, take_card, take_ledger};
 use super::changes::{EntryChange, Posted, entry_change, legs, opening};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
@@ -87,6 +90,7 @@ struct Moves {
     transfers: HashMap<TransferId, HeldTransfer>,
     payments: HashMap<PaymentRef, HeldPayment>,
     cards: Cards,
+    banks: Banks,
 }
 
 #[derive(Debug, Default)]
@@ -183,6 +187,11 @@ impl MemoryMonths {
     /// Takes an event of a card's statements.
     pub fn ledger(&self, stream: Stream<CreditCardId>, event: &LedgerEvent) {
         take_ledger(&mut self.held(), stream, event);
+    }
+
+    /// Takes an event of a bank.
+    pub fn bank(&self, stream: Stream<SavedBankId>, event: &BankEvent) {
+        take_bank(&mut self.held(), stream, event);
     }
 
     /// Takes an event of a card.

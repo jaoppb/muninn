@@ -41,7 +41,7 @@ fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch` or `card_archived`", body = ErrorBody),
+        (status = 422, description = "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch`, `card_archived`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four`", body = ErrorBody),
         (status = 428, description = "`precondition_required`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )
@@ -56,7 +56,7 @@ pub(super) async fn edit(
     let edit = Edit::new(target.request(), seen.version());
     let found = service.edit(edit, body.details()?).await;
     let found = found.map_err(|error| refused(&error, seen))?;
-    Ok(answer(&shown(&service, found).await?))
+    Ok(answer(&shown(&service, target.request(), found).await?))
 }
 
 /// Give a card another icon, or none.
@@ -94,7 +94,7 @@ pub(super) async fn change_icon(
     let edit = Edit::new(target.request(), seen.version());
     let found = service.change_icon(edit, icon(body.icon.as_deref())?).await;
     let found = found.map_err(|error| refused(&error, seen))?;
-    Ok(answer(&shown(&service, found).await?))
+    Ok(answer(&shown(&service, target.request(), found).await?))
 }
 
 /// Close a card to changes, for good.
@@ -132,5 +132,5 @@ pub(super) async fn archive(
     let edit = Edit::new(target.request(), seen.version());
     let found = service.archive(edit).await;
     let found = found.map_err(|error| refused(&error, seen))?;
-    Ok(answer(&shown(&service, found).await?))
+    Ok(answer(&shown(&service, target.request(), found).await?))
 }

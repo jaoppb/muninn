@@ -11,7 +11,8 @@ use utoipa::ToSchema;
 use super::detail::MonthDetail;
 use super::due::MonthDue;
 use crate::domain::{
-    AccountRow, Balances, ByTag, Label, MonthReport, Overlap, Section, Standing, TagRow, Totals,
+    AccountRow, Balances, ByTag, Card, Label, MonthReport, Overlap, Section, Standing, TagRow,
+    Totals,
 };
 
 /// Income and expenses.
@@ -21,7 +22,7 @@ pub(super) struct MonthTotals {
     expenses: MoneyAmount,
 }
 
-/// A tag or an account.
+/// A tag, an account, a card or a bank.
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthLabel {
     #[serde(rename = "id")]
@@ -129,6 +130,12 @@ pub(super) fn label(record_id: String, label: &Label) -> MonthLabel {
         icon: label.icon().map(Icon::key),
         standing: label.standing(),
     }
+}
+
+/// The bank of `card`.
+pub(super) fn bank_label(card: &Card) -> MonthLabel {
+    let bank = card.bank();
+    label(bank.bank_id().to_string(), bank.label())
 }
 
 pub(super) fn archived_flag<S: Serializer>(

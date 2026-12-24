@@ -13,7 +13,7 @@ use super::due::plan;
 use super::shares::tags_of;
 use crate::adapters::statements::{Purchased, Recorded, of_card};
 use crate::application::MonthQuery;
-use crate::domain::{Card, CardId, CardStatements, Tag, TagId};
+use crate::domain::{Bank, BankId, Card, CardId, CardStatements, Issued, Tag, TagId};
 
 fn date(row: &Row<'_>, column: usize) -> rusqlite::Result<CalendarDate> {
     let text: String = row.get(column)?;
@@ -109,8 +109,9 @@ fn purchases(
 
 fn card(row: &Row<'_>) -> rusqlite::Result<Card> {
     let card_id = CardId::from(uuid(row, 0)?);
-    let held = currency(row, 1)?;
-    Ok(Card::new(card_id, label(row, 2)?, held))
+    let bank = Bank::new(BankId::from(uuid(row, 5)?), label(row, 6)?);
+    let issued = Issued::new(currency(row, 1)?, bank);
+    Ok(Card::new(card_id, label(row, 2)?, issued))
 }
 
 fn statements(
@@ -133,8 +134,11 @@ pub(super) fn named_cards(
     connection: &Connection,
     query: MonthQuery,
 ) -> rusqlite::Result<Vec<Card>> {
-    let sql = "SELECT card_id, currency, name, archived, icon FROM reports_cards
-               WHERE owner_id = ?1";
+    let sql = "SELECT c.card_id, c.currency, c.name, c.archived, c.icon,
+                   b.bank_id, b.name, b.archived, b.icon
+               FROM reports_cards c
+               JOIN reports_banks b ON b.bank_id = c.bank_id AND b.owner_id = c.owner_id
+               WHERE c.owner_id = ?1";
     let mut statement = connection.prepare(sql)?;
     let found = statement.query_map([query.owner().to_string()], card)?;
     found.collect()

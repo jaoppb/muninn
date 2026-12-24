@@ -14,9 +14,12 @@ mod refusals;
 
 use support::http::{Answer, ORIGIN, Sent, send};
 use support::raw::{self, Raw};
-use support::server::{HER, HIM, PASSWORD, Person, Server, refused, server};
+use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
+
+/// The Itaú that Ana gets from the known banks.
+const HER_ITAU: &str = "d0114092-e513-5a6c-aaf3-11b4ef036c2c";
 
 const FIRST: &str = "0198c0de-0000-7000-8000-0000000000c1";
 const SECOND: &str = "0198c0de-0000-7000-8000-0000000000c2";
@@ -91,7 +94,7 @@ fn registration(card_id: &str) -> Value {
     json!({
         "id": card_id,
         "name": " Roxinho ",
-        "issuer": "Nubank",
+        "bankId": HER_INTER,
         "limit": {"minorUnits": 500_000},
         "closingDay": 3,
         "dueDay": 10,
@@ -101,7 +104,9 @@ fn registration(card_id: &str) -> Value {
 fn edited_values(version: u64) -> Value {
     json!({
         "name": "Black",
-        "issuer": "Itau",
+        "bankId": HER_ITAU,
+        "product": "the-one",
+        "lastFour": "0042",
         "limit": brl(900_000),
         "closingDay": 31,
         "dueDay": 7,
@@ -122,7 +127,9 @@ fn resource() -> Value {
     json!({
         "id": FIRST,
         "name": "Roxinho",
-        "issuer": "Nubank",
+        "bank": {"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "archived": false},
+        "product": null,
+        "lastFour": null,
         "icon": null,
         "limit": brl(500_000),
         "availableLimit": brl(500_000),
@@ -137,7 +144,9 @@ fn edited_resource() -> Value {
     json!({
         "id": FIRST,
         "name": "Black",
-        "issuer": "Itau",
+        "bank": {"id": HER_ITAU, "name": "Itaú", "icon": "brand-itau", "archived": false},
+        "product": {"key": "the-one", "name": "The One"},
+        "lastFour": "0042",
         "icon": null,
         "limit": brl(900_000),
         "availableLimit": brl(900_000),
@@ -212,6 +221,8 @@ fn another_person_cannot_see_or_change_a_card() {
     let archived = bia.act(&format!("{FIRST}/archive"), body).unwrap();
     refused(&archived, StatusCode::NOT_FOUND, "not_found");
     assert_eq!(bia.get("").unwrap().body["items"], json!([]));
+    let theirs = bia.register_card(registration(SECOND)).unwrap();
+    refused(&theirs, StatusCode::UNPROCESSABLE_ENTITY, "unknown_bank");
     assert_eq!(ana.get(&format!("/{FIRST}")).unwrap().body, resource());
 }
 

@@ -2,6 +2,7 @@
 
 pub mod app;
 pub mod bank_directory;
+pub mod card_banks;
 pub mod cards;
 pub mod charges;
 pub mod cli;

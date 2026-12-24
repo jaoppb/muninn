@@ -13,12 +13,13 @@ use rusqlite::{Connection, OptionalExtension as _, Row, params};
 use super::{CardCodec, SqliteCards, cycles, port_error};
 use crate::application::{CardChange, Cards, PageQuery, PortError, WriteError};
 use crate::domain::{
-    CardDetails, CardEvent, CardKey, CardLabels, CardName, CardProfile, CreditCard, CreditCardId,
-    CreditLimit, Cycle, CycleHistory, DayOfMonth, Issuer,
+    BankId, CardBank, CardDetails, CardEvent, CardKey, CardLabels, CardName, CardProfile,
+    CreditCard, CreditCardId, CreditLimit, Cycle, CycleHistory, DayOfMonth, LastFour, ProductKey,
 };
 
-const SELECT: &str = "SELECT card_id, owner_id, name, issuer, limit_minor_units, currency,
-    closing_day, due_day, archived, version, icon FROM cards_credit_cards";
+const SELECT: &str = "SELECT card_id, owner_id, name, bank_id, limit_minor_units, currency,
+    closing_day, due_day, archived, version, icon,
+    product, last_four FROM cards_credit_cards";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -30,12 +31,27 @@ fn uuid(row: &Row<'_>, column: usize) -> rusqlite::Result<Uuid> {
     Uuid::parse_str(&text).map_err(|error| invalid(column, error))
 }
 
+fn optional<T, E: Into<Cause>>(
+    row: &Row<'_>,
+    column: usize,
+    parse: impl FnOnce(&str) -> Result<T, E>,
+) -> rusqlite::Result<Option<T>> {
+    let text: Option<String> = row.get(column)?;
+    let found = text.map(|text| parse(&text)).transpose();
+    found.map_err(|error| invalid(column, error))
+}
+
+fn bank(row: &Row<'_>) -> rusqlite::Result<CardBank> {
+    let bank_id = BankId::from(uuid(row, 3)?);
+    let product = optional(row, 11, ProductKey::parse)?;
+    let digits = optional(row, 12, LastFour::parse)?;
+    Ok(CardBank::new(bank_id).as_product(product).ending(digits))
+}
+
 fn details(row: &Row<'_>) -> rusqlite::Result<CardDetails> {
     let name = CardName::parse(&row.get::<_, String>(2)?);
     let name = name.map_err(|error| invalid(2, error))?;
-    let issuer = Issuer::parse(&row.get::<_, String>(3)?);
-    let issuer = issuer.map_err(|error| invalid(3, error))?;
-    let labels = CardLabels::new(name, issuer);
+    let labels = CardLabels::new(name, bank(row)?);
     Ok(CardDetails::new(labels, limit(row)?, cycle(row)?))
 }
 
@@ -55,9 +71,7 @@ fn cycle(row: &Row<'_>) -> rusqlite::Result<Cycle> {
 }
 
 fn icon(row: &Row<'_>) -> rusqlite::Result<Option<Icon>> {
-    let key: Option<String> = row.get(10)?;
-    let icon = key.map(|key| Icon::parse(&key)).transpose();
-    icon.map_err(|error| invalid(10, error))
+    optional(row, 10, Icon::parse)
 }
 
 fn card(row: &Row<'_>) -> rusqlite::Result<CreditCard> {

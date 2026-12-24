@@ -142,7 +142,7 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         let query = SpendingQuery::new(key, currency);
         let history = self.cards.cards().cycles(key.card_id()).await?;
         let stream = self.cards.cards().ledger(key).await?;
-        let purchases = self.cards.spending().purchases(query).await?;
+        let purchases = self.cards.neighbours().purchases(query).await?;
         Ok(Sheet::new(card, history, stream).with_purchases(purchases))
     }
 

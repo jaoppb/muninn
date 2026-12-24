@@ -145,7 +145,7 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     unknown_icon bank_already_archived bank_not_archived statement_open payment_before_closing
     payment_exceeds_outstanding carry_below_remainder payment_voided next_statement_paid
     due_date_before_closing
-    unknown_bank archived_bank";
+    unknown_bank archived_bank unknown_card_product invalid_last_four";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {
