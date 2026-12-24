@@ -13,7 +13,7 @@ The HTTP API is the contract between the server and the web app, and every featu
 
 **URLs.** Everything is under `/api/v1`. Collections are plural kebab-case nouns, ids are UUID v7, and each record has one canonical flat URL (`/expenses/{id}`). Writes are flat. A nested `GET`, one level deep, may shortcut a filtered list (`/accounts/{id}/entries` for `/entries?accountId=`) and answers the same shape.
 
-**JSON.** Fields and query parameters are camelCase. Enum values and error codes are snake_case strings. Money is `{"minorUnits": 1234, "currency": "BRL"}` (ADR 0003), a calendar date is `"YYYY-MM-DD"`, an instant is RFC 3339 in UTC. Unknown fields are rejected. This is the wire format of the API only; stored events keep their own (`event-store.md`).
+**JSON.** Fields and query parameters are camelCase. Enum values and error codes are snake_case strings. Money is `{"minorUnits": 1234, "currency": "BRL"}` (ADR 0003), a calendar date is `"YYYY-MM-DD"`, an instant is RFC 3339 in UTC, always with milliseconds (`"2026-03-10T12:30:05.007Z"`), which the OpenAPI document declares as `date-time`. Unknown fields are rejected. This is the wire format of the API only; stored events keep their own (`event-store.md`).
 
 **Success.** A creation answers 201 with `Location` and the resource. An action answers 200 with the updated resource.
 
