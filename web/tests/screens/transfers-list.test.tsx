@@ -57,6 +57,19 @@ describe("the transfers tab", () => {
   });
 });
 
+describe("the accounts of a transfer", () => {
+  it("each show their icon beside the name", async () => {
+    show();
+    await rows();
+
+    const drawn = [
+      ...screen.getByRole("listitem").querySelectorAll("img[data-icon], svg[data-icon]"),
+    ];
+
+    expect(drawn.map((each) => each.getAttribute("data-icon"))).toEqual(["bank", "bank"]);
+  });
+});
+
 describe("the states of the transfers tab", () => {
   it("says there are none yet and offers to add one", async () => {
     show({ "GET /transfers": listed([]) });

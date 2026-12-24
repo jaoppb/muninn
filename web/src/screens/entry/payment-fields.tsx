@@ -6,7 +6,7 @@ import { DateField } from "../../components/molecules/date-field.tsx";
 import { IconSelect } from "../../components/organisms/icon-select.tsx";
 import type { IconOption } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
-import type { Account } from "../accounts/requests.ts";
+import { type Account, shownIcon } from "../accounts/requests.ts";
 import { destinations, payers } from "./draft.ts";
 import { methodsFor } from "./method.ts";
 import type { EntryForm } from "./use-entry-form.ts";
@@ -76,10 +76,10 @@ function AccountSelect({ state, accounts, chosen, ...props }: AccountProps): VNo
   const { t } = useI18n();
   const { status } = state.lists.lists;
   const loading = status === "loading";
-  const options: IconOption[] = accounts.map(({ id, name, icon }) => ({
-    value: id,
-    label: name,
-    icon: <ItemIcon kind="account" icon={icon} size="cell" />,
+  const options: IconOption[] = accounts.map((account) => ({
+    value: account.id,
+    label: account.name,
+    icon: <ItemIcon kind="account" icon={shownIcon(account)} size="cell" />,
   }));
   return (
     <IconSelect

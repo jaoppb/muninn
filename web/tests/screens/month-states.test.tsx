@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { monthOf, today } from "../../src/i18n/date.ts";
 import { violations } from "../components/support.tsx";
+import { bank, pickBank } from "./accounts-support.tsx";
 import { choose, field, press, ready, type } from "./entry-support.tsx";
 import {
   accountsPage,
@@ -114,14 +115,14 @@ describe("an empty month", () => {
     const { sent } = visit({
       [monthKey(december)]: report(december),
       "GET /accounts": [accountsPage(), accountsPage(main)],
-      "GET /banks": answer({ items: [{ id: "n1", name: "Nubank" }], next: null }),
+      "GET /banks": accountsPage(bank("n1", "Nubank")),
       "POST /accounts": answer(main, status.created),
     });
 
     await screen.findByRole("heading", { name: "Open an account first" });
     fireEvent.click(screen.getByRole("button", { name: "Open account" }));
     type(field("Name"), "Conta corrente");
-    type(field("Institution"), "Nubank");
+    await pickBank("Nubank");
     press("Open account");
 
     await screen.findByRole("heading", { name: "Nothing in December 2026" });

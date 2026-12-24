@@ -1,7 +1,8 @@
 // The dialog that is open, if any.
 import type { VNode } from "preact";
-import { ArchiveDialog, RenameDialog } from "./change-dialogs.tsx";
+import { ArchiveDialog } from "./change-dialogs.tsx";
 import { OpenDialog } from "./open-dialog.tsx";
+import { RenameDialog } from "./rename-dialog.tsx";
 import type { Account } from "./requests.ts";
 import type { useAccounts } from "./use-accounts.ts";
 import type { Open, useOverlay } from "./use-overlay.ts";
@@ -34,6 +35,7 @@ function Changing(props: Props & { dialog: Open; account: Account }): VNode {
   return (
     <Shown
       account={account}
+      onRenamed={accounts.replace}
       onClose={overlay.close}
       onOutdated={accounts.refresh}
       onChanged={(changed): void => {

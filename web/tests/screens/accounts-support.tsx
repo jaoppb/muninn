@@ -1,4 +1,5 @@
-import { configure, fireEvent, screen, within } from "@testing-library/preact";
+import { configure, fireEvent, screen, waitFor, within } from "@testing-library/preact";
+import { expect } from "vitest";
 import { answer, open, type Routes, signedIn } from "./support.tsx";
 
 // Role queries are slow in jsdom: on a loaded machine the default second is too short.
@@ -9,7 +10,12 @@ const openKey = "POST /accounts";
 const banksKey = "GET /banks";
 const createBankKey = "POST /banks";
 
-const bank = (id: string, name: string) => ({ id, name, icon: null, archived: false });
+const bank = (id: string, name: string, icon: string | null = null) => ({
+  id,
+  name,
+  icon,
+  archived: false,
+});
 
 function account(id: string, name: string, more: Record<string, unknown> = {}) {
   return {
@@ -40,19 +46,48 @@ function press(name: string, scope: HTMLElement = document.body): void {
   fireEvent.click(within(scope).getByRole("button", { name }));
 }
 
-const dialog = (): HTMLElement => screen.getByRole("dialog");
+const dialog = (name?: string): HTMLElement =>
+  screen.getByRole("dialog", name === undefined ? {} : { name });
+
+const iconLabel = /^Icon:/u;
+const iconButton = (): HTMLElement => screen.getByRole("button", { name: iconLabel });
+
+// What the icon button of the open dialog draws.
+const shownIcon = (): string | null | undefined =>
+  iconButton().querySelector("[data-icon]")?.getAttribute("data-icon");
+
+function pickIcon(name: string): void {
+  fireEvent.click(iconButton());
+  const picker = screen.getByRole("dialog", { name: "Icon" });
+  fireEvent.click(within(picker).getByRole("option", { name }));
+}
+
+const bankField = (): HTMLInputElement =>
+  screen.getByRole<HTMLInputElement>("combobox", { name: "Bank" });
+
+// Opens the bank list and picks one of it.
+async function pickBank(name: string): Promise<void> {
+  await waitFor(() => expect(bankField().disabled).toBe(false));
+  fireEvent.click(bankField());
+  fireEvent.click(screen.getByRole("option", { name }));
+}
 
 export {
   account,
   bank,
+  bankField,
   banksKey,
   createBankKey,
   dialog,
+  iconButton,
   listKey,
   main,
   openKey,
   page,
+  pickBank,
+  pickIcon,
   press,
+  shownIcon,
   type,
   visit,
 };

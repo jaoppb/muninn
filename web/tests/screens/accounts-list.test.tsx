@@ -81,4 +81,15 @@ describe("the icon of an account", () => {
 
     expect(container.querySelector("article [data-icon]")?.getAttribute("data-icon")).toBe(drawn);
   });
+
+  it("draws the icon of its bank for an account with none", async () => {
+    const at = { ...main, bank: { ...main.bank, icon: "brand-nubank" } };
+    const { container } = visit({ [listKey]: page([at]) });
+
+    await screen.findByText("Conta corrente");
+
+    expect(container.querySelector("article [data-icon]")?.getAttribute("data-icon")).toBe(
+      "brand-nubank",
+    );
+  });
 });

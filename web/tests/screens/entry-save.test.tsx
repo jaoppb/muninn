@@ -97,6 +97,18 @@ describe("adding an expense", () => {
 });
 
 describe("the account of an entry", () => {
+  it("shows the icon of its bank when it has none of its own", async () => {
+    const at = account("a", "Conta corrente", {
+      bank: { id: "n1", name: "Nubank", icon: "brand-nubank", archived: false },
+    });
+    await add({ "GET /accounts": answer({ items: [at], next: null }) });
+    await ready();
+
+    const icon = field("Paid with").querySelector("[data-icon]");
+
+    expect(icon?.getAttribute("data-icon")).toBe("brand-nubank");
+  });
+
   it("preselects the account of the last entry and remembers the one used", async () => {
     remember("b");
     await add({ "GET /accounts": page([main, savings]) });

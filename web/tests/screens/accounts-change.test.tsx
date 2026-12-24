@@ -5,6 +5,7 @@ import { account, dialog, listKey, main, page, press, type, visit } from "./acco
 import { answer, refusal, status } from "./support.tsx";
 
 const invalid = 422;
+const branded = { ...main, icon: "brand-nubank" };
 
 beforeEach(() => {
   localStorage.clear();
@@ -19,8 +20,8 @@ describe("renaming an account", () => {
   const key = "POST /accounts/a/rename";
 
   it("sends the name and the version seen, then says so", async () => {
-    const renamed = account("a", "Principal", { version: 2 });
-    const { sent } = visit({ [listKey]: page([main]), [key]: answer(renamed) });
+    const renamed = account("a", "Principal", { version: 2, icon: "brand-nubank" });
+    const { sent } = visit({ [listKey]: page([branded]), [key]: answer(renamed) });
 
     await choose("Conta corrente", "Rename");
     expect(await violations(dialog())).toEqual([]);
@@ -34,7 +35,7 @@ describe("renaming an account", () => {
   });
 
   it("asks for a name before asking the server", async () => {
-    const { sent } = visit({ [listKey]: page([main]) });
+    const { sent } = visit({ [listKey]: page([branded]) });
 
     await choose("Conta corrente", "Rename");
     type("Name", "  ");
@@ -45,9 +46,9 @@ describe("renaming an account", () => {
   });
 
   it("reads the list again when the account changed elsewhere, so a repeat works", async () => {
-    const elsewhere = account("a", "Outra", { version: 4 });
+    const elsewhere = account("a", "Outra", { version: 4, icon: "brand-nubank" });
     const { sent } = visit({
-      [listKey]: [page([main]), page([elsewhere])],
+      [listKey]: [page([branded]), page([elsewhere])],
       [key]: [refusal(status.conflict, "version_conflict"), answer(elsewhere)],
     });
 

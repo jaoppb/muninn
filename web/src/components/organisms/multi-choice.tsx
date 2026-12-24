@@ -31,6 +31,7 @@ function Choices({ label, options, selected, onChange }: Omit<Props, "summary">)
         <div key={option.value}>
           <Checkbox
             label={option.label}
+            icon={option.icon}
             checked={selected.includes(option.value)}
             onChange={(on): void =>
               onChange(

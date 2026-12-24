@@ -1,11 +1,13 @@
 // The filters besides the search: one row on a wide screen, the sheet's on a narrow one.
 import type { VNode } from "preact";
 import { Checkbox } from "../../components/atoms/checkbox.tsx";
+import { ItemIcon } from "../../components/atoms/item-icon.tsx";
 import { Select } from "../../components/molecules/select.tsx";
 import { MultiChoice } from "../../components/organisms/multi-choice.tsx";
 import type { Option } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { addMonths, formatShortMonth, formatTypedDate, monthOf } from "../../i18n/date.ts";
+import { shownIcon } from "../accounts/requests.ts";
 import { expenseMethods } from "../entry/method.ts";
 import { currentMonth, type Filters, periodOf, withPeriod } from "./filters.ts";
 import type { Names } from "./use-names.ts";
@@ -63,7 +65,11 @@ function Accounts({ filters, names, onChange }: Props): VNode {
   return (
     <MultiChoice
       label={t("entry.account")}
-      options={names.accounts.map(({ id, name }) => ({ value: id, label: name }))}
+      options={names.accounts.map((account) => ({
+        value: account.id,
+        label: account.name,
+        icon: <ItemIcon kind="account" icon={shownIcon(account)} size="cell" />,
+      }))}
       selected={filters.accountIds}
       summary={{
         none: t("entries.all_accounts"),

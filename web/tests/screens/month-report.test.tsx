@@ -1,7 +1,16 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
-import { december, dollars, monthKey, reais, report, visit } from "./month-support.tsx";
+import {
+  accountsPage,
+  december,
+  dollars,
+  main,
+  monthKey,
+  reais,
+  report,
+  visit,
+} from "./month-support.tsx";
 
 // The URL contract the entries list reads (#29).
 const period = "from=2026-12-01&to=2026-12-31";
@@ -80,6 +89,14 @@ describe("the breakdowns of a month", () => {
     expect(screen.getByRole("table").querySelector("[data-icon]")?.getAttribute("data-icon")).toBe(
       "brand-nubank",
     );
+  });
+
+  it("draws the icon of its bank for an account with none", async () => {
+    const at = { ...main, bank: { ...main.bank, icon: "brand-nubank" } };
+    visit({ ...one(), "GET /accounts": accountsPage(at) });
+    const table = await screen.findByRole("table");
+
+    expect(table.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("brand-nubank");
   });
 
   it("switches the tags to income, marking an archived one", async () => {
