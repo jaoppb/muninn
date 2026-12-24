@@ -107,7 +107,7 @@ function DueCalendar({ month, due }: { month: string; due: readonly Due[] }): VN
   const named = formatMonth(month, locale);
   return (
     <div class="relative pt-3">
-      <div aria-hidden="true" class="absolute inset-x-6 top-0 flex justify-between">
+      <div aria-hidden="true" class="absolute inset-x-6 top-0 z-20 flex justify-between">
         {rings.map((ring) => (
           <span key={ring} class="h-5 w-1 rounded-full bg-border-control" />
         ))}
