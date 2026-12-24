@@ -19,7 +19,7 @@ fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {
     body.map(|Json(body)| body)
 }
 
-/// Pay a closed statement from a bank account, in full or in part.
+/// Pay a closed statement, or the open one, from a bank account, in full or in part.
 #[utoipa::path(
     post,
     path = "/cards/{id}/statements/{closing}/pay",
@@ -40,7 +40,7 @@ fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-        (status = 422, description = "`statement_open`, `invalid_amount`, `unknown_currency`, `currency_mismatch`, `unknown_account`, `account_archived`, `payment_before_closing`, `payment_exceeds_outstanding` or `carry_below_remainder`", body = ErrorBody),
+        (status = 422, description = "`statement_open`, `invalid_amount`, `unknown_currency`, `currency_mismatch`, `unknown_account`, `account_archived`, `payment_date_outside_statement`, `carry_before_closing`, `payment_exceeds_outstanding` or `carry_below_remainder`", body = ErrorBody),
         (status = 428, description = "`precondition_required`", body = ErrorBody),
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )

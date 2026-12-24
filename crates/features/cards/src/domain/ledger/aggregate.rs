@@ -49,12 +49,15 @@ pub enum LedgerEvent {
 /// A refused change, or a history that cannot be folded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum LedgerError {
-    /// The statement has not closed.
-    #[error("the statement is open")]
+    /// The statement has not closed and is not the one open today.
+    #[error("the statement is not the open one")]
     StatementOpen,
-    /// The payment is dated before the closing date.
-    #[error("the payment is dated before the closing date")]
-    BeforeClosing,
+    /// The payment is dated outside what the statement takes.
+    #[error("the payment is dated outside the statement")]
+    OutsideStatement,
+    /// A carried line asked by a payment dated before the closing date.
+    #[error("a payment before the closing date carries nothing")]
+    CarryBeforeClosing,
     /// Zero or below.
     #[error("the amount is not above zero")]
     NotPositive,

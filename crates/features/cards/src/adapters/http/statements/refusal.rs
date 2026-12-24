@@ -9,7 +9,8 @@ use crate::domain::LedgerError;
 fn ledger(error: LedgerError) -> Failure {
     match error {
         LedgerError::StatementOpen => ErrorCode::StatementOpen.into(),
-        LedgerError::BeforeClosing => ErrorCode::PaymentBeforeClosing.naming("date"),
+        LedgerError::OutsideStatement => ErrorCode::PaymentDateOutsideStatement.naming("date"),
+        LedgerError::CarryBeforeClosing => ErrorCode::CarryBeforeClosing.naming("carry"),
         LedgerError::NotPositive => ErrorCode::InvalidAmount.naming("amount"),
         LedgerError::ExceedsOutstanding => ErrorCode::PaymentExceedsOutstanding.naming("amount"),
         LedgerError::CarryBelowRemainder => ErrorCode::CarryBelowRemainder.naming("carry"),

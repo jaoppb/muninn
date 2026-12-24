@@ -1,4 +1,5 @@
-//! The credit a statement that closes below zero leaves to the next one.
+//! The credit a statement that closes below zero, or paid for more than it adds up to, leaves
+//! to the next one.
 
 use std::collections::BTreeMap;
 
@@ -16,7 +17,7 @@ pub struct CreditSpan<'history> {
 }
 
 impl<'history> CreditSpan<'history> {
-    /// The statements from the one closing on `first`, the earliest with a refund, as of
+    /// The statements from the one closing on `first`, the earliest with a refund or a payment, as of
     /// `today`.
     #[must_use]
     pub const fn new(
@@ -31,8 +32,9 @@ impl<'history> CreditSpan<'history> {
         }
     }
 
-    /// The credit each statement receives from the one before: what a closed statement's total
-    /// is below zero, `net` being what a statement adds up to without it. Nothing is stored.
+    /// The credit each statement receives from the one before: what a closed statement is left
+    /// below zero, `net` being what a statement adds up to without it, less what was paid on it.
+    /// Nothing is stored.
     ///
     /// # Errors
     ///
