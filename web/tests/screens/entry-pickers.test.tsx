@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
+import { violations } from "../components/support.tsx";
 import {
   add,
   bakery,
@@ -96,6 +97,7 @@ describe("searching the entry pickers", () => {
 
     expect(await screen.findByRole("alert")).toBeTruthy();
     await shows("Try again");
+    expect(await violations(screen.getByRole("dialog"))).toEqual([]);
     fireEvent.keyDown(picker("Place"), { key: "Enter" });
     await shows("Armazém Velho", "Create place “arma”");
   });
@@ -192,7 +194,9 @@ describe("restoring an archived name", () => {
     await asked("Place", "Feira");
     confirm();
 
-    fireEvent.click(await inCreator().findByRole("button", { name: "Restore it" }));
+    const restore = await inCreator().findByRole("button", { name: "Restore it" });
+    expect(await violations(creator())).toEqual([]);
+    fireEvent.click(restore);
 
     await createClosed();
     expect(picker("Place").value).toBe("Feira");
