@@ -2,10 +2,11 @@
 import type { VNode } from "preact";
 import { Select } from "../../components/molecules/select.tsx";
 import { useI18n } from "../../i18n/context.ts";
-import { formatCalendarDate, formatDayMonth } from "../../i18n/date.ts";
+import { formatDayMonth } from "../../i18n/date.ts";
 import { formatMoney, type Money } from "../../i18n/money.ts";
 import type { Card } from "../cards/requests.ts";
-import { statementDues } from "./statement-days.ts";
+import { monthName, statementMonth } from "../cards/statement-names.ts";
+import { statementDates } from "./statement-days.ts";
 import type { EntryForm } from "./use-entry-form.ts";
 import { billed, fixed } from "./waiting.ts";
 
@@ -27,11 +28,12 @@ function Split({ state, card, value }: { state: EntryForm; card: Card; value: nu
   const { date, installments } = state.draft.draft;
   const { currency } = card.limit;
   const money = (minorUnits: number): string => formatMoney({ minorUnits, currency }, locale);
-  const dues = statementDues(date ?? "", card, installments);
-  const month = (due = ""): string => formatCalendarDate(due, locale, { month: "long" });
+  const on = statementDates(date ?? "", card, installments);
+  const month = ({ closing = "" } = {}): string => monthName(statementMonth(closing, card), locale);
   if (installments === 1) {
-    const [due = ""] = dues;
-    return <p>{t("entry.goes_into", { month: month(due), date: formatDayMonth(due, locale) })}</p>;
+    const [first] = on;
+    const due = formatDayMonth(first?.due ?? "", locale);
+    return <p>{t("entry.goes_into", { month: month(first), date: due })}</p>;
   }
   const share = Math.floor(value / installments);
   const first = money(share + (value % installments));
@@ -40,7 +42,7 @@ function Split({ state, card, value }: { state: EntryForm; card: Card; value: nu
       <p class="text-text-primary">
         {t("entry.first_of", { first, count: installments - 1, share: money(share) })}
       </p>
-      <p>{t("entry.one_each", { from: month(dues[0]), to: month(dues.at(-1)) })}</p>
+      <p>{t("entry.one_each", { from: month(on[0]), to: month(on.at(-1)) })}</p>
       <p>
         {t("entry.uses_limit", {
           amount: money(value),

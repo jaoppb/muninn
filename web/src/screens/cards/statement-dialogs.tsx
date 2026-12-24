@@ -5,7 +5,7 @@ import { useNotify } from "../use-toasts.ts";
 import { DueDialog } from "./due-dialog.tsx";
 import { PayDialog } from "./pay-dialog.tsx";
 import type { Card } from "./requests.ts";
-import { monthBeside, monthName } from "./statement-names.ts";
+import { monthBeside, monthName, statementMonth } from "./statement-names.ts";
 import type { Asked } from "./statement-requests.ts";
 import type { Found } from "./use-statements.ts";
 
@@ -28,6 +28,7 @@ function StatementDialogs(props: Props): VNode | null {
     return null;
   }
   const seen = { cardId: card.id, statement };
+  const month = statementMonth(statement.closingDate, card);
   const done = (message: "payment.paid_toast" | "due.date_saved"): void => {
     onClose();
     notify(message);
@@ -51,8 +52,8 @@ function StatementDialogs(props: Props): VNode | null {
     <PayDialog
       seen={seen}
       accounts={paying}
-      month={monthName(statement, locale)}
-      next={monthBeside(statement, 1, locale)}
+      month={monthName(month, locale)}
+      next={monthName(monthBeside(month, 1), locale)}
       onClose={onClose}
       onPaid={(): void => done("payment.paid_toast")}
       onStale={onStale}

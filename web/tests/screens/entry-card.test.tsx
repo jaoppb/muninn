@@ -8,7 +8,7 @@ import { inDialog, pick } from "./transfers-support.tsx";
 
 const ana = card("c1", "Nubank da Ana", { closingDay: 23, dueDay: 30 });
 const firstOfThree = /First of R\$333\.34, then 2 of R\$333\.33/u;
-const spread = "One on each statement, from December to March.";
+const spread = "One on each statement, from December to February.";
 const uses = "Uses R$1,000.00 of the limit now. R$3,300.10 left.";
 
 beforeEach(() => {
@@ -72,8 +72,8 @@ describe("an expense on a card", () => {
     await add();
     await fill("10.00", "12/23/2026");
 
-    // 30 January 2027 is a Saturday: due on Monday, 1 February.
-    expect(inDialog().getByText("Goes into the February statement, due 02/01.")).toBeTruthy();
+    // 30 January 2027 is a Saturday: due on Monday, 1 February, and still January's.
+    expect(inDialog().getByText("Goes into the January statement, due 02/01.")).toBeTruthy();
   });
 
   it("previews the installments, with no accessibility violations", async () => {

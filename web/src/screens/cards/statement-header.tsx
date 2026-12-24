@@ -7,7 +7,7 @@ import { useI18n } from "../../i18n/context.ts";
 import { addDays, formatDayMonth, today } from "../../i18n/date.ts";
 import { formatMoney } from "../../i18n/money.ts";
 import type { Card } from "./requests.ts";
-import { monthName } from "./statement-names.ts";
+import { monthName, statementMonth } from "./statement-names.ts";
 import type { Statement, Summary } from "./statement-requests.ts";
 
 const percent = 100;
@@ -22,11 +22,12 @@ const pills = new Map([
 interface SwitcherProps {
   statements: readonly Summary[];
   statement: Statement;
+  card: Card;
   onShow: (closing: string) => void;
 }
 
 // The list is latest first: the next statement is the one before in it.
-function Switcher({ statements, statement, onShow }: SwitcherProps): VNode {
+function Switcher({ statements, statement, card, onShow }: SwitcherProps): VNode {
   const { locale, t } = useI18n();
   const index = statements.findIndex((one) => one.closingDate === statement.closingDate);
   const to = (other: Summary | undefined) => ({
@@ -41,7 +42,9 @@ function Switcher({ statements, statement, onShow }: SwitcherProps): VNode {
         {...to(statements[index + 1])}
       />
       <h2 aria-live="polite" class="text-title text-text-primary">
-        {t("statement.title", { month: monthName(statement, locale) })}
+        {t("statement.title", {
+          month: monthName(statementMonth(statement.closingDate, card), locale),
+        })}
       </h2>
       <IconButton icon="chevron-right" label={t("statement.next")} {...to(statements[index - 1])} />
     </div>

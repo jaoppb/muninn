@@ -63,15 +63,20 @@ interface Days {
   dueDay: number;
 }
 
-// The due dates of the statements a purchase of `date` in `count` installments is on.
-function statementDues(date: string, { closingDay, dueDay }: Days, count: number): string[] {
-  const dues: string[] = [];
+interface Dates {
+  closing: string;
+  due: string;
+}
+
+// The statements a purchase of `date` in `count` installments is on.
+function statementDates(date: string, { closingDay, dueDay }: Days, count: number): Dates[] {
+  const found: Dates[] = [];
   let closing = date;
   for (let index = 0; index < count; index += 1) {
     closing = nextDay(closingDay, closing);
-    dues.push(dueOf(closing, dueDay));
+    found.push({ closing, due: dueOf(closing, dueDay) });
   }
-  return dues;
+  return found;
 }
 
-export { statementDues };
+export { statementDates };
