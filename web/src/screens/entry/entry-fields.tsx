@@ -13,7 +13,7 @@ import { MethodFields, PaidWith, TransferAccounts } from "./payment-fields.tsx";
 import { CounterpartyPicker, TagsPicker } from "./pickers.tsx";
 import { currencyOf } from "./posting.ts";
 import type { EntryForm } from "./use-entry-form.ts";
-import { billed, fixed, waiting } from "./waiting.ts";
+import { billed, cardless, fixed, waiting } from "./waiting.ts";
 
 const longestNote = 500;
 
@@ -131,7 +131,7 @@ function EntryBody({ state }: { state: EntryForm }): VNode {
         <DateInput state={state} />
         <PaidWith state={state} />
       </div>
-      {state.method === "credit_card" ? <Installments state={state} /> : null}
+      {state.method === "credit_card" && !cardless(state) ? <Installments state={state} /> : null}
       <CounterpartyPicker
         key={state.draft.draft.kind}
         state={state}

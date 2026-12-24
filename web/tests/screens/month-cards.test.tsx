@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
-import { december, money, monthKey, reais, report, visit } from "./month-support.tsx";
+import { december, dollars, money, monthKey, reais, report, visit } from "./month-support.tsx";
 
 const overdueNote = /^Overdue since 12\/18/u;
 const itauRow = /Itaú card/u;
@@ -107,6 +107,15 @@ describe("the statements due in a month", () => {
 
     expect(await screen.findByText("Nothing is due this month")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Nothing due in December" })).toBeTruthy();
+  });
+
+  it("leaves out a second currency with nothing due", async () => {
+    visit({
+      [monthKey(december)]: report(december, detailed, dollars),
+      "GET /accounts": { status: 200, body: { items: [], next: null } },
+    });
+
+    expect(await screen.findAllByText("Left to pay in December")).toHaveLength(1);
   });
 
   it("shows a month that only has something to pay", async () => {

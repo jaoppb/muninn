@@ -101,11 +101,14 @@ describe("an expense on a card", () => {
     expect(body.value).toEqual({ minorUnits: 100_000, currency: "BRL" });
     expect(body.method ?? null).toBeNull();
   });
+});
 
+describe("an expense with no card to pay it", () => {
   it("says to add a card when there is none", async () => {
     await add([]);
 
     expect(inDialog().getByText("You have no card yet. Add one in Cards.")).toBeTruthy();
+    expect(inDialog().queryByLabelText("Installments")).toBeNull();
   });
 });
 

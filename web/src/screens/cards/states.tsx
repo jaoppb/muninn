@@ -3,7 +3,6 @@ import type { VNode } from "preact";
 import { LoadingRegion, SkeletonCard, SkeletonRow } from "../../components/atoms/skeleton.tsx";
 import { StatePanel } from "../../components/organisms/state-panel.tsx";
 import { useI18n } from "../../i18n/context.ts";
-import { Panel } from "../accounts/listing.tsx";
 import { columns } from "./layout.ts";
 
 const leftRows = ["1", "2"];
@@ -30,31 +29,40 @@ function Skeletons(): VNode {
   );
 }
 
+// The frames centre these on a narrow page too.
+function Centred({ children }: { children: VNode }): VNode {
+  return (
+    <div class="flex flex-1 flex-col justify-center md:items-center">
+      <div class="w-full md:max-w-100">{children}</div>
+    </div>
+  );
+}
+
 function Failed({ onRetry }: { onRetry: () => void }): VNode {
   const { t } = useI18n();
   return (
-    <Panel>
+    <Centred>
       <StatePanel
         kind="error"
         title={t("cards.error_title")}
         body={t("account.error_body")}
         action={{ onSelect: onRetry }}
       />
-    </Panel>
+    </Centred>
   );
 }
 
 function Empty({ onAdd }: { onAdd: () => void }): VNode {
   const { t } = useI18n();
   return (
-    <Panel>
+    <Centred>
       <StatePanel
         kind="empty"
         title={t("cards.empty_title")}
         body={t("cards.empty_body")}
         action={{ label: t("cards.add"), onSelect: onAdd }}
       />
-    </Panel>
+    </Centred>
   );
 }
 

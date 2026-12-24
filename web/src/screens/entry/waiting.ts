@@ -17,4 +17,9 @@ function fixed(state: EntryForm): boolean {
   return waiting(state) || billed(state);
 }
 
-export { billed, fixed, waiting };
+// The lists have arrived and hold no card.
+function cardless({ lists }: EntryForm): boolean {
+  return lists.lists.status === "ready" && lists.lists.cards.length === 0;
+}
+
+export { billed, cardless, fixed, waiting };

@@ -112,7 +112,7 @@ function DueCalendar({ month, due }: { month: string; due: readonly Due[] }): VN
           <span key={ring} class="h-5 w-1 rounded-full bg-border-control" />
         ))}
       </div>
-      <div class={`${card} flex flex-col gap-2 bg-bg-surface`}>
+      <div class={`${card} relative z-10 flex flex-col gap-2 bg-bg-surface`}>
         <p aria-hidden="true" class="px-2 pt-2 text-title text-text-primary">
           {named}
         </p>
@@ -137,6 +137,9 @@ function DueCalendar({ month, due }: { month: string; due: readonly Due[] }): VN
           </tbody>
         </table>
       </div>
+      {/* The months still on the pad. */}
+      <div aria-hidden="true" class="mx-2 -mt-2 h-3 rounded-b-lg border border-border-default" />
+      <div aria-hidden="true" class="mx-4 -mt-2 h-3 rounded-b-lg border border-border-default" />
     </div>
   );
 }

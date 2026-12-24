@@ -14,6 +14,8 @@ interface Props {
   month: string;
   // Whether the month has more than this currency.
   several: boolean;
+  // Whether what is due shows: the currencies with statements, else the first one.
+  due: boolean;
 }
 
 // The entries have no currency filter: its accounts stand for it.
@@ -37,7 +39,7 @@ function Breakdowns(props: Props): VNode {
   return (
     <>
       {several ? <CurrencyName section={section} /> : null}
-      <Due section={section} month={month} heading={heading} />
+      {props.due ? <Due section={section} month={month} heading={heading} /> : null}
       <Readings section={section} reading={reading} onChange={setReading} heading={heading} />
       <div class="grid items-start gap-3 xl:grid-cols-[26.25rem_minmax(0,1fr)]">
         <ByTag
@@ -56,7 +58,13 @@ function Breakdowns(props: Props): VNode {
 function Report({ report }: { report: Month }): VNode {
   const { month, currencies } = report;
   const several = currencies.length > 1;
-  const sections = currencies.map((section) => ({ section, month, several }));
+  const none = currencies.every((section) => section.statementsDue.length === 0);
+  const sections = currencies.map((section, index) => ({
+    section,
+    month,
+    several,
+    due: none ? index === 0 : section.statementsDue.length > 0,
+  }));
   return (
     <>
       {sections.map((props) => (
