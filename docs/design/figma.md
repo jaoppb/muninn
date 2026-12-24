@@ -321,7 +321,7 @@ At 1440 the filters are one line, in the Entries list and Transfers frames: the 
 
 #### Create item and brand suggestion frames (section `134:33104`, page `7:74`)
 
-The create dialog of the entry form (#128), over the Add expense frame at 1440 and full screen at 390. "Name in use" says that an archived item is unarchived in Organize (#117).
+The create dialog of the entry form (#128), over the Add expense frame at 1440 and full screen at 390. "Name in use" is for an active item; an archived one is offered back in the restore frames below (#145).
 
 | State | 1440 | 390 |
 |-------|------|-----|
@@ -331,6 +331,15 @@ The create dialog of the entry form (#128), over the Add expense frame at 1440 a
 | tag with colour | `134:34033` | `134:34358` |
 | name in use | `134:34660` | `134:34711` |
 | submitting | `134:34738` | `134:34793` |
+
+#### Restore and search failure frames (section `178:12440`, page `7:74`)
+
+The offer to restore an archived place, source or tag in the create dialog, and a picker whose search failed (#145).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| archived name, restore offered | `178:12441` | `178:12638` |
+| place search failed | `178:12668` | `178:12837` |
 
 Since #129 every screen draws accounts, cards, places, sources and tags with their icon, and the account and card dialogs have the icon button beside the name. The frames labelled v0.1.0 were updated in place too: the look v0.1.0 shipped is in the file's version history.
 

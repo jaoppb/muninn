@@ -5,6 +5,10 @@ const organizePtBr = {
   "organize.sources": "Fontes",
   "item.name": "Nome",
   "item.name_required": "Informe um nome.",
+  "item.archived_place": "Um local arquivado tem este nome.",
+  "item.archived_source": "Uma fonte arquivada tem este nome.",
+  "item.archived_tag": "Uma etiqueta arquivada tem este nome.",
+  "item.restore": "Restaurar",
   "item.create": "Criar",
   "item.creating": "Criando…",
   "item.rename": "Renomear",
@@ -50,8 +54,6 @@ const organizePtBr = {
   "source.archived_toast": "Fonte arquivada",
   "source.unarchived_toast": "Fonte desarquivada",
   "source.changed_elsewhere": "Esta fonte mudou em outro lugar. Confira e tente de novo.",
-  "item.name_taken_archived":
-    "Este nome já está em uso. Se estiver arquivado, desarquive em Organizar.",
   "nav.organize": "Organizar",
 } as const;
 

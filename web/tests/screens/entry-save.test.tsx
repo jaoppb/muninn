@@ -187,6 +187,7 @@ describe("a save the server refuses", () => {
   it("drops a place archived elsewhere and says why", async () => {
     const { sent } = await add({
       "GET /places": [page([{ id: "p", name: "Padaria Central" }]), page([])],
+      "GET /places/p": answer({ id: "p", name: "Padaria Central", archived: true }),
       "POST /expenses": refusal(invalid, "place_archived"),
     });
     await fill();

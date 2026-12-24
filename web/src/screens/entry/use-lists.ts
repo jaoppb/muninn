@@ -1,12 +1,12 @@
-// What the form chooses from: the open accounts, places, sources and tags.
+// What the form chooses from: the open accounts, and the places, sources and tags it holds.
 import { useCallback, useEffect, useState } from "preact/hooks";
 import type { Api } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
-import type { Named } from "../../components/shared/use-combobox.ts";
 import { type Account, listAccounts } from "../accounts/requests.ts";
-import { type Catalog, listNamed } from "./requests.ts";
+import { type Catalog, type Item, newestItems, readItem } from "../items/requests.ts";
 
-type Catalogs = Record<Catalog, readonly Named[]>;
+// Newest first: what a picker offers before anything is typed, then what was asked for by id.
+type Catalogs = Record<Catalog, readonly Item[]>;
 
 interface Lists extends Catalogs {
   readonly status: "loading" | "failed" | "ready";
@@ -18,40 +18,65 @@ const nothing = { accounts: [], places: [], sources: [], tags: [] };
 // The ids an amended entry already has: offered even when archived.
 type Kept = ReadonlySet<string>;
 
+// The ids the form shows now, by catalog.
+type Chosen = () => Record<Catalog, readonly string[]>;
+
 const none: Kept = new Set();
 
-async function fetchLists(api: Api, kept: Kept): Promise<Lists | undefined> {
-  const [accounts, places, sources, tags] = await Promise.all([
-    listAccounts(api),
-    listNamed(api, "places"),
-    listNamed(api, "sources"),
-    listNamed(api, "tags"),
-  ]);
-  if (!(accounts.ok && places.ok && sources.ok && tags.ok)) {
+// The newest active ones and every `wanted` one; `undefined` when the server cannot answer.
+async function fetchCatalog(
+  api: Api,
+  catalog: Catalog,
+  wanted: readonly string[],
+): Promise<Item[] | undefined> {
+  const newest = await newestItems(api, catalog);
+  if (!newest.ok) {
     return;
   }
-  const offered = <Item extends { id: string; archived: boolean }>(items: Item[]): Item[] =>
+  const missing = wanted.filter((id) => !newest.data.some((item) => item.id === id));
+  const read = await Promise.all(missing.map((id) => readItem(api, catalog, id)));
+  const gone = read.every(
+    (one) => one.ok || (one.failure.kind === "api" && one.failure.code === "not_found"),
+  );
+  return gone ? [...newest.data, ...read.flatMap((one) => (one.ok ? [one.data] : []))] : undefined;
+}
+
+async function fetchLists(api: Api, chosen: Chosen, kept: Kept): Promise<Lists | undefined> {
+  const ids = chosen();
+  const wanted = (catalog: Catalog) => [...new Set(ids[catalog])];
+  const [accounts, places, sources, tags] = await Promise.all([
+    listAccounts(api),
+    fetchCatalog(api, "places", wanted("places")),
+    fetchCatalog(api, "sources", wanted("sources")),
+    fetchCatalog(api, "tags", wanted("tags")),
+  ]);
+  if (!(accounts.ok && places && sources && tags)) {
+    return;
+  }
+  const offered = <One extends { id: string; archived: boolean }>(items: One[]): One[] =>
     items.filter((item) => !item.archived || kept.has(item.id));
   return {
     status: "ready",
     accounts: offered(accounts.data),
-    places: offered(places.data),
-    sources: offered(sources.data),
-    tags: offered(tags.data),
+    places: offered(places),
+    sources: offered(sources),
+    tags: offered(tags),
   };
 }
 
-function useLists(kept: Kept = none) {
+const without = (items: readonly Item[], id: string) => items.filter((other) => other.id !== id);
+
+function useLists(chosen: Chosen, kept: Kept = none) {
   const api = useApi();
   const [lists, setLists] = useState<Lists>({ status: "loading", ...nothing });
   // Behind what is shown, which stays when the server cannot answer.
   const reload = useCallback(async (): Promise<Lists | undefined> => {
-    const found = await fetchLists(api, kept);
+    const found = await fetchLists(api, chosen, kept);
     if (found !== undefined) {
       setLists(found);
     }
     return found;
-  }, [api, kept]);
+  }, [api, kept, chosen]);
   const load = useCallback(async (): Promise<void> => {
     setLists({ status: "loading", ...nothing });
     if ((await reload()) === undefined) {
@@ -61,17 +86,17 @@ function useLists(kept: Kept = none) {
   useEffect(() => {
     load();
   }, [load]);
-  const put = (catalog: Catalog, item: Named): void =>
-    setLists((before) => ({
-      ...before,
-      [catalog]: [item, ...before[catalog].filter((other) => other.id !== item.id)],
-    }));
-  const drop = (catalog: Catalog, id: string): void =>
-    setLists((before) => ({
-      ...before,
-      [catalog]: before[catalog].filter((other) => other.id !== id),
-    }));
-  return { lists, load, reload, put, drop };
+  // A new or restored one is the newest.
+  const put = (catalog: Catalog, item: Item): void =>
+    setLists((before) => ({ ...before, [catalog]: [item, ...without(before[catalog], item.id)] }));
+  // One picked from a search keeps its place, or goes last.
+  const keep = (catalog: Catalog, item: Item): void =>
+    setLists((before) =>
+      before[catalog].some((other) => other.id === item.id)
+        ? before
+        : { ...before, [catalog]: [...before[catalog], item] },
+    );
+  return { lists, load, reload, put, keep };
 }
 
 export { type Lists, useLists };

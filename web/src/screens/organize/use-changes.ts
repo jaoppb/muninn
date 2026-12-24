@@ -5,6 +5,8 @@ import { useApi } from "../../api/context.ts";
 import type { IconKey } from "../../components/shared/icon-catalogue.ts";
 import type { Refusal } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
+import type { Catalog } from "../items/requests.ts";
+import { archivedRefusal } from "../items/restore.ts";
 import { failureMessage } from "../messages.ts";
 import { type Done, useNotify } from "../use-toasts.ts";
 import type { Collection, Item, NewItem } from "./collection.ts";
@@ -60,11 +62,39 @@ function useOverlay() {
 
 type Overlay = ReturnType<typeof useOverlay>;
 
+// A name held by an archived item of the collection can be brought back.
+function useRestorable({ kind, words }: Collection, items: Items, overlay: Overlay) {
+  const api = useApi();
+  const { t } = useI18n();
+  const notify = useNotify();
+  return (name: string): Promise<Refusal | undefined> => {
+    const from = overlay.dialog;
+    // The kinds managed here are named as their collections.
+    const catalog = `${kind}s` as Catalog;
+    return archivedRefusal(
+      {
+        api,
+        t,
+        catalog,
+        restored: async (item, failure) => {
+          await items.put(item);
+          overlay.finish(from, words.unarchived);
+          if (failure !== undefined) {
+            notify({ failure: failureMessage(failure, t) });
+          }
+        },
+      },
+      name,
+    );
+  };
+}
+
 // Each answers why it was refused, or nothing when it was done.
 function useChanges(collection: Collection, items: Items, overlay: Overlay) {
   const api = useApi();
   const notify = useNotify();
   const refused = useRefusals(collection, items);
+  const restorable = useRestorable(collection, items, overlay);
   const { calls, words } = collection;
   const run = async (sent: Promise<Outcome<Item>>, done: Done): Promise<Refusal | undefined> => {
     const from = overlay.dialog;
@@ -81,7 +111,8 @@ function useChanges(collection: Collection, items: Items, overlay: Overlay) {
     const from = overlay.dialog;
     const outcome = await calls.create(api, item);
     if (!outcome.ok && codeOf(outcome.failure) !== "already_exists") {
-      return refused(outcome.failure);
+      const taken = codeOf(outcome.failure) === "name_taken";
+      return (taken ? await restorable(item.name) : undefined) ?? refused(outcome.failure);
     }
     await (outcome.ok ? items.put(outcome.data) : items.refresh());
     overlay.finish(from, words.created);

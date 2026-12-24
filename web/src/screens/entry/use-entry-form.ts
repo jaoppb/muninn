@@ -7,6 +7,7 @@ import { useI18n } from "../../i18n/context.ts";
 import { usePreferences } from "../../preferences/context.ts";
 import type { Preferences } from "../../preferences/store.ts";
 import { accountIdOf, type Item } from "../entries/requests.ts";
+import type { Catalog } from "../items/requests.ts";
 import { failureMessage } from "../messages.ts";
 import { useForm } from "../use-form.ts";
 import {
@@ -21,7 +22,7 @@ import {
   useDraft,
 } from "./draft.ts";
 import { entryBody, incomeBody, type Ready, transferBody } from "./posting.ts";
-import { type Catalog, registerExpense, registerIncome, registerTransfer } from "./requests.ts";
+import { registerExpense, registerIncome, registerTransfer } from "./requests.ts";
 import { type Amending, useAmend } from "./use-amend.ts";
 import { useCreate } from "./use-create.ts";
 import { useLists } from "./use-lists.ts";
@@ -72,17 +73,14 @@ function useProblems() {
       setErrors({ [field]: failureMessage(failure, t) });
     }
   };
-  const report = (catalog: Catalog, failure: Failure | undefined): void => {
-    // A name no active item has may be held by an archived one, which Organize restores.
-    const taken = failure?.kind === "api" && failure.code === "name_taken";
-    const said = taken ? t("item.name_taken_archived") : failure && failureMessage(failure, t);
-    setErrors((before) => ({ ...before, [fields[catalog]]: said }));
+  const forget = (catalog: Catalog): void => {
+    setErrors((before) => ({ ...before, [fields[catalog]]: undefined }));
   };
   const clear = (): void => {
     setErrors({});
     setAlert(undefined);
   };
-  return { errors, alert, warn: setAlert, check, refuse, report, clear };
+  return { errors, alert, warn: setAlert, check, refuse, forget, clear };
 }
 
 function useSend() {
@@ -115,11 +113,9 @@ function accepted(outcome: Outcome<unknown>): boolean {
   return outcome.failure.kind === "api" && outcome.failure.code === "already_exists";
 }
 
-// The values once every name being created is saved and nothing is missing.
+// The values once every name being looked up is found and nothing is missing.
 async function settled(state: ReturnType<typeof useValues>): Promise<Ready | undefined> {
-  if (!(await state.creating.settle())) {
-    return;
-  }
+  await state.creating.settle();
   const values = state.draft.latest.current;
   const chosen = chosenOf(values, state.lists.lists.accounts, state.remembered);
   const { account } = chosen;
@@ -173,14 +169,22 @@ function idsOf(entry: Item | undefined): ReadonlySet<string> {
   return new Set([...paid, who, ...entry.tagIds]);
 }
 
+// What the form shows by id, which the lists must hold.
+function shown({ placeId, sourceId, tagIds }: Draft) {
+  const one = (id: string | undefined) => (id === undefined ? [] : [id]);
+  return { places: one(placeId), sources: one(sourceId), tags: tagIds };
+}
+
 function useValues(entry?: Item, start?: Kind) {
   const preferences = usePreferences();
   const [remembered] = useState(() => (entry === undefined ? preferences.load() : undefined));
   const [kept] = useState(() => idsOf(entry));
-  const lists = useLists(kept);
   const draft = useDraft(entry, start);
+  const { latest } = draft;
+  const [chosen] = useState(() => () => shown(latest.current));
+  const lists = useLists(chosen, kept);
   const problems = useProblems();
-  const creating = useCreate({ lists, change: draft.change, report: problems.report });
+  const creating = useCreate({ lists, change: draft.change, forget: problems.forget });
   const refuse = async (failure: Failure): Promise<void> => {
     if (failure.kind === "api" && stale.has(failure.code)) {
       await lists.reload();

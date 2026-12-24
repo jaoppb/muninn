@@ -14,8 +14,12 @@ function keyOf(choice: Choice): string {
   return choice.create ? "create" : choice.item.id;
 }
 
-function OptionList({ combobox, label, createLabel, leading }: Props): VNode {
+function OptionList({ combobox, label, createLabel, leading }: Props): VNode | null {
   const { choices, active, listId, open } = combobox;
+  // The failed search draws its own popup, under the same id.
+  if (open && combobox.failed) {
+    return null;
+  }
   return (
     <div
       id={listId}

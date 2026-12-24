@@ -42,14 +42,6 @@ async function listNamed(api: Api, catalog: Catalog, cursor?: string): Promise<O
   return rest.ok ? { ok: true, data: [...items, ...rest.data] } : rest;
 }
 
-function createNamed(
-  api: Api,
-  catalog: Catalog,
-  body: Pick<Named, "id" | "name">,
-): Promise<Outcome<Named>> {
-  return api.send((http) => http.POST(`/${catalog}`, { body }));
-}
-
 function amendExpense(api: Api, id: string, body: ExpenseChange): Promise<Outcome<unknown>> {
   return api.send((http) => http.POST("/expenses/{id}/amend", { params: { path: { id } }, body }));
 }
@@ -79,7 +71,6 @@ export {
   amendIncome,
   amendTransfer,
   type Catalog,
-  createNamed,
   type Listed,
   listNamed,
   paidByAccount,

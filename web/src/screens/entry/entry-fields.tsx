@@ -5,12 +5,11 @@ import { DateField } from "../../components/molecules/date-field.tsx";
 import { Field } from "../../components/molecules/field.tsx";
 import { MoneyInput } from "../../components/molecules/money-input.tsx";
 import { SegmentedToggle } from "../../components/molecules/segmented-toggle.tsx";
-import { EntityPicker } from "../../components/organisms/entity-picker.tsx";
-import { TagPicker } from "../../components/organisms/tag-picker.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { minorDigits } from "../../i18n/currency.ts";
 import { usual } from "../accounts/currencies.ts";
 import { MethodFields, PaidWith, TransferAccounts } from "./payment-fields.tsx";
+import { CounterpartyPicker, TagsPicker } from "./pickers.tsx";
 import type { EntryForm } from "./use-entry-form.ts";
 import { waiting } from "./waiting.ts";
 
@@ -84,41 +83,12 @@ function DateInput({ state }: { state: EntryForm }): VNode {
   );
 }
 
-// The place of an expense or the source of an income.
-function Counterparty({ state }: { state: EntryForm }): VNode {
-  const { draft, lists, problems, creating } = state;
-  const place = draft.draft.kind === "expense";
-  const catalog = place ? "places" : "sources";
-  const key = place ? "placeId" : "sourceId";
-  const options = lists.lists[catalog];
-  return (
-    <EntityPicker
-      key={catalog}
-      kind={place ? "place" : "source"}
-      options={options}
-      selected={options.find((item) => item.id === draft.draft[key])}
-      onChange={(item): void => draft.change(() => ({ [key]: item?.id }))}
-      onCreate={(name): void => creating.create(catalog, name)}
-      error={problems.errors[place ? "place" : "source"]}
-      disabled={waiting(state)}
-    />
-  );
-}
-
 function Details({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
-  const { draft, lists, problems, creating } = state;
-  const { tags, status } = lists.lists;
+  const { draft, problems } = state;
   return (
     <>
-      <TagPicker
-        options={tags}
-        selected={draft.draft.tagIds.flatMap((id) => tags.filter((tag) => tag.id === id))}
-        onChange={(chosen): void => draft.change(() => ({ tagIds: chosen.map(({ id }) => id) }))}
-        onCreate={(name): void => creating.create("tags", name)}
-        error={problems.errors.tags}
-        disabled={status === "loading" || waiting(state)}
-      />
+      <TagsPicker state={state} />
       <Field
         label={t("entry.note")}
         value={draft.draft.note}
@@ -155,7 +125,11 @@ function EntryBody({ state }: { state: EntryForm }): VNode {
         <DateInput state={state} />
         <PaidWith state={state} />
       </div>
-      <Counterparty state={state} />
+      <CounterpartyPicker
+        key={state.draft.draft.kind}
+        state={state}
+        kind={state.draft.draft.kind === "expense" ? "place" : "source"}
+      />
     </>
   );
 }

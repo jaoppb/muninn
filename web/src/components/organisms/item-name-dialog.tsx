@@ -38,7 +38,38 @@ function useNameForm({ initialName = "", onSubmit }: Props) {
     setRefusal(found ?? {});
     return found === undefined;
   });
-  return { name, setName, picked, setPicked, refusal, form };
+  // The refusal was about the name as it was.
+  const rename = (next: string): void => {
+    setName(next);
+    setRefusal({});
+  };
+  return { name, setName: rename, picked, setPicked, refusal, setRefusal, form };
+}
+
+// Brings back the archived item that holds the name, in place of making a new one.
+function Restore({ state }: { state: ReturnType<typeof useNameForm> }): VNode | null {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const { refusal, setRefusal, picked } = state;
+  const { restore } = refusal;
+  if (restore === undefined) {
+    return null;
+  }
+  const send = async (): Promise<void> => {
+    setBusy(true);
+    const found = await restore(picked);
+    setBusy(false);
+    if (found !== undefined) {
+      setRefusal({ ...refusal, ...found });
+    }
+  };
+  return (
+    <div class="pl-13">
+      <Button variant="secondary" loading={busy} onClick={send}>
+        {t("item.restore")}
+      </Button>
+    </div>
+  );
 }
 
 function NameRow({
@@ -84,6 +115,7 @@ function ItemNameDialog(props: Props): VNode {
       {refusal.alert === undefined ? null : <Alert kind="error" message={refusal.alert} />}
       <form ref={form.ref} noValidate={true} class="flex flex-col gap-4" onSubmit={form.onSubmit}>
         <NameRow state={state} {...(kind === undefined ? {} : { kind })} />
+        <Restore state={state} />
         <DialogActions>
           <Button variant="secondary" onClick={onClose}>
             {t("common.cancel")}

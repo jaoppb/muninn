@@ -1,6 +1,6 @@
 import { configure, fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { account } from "./accounts-support.tsx";
-import { answer, open, type Routes, signedIn, status } from "./support.tsx";
+import { answer, open, type Reply, type Routes, signedIn, status } from "./support.tsx";
 
 // Role queries are slow in jsdom: on a loaded machine the default second is too short.
 configure({ asyncUtilTimeout: 4000 });
@@ -12,6 +12,32 @@ const page = (items: unknown[]) => answer({ items, next: null });
 
 const named = (id: string, name: string) => ({ id, name, archived: false, version: 1 });
 
+const plain = (text: string): string =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+interface Stocked {
+  readonly name: string;
+  readonly archived: boolean;
+}
+
+// A list as the server answers it: `archived`, `search` and `limit` apply.
+const stocked =
+  (...items: Stocked[]) =>
+  (request: Request): Reply => {
+    const query = new URL(request.url).searchParams;
+    const archived = query.get("archived");
+    const wanted = plain(query.get("search") ?? "");
+    const found = items.filter(
+      (item) =>
+        (archived === null || String(item.archived) === archived) &&
+        plain(item.name).includes(wanted),
+    );
+    return page(found.slice(0, Number(query.get("limit") ?? "50")));
+  };
+
 const bakery = named("p", "Padaria Central");
 const employer = named("s", "Empresa Ltda");
 const market = named("t", "mercado");
@@ -20,9 +46,9 @@ const market = named("t", "mercado");
 const books = (): Routes => ({
   ...signedIn(),
   "GET /accounts": page([main]),
-  "GET /places": page([bakery]),
-  "GET /sources": page([employer]),
-  "GET /tags": page([market]),
+  "GET /places": stocked(bakery),
+  "GET /sources": stocked(employer),
+  "GET /tags": stocked(market),
   "POST /expenses": answer({}, status.created),
   "POST /incomes": answer({}, status.created),
 });
@@ -89,5 +115,6 @@ export {
   press,
   ready,
   savings,
+  stocked,
   type,
 };
