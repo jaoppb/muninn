@@ -96,8 +96,22 @@ function Managed(): VNode {
   return (
     <>
       <LinkTabs label="Organize" tabs={[{ href: "#tags", label: "Tags" }]} current="#tags" />
-      <ItemRow kind="tag" name="mercado" icon="supermarket" archived={false} actions={actions} />
-      <ItemRow kind="tag" name="reforma" icon="repairs" archived={true} actions={actions} />
+      <ItemRow
+        kind="tag"
+        name="mercado"
+        icon="supermarket"
+        color="teal"
+        archived={false}
+        actions={actions}
+      />
+      <ItemRow
+        kind="tag"
+        name="reforma"
+        icon="repairs"
+        color={null}
+        archived={true}
+        actions={actions}
+      />
     </>
   );
 }

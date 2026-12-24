@@ -1,10 +1,12 @@
-// The Figma `Icon picker`: a search field over the grid of icons.
+// The Figma `Icon picker`: a search field and the color swatches over the grid of icons.
 import type { VNode } from "preact";
 import { useState } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
 import { bare, frame } from "../shared/classes.ts";
+import type { ColorKey } from "../shared/color-catalogue.ts";
 import type { BrandKey, IconKey, ItemKind } from "../shared/icon-catalogue.ts";
 import { sections } from "../shared/icon-sections.ts";
+import { ColorSwatches } from "./color-swatches.tsx";
 import { IconGrid } from "./icon-grid.tsx";
 
 interface Props {
@@ -12,9 +14,11 @@ interface Props {
   value: IconKey | null;
   suggested: BrandKey | undefined;
   onPick: (value: IconKey | null) => void;
+  color: ColorKey | null;
+  onColor: (color: ColorKey | null) => void;
 }
 
-function IconPicker({ kind, value, suggested, onPick }: Props): VNode {
+function IconPicker({ kind, value, suggested, onPick, color, onColor }: Props): VNode {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const words = (key: IconKey): string => `${t(`icon.${key}`)} ${t(`icon.${key}.words`)}`;
@@ -39,6 +43,7 @@ function IconPicker({ kind, value, suggested, onPick }: Props): VNode {
           }}
         />
       </div>
+      <ColorSwatches value={color} onPick={onColor} />
       {/* The inset keeps the check badge and the focus ring of the outer options unclipped. */}
       <div class="-m-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">
         <IconGrid kind={kind} sections={shown} value={value} onPick={onPick} />

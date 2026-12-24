@@ -4,6 +4,7 @@ import { useState } from "preact/hooks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IconField } from "../../src/components/organisms/icon-field.tsx";
 import { iconOf, type Picked } from "../../src/components/shared/brand-aliases.ts";
+import type { ColorKey } from "../../src/components/shared/color-catalogue.ts";
 import type { ItemKind } from "../../src/components/shared/icon-catalogue.ts";
 import { show, store, violations } from "./support.tsx";
 
@@ -12,13 +13,21 @@ const chosen: Picked[] = [];
 function Form(props: { kind?: ItemKind; name?: string; value?: Picked }): VNode {
   const { kind = "place", name = "Padaria" } = props;
   const [value, setValue] = useState<Picked>(props.value);
+  const [color, setColor] = useState<ColorKey | null>(null);
   const change = (next: Picked): void => {
     chosen.push(next);
     setValue(next);
   };
   return (
     <>
-      <IconField kind={kind} name={name} value={value} onChange={change} />
+      <IconField
+        kind={kind}
+        name={name}
+        value={value}
+        onChange={change}
+        color={color}
+        onColor={setColor}
+      />
       <output>{iconOf(value, name) ?? "none"}</output>
     </>
   );
@@ -36,7 +45,8 @@ const groups = (): (string | null)[] =>
   within(picker())
     .getAllByRole("group")
     .map((each) => each.getAttribute("aria-label"))
-    .filter((label) => label !== "Default");
+    // The swatches are a fieldset named by its legend, not by a label.
+    .filter((label) => label !== null && label !== "Default");
 const result = (): string | null => within(picker()).getByRole("status").textContent;
 const press = (key: string): boolean =>
   fireEvent.keyDown(document.activeElement as Element, { key });
@@ -181,5 +191,42 @@ describe("the brand suggestion in the picker", () => {
 
     expect(option("Bakery").getAttribute("aria-selected")).toBe("true");
     expect(option("Nubank").getAttribute("aria-selected")).toBe("false");
+  });
+});
+
+const swatches = (): HTMLElement => within(picker()).getByRole("group", { name: "Colour" });
+const swatch = (name: string): HTMLInputElement => within(swatches()).getByRole("radio", { name });
+
+describe("the color swatches of the picker", () => {
+  it("offers no color and the eight tints, the current one checked", async () => {
+    openPicker();
+
+    const offered = within(swatches()).getAllByRole("radio");
+
+    expect(offered.map((each) => each.getAttribute("aria-label"))).toEqual([
+      "No colour",
+      "Red",
+      "Orange",
+      "Amber",
+      "Green",
+      "Teal",
+      "Blue",
+      "Purple",
+      "Pink",
+    ]);
+    expect(swatch("No colour").checked).toBe(true);
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("marks the choice with a check and stays open", () => {
+    openPicker();
+
+    fireEvent.click(swatch("Teal"));
+
+    expect(swatch("Teal").checked).toBe(true);
+    expect(swatch("Teal").parentElement?.querySelector("[data-check]")).not.toBeNull();
+    expect(swatch("Red").parentElement?.querySelector("[data-check]")).toBeNull();
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+    expect(chosen).toEqual([]);
   });
 });

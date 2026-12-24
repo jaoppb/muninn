@@ -21,6 +21,8 @@ import {
 const invalid = 422;
 const serverError = 500;
 const versionSeven = /^.{14}7/u;
+// What a new item looks like when nothing is picked.
+const plain = { icon: null, color: null };
 
 beforeEach(() => {
   localStorage.clear();
@@ -49,8 +51,8 @@ describe("creating a tag", () => {
     await screen.findByText("Tag created");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(names("Tags")).toEqual(["Bar", "Casa"]);
-    const body = await sent(createKey)[0]?.json();
-    expect(body).toEqual({ id: expect.stringMatching(versionSeven), name: "Bar", icon: null });
+    const id = expect.stringMatching(versionSeven);
+    expect(await sent(createKey)[0]?.json()).toEqual({ id, name: "Bar", ...plain });
   });
 
   it("asks for a name before asking the server", async () => {

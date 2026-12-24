@@ -25,6 +25,10 @@ const text: [string, string[]][] = [
   ["money-expense", surfaces],
 ];
 
+// The item tints: the glyph and the chip text on their own fill, and the check of a swatch.
+const tints = ["red", "orange", "amber", "green", "teal", "blue", "purple", "pink"];
+text.push(...tints.map((tint): [string, string[]] => [`tint-${tint}-fg`, [`tint-${tint}-bg`]]));
+
 const controls: [string, string[]][] = [
   ["border-control", surfaces],
   ["accent-graphic", [...surfaces, "bg-subtle"]],

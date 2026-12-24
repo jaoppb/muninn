@@ -33,6 +33,9 @@ function IconAndName({ state }: { state: OpenForm }): VNode {
         value={values.picked}
         fallback={bank?.icon}
         onChange={(picked): void => change("picked", picked)}
+        color={values.color}
+        fallbackColor={bank?.color}
+        onColor={(color): void => change("color", color)}
       />
       <div class="min-w-0 flex-1">
         <Field

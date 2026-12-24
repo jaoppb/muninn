@@ -1,12 +1,14 @@
 import type { VNode } from "preact";
 import type { Money } from "../i18n/money.ts";
 import type { Picked } from "./shared/brand-aliases.ts";
+import type { ColorKey } from "./shared/color-catalogue.ts";
 import type { IconKey } from "./shared/icon-catalogue.ts";
 
 // The data components are given.
 interface Side {
   name: string;
   icon?: IconKey | null | undefined;
+  color?: ColorKey | null | undefined;
 }
 
 interface Option {
@@ -34,6 +36,7 @@ interface Action {
 interface Tag {
   name: string;
   icon?: IconKey | null | undefined;
+  color?: ColorKey | null | undefined;
 }
 
 interface Entry {
@@ -42,10 +45,12 @@ interface Entry {
   date: string;
   // The place of an expense or the source of an income.
   name: string;
-  // The icon of the place or source.
+  // The icon and color of the place or source.
   icon?: IconKey | null | undefined;
+  color?: ColorKey | null | undefined;
   account: string;
   accountIcon?: IconKey | null | undefined;
+  accountColor?: ColorKey | null | undefined;
   // Paid with a credit card: `account` then says so, and draws a card.
   onCard?: boolean;
   tags: readonly Tag[];
@@ -76,8 +81,11 @@ interface ControlProps {
 interface Refusal {
   readonly field?: string;
   readonly alert?: string;
-  // Offered when an archived item holds the name; `picked` is the dialog's icon.
-  readonly restore?: (picked: Picked) => Promise<Refusal | undefined>;
+  // Offered when an archived item holds the name; `picked` and `color` are the dialog's.
+  readonly restore?: (
+    picked: Picked,
+    color: ColorKey | null | undefined,
+  ) => Promise<Refusal | undefined>;
 }
 
 export type { Action, ControlProps, Entry, IconOption, Option, Refusal, Segment, Tag, Transfer };

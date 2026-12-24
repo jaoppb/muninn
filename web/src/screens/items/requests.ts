@@ -1,5 +1,6 @@
 // The calls of tags, places and sources, which are answered alike (ADR 0011).
 import type { Api, Outcome, Schemas } from "../../api/client.ts";
+import type { ColorKey } from "../../components/shared/color-catalogue.ts";
 import type { IconKey } from "../../components/shared/icon-catalogue.ts";
 import { everyPage } from "../organize/every-page.ts";
 
@@ -11,6 +12,7 @@ interface NewItem {
   readonly id: string;
   readonly name: string;
   readonly icon: IconKey | null;
+  readonly color: ColorKey | null;
 }
 
 // What a picker shows before anything is typed.
@@ -66,8 +68,24 @@ function changeItemIcon(
   );
 }
 
+function changeItemColor(
+  api: Api,
+  catalog: Catalog,
+  item: Item,
+  color: ColorKey | null,
+): Promise<Outcome<Item>> {
+  const { id, version } = item;
+  return api.send((http) =>
+    http.POST(`/${catalog}/{id}/change-color`, {
+      params: { path: { id } },
+      body: { color, version },
+    }),
+  );
+}
+
 export {
   type Catalog,
+  changeItemColor,
   changeItemIcon,
   createItem,
   type Item,

@@ -34,6 +34,7 @@ function AccountName({ entry }: { entry: Entry }): VNode {
         <ItemIcon
           kind={entry.onCard === true ? "card" : "account"}
           icon={entry.accountIcon}
+          color={entry.accountColor}
           size="inline"
         />
       </span>
@@ -58,7 +59,7 @@ function Main({ entry }: { entry: Entry }): VNode {
       </span>
       <span class="flex flex-wrap gap-1">
         {entry.tags.map((tag) => (
-          <TagChip key={tag.name} name={tag.name} icon={tag.icon} />
+          <TagChip key={tag.name} name={tag.name} icon={tag.icon} color={tag.color} />
         ))}
       </span>
       {voided ? <span class="text-label text-text-secondary">{t("entry.voided")}</span> : null}
@@ -77,6 +78,7 @@ function EntryRow({ entry, actions }: Props): VNode {
       <ItemIcon
         kind={entry.kind === "expense" ? "place" : "source"}
         icon={entry.icon}
+        color={entry.color}
         size="row"
         faded={entry.voided === true}
       />

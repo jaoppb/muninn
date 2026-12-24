@@ -2,6 +2,7 @@
 import { useState } from "preact/hooks";
 import type { Failure, Outcome } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
+import type { ColorKey } from "../../components/shared/color-catalogue.ts";
 import type { IconKey } from "../../components/shared/icon-catalogue.ts";
 import type { Refusal } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
@@ -33,7 +34,7 @@ const aboutName: ReadonlySet<string> = new Set(["name_taken", "invalid_name"]);
 
 const codeOf = (failure: Failure): string => (failure.kind === "api" ? failure.code : "");
 
-function useRefusals({ words }: Collection, items: Items) {
+function useRefused(words: Collection["words"], items: Items) {
   const { t } = useI18n();
   return async (failure: Failure): Promise<Refusal> => {
     const code = codeOf(failure);
@@ -89,11 +90,34 @@ function useRestorable({ kind, words }: Collection, items: Items, overlay: Overl
   };
 }
 
+type Run = (sent: Promise<Outcome<Item>>, done: Done) => Promise<Refusal | undefined>;
+
+// The icon and the color are changed one after the other, each only when it differs. A color that
+// is refused leaves the new icon in the list, so sending again asks for the color alone.
+function useLookChange({ calls, words }: Collection, items: Items, run: Run) {
+  const api = useApi();
+  const refused = useRefused(words, items);
+  return async (item: Item, icon: IconKey | null, color: ColorKey | null) => {
+    if (color === item.color) {
+      return run(calls.changeIcon(api, item, icon), words.iconChanged);
+    }
+    if (icon === item.icon) {
+      return run(calls.changeColor(api, item, color), words.iconChanged);
+    }
+    const redrawn = await calls.changeIcon(api, item, icon);
+    if (!redrawn.ok) {
+      return refused(redrawn.failure);
+    }
+    await items.put(redrawn.data);
+    return run(calls.changeColor(api, redrawn.data, color), words.iconChanged);
+  };
+}
+
 // Each answers why it was refused, or nothing when it was done.
 function useChanges(collection: Collection, items: Items, overlay: Overlay) {
   const api = useApi();
   const notify = useNotify();
-  const refused = useRefusals(collection, items);
+  const refused = useRefused(collection.words, items);
   const restorable = useRestorable(collection, items, overlay);
   const { calls, words } = collection;
   const run = async (sent: Promise<Outcome<Item>>, done: Done): Promise<Refusal | undefined> => {
@@ -129,9 +153,8 @@ function useChanges(collection: Collection, items: Items, overlay: Overlay) {
     }
   };
   const rename = (item: Item, name: string) => run(calls.rename(api, item, name), words.renamed);
-  const changeIcon = (item: Item, icon: IconKey | null) =>
-    run(calls.changeIcon(api, item, icon), words.iconChanged);
-  return { create, rename, changeIcon, toggle };
+  const changeLook = useLookChange(collection, items, run);
+  return { create, rename, changeLook, toggle };
 }
 
 export { type Open, type Overlay, useChanges, useOverlay };

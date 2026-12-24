@@ -15,6 +15,13 @@ const calls: Calls = {
     api.send((http) =>
       http.POST("/sources/{id}/change-icon", { params: { path: { id } }, body: { icon, version } }),
     ),
+  changeColor: (api, { id, version }, color) =>
+    api.send((http) =>
+      http.POST("/sources/{id}/change-color", {
+        params: { path: { id } },
+        body: { color, version },
+      }),
+    ),
   archive: (api, { id, version }) =>
     api.send((http) =>
       http.POST("/sources/{id}/archive", { params: { path: { id } }, body: { version } }),

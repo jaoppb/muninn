@@ -5,7 +5,7 @@ import { LoadingRegion, SkeletonCard } from "../../components/atoms/skeleton.tsx
 import { AccountCard } from "../../components/molecules/account-card.tsx";
 import { StatePanel } from "../../components/organisms/state-panel.tsx";
 import { useI18n } from "../../i18n/context.ts";
-import { type Account, shownIcon } from "./requests.ts";
+import { type Account, shownColor, shownIcon } from "./requests.ts";
 import type { Choices } from "./use-overlay.ts";
 
 const grid = "grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3";
@@ -79,6 +79,7 @@ function Card({ account, choices }: { account: Account; choices: Choices }): VNo
         name={account.name}
         institution={account.bank.name}
         icon={shownIcon(account)}
+        color={shownColor(account)}
         balance={account.balance}
         archived={account.archived}
         actions={actions}

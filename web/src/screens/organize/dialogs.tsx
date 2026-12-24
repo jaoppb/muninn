@@ -22,7 +22,7 @@ function Creating({ collection, overlay, changes, id }: Props & { id: string }):
       kind={collection.kind}
       submit={{ label: t("item.create"), busy: t("item.creating") }}
       onClose={overlay.close}
-      onSubmit={(name, icon) => changes.create({ id, name, icon })}
+      onSubmit={(name, icon, color) => changes.create({ id, name, icon, color })}
     />
   );
 }
@@ -34,9 +34,9 @@ function Changing(props: Props & { dialog: Open; item: Item }): VNode {
     return (
       <ChangeIconDialog
         kind={collection.kind}
-        item={{ name: item.name, icon: item.icon }}
+        item={{ name: item.name, icon: item.icon, color: item.color }}
         onClose={overlay.close}
-        onSave={(icon) => changes.changeIcon(item, icon)}
+        onSave={(icon, color) => changes.changeLook(item, icon, color)}
       />
     );
   }

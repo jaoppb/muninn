@@ -1,5 +1,15 @@
 // Brand names are never translated.
 const iconsPtBr = {
+  "color.label": "Cor",
+  "color.none": "Sem cor",
+  "color.red": "Vermelho",
+  "color.orange": "Laranja",
+  "color.amber": "Âmbar",
+  "color.green": "Verde",
+  "color.teal": "Verde-azulado",
+  "color.blue": "Azul",
+  "color.purple": "Roxo",
+  "color.pink": "Rosa",
   "icon.field": "Ícone",
   "icon.default": "Padrão",
   "icon.search": "Buscar ícones",

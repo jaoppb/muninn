@@ -19,7 +19,7 @@ interface Props {
 }
 
 function bankIcon(bank: Named): VNode {
-  return <ItemIcon kind="account" icon={bank.icon} size="cell" />;
+  return <ItemIcon kind="account" icon={bank.icon} color={bank.color} size="cell" />;
 }
 
 function BankField({ banks, chosen, onChange, onCreate, error, disabled }: Props): VNode {
