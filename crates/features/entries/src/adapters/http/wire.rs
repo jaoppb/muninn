@@ -41,20 +41,6 @@ pub(super) struct ChangeColorBody {
     pub(super) version: Option<u64>,
 }
 
-/// Serializes the state as the boolean `archived`.
-pub(super) mod archived_flag {
-    use serde::Serializer;
-
-    use crate::domain::ItemState;
-
-    pub(in crate::adapters::http) fn serialize<S: Serializer>(
-        state: impl std::borrow::Borrow<ItemState>,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bool(*state.borrow() == ItemState::Archived)
-    }
-}
-
 /// What a list request asked, whatever the kind.
 pub(super) struct Listing {
     archived: Option<bool>,
@@ -162,9 +148,9 @@ macro_rules! item_wire {
             #[schema(required = true, value_type = Option<ColorKey>)]
             color: Option<&'static str>,
             #[doc = $kept]
-            #[serde(rename = "archived", serialize_with = "archived_flag::serialize")]
-            #[schema(value_type = bool)]
-            state: ItemState,
+            #[serde(rename = "archivedAt")]
+            #[schema(required = true)]
+            archived_at: Option<muninn_shared::http::Timestamp>,
             version: u64,
         }
 
@@ -175,7 +161,7 @@ macro_rules! item_wire {
                     name: item.name().as_str().to_owned(),
                     icon: item.icon().map(muninn_core::icon::Icon::key),
                     color: item.color().map(muninn_core::color::Color::key),
-                    state: item.state(),
+                    archived_at: item.archived_at().map(Into::into),
                     version: item.version().get().get(),
                 }
             }

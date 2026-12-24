@@ -1,5 +1,6 @@
 //! One table per kind, with one row per item, which also keeps names unique per person.
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::Cause;
 use muninn_shared::store::events::{
     EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
@@ -7,7 +8,7 @@ use muninn_shared::store::events::{
 use rusqlite::{Transaction, params};
 
 use super::SqliteKind;
-use crate::domain::{Color, Icon, ItemEvent, ItemState, Label, Name};
+use crate::domain::{Color, Icon, ItemEvent, Label, Name};
 
 fn decoded<K: SqliteKind>(event: &StoredEvent) -> Result<ItemEvent, Cause> {
     let kind = event.envelope().kind();
@@ -34,8 +35,8 @@ fn insert<K: SqliteKind>(
         label.color().map(Color::key),
     ];
     let query = format!(
-        "INSERT INTO {} ({}, owner_id, name, name_key, archived, version, icon, color)
-         VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6, ?7)",
+        "INSERT INTO {} ({}, owner_id, name, name_key, version, icon, color)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         K::TABLE,
         K::ID_COLUMN,
     );
@@ -64,18 +65,18 @@ fn rename<K: SqliteKind>(
     Ok(())
 }
 
-fn set_state<K: SqliteKind>(
+fn set_archived<K: SqliteKind>(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
-    state: ItemState,
+    since: Option<Instant>,
 ) -> Result<(), Cause> {
     let row = params![
-        state == ItemState::Archived,
+        since.map(Instant::unix_millis),
         i64::try_from(stream.version().get().get())?,
         stream.stream_id().to_string(),
     ];
     let query = format!(
-        "UPDATE {} SET archived = ?1, version = ?2 WHERE {} = ?3",
+        "UPDATE {} SET archived_at = ?1, version = ?2 WHERE {} = ?3",
         K::TABLE,
         K::ID_COLUMN,
     );
@@ -130,8 +131,11 @@ pub(super) fn apply<K: SqliteKind>(
     match decoded::<K>(event)? {
         ItemEvent::Created(label) => insert::<K>(transaction, stream, &label),
         ItemEvent::Renamed(name) => rename::<K>(transaction, stream, &name),
-        ItemEvent::Archived => set_state::<K>(transaction, stream, ItemState::Archived),
-        ItemEvent::Unarchived => set_state::<K>(transaction, stream, ItemState::Active),
+        ItemEvent::Archived => {
+            let at = event.envelope().context().occurred_at();
+            set_archived::<K>(transaction, stream, Some(at))
+        }
+        ItemEvent::Unarchived => set_archived::<K>(transaction, stream, None),
         ItemEvent::IconChanged(icon) => set_icon::<K>(transaction, stream, icon),
         ItemEvent::ColorChanged(color) => set_color::<K>(transaction, stream, color),
     }

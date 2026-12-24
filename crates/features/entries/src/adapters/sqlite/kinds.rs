@@ -47,7 +47,7 @@ macro_rules! adapters {
             }
 
             fn revision(&self) -> u32 {
-                3
+                4
             }
 
             fn event_types(&self) -> &'static [&'static str] {

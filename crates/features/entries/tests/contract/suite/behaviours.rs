@@ -1,5 +1,6 @@
 //! What both repositories must do with one tag.
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::StreamVersion;
 use muninn_entries::application::{Edit, TagBook, TagRefusal, Tags, WriteError};
 use muninn_entries::domain::{Name, TagError, TagProfile, TagState};
@@ -79,10 +80,14 @@ async fn a_no_op_archive_or_unarchive_is_refused<R: Tags>(book: TagBook<R>) -> O
 async fn an_archived_tag_can_be_renamed_and_brought_back<R: Tags>(book: TagBook<R>) -> Outcome<()> {
     let casa = create(&book, user(), "Casa").await?;
     let archived = book.archive(edit(&casa)).await?;
+    let since = Some(Instant::from_unix_millis(1_000));
+    ensure!(archived.archived_at() == since, "not dated")?;
     let renamed = book.rename(edit(&archived), name("Lar")?).await?;
     ensure!(renamed.state() == TagState::Archived, "renaming unarchived")?;
+    ensure!(renamed.archived_at() == since, "renaming changed the date")?;
     let back = book.unarchive(edit(&renamed)).await?;
     ensure!(back.state() == TagState::Active, "still archived")?;
+    ensure!(back.archived_at().is_none(), "still dated")?;
     ensure!(book.get(casa.key()).await? == back, "not stored")
 }
 

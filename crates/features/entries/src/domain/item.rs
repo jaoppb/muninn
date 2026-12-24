@@ -1,5 +1,6 @@
 //! The aggregate of a named item, the same for every kind.
 
+use muninn_core::calendar::Instant;
 use std::marker::PhantomData;
 
 use muninn_core::color::Color;
@@ -32,6 +33,18 @@ pub enum ItemEvent {
     IconChanged(Option<Icon>),
     /// It got another color, or none.
     ColorChanged(Option<Color>),
+}
+
+impl ItemEvent {
+    /// Since when an item is archived once this happened at `at`, having been since `before`.
+    #[must_use]
+    pub const fn archival(&self, before: Option<Instant>, at: Instant) -> Option<Instant> {
+        match self {
+            Self::Archived => Some(at),
+            Self::Unarchived => None,
+            _ => before,
+        }
+    }
 }
 
 /// A history that cannot be folded, or a change the state refuses.

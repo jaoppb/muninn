@@ -18,10 +18,10 @@ use super::extract::{Caller, Target};
 use super::handlers::item_handlers;
 use super::serve::{self, Kinded, NewItem, Renaming, answer, read};
 use super::wire::{
-    ChangeColorBody, ChangeIconBody, Listing, VersionBody, archived_flag, item_wire,
+    ChangeColorBody, ChangeIconBody, Listing, VersionBody, item_wire,
 };
 use crate::application::Page;
-use crate::domain::{ItemProfile, ItemState, SourceKind};
+use crate::domain::{ItemProfile, SourceKind};
 
 item_wire!(
     SourceKind, CreateSourceBody, RenameSourceBody, SourceResource, SourceList, ListSources,
@@ -29,7 +29,7 @@ item_wire!(
     new: "A new source.",
     renamed: "Another name for a source.",
     one: "A source.",
-    archived: "An archived source stays on old incomes and is not offered for new ones.",
+    archived: "When it was archived, `null` while it is not. An archived source stays on old incomes and is not offered for new ones.",
     page: "A page of sources, newest first.",
 );
 

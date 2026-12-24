@@ -18,10 +18,10 @@ use super::extract::{Caller, Target};
 use super::handlers::item_handlers;
 use super::serve::{self, Kinded, NewItem, Renaming, answer, read};
 use super::wire::{
-    ChangeColorBody, ChangeIconBody, Listing, VersionBody, archived_flag, item_wire,
+    ChangeColorBody, ChangeIconBody, Listing, VersionBody, item_wire,
 };
 use crate::application::Page;
-use crate::domain::{ItemProfile, ItemState, TagKind};
+use crate::domain::{ItemProfile, TagKind};
 
 item_wire!(
     TagKind, CreateTagBody, RenameTagBody, TagResource, TagList, ListTags,
@@ -29,7 +29,7 @@ item_wire!(
     new: "A new tag.",
     renamed: "Another name for a tag.",
     one: "A tag.",
-    archived: "An archived tag stays on old entries and is not offered for new ones.",
+    archived: "When it was archived, `null` while it is not. An archived tag stays on old entries and is not offered for new ones.",
     page: "A page of tags, newest first.",
 );
 

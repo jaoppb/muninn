@@ -1,6 +1,7 @@
 //! [`ItemRepository`] over the read model and the event stream.
 
 use muninn_core::Uuid;
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{
     AppendError, EventStream as _, ExpectedVersion, NonEmpty, StreamRef, StreamVersion, StreamWrite,
 };
@@ -15,7 +16,7 @@ use crate::domain::{
 
 fn select<K: SqliteKind>() -> String {
     let (column, table) = (K::ID_COLUMN, K::TABLE);
-    format!("SELECT {column}, owner_id, name, archived, version, icon, color FROM {table}")
+    format!("SELECT {column}, owner_id, name, archived_at, version, icon, color FROM {table}")
 }
 
 /// A column that does not hold what the adapter wrote.
@@ -40,7 +41,7 @@ fn item<K: SqliteKind>(row: &Row<'_>) -> rusqlite::Result<Item<K>> {
     let icon = icon.map(|key| Icon::parse(&key)).transpose();
     let icon = icon.map_err(|error| invalid(5, error))?;
     let item = Item::new(Label::new(name, icon).tinted(color(row)?));
-    if !row.get::<_, bool>(3)? {
+    if row.get::<_, Option<i64>>(3)?.is_none() {
         return Ok(item);
     }
     let archived = item.after(&ItemEvent::Archived);
@@ -51,11 +52,11 @@ fn profile<K: SqliteKind>(row: &Row<'_>) -> rusqlite::Result<ItemProfile<K>> {
     let key = ItemKey::new(UserId::from(uuid(row, 1)?), K::ItemId::from(uuid(row, 0)?));
     let version = u64::try_from(row.get::<_, i64>(4)?).map_err(|error| invalid(4, error))?;
     let version = version.try_into().map_err(|error| invalid(4, error))?;
-    Ok(ItemProfile::new(
-        key,
-        item(row)?,
-        StreamVersion::new(version),
-    ))
+    let since = row
+        .get::<_, Option<i64>>(3)?
+        .map(Instant::from_unix_millis);
+    let profile = ItemProfile::new(key, item(row)?, StreamVersion::new(version));
+    Ok(profile.since(since))
 }
 
 fn select_by_id<K: SqliteKind>(
@@ -90,7 +91,7 @@ fn select_page<K: SqliteKind>(
     page: &PageQuery<K::ItemId>,
 ) -> rusqlite::Result<Vec<ItemProfile<K>>> {
     let query = format!(
-        "{select} WHERE owner_id = ?1 AND (?2 IS NULL OR archived = ?2)
+        "{select} WHERE owner_id = ?1 AND (?2 IS NULL OR (archived_at IS NOT NULL) = ?2)
          AND (?3 IS NULL OR {column} < ?3) AND (?5 IS NULL OR instr(name_key, ?5) > 0)
          ORDER BY {column} DESC LIMIT ?4",
         select = select::<K>(),
