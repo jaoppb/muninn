@@ -71,6 +71,11 @@
       "linter": { "rules": { "a11y": { "noSvgWithoutTitle": "off" } } }
     },
     {
+      // The banks' own colours, written as they publish them; they are not theme tokens.
+      "includes": ["src/styles/card-faces.css"],
+      "linter": { "rules": { "style": { "noHexColors": "off" } } }
+    },
+    {
       // Vite loads its configuration from the default export.
       "includes": ["vite.config.ts"],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }

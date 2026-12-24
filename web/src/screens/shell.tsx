@@ -10,6 +10,7 @@ import { useI18n } from "../i18n/context.ts";
 import { useSession } from "../session/context.ts";
 import { sectionPaths } from "../session/destination.ts";
 import { AccountsPage } from "./accounts/accounts-page.tsx";
+import { CardsPage } from "./cards/cards-page.tsx";
 import { EntriesPage } from "./entries/entries-page.tsx";
 import type { Kind } from "./entry/draft.ts";
 import { EntryDialog } from "./entry/entry-dialog.tsx";
@@ -95,6 +96,9 @@ function Page({ section, revision, closed, onAdd }: PageProps): VNode {
   }
   if (section === "month") {
     return <MonthPage revision={revision} onAdd={onAdd} />;
+  }
+  if (section === "cards") {
+    return <CardsPage revision={revision} />;
   }
   return section === "accounts" ? (
     <AccountsPage revision={revision} />

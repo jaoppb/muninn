@@ -1,3 +1,4 @@
+import { cardsEn } from "./cards-en.ts";
 import { errorsEn } from "./errors-en.ts";
 import { iconsEn } from "./icons-en.ts";
 import { organizeEn } from "./organize-en.ts";
@@ -7,6 +8,7 @@ const en = {
   ...iconsEn,
   ...errorsEn,
   ...organizeEn,
+  ...cardsEn,
   brand: "Muninn",
   "common.close": "Close",
   "common.loading": "Loading…",

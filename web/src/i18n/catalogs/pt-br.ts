@@ -1,4 +1,5 @@
 import type { Translation } from "../message.ts";
+import { cardsPtBr } from "./cards-pt-br.ts";
 import type { en } from "./en.ts";
 import { errorsPtBr } from "./errors-pt-br.ts";
 import { iconsPtBr } from "./icons-pt-br.ts";
@@ -8,6 +9,7 @@ const ptBr = {
   ...iconsPtBr,
   ...errorsPtBr,
   ...organizePtBr,
+  ...cardsPtBr,
   brand: "Muninn",
   "common.close": "Fechar",
   "common.loading": "Carregando…",

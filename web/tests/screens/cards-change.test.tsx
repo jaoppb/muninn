@@ -1,0 +1,146 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/preact";
+import { beforeEach, describe, expect, it } from "vitest";
+import { violations } from "../components/support.tsx";
+import { ana, card, dialog, page, press, type, visit } from "./cards-support.tsx";
+import { answer, refusal, status } from "./support.tsx";
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+const body = async (requests: Request[]) =>
+  (await requests.at(-1)?.clone().json()) as Record<string, unknown>;
+
+async function openAdd(routes = {}) {
+  const app = visit(routes);
+  fireEvent.click(await screen.findByRole("button", { name: "Add card" }));
+  await screen.findByRole("dialog", { name: "New card" });
+  return app;
+}
+
+async function pickBank(): Promise<void> {
+  const bank = within(dialog()).getByRole<HTMLInputElement>("combobox", { name: "Bank" });
+  await waitFor(() => expect(bank.disabled).toBe(false));
+  fireEvent.click(bank);
+  fireEvent.click(screen.getByRole("option", { name: "Nubank" }));
+}
+
+function fill(): void {
+  type("Card name", "Roxinho");
+  type("Limit", "5000.00");
+  type("Closing day", "23");
+  type("Due day", "30");
+}
+
+describe("adding a card", () => {
+  it("sends the terms with the product and the digits, and says so", async () => {
+    const added = card("c9", "Roxinho");
+    const { sent } = await openAdd({ "POST /cards": answer(added, status.created) });
+    await pickBank();
+    fireEvent.click(within(dialog()).getByRole("radio", { name: "Ultravioleta" }));
+    fill();
+    type("Last 4 digits (optional)", "4821");
+
+    press("Add card");
+
+    await closed();
+    await screen.findByText("Card added");
+    expect(await body(sent("POST /cards"))).toMatchObject({
+      name: "Roxinho",
+      bankId: "n1",
+      product: "ultravioleta",
+      lastFour: "4821",
+      limit: { minorUnits: 500_000, currency: "BRL" },
+      closingDay: 23,
+      dueDay: 30,
+      // The bank is a brand, which is suggested.
+      icon: "brand-nubank",
+      color: null,
+    });
+  });
+
+  it("draws the card being filled in, with no accessibility violations", async () => {
+    const { container } = await openAdd();
+    await pickBank();
+    fill();
+
+    const preview = within(dialog()).getByRole("figure", { name: "Preview of Roxinho" });
+
+    expect(preview.textContent).toContain("Day 30");
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("says what is missing and sends nothing", async () => {
+    const { sent } = await openAdd();
+    type("Closing day", "32");
+    type("Last 4 digits (optional)", "12");
+
+    press("Add card");
+
+    await within(dialog()).findByText("Enter a name.");
+    within(dialog()).getByText("Choose a bank", { selector: "[id$=note]" });
+    expect(within(dialog()).getAllByText("Enter a day from 1 to 31.")).toHaveLength(2);
+    within(dialog()).getByText("Enter exactly the last 4 digits.");
+    expect(sent("POST /cards")).toHaveLength(0);
+  });
+});
+
+describe("changing a card", () => {
+  it("edits the terms at the version seen, with the currency fixed", async () => {
+    const edited = card("c1", "Roxinho", { version: 2 });
+    const drawn = card("c1", "Roxinho", { version: 3, icon: "brand-nubank" });
+    const { sent } = visit({
+      "POST /cards/c1/edit": answer(edited),
+      // A card at a brand's bank is suggested its drawing, as an account is.
+      "POST /cards/c1/change-icon": answer(drawn),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await screen.findByRole("dialog", { name: "Edit card" });
+    expect(within(dialog()).getByLabelText<HTMLSelectElement>("Currency").disabled).toBe(true);
+    within(dialog()).getByText("New days apply only to statements still open.");
+    type("Card name", "Roxinho");
+
+    press("Save");
+
+    await closed();
+    await screen.findByText("Card saved");
+    expect(await body(sent("POST /cards/c1/edit"))).toEqual({
+      name: "Roxinho",
+      bankId: "n1",
+      product: "ultravioleta",
+      lastFour: "4821",
+      limit: ana.limit,
+      closingDay: 23,
+      dueDay: 30,
+      version: 1,
+    });
+  });
+
+  it("archives after asking", async () => {
+    const gone = card("c1", "Nubank da Ana", { archivedAt: "2026-12-24T10:00:00.000Z" });
+    const { sent } = visit({
+      "GET /cards": [page([ana]), page([gone])],
+      "POST /cards/c1/archive": answer(gone),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
+    await screen.findByRole("dialog", { name: "Archive card" });
+
+    press("Archive");
+
+    await closed();
+    await screen.findByText("Card archived");
+    expect(await body(sent("POST /cards/c1/archive"))).toEqual({ version: 1 });
+  });
+
+  it("says when the card changed somewhere else", async () => {
+    visit({ "POST /cards/c1/archive": refusal(status.conflict, "version_conflict") });
+    fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
+    await screen.findByRole("dialog", { name: "Archive card" });
+
+    press("Archive");
+
+    const said = "This card changed somewhere else. Check it and try again.";
+    expect(await within(dialog()).findByText(said)).toBeTruthy();
+  });
+});

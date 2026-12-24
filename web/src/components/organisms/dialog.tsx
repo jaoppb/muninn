@@ -27,15 +27,17 @@ interface Props {
   children: ComponentChildren;
   // 24px inside the sheet as well, where the frame draws it: the item dialogs.
   roomy?: boolean;
+  // 816px from 768px up: the card dialogs, with two columns.
+  broad?: boolean;
 }
 
 // A sheet on the bottom edge: as tall as its content, never closer than 48px to the top.
 const sheet =
   "mx-0 mt-auto mb-0 h-fit max-h-[calc(100dvh-3rem)] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-lg";
-const wide = "md:m-auto md:max-h-[90dvh] md:w-120 md:rounded-lg md:border md:p-6";
+const wide = "md:m-auto md:max-h-[90dvh] md:rounded-lg md:border md:p-6";
 
 // A modal from 768px up and a bottom sheet below. It is open while it is rendered.
-function Dialog({ title, onClose, children, roomy = false }: Props): VNode {
+function Dialog({ title, onClose, children, roomy = false, broad = false }: Props): VNode {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -54,7 +56,7 @@ function Dialog({ title, onClose, children, roomy = false }: Props): VNode {
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      class={`motion-enter ${sheet} border-border-default bg-bg-surface ${roomy ? "p-6" : "p-4"} text-text-primary backdrop:bg-overlay ${wide}`}
+      class={`motion-enter ${sheet} border-border-default bg-bg-surface ${roomy ? "p-6" : "p-4"} text-text-primary backdrop:bg-overlay ${wide} ${broad ? "md:w-204" : "md:w-120"}`}
       onCancel={(event): void => {
         event.preventDefault();
         onClose();

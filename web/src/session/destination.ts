@@ -18,6 +18,7 @@ const sectionPaths: Readonly<Record<Section, string>> = {
   month: "/",
   entries: "/entries",
   accounts: "/accounts",
+  cards: "/cards",
   organize: organizePaths.tags,
 };
 

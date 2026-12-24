@@ -10,24 +10,31 @@ const outdated: ReadonlySet<string> = new Set([
   "version_conflict",
   "precondition_failed",
   "account_archived",
+  "card_archived",
   "not_found",
 ]);
 
-interface Callbacks {
-  readonly onChanged: (account: Account) => void;
+interface Callbacks<One = Account> {
+  readonly onChanged: (changed: One) => void;
   readonly onOutdated: () => Promise<void>;
 }
 
-function useChange({ onChanged, onOutdated }: Callbacks) {
+// What the person reads when the item on screen is out of date.
+type Elsewhere = "account.changed_elsewhere" | "cards.changed_elsewhere";
+
+function useChange<One = Account>(
+  { onChanged, onOutdated }: Callbacks<One>,
+  elsewhere: Elsewhere = "account.changed_elsewhere",
+) {
   const { t } = useI18n();
   const [alert, setAlert] = useState<string>();
   const message = (failure: Failure): string => {
     const code = failure.kind === "api" ? failure.code : "";
     const stale = code === "version_conflict" || code === "precondition_failed";
-    return stale ? t("account.changed_elsewhere") : failureMessage(failure, t);
+    return stale ? t(elsewhere) : failureMessage(failure, t);
   };
   // `false` when there is something to fix.
-  const run = async (send: () => Promise<Outcome<Account>>): Promise<boolean> => {
+  const run = async (send: () => Promise<Outcome<One>>): Promise<boolean> => {
     setAlert(undefined);
     const outcome = await send();
     if (outcome.ok) {

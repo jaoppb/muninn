@@ -170,7 +170,13 @@ describe("the data and navigation", () => {
   });
 
   it("marks the current section", () => {
-    const hrefs = { month: "/", entries: "/entries", accounts: "/accounts", organize: "/organize" };
+    const hrefs = {
+      month: "/",
+      entries: "/entries",
+      accounts: "/accounts",
+      cards: "/cards",
+      organize: "/organize",
+    };
     show(<BottomBar current="entries" hrefs={hrefs} onAdd={nothing} />);
 
     const current = screen.getByRole("link", { current: "page" });
