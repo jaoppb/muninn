@@ -1,1 +1,1 @@
-{"name":"Roxinho","issuer":"Nubank","limit":{"minor_units":500000,"currency":"BRL"},"closing_day":3,"due_day":10,"icon":"brand-nubank"}
+{"name":"Roxinho","bank_id":"0198c0de-0000-7000-8000-0000000000b1","limit":{"minor_units":500000,"currency":"BRL"},"closing_day":3,"due_day":10,"icon":"brand-nubank"}

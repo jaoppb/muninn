@@ -1,8 +1,11 @@
 //! One person with a card, told to the fake and to SQLite.
 
+use muninn_banks::events::{
+    Bank, BankCodec, BankDetails, BankEvent, BankId as SavedBankId, BankLabel, BankName,
+};
 use muninn_cards::events::{
-    CardCodec, CardDetails, CardEvent, CardLabels, CardName, Carry, CreditCard, CreditCardId,
-    CreditLimit, Cycle, DayOfMonth, Funding, Issuer, LedgerEvent, PayingAccountId, Payment,
+    BankId, CardBank, CardCodec, CardDetails, CardEvent, CardLabels, CardName, Carry, CreditCard,
+    CreditCardId, CreditLimit, Cycle, DayOfMonth, Funding, LedgerEvent, PayingAccountId, Payment,
     PaymentId, PaymentKey, Settlement,
 };
 use muninn_core::Uuid;
@@ -26,18 +29,41 @@ pub(super) struct Scene {
     pub(super) person: Person,
     account: Uuid,
     pub(super) card: Uuid,
+    pub(super) bank: Uuid,
     pub(super) tags: [Uuid; 3],
 }
 
-pub(super) fn registration() -> Outcome<CardDetails> {
-    let labels = CardLabels::new(CardName::parse("Nu")?, Issuer::parse("Nubank")?);
+/// A card at the bank `bank`.
+pub(super) fn registration(bank: Uuid) -> Outcome<CardDetails> {
+    let bank = CardBank::new(BankId::from(bank));
+    let labels = CardLabels::new(CardName::parse("Nu")?, bank);
     let limit = CreditLimit::new(money(100_000, "BRL")?)?;
     let cycle = Cycle::new(DayOfMonth::new(10)?, DayOfMonth::new(20)?);
     Ok(CardDetails::new(labels, limit, cycle))
 }
 
-async fn register(person: &Person, card: Uuid) -> Outcome<()> {
-    let event = CardEvent::Registered(registration()?.into());
+pub(super) async fn tell_bank(person: &Person, bank: Uuid, event: BankEvent) -> Outcome<()> {
+    let key = SavedBankId::from(bank);
+    match &person.world {
+        World::Memory(months) => months.bank(Stream::new(person.owner, key), &event),
+        World::Sqlite(store) => {
+            append::<Bank>(store, BankCodec, (person.owner, key, event)).await?;
+        }
+    }
+    Ok(())
+}
+
+/// Makes a bank of `person` called `name`.
+pub(super) async fn banks_at(person: &Person, name: &str) -> Outcome<Uuid> {
+    let bank = new_id();
+    let label = BankLabel::new(BankName::parse(name)?, None);
+    let event = BankEvent::Created(BankDetails::new(label, None));
+    tell_bank(person, bank, event).await?;
+    Ok(bank)
+}
+
+async fn register(person: &Person, card: Uuid, bank: Uuid) -> Outcome<()> {
+    let event = CardEvent::Registered(registration(bank)?.into());
     tell(person, card, event).await
 }
 
@@ -73,7 +99,8 @@ pub(super) async fn scene(world: World) -> Outcome<Scene> {
         .open("Conta", opening(10_000, "BRL", "2026-01-01")?)
         .await?;
     let card = new_id();
-    register(&person, card).await?;
+    let bank = banks_at(&person, "Nubank").await?;
+    register(&person, card, bank).await?;
     let tags = [
         person.tagged("A").await?,
         person.tagged("B").await?,
@@ -84,6 +111,7 @@ pub(super) async fn scene(world: World) -> Outcome<Scene> {
         person,
         account,
         card,
+        bank,
         tags,
     })
 }

@@ -3,14 +3,16 @@
 use muninn_cards::adapters::sqlite::SqliteCards;
 use muninn_cards::application::{CardRefusal, Cards};
 use muninn_cards::domain::{
-    CardDetails, CardLabels, CardName, CardProfile, CreditLimit, Cycle, DayOfMonth, Issuer,
+    CardBank, CardDetails, CardLabels, CardName, CardProfile, CreditLimit, Cycle, DayOfMonth,
     StatementState,
 };
 use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::money::{Currency, Money};
 use muninn_shared::store::read_models::Selection;
 
-use super::support::{Outcome, Timed, edit, ensure, register, request, run, store, timed, user};
+use super::support::{
+    Outcome, Timed, edit, ensure, home, register, request, run, store, timed, user,
+};
 
 /// The instant a day of 2026 starts at, UTC.
 fn midnight(day_of_2026: i64) -> Instant {
@@ -25,7 +27,7 @@ fn date(text: &str) -> Outcome<CalendarDate> {
 fn closing_on(day: i64) -> Outcome<CardDetails> {
     let cycle = Cycle::new(DayOfMonth::new(day)?, DayOfMonth::new(17)?);
     let limit = CreditLimit::new(Money::new(500_000, Currency::BRL))?;
-    let labels = CardLabels::new(CardName::parse("Roxinho")?, Issuer::parse("Inter")?);
+    let labels = CardLabels::new(CardName::parse("Roxinho")?, CardBank::new(home()));
     Ok(CardDetails::new(labels, limit, cycle))
 }
 

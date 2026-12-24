@@ -33,9 +33,11 @@ fn name(
         stream.owner().to_string(),
         details.name().as_str(),
         details.limit().money().currency().code(),
+        details.bank().bank_id().to_string(),
     ];
-    let query = "INSERT INTO reports_cards (card_id, owner_id, name, currency, archived)
-                 VALUES (?1, ?2, ?3, ?4, 0) ON CONFLICT (card_id) DO UPDATE SET name = ?3";
+    let query = "INSERT INTO reports_cards (card_id, owner_id, name, currency, archived, bank_id)
+                 VALUES (?1, ?2, ?3, ?4, 0, ?5)
+                 ON CONFLICT (card_id) DO UPDATE SET name = ?3, bank_id = ?5";
     transaction.execute(query, row)?;
     Ok(())
 }

@@ -85,7 +85,7 @@ impl Signed<'_> {
         let account = json!({"id": ACCOUNT, "name": "Conta", "bankId": HER_INTER,
             "opening": {"balance": {"minorUnits": 100_000}, "date": "2026-01-01"}});
         self.post("/accounts", account)?;
-        let card = json!({"id": CARD, "name": "Roxinho", "issuer": "Nubank",
+        let card = json!({"id": CARD, "name": "Roxinho", "bankId": HER_INTER,
             "limit": {"minorUnits": 500_000}, "closingDay": 10, "dueDay": 17});
         self.post("/cards", card)?;
         self.post("/places", json!({"id": PLACE, "name": "Feira"}))?;

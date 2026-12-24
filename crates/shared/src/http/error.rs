@@ -139,8 +139,12 @@ pub enum ErrorCode {
     DueDateBeforeClosing,
     /// The person has no bank with this id.
     UnknownBank,
-    /// The bank is archived, so no account can start using it.
+    /// The bank is archived, so no account or card can start using it.
     ArchivedBank,
+    /// The card's bank offers no such product.
+    UnknownCardProduct,
+    /// The last digits of a card are exactly 4 digits.
+    InvalidLastFour,
 }
 
 impl ErrorCode {

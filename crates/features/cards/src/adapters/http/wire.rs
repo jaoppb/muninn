@@ -9,17 +9,22 @@ use utoipa::{IntoParams, ToSchema};
 
 use crate::application::{PageQuery, PageSize};
 use crate::domain::{
-    CardDetails, CardLabels, CardName, CreditCardId, CreditLimit, Cycle, DayOfMonth, Issuer,
-    Registration,
+    BankId, CardBank, CardDetails, CardLabels, CardName, CreditCardId, CreditLimit, Cycle,
+    DayOfMonth, LastFour, ProductKey, Registration,
 };
 
-/// What a card is called, as sent.
+/// What a card is called and where it is from, as sent.
 #[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct LabelsInput {
-    /// 1 to 100 characters.
+    /// 1 to 100 characters, not holding a card number.
     name: String,
-    /// The bank or company, 1 to 100 characters.
-    issuer: String,
+    /// One of the person's banks.
+    bank_id: String,
+    /// The key of a card product of that bank.
+    product: Option<String>,
+    /// The last 4 digits of the card's number. The number itself is never taken.
+    last_four: Option<String>,
 }
 
 /// The fields a body holds that the API does not know. `deny_unknown_fields` does not work with
@@ -119,9 +124,20 @@ impl LabelsInput {
     fn labels(&self) -> Result<CardLabels, Failure> {
         let name = CardName::parse(&self.name);
         let name = name.map_err(|_| ErrorCode::InvalidName.naming("name"))?;
-        let issuer = Issuer::parse(&self.issuer);
-        let issuer = issuer.map_err(|_| ErrorCode::InvalidName.naming("issuer"))?;
-        Ok(CardLabels::new(name, issuer))
+        Ok(CardLabels::new(name, self.bank()?))
+    }
+
+    fn bank(&self) -> Result<CardBank, Failure> {
+        let unknown = || ErrorCode::UnknownBank.naming("bankId");
+        let bank_id = Uuid::parse_str(&self.bank_id).map_err(|_| unknown())?;
+        let product = self.product.as_deref().map(ProductKey::parse);
+        let product = product.transpose();
+        let product = product.map_err(|_| ErrorCode::UnknownCardProduct.naming("product"))?;
+        let digits = self.last_four.as_deref().map(LastFour::parse).transpose();
+        let digits = digits.map_err(|_| ErrorCode::InvalidLastFour.naming("lastFour"))?;
+        Ok(CardBank::new(BankId::from(bank_id))
+            .as_product(product)
+            .ending(digits))
     }
 }
 

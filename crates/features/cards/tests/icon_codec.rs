@@ -2,9 +2,10 @@
 
 use muninn_cards::adapters::sqlite::CardCodec;
 use muninn_cards::domain::{
-    CardDetails, CardEvent, CardLabels, CardName, CreditLimit, Cycle, DayOfMonth, Icon, Issuer,
-    Registration,
+    BankId, CardBank, CardDetails, CardEvent, CardLabels, CardName, CreditLimit, Cycle, DayOfMonth,
+    Icon, Registration,
 };
+use muninn_core::Uuid;
 use muninn_core::money::{Currency, Money};
 use muninn_shared::store::events::{EncodedEvent, EventCodec as _, RecordedEvent};
 
@@ -20,7 +21,8 @@ fn details() -> Option<CardDetails> {
     let limit = CreditLimit::new(Money::new(500_000, Currency::BRL)).ok()?;
     let cycle = Cycle::new(DayOfMonth::new(3).ok()?, DayOfMonth::new(10).ok()?);
     let name = CardName::parse("Roxinho").ok()?;
-    let labels = CardLabels::new(name, Issuer::parse("Nubank").ok()?);
+    let bank = Uuid::parse_str("0198c0de-0000-7000-8000-0000000000b1").ok()?;
+    let labels = CardLabels::new(name, CardBank::new(BankId::from(bank)));
     Some(CardDetails::new(labels, limit, cycle))
 }
 

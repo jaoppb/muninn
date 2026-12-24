@@ -4,7 +4,7 @@ use std::error::Error;
 
 use muninn_shared::http::{ErrorCode, Failure, Precondition};
 
-use crate::application::{CardRefusal, PortError, WriteError};
+use crate::application::{BankProblem, CardRefusal, PortError, WriteError};
 use crate::domain::CardError;
 
 fn port(error: &PortError) -> Failure {
@@ -33,11 +33,20 @@ fn write(error: &WriteError) -> Failure {
     }
 }
 
+fn bank(problem: BankProblem) -> Failure {
+    match problem {
+        BankProblem::Unknown => ErrorCode::UnknownBank.naming("bankId"),
+        BankProblem::Archived => ErrorCode::ArchivedBank.naming("bankId"),
+        BankProblem::Product => ErrorCode::UnknownCardProduct.naming("product"),
+    }
+}
+
 /// The answer to `error`.
 pub(super) fn refusal(error: &CardRefusal) -> Failure {
     match error {
         CardRefusal::Unknown => ErrorCode::NotFound.into(),
         CardRefusal::State(error) => state(*error),
+        CardRefusal::Bank(problem) => bank(*problem),
         CardRefusal::Write(error) => write(error),
         CardRefusal::Port(error) => port(error),
         // Only the statement actions refuse this way, and they answer it themselves.

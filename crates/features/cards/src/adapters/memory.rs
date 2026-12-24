@@ -12,6 +12,7 @@ use muninn_core::event_store::{
 use muninn_core::ids::UserId;
 use muninn_shared::store::events::MemoryEventStream;
 
+pub use super::memory_banks::MemoryCardBanks;
 use super::memory_ledgers::MemoryLedgers;
 use crate::application::{CardChange, Cards, PageQuery, PortError, WriteError};
 use crate::domain::{

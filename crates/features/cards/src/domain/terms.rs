@@ -2,7 +2,7 @@
 
 use muninn_core::money::Money;
 
-use super::{CardLabels, CardName, Issuer};
+use super::{CardBank, CardLabels, CardName};
 
 /// Not an amount above zero.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -114,10 +114,10 @@ impl CardDetails {
         self.labels.name()
     }
 
-    /// Who issues it.
+    /// Its bank, product and last digits.
     #[must_use]
-    pub const fn issuer(&self) -> &Issuer {
-        self.labels.issuer()
+    pub const fn bank(&self) -> &CardBank {
+        self.labels.bank()
     }
 
     /// Its limit.

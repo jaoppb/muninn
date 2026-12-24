@@ -9,8 +9,8 @@ use muninn_cards::application::{
     PortError, StatementBook, StatementDetail, StatementTarget,
 };
 use muninn_cards::domain::{
-    Asked, CardDetails, CardKey, CardLabels, CardName, CardProfile, CreditLimit, Cycle, DayOfMonth,
-    Funding, Issuer, PayingAccountId, PaymentId, PaymentKey, Proposal,
+    Asked, CardBank, CardDetails, CardKey, CardLabels, CardName, CardProfile, CreditLimit, Cycle,
+    DayOfMonth, Funding, PayingAccountId, PaymentId, PaymentKey, Proposal,
 };
 use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::event_store::StreamVersion;
@@ -18,7 +18,9 @@ use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_core::money::{Currency, Money};
 use muninn_shared::ids::UuidV7Ids;
 
-use super::support::{Outcome, Spent, Split, Timed, edit, register, request, timed, user};
+use super::support::{
+    Around, Outcome, Spent, Split, Timed, edit, home, register, request, timed, user,
+};
 
 /// The accounts a test knows: every one is open in BRL unless it says otherwise.
 #[derive(Debug, Clone, Default)]
@@ -47,8 +49,8 @@ impl PayingAccounts for Accounts {
 
 /// A card closing on the 10th and due on the 17th, on 2026-03-15.
 pub(super) struct Paying<R> {
-    pub(super) book: StatementBook<R, Spent, Accounts>,
-    pub(super) cards: Arc<CardBook<R, Spent>>,
+    pub(super) book: StatementBook<R, Around, Accounts>,
+    pub(super) cards: Arc<CardBook<R, Around>>,
     pub(super) card: CardProfile,
     spent: Spent,
     repository: R,
@@ -57,7 +59,7 @@ pub(super) struct Paying<R> {
 fn closing_on_the_tenth() -> Outcome<CardDetails> {
     let cycle = Cycle::new(DayOfMonth::new(10)?, DayOfMonth::new(17)?);
     let limit = CreditLimit::new(brl(500_000))?;
-    let labels = CardLabels::new(CardName::parse("Roxinho")?, Issuer::parse("Inter")?);
+    let labels = CardLabels::new(CardName::parse("Roxinho")?, CardBank::new(home()));
     Ok(CardDetails::new(labels, limit, cycle))
 }
 
@@ -77,7 +79,9 @@ pub(super) async fn paying<R: Cards + AccountPayments + Clone>(
     repository: R,
     accounts: Accounts,
 ) -> Outcome<Paying<R>> {
-    let Timed { book, clock, spent } = timed(repository.clone());
+    let Timed {
+        book, clock, spent, ..
+    } = timed(repository.clone());
     let card = register(&book, user(), "Roxinho").await?;
     let card = book.edit(edit(&card), closing_on_the_tenth()?).await?;
     // 2026-03-15 00:00 UTC.

@@ -5,7 +5,7 @@ use muninn_shared::http::{IconKey, MoneyAmount};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use super::wire::{MonthLabel, archived_flag, label};
+use super::wire::{MonthLabel, archived_flag, bank_label, label};
 use crate::domain::{Falling, Party, Standing, Status, Transfer};
 
 /// Where a statement stands.
@@ -34,6 +34,14 @@ pub(super) struct MonthStatement {
 pub(super) struct MonthStatementCard {
     #[serde(rename = "cardId")]
     card_id: String,
+    #[serde(flatten)]
+    named: MonthStatementName,
+    bank: MonthLabel,
+}
+
+/// The current name and icon of the card, and whether it is archived.
+#[derive(Serialize, ToSchema)]
+pub(super) struct MonthStatementName {
     name: String,
     #[schema(required = true, value_type = Option<IconKey>)]
     icon: Option<&'static str>,
@@ -94,9 +102,12 @@ impl From<&Falling> for MonthStatement {
         Self {
             card: MonthStatementCard {
                 card_id: card.card_id().to_string(),
-                name: card.label().title().as_str().to_owned(),
-                icon: card.label().icon().map(Icon::key),
-                standing: card.label().standing(),
+                named: MonthStatementName {
+                    name: card.label().title().as_str().to_owned(),
+                    icon: card.label().icon().map(Icon::key),
+                    standing: card.label().standing(),
+                },
+                bank: bank_label(card),
             },
             dates: MonthStatementDates {
                 closing: dates.closing().to_string(),

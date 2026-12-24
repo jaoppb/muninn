@@ -22,7 +22,7 @@ mod tags;
 mod totals;
 
 pub use account::{Account, AccountId, Label, Opening, Standing, Title};
-pub use card::Card;
+pub use card::{Bank, BankId, Card, Issued};
 pub use card_facts::CardTotals;
 pub use detail::Detail;
 pub use due::{CardId, Due, DueByTag, DueCard, DueCharge, DueTag};

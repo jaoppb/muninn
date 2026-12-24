@@ -4,7 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use muninn_core::calendar::{CalendarDate, Clock};
-use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
+use muninn_core::event_store::{EventContext, ExpectedVersion};
 use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
@@ -14,20 +14,28 @@ use super::{
     CardChange, CardRefusal, Cards, Edit, Page, PageQuery, PortError, Request, Spending,
     SpendingQuery, WriteError,
 };
-use crate::domain::{
-    CardDetails, CardEvent, CardKey, CardProfile, CreditCard, Registration, Statement,
-};
+use crate::domain::{CardEvent, CardKey, CardProfile, Statement};
 
 /// A card still at the version the person saw, and the request changing it.
-struct Current {
+pub(super) struct Current {
     profile: CardProfile,
     request: Request,
+}
+
+impl Current {
+    pub(super) const fn profile(&self) -> &CardProfile {
+        &self.profile
+    }
+
+    pub(super) const fn request(&self) -> Request {
+        self.request
+    }
 }
 
 /// The credit card use cases.
 pub struct CardBook<R, S> {
     cards: R,
-    spending: S,
+    neighbours: S,
     clock: Arc<dyn Clock>,
 }
 
@@ -38,12 +46,13 @@ impl<R, S> fmt::Debug for CardBook<R, S> {
 }
 
 impl<R: Cards, S: Spending> CardBook<R, S> {
-    /// The use cases over `cards`, whose purchases `spending` sums.
+    /// The use cases over `cards`, asking `neighbours` what was spent on them and, to set or
+    /// show a card's bank, about the banks.
     #[must_use]
-    pub fn new(cards: R, spending: S, clock: Arc<dyn Clock>) -> Self {
+    pub fn new(cards: R, neighbours: S, clock: Arc<dyn Clock>) -> Self {
         Self {
             cards,
-            spending,
+            neighbours,
             clock,
         }
     }
@@ -76,37 +85,6 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         Ok(Page::new(found, last.filter(|_| more)))
     }
 
-    /// A new card.
-    ///
-    /// # Errors
-    ///
-    /// When the id is taken.
-    pub async fn register(
-        &self,
-        request: Request,
-        registration: Registration,
-    ) -> Result<CardProfile, CardRefusal> {
-        let taken = self.cards.by_id(request.key().card_id()).await?;
-        taken.is_none().then_some(()).ok_or(WriteError::IdTaken)?;
-        let card = CreditCard::registered(&registration);
-        let event = CardEvent::Registered(registration);
-        self.cards.write(self.change(request, event)).await?;
-        Ok(CardProfile::new(request.key(), card, StreamVersion::FIRST))
-    }
-
-    /// Replaces every editable value. The same values again change nothing and record nothing.
-    ///
-    /// # Errors
-    ///
-    /// When there is no such card, it changed meanwhile, is archived or the currency differs.
-    pub async fn edit(&self, edit: Edit, details: CardDetails) -> Result<CardProfile, CardRefusal> {
-        let current = self.current(edit).await?;
-        match current.profile.card().edit(details)? {
-            Some(event) => self.appended(current, event).await,
-            None => Ok(current.profile),
-        }
-    }
-
     /// Another icon, or none. The same one again changes nothing and records nothing.
     ///
     /// # Errors
@@ -136,7 +114,7 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
     }
 
     /// The card, if it is still at the version the person saw.
-    async fn current(&self, edit: Edit) -> Result<Current, CardRefusal> {
+    pub(super) async fn current(&self, edit: Edit) -> Result<Current, CardRefusal> {
         let profile = self.get(edit.request().key()).await?;
         let unchanged = profile.version() == edit.seen();
         unchanged.then_some(()).ok_or(WriteError::Stale)?;
@@ -146,14 +124,14 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         })
     }
 
-    fn change(&self, request: Request, event: CardEvent) -> CardChange {
+    pub(super) fn change(&self, request: Request, event: CardEvent) -> CardChange {
         let actor = request.key().owner();
         let context = EventContext::new(actor, self.clock.now(), request.correlation());
         CardChange::new(request.key(), event, context)
     }
 
     /// Stores the event and answers the card after it.
-    async fn appended(
+    pub(super) async fn appended(
         &self,
         current: Current,
         event: CardEvent,
@@ -177,7 +155,7 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
     pub async fn available(&self, profile: &CardProfile) -> Result<Money, CardRefusal> {
         let limit = profile.card().details().limit().money();
         let query = SpendingQuery::new(profile.key(), limit.currency());
-        let spent = self.spending.spent(query).await?;
+        let spent = self.neighbours.spent(query).await?;
         let stream = self.cards.ledger(profile.key()).await?;
         let freed = stream.ledger().freed(limit.currency())?;
         let left = limit.checked_sub(spent);
@@ -189,8 +167,9 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         &self.cards
     }
 
-    pub(super) const fn spending(&self) -> &S {
-        &self.spending
+    /// What is asked of the other slices: the purchases and the banks.
+    pub(super) const fn neighbours(&self) -> &S {
+        &self.neighbours
     }
 
     pub(super) fn clock(&self) -> &dyn Clock {

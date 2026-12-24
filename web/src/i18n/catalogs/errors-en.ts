@@ -48,6 +48,8 @@ const errorsEn = {
   "error.bank_not_archived": "This bank is not archived.",
   "error.archived_bank": "This bank is archived.",
   "error.unknown_bank": "There is no such bank.",
+  "error.unknown_card_product": "This bank has no such card product.",
+  "error.invalid_last_four": "Enter exactly the last 4 digits.",
   "error.place_archived": "This place is archived.",
   "error.source_archived": "This source is archived.",
   "error.tag_archived": "This tag is archived.",

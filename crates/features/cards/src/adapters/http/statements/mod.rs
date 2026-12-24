@@ -13,12 +13,13 @@ use axum::extract::FromRef;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+use super::CardNeighbours;
+use crate::adapters::AnyPayingAccounts;
 use crate::adapters::sqlite::SqliteCards;
-use crate::adapters::{AnyPayingAccounts, AnySpending};
 use crate::application::StatementBook;
 
 /// The statement use cases as the server runs them.
-pub type StatementService = StatementBook<SqliteCards, AnySpending, AnyPayingAccounts>;
+pub type StatementService = StatementBook<SqliteCards, CardNeighbours, AnyPayingAccounts>;
 
 /// The routes, relative to the API root.
 pub fn routes<S>() -> OpenApiRouter<S>

@@ -9,13 +9,14 @@ use muninn_banks::adapters::sqlite::SqliteBanks;
 use muninn_banks::application::BankBook;
 use muninn_cards::adapters::http::{CardService, StatementService};
 use muninn_cards::adapters::sqlite::SqliteCards;
-use muninn_cards::adapters::{AnyPayingAccounts, AnySpending};
-use muninn_cards::application::{CardBook, StatementBook};
+use muninn_cards::adapters::{AnyCardBanks, AnyPayingAccounts, AnySpending};
+use muninn_cards::application::{CardBook, Neighbours, StatementBook};
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::sqlite::SqliteCardCharges;
 use muninn_shared::store::Store;
 
 use crate::app::AppState;
+use crate::bank_directory::BookBanks;
 use crate::charges::EntrySpending;
 use crate::entries::Entries;
 use crate::movements::{BookPayers, BookStandings};
@@ -36,7 +37,9 @@ impl Records {
     pub fn new(store: &Store, clock: Arc<dyn Clock>, accounts: &Arc<AccountService>) -> Self {
         let spending = AnySpending::new(EntrySpending::new(SqliteCardCharges::new(store.clone())));
         let cards = SqliteCards::new(store.clone());
-        let cards = Arc::new(CardBook::new(cards, spending, Arc::clone(&clock)));
+        let asked = AnyCardBanks::new(BookBanks::new(store.clone(), Arc::clone(&clock)));
+        let neighbours = Neighbours::new(spending, asked);
+        let cards = Arc::new(CardBook::new(cards, neighbours, Arc::clone(&clock)));
         let banks = BankBook::new(SqliteBanks::new(store.clone()), Arc::clone(&clock));
         let payers = BookStandings::new(Arc::clone(accounts), Arc::clone(&cards));
         let paying = AnyPayingAccounts::new(BookPayers::new(Arc::clone(accounts)));

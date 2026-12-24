@@ -13,7 +13,7 @@ use muninn_entries::events::InterestEvent;
 use super::{Held, HeldPayment, MemoryMonths, PaymentRef, Stream};
 use crate::adapters::changes::paid;
 use crate::adapters::due::CardDays;
-use crate::domain::{Card, CardId, Label, Standing, TagId, Title};
+use crate::domain::{Bank, BankId, Card, CardId, Issued, Label, Standing, TagId, Title};
 
 /// A card and its days, by its owner.
 #[derive(Debug)]
@@ -40,8 +40,15 @@ impl HeldCard {
         self.days.set_due(change.closing(), change.due());
     }
 
+    /// Moves the card to `bank`.
+    fn moved(&mut self, bank: Bank) {
+        let issued = Issued::new(self.card.currency(), bank);
+        self.card = Card::new(self.card.card_id(), self.card.label().clone(), issued);
+    }
+
     fn relabel(&mut self, label: Label) {
-        self.card = Card::new(self.card.card_id(), label, self.card.currency());
+        let issued = Issued::new(self.card.currency(), self.card.bank().clone());
+        self.card = Card::new(self.card.card_id(), label, issued);
     }
 
     fn archive(&mut self) {
@@ -58,14 +65,16 @@ impl HeldCard {
         let title = Title::new(details.name().as_str());
         let label = self.card.label().clone().renamed(title);
         let currency = details.limit().money().currency();
-        self.card = Card::new(self.card.card_id(), label, currency);
+        let issued = Issued::new(currency, self.card.bank().clone());
+        self.card = Card::new(self.card.card_id(), label, issued);
         self.days.change(CycleChange::new(day, details.cycle()));
     }
 }
 
-fn named(card_id: CardId, details: &CardDetails) -> Card {
+fn named(card_id: CardId, details: &CardDetails, bank: Bank) -> Card {
     let label = Label::new(Title::new(details.name().as_str()), Standing::Active);
-    Card::new(card_id, label, details.limit().money().currency())
+    let issued = Issued::new(details.limit().money().currency(), bank);
+    Card::new(card_id, label, issued)
 }
 
 /// One event of one card's ledger.
@@ -83,9 +92,18 @@ pub(super) struct Cards {
     interest: HashMap<UserId, TagId>,
 }
 
+/// The banks as their events left them, by their id.
+pub(super) type Banks = HashMap<BankId, Bank>;
+
 impl Cards {
     pub(super) fn get(&self, card_id: CreditCardId) -> Option<&HeldCard> {
         self.held.get(&card_id)
+    }
+
+    pub(super) fn rebank(&mut self, bank: &Bank) {
+        let cards = self.held.values_mut();
+        let held = cards.filter(|card| card.card.bank().bank_id() == bank.bank_id());
+        held.for_each(|card| card.moved(bank.clone()));
     }
 
     pub(super) fn owned_by(&self, owner: UserId) -> impl Iterator<Item = &CreditCardId> {
@@ -128,36 +146,42 @@ impl<'event> Dated<'event> {
     }
 }
 
-fn opened(stream: Stream<CreditCardId>, details: &CardDetails) -> HeldCard {
+fn opened(stream: Stream<CreditCardId>, details: &CardDetails, bank: Bank) -> HeldCard {
     let card_id = CardId::from(muninn_core::Uuid::from(stream.id_in_slice));
     HeldCard {
         owner: stream.owner,
         days: CardDays::default(),
-        card: named(card_id, details),
+        card: named(card_id, details, bank),
     }
 }
 
-pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) {
-    let cards = &mut held.moves.cards.held;
+/// Registers or edits the card, whose bank was told before it.
+fn take_values(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) {
     let details = match dated.event {
         CardEvent::Registered(registration) => registration.details(),
         CardEvent::Edited(details) => details,
-        CardEvent::Archived => {
-            let _ = cards.get_mut(&stream.id_in_slice).map(HeldCard::archive);
-            return;
-        }
-        CardEvent::IconChanged(icon) => {
-            let _ = cards
-                .get_mut(&stream.id_in_slice)
-                .map(|card| card.redraw(*icon));
-            return;
-        }
+        CardEvent::Archived | CardEvent::IconChanged(_) => return,
     };
-    let found = cards.entry(stream.id_in_slice);
-    let card = found.or_insert_with(|| opened(stream, details));
+    let bank_id = BankId::from(muninn_core::Uuid::from(details.bank().bank_id()));
+    let Some(bank) = held.moves.banks.get(&bank_id) else {
+        return;
+    };
+    let found = held.moves.cards.held.entry(stream.id_in_slice);
+    let card = found.or_insert_with(|| opened(stream, details, bank.clone()));
     card.take(details, dated.day);
-    if let CardEvent::Registered(registration) = dated.event {
-        card.redraw(registration.icon());
+    card.moved(bank.clone());
+}
+
+pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) {
+    take_values(held, stream, dated);
+    let Some(card) = held.moves.cards.held.get_mut(&stream.id_in_slice) else {
+        return;
+    };
+    match dated.event {
+        CardEvent::Registered(registration) => card.redraw(registration.icon()),
+        CardEvent::Archived => card.archive(),
+        CardEvent::IconChanged(icon) => card.redraw(*icon),
+        CardEvent::Edited(_) => {}
     }
 }
 

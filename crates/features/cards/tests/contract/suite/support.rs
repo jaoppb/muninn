@@ -7,14 +7,15 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use muninn_cards::adapters::memory::MemoryCards;
+use muninn_cards::adapters::memory::{MemoryCardBanks, MemoryCards};
 use muninn_cards::adapters::sqlite::{CardsReadModel, MIGRATIONS, PaymentsReadModel, SqliteCards};
 use muninn_cards::application::{
-    CardBook, CardRefusal, Cards, Edit, PortError, Request, Spending, SpendingQuery,
+    Asking, CardBanks, CardBook, CardRefusal, Cards, Edit, LinkedBank, LinkedProduct, Neighbours,
+    PortError, Request, Spending, SpendingQuery,
 };
 use muninn_cards::domain::{
-    CardDetails, CardKey, CardLabels, CardName, CardProfile, CreditCardId, CreditLimit, Cycle,
-    DayOfMonth, Issuer, Purchase, PurchaseDetail,
+    BankId, BankTitle, CardBank, CardDetails, CardKey, CardLabels, CardName, CardProfile,
+    CreditCardId, CreditLimit, Cycle, DayOfMonth, ProductKey, Purchase, PurchaseDetail,
 };
 use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::ids::{IdGenerator as _, UserId};
@@ -37,7 +38,37 @@ macro_rules! ensure {
 
 pub(super) use ensure;
 
-pub(super) type Book<R> = CardBook<R, Spent>;
+pub(super) type Around = Neighbours<Spent, Banks>;
+
+pub(super) type Book<R> = CardBook<R, Around>;
+
+/// The bank every person of the suite has.
+pub(super) fn home() -> BankId {
+    BankId::from(muninn_core::Uuid::from_u128(0xb1))
+}
+
+pub(super) fn product(key: &str) -> Option<LinkedProduct> {
+    let title = BankTitle::new(key.to_uppercase());
+    let key = ProductKey::parse(key).ok()?;
+    Some(LinkedProduct::new(key, title))
+}
+
+/// Everyone's own [`home`] bank.
+fn home_bank() -> LinkedBank {
+    let bank = LinkedBank::new(home(), BankTitle::new("Inter".to_owned()));
+    bank.offering(["gold", "black"].into_iter().filter_map(product).collect())
+}
+
+/// The banks of the suite: everyone's own [`home`], and what a test keeps.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Banks(pub(super) MemoryCardBanks);
+
+impl CardBanks for Banks {
+    async fn find(&self, asking: Asking, bank_id: BankId) -> Result<Option<LinkedBank>, PortError> {
+        let own = (bank_id == home()).then(home_bank);
+        Ok(own.or(self.0.find(asking, bank_id).await?))
+    }
+}
 
 /// An amount in a number of installments.
 #[derive(Debug, Clone, Copy)]
@@ -105,13 +136,21 @@ pub(super) struct Timed<R> {
     pub(super) book: Book<R>,
     pub(super) clock: ManualClock,
     pub(super) spent: Spent,
+    pub(super) banks: Banks,
 }
 
 pub(super) fn timed<R: Cards>(cards: R) -> Timed<R> {
     let clock = ManualClock::new(Instant::from_unix_millis(1_000));
     let spent = Spent::default();
-    let book = CardBook::new(cards, spent.clone(), Arc::new(clock.clone()));
-    Timed { book, clock, spent }
+    let banks = Banks::default();
+    let around = Neighbours::new(spent.clone(), banks.clone());
+    let book = CardBook::new(cards, around, Arc::new(clock.clone()));
+    Timed {
+        book,
+        clock,
+        spent,
+        banks,
+    }
 }
 
 pub(super) fn memory() -> Book<MemoryCards> {
@@ -161,8 +200,7 @@ pub(super) fn edit(found: &CardProfile) -> Edit {
 pub(super) fn details(text: &str) -> Outcome<CardDetails> {
     let cycle = Cycle::new(DayOfMonth::new(3)?, DayOfMonth::new(10)?);
     let limit = CreditLimit::new(Money::new(500_000, Currency::BRL))?;
-    let issuer = Issuer::parse("Inter")?;
-    let labels = CardLabels::new(CardName::parse(text)?, issuer);
+    let labels = CardLabels::new(CardName::parse(text)?, CardBank::new(home()));
     Ok(CardDetails::new(labels, limit, cycle))
 }
 
