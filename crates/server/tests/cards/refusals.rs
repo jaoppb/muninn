@@ -5,7 +5,7 @@ use muninn_shared::config::Registration;
 use serde_json::{Value, json};
 
 use super::support::http::Answer;
-use super::support::server::{HER, refused, server};
+use super::support::server::{HER, WHEN, frozen, refused};
 use super::{FIRST, HER_INTER, Outcome, SECOND, Signed, edited_values, registration, signed, with};
 
 /// An answer, the status and code it must have, and the field it must name.
@@ -106,7 +106,7 @@ fn refused_actions(ana: &Signed<'_>) -> Outcome<Refusals> {
 
 #[test]
 fn a_refused_request_answers_a_stable_code_and_field() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.register_card(registration(FIRST)).unwrap();
     let refusals = [
@@ -124,7 +124,7 @@ fn a_refused_request_answers_a_stable_code_and_field() {
 
 #[test]
 fn an_archived_bank_is_kept_by_its_card_and_taken_by_no_other() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.register_card(registration(FIRST)).unwrap();
     let archive = format!("POST /banks/{HER_INTER}/archive");
@@ -135,12 +135,12 @@ fn an_archived_bank_is_kept_by_its_card_and_taken_by_no_other() {
     let kept = with(kept, "product", json!("black"));
     let edited = ana.act(&format!("{FIRST}/edit"), kept).unwrap();
     assert_eq!(edited.status, StatusCode::OK, "{}", edited.body);
-    assert_eq!(edited.body["bank"]["archived"], true);
+    assert_eq!(edited.body["bank"]["archivedAt"], WHEN);
 }
 
 #[test]
 fn if_match_must_agree_with_the_body_and_be_current() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.register_card(registration(FIRST)).unwrap();
     let archive = format!("{FIRST}/archive");

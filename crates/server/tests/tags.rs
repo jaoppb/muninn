@@ -11,7 +11,7 @@ pub mod support;
 
 use support::http::{Answer, ORIGIN, Sent, send};
 use support::raw::{Raw, answer, raw};
-use support::server::{HER, HIM, PASSWORD, Person, Server, refused, server};
+use support::server::{HER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -80,8 +80,8 @@ impl Signed<'_> {
 
 /// Casa as a resource, at `version`.
 fn resource(version: u64, name: &str, state: &str) -> Value {
-    let archived = state == "archived";
-    json!({"id": CASA, "name": name, "icon": null, "color": null, "archived": archived, "version": version})
+    let archived = (state == "archived").then_some(WHEN);
+    json!({"id": CASA, "name": name, "icon": null, "color": null, "archivedAt": archived, "version": version})
 }
 
 fn renamed_and_archived(ana: &Signed<'_>) -> Outcome<[Value; 4]> {
@@ -112,7 +112,7 @@ fn renamed_then_archived() -> [Value; 4] {
 
 #[test]
 fn a_person_creates_renames_archives_unarchives_and_lists_their_tags() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let created = ana.create(CASA, " Casa ").unwrap();
     assert_eq!(created.status, StatusCode::CREATED);
@@ -129,7 +129,7 @@ fn a_person_creates_renames_archives_unarchives_and_lists_their_tags() {
 
 #[test]
 fn a_list_pages_by_cursor() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.create(CASA, "Casa").unwrap();
     ana.create(LAZER, "Lazer").unwrap();
@@ -180,7 +180,7 @@ fn refused_reads(ana: &Signed<'_>) -> Outcome<Refusals> {
 
 #[test]
 fn a_refused_request_answers_a_stable_code() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.create(CASA, "Casa").unwrap();
     let writes = refused_writes(&ana).unwrap();
@@ -192,7 +192,7 @@ fn a_refused_request_answers_a_stable_code() {
 
 #[test]
 fn a_version_may_be_stated_as_if_match() {
-    let server = server(Registration::Closed).unwrap();
+    let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.create(CASA, "Casa").unwrap();
     let stale = ana.archive_if_match(CASA, "\"2\"").unwrap();
@@ -223,7 +223,7 @@ fn answers_about(bia: &Signed<'_>, tag_id: &str) -> Outcome<Vec<(StatusCode, Val
 
 #[test]
 fn another_person_cannot_see_or_change_a_tag() {
-    let server = server(Registration::Open).unwrap();
+    let server = frozen(Registration::Open).unwrap();
     let ana = signed(&server, HER).unwrap();
     let bia = signed(&server, HIM).unwrap();
     let casa = ana.create(CASA, "Casa").unwrap();

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send};
-use support::server::{HER, PASSWORD, Server, refused, server};
+use support::server::{HER, PASSWORD, Server, WHEN, frozen, refused};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -50,8 +50,8 @@ fn signed(server: &Server) -> Outcome<Signed<'_>> {
 
 /// Mercado as a resource, at `version`.
 fn resource(version: u64, state: &str) -> Value {
-    let archived = state == "archived";
-    json!({"id": FIRST, "name": "Mercado", "icon": null, "color": null, "archived": archived, "version": version})
+    let archived = (state == "archived").then_some(WHEN);
+    json!({"id": FIRST, "name": "Mercado", "icon": null, "color": null, "archivedAt": archived, "version": version})
 }
 
 /// Creates, renames, archives, lists and gets one item: each status and body.
@@ -72,7 +72,7 @@ fn lived(her: &Signed<'_>, collection: &str) -> Outcome<[(StatusCode, Value); 5]
 
 /// What `lived` answers.
 fn life() -> [(StatusCode, Value); 5] {
-    let created = json!({"id": FIRST, "name": "Feira", "icon": null, "color": null, "archived": false, "version": 1});
+    let created = json!({"id": FIRST, "name": "Feira", "icon": null, "color": null, "archivedAt": null, "version": 1});
     let items = json!({"items": [resource(3, "archived")], "next": null});
     [
         (StatusCode::CREATED, created),
@@ -96,7 +96,7 @@ fn refusals(her: &Signed<'_>, collection: &str) -> Outcome<[Value; 3]> {
 
 #[test]
 fn a_person_keeps_places_and_sources_apart() {
-    let server = server(Registration::Open).unwrap();
+    let server = frozen(Registration::Open).unwrap();
     let her = signed(&server).unwrap();
     for (collection, kind) in [("places", "place"), ("sources", "source")] {
         assert_eq!(lived(&her, collection).unwrap(), life(), "{collection}");
@@ -128,7 +128,7 @@ fn three(her: &Signed<'_>, collection: &str) -> Outcome<()> {
 
 #[test]
 fn the_named_lists_are_searched_by_part_of_the_name() {
-    let server = server(Registration::Open).unwrap();
+    let server = frozen(Registration::Open).unwrap();
     let her = signed(&server).unwrap();
     for collection in ["tags", "places", "sources"] {
         three(&her, collection).unwrap();
@@ -150,7 +150,7 @@ fn the_named_lists_are_searched_by_part_of_the_name() {
 
 #[test]
 fn places_and_sources_need_a_session() {
-    let server = server(Registration::Open).unwrap();
+    let server = frozen(Registration::Open).unwrap();
     let nobody = Signed {
         server: &server,
         cookie: String::new(),
