@@ -65,9 +65,7 @@ fn profile(row: &Row<'_>) -> rusqlite::Result<BankProfile> {
     let version = u64::try_from(row.get::<_, i64>(6)?).map_err(|error| invalid(6, error))?;
     let version = version.try_into().map_err(|error| invalid(6, error))?;
     let version = StreamVersion::new(version);
-    let since = row
-        .get::<_, Option<i64>>(5)?
-        .map(Instant::from_unix_millis);
+    let since = row.get::<_, Option<i64>>(5)?.map(Instant::from_unix_millis);
     Ok(BankProfile::new(key, bank(row)?, version).since(since))
 }
 

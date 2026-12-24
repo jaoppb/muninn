@@ -92,9 +92,7 @@ fn profile(row: &Row<'_>) -> rusqlite::Result<CardProfile> {
     let version = u64::try_from(row.get::<_, i64>(9)?).map_err(|error| invalid(9, error))?;
     let version = version.try_into().map_err(|error| invalid(9, error))?;
     let version = StreamVersion::new(version);
-    let since = row
-        .get::<_, Option<i64>>(8)?
-        .map(Instant::from_unix_millis);
+    let since = row.get::<_, Option<i64>>(8)?.map(Instant::from_unix_millis);
     Ok(CardProfile::new(key, card(row)?, version).since(since))
 }
 

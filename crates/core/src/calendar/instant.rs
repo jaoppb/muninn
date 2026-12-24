@@ -41,7 +41,10 @@ impl fmt::Display for Instant {
         let (hour, minute) = (of_day.div_euclid(HOUR), of_day.rem_euclid(HOUR));
         let (second, milli) = (minute.rem_euclid(MINUTE), of_day.rem_euclid(SECOND));
         let (minute, second) = (minute.div_euclid(MINUTE), second.div_euclid(SECOND));
-        write!(formatter, "{date}T{hour:02}:{minute:02}:{second:02}.{milli:03}Z")
+        write!(
+            formatter,
+            "{date}T{hour:02}:{minute:02}:{second:02}.{milli:03}Z"
+        )
     }
 }
 

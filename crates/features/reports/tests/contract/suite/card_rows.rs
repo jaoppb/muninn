@@ -8,7 +8,7 @@ use muninn_core::icon::Icon;
 use muninn_reports::domain::{Card, CardAmount, DueCard, Falling, Section, Standing};
 
 use super::scene::{Scene, banks_at, brl, registration, scene, tell, tell_bank};
-use super::support::{Outcome, World, both, new_id};
+use super::support::{Outcome, TOLD, World, both, new_id};
 
 /// The name, icon and standing of a card row.
 type Named = (String, Option<&'static str>, Standing);
@@ -82,7 +82,7 @@ async fn card_rows_follow_the_card(world: World) -> Outcome<()> {
     redrawn_and_renamed(&scene).await?;
     assert_rows(&scene, "Black", (Some("star"), Standing::Active)).await?;
     archived_and_redrawn(&scene).await?;
-    assert_rows(&scene, "Black", (Some("gas"), Standing::Archived)).await
+    assert_rows(&scene, "Black", (Some("gas"), Standing::Archived(TOLD))).await
 }
 
 /// Puts another card, registered with `key`, in the place of the one of `scene`.
@@ -146,7 +146,7 @@ async fn card_rows_follow_the_bank(world: World) -> Outcome<()> {
 
 async fn archived_and_brought_back(scene: &Scene) -> Outcome<()> {
     tell_bank(&scene.person, scene.bank, BankEvent::Archived).await?;
-    assert_banks(scene, "Roxo", (Some("vault"), Standing::Archived)).await?;
+    assert_banks(scene, "Roxo", (Some("vault"), Standing::Archived(TOLD))).await?;
     tell_bank(&scene.person, scene.bank, BankEvent::Unarchived).await?;
     assert_banks(scene, "Roxo", (Some("vault"), Standing::Active)).await
 }

@@ -80,9 +80,7 @@ fn profile(row: &Row<'_>) -> rusqlite::Result<AccountProfile> {
     let version = u64::try_from(row.get::<_, i64>(8)?).map_err(|error| invalid(8, error))?;
     let version = version.try_into().map_err(|error| invalid(8, error))?;
     let version = StreamVersion::new(version);
-    let since = row
-        .get::<_, Option<i64>>(7)?
-        .map(Instant::from_unix_millis);
+    let since = row.get::<_, Option<i64>>(7)?.map(Instant::from_unix_millis);
     Ok(AccountProfile::new(key, account(row)?, version).since(since))
 }
 

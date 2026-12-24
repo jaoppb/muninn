@@ -1,10 +1,10 @@
 //! What both repositories must do with one account.
 
-use muninn_core::calendar::Instant;
 use muninn_accounts::application::{
     AccountBalance, AccountRefusal, Accounts, Standing, WriteError,
 };
 use muninn_accounts::domain::{AccountError, AccountKey, AccountState};
+use muninn_core::calendar::Instant;
 
 use super::support::{
     Book, Outcome, details, edit, ensure, memory, name, open, opening, request, run, seen, sqlite,

@@ -17,9 +17,7 @@ use super::PlaceService;
 use super::extract::{Caller, Target};
 use super::handlers::item_handlers;
 use super::serve::{self, Kinded, NewItem, Renaming, answer, read};
-use super::wire::{
-    ChangeColorBody, ChangeIconBody, Listing, VersionBody, item_wire,
-};
+use super::wire::{ChangeColorBody, ChangeIconBody, Listing, VersionBody, item_wire};
 use crate::application::Page;
 use crate::domain::{ItemProfile, PlaceKind};
 

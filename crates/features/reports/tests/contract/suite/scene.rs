@@ -22,7 +22,7 @@ use muninn_reports::domain::{Method, MonthReport, Section};
 use muninn_shared::store::Store;
 
 use super::balances::section;
-use super::support::{Outcome, Person, World, append, money, new_id, opening};
+use super::support::{Outcome, Person, TOLD, World, append, money, new_id, opening};
 
 /// One person with an account, a card closing on the 10th and due on the 20th, and the tags.
 pub(super) struct Scene {
@@ -45,7 +45,7 @@ pub(super) fn registration(bank: Uuid) -> Outcome<CardDetails> {
 pub(super) async fn tell_bank(person: &Person, bank: Uuid, event: BankEvent) -> Outcome<()> {
     let key = SavedBankId::from(bank);
     match &person.world {
-        World::Memory(months) => months.bank(Stream::new(person.owner, key), &event),
+        World::Memory(months) => months.bank(Stream::new(person.owner, key).at(TOLD), &event),
         World::Sqlite(store) => {
             append::<Bank>(store, BankCodec, (person.owner, key, event)).await?;
         }
@@ -71,7 +71,7 @@ pub(super) async fn tell(person: &Person, card: Uuid, event: CardEvent) -> Outco
     let key = CreditCardId::from(card);
     match &person.world {
         World::Memory(months) => {
-            let stream = Stream::new(person.owner, key);
+            let stream = Stream::new(person.owner, key).at(TOLD);
             months.card(stream, Dated::new("1970-01-01".parse()?, &event));
         }
         World::Sqlite(store) => {
@@ -138,7 +138,9 @@ impl Scene {
         let event = EntryEvent::Registered(details);
         let key = EntryId::from(new_id());
         match &self.person.world {
-            World::Memory(months) => months.entry(Stream::new(self.person.owner, key), &event),
+            World::Memory(months) => {
+                months.entry(Stream::new(self.person.owner, key).at(TOLD), &event)
+            }
             World::Sqlite(store) => stored(store, (self.person.owner, key, event)).await?,
         }
         Ok(())

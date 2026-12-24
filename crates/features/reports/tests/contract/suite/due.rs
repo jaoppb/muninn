@@ -17,13 +17,13 @@ use muninn_shared::store::Store;
 
 use super::balances::section;
 use super::scene::banks_at;
-use super::support::{Outcome, Person, World, append, both, money, new_id};
+use super::support::{Outcome, Person, TOLD, World, append, both, money, new_id};
 
 type Told<A> = (UserId, <A as Aggregate>::Identity, <A as Aggregate>::Event);
 
 fn told_card(months: &MemoryMonths, owner: UserId, told: (Uuid, &CardEvent)) -> Outcome<()> {
     let (card, event) = told;
-    let stream = Stream::new(owner, CreditCardId::from(card));
+    let stream = Stream::new(owner, CreditCardId::from(card)).at(TOLD);
     months.card(stream, Dated::new("1970-01-01".parse()?, event));
     Ok(())
 }
@@ -65,7 +65,7 @@ impl Person {
         let key = CreditCardId::from(card);
         let event = LedgerEvent::DueDateChanged(change);
         match &self.world {
-            World::Memory(months) => months.ledger(Stream::new(self.owner, key), &event),
+            World::Memory(months) => months.ledger(Stream::new(self.owner, key).at(TOLD), &event),
             World::Sqlite(store) => to_ledger(store, (self.owner, key, event)).await?,
         }
         Ok(())
@@ -74,7 +74,7 @@ impl Person {
     async fn record(&self, entry: Uuid, event: EntryEvent<ExpenseKind>) -> Outcome<()> {
         let key = EntryId::from(entry);
         match &self.world {
-            World::Memory(months) => months.entry(Stream::new(self.owner, key), &event),
+            World::Memory(months) => months.entry(Stream::new(self.owner, key).at(TOLD), &event),
             World::Sqlite(store) => to_entry(store, (self.owner, key, event)).await?,
         }
         Ok(())

@@ -1,8 +1,8 @@
 //! What both repositories must do with one card.
 
-use muninn_core::calendar::Instant;
 use muninn_cards::application::{CardRefusal, Cards, PageQuery, WriteError};
 use muninn_cards::domain::{CardError, CardProfile};
+use muninn_core::calendar::Instant;
 use muninn_shared::store::read_models::Selection;
 
 use muninn_cards::adapters::sqlite::SqliteCards;

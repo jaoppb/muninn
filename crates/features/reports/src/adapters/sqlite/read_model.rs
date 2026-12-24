@@ -12,6 +12,7 @@ use muninn_shared::store::events::{EventCodec, RecordedEvent, StoredEvent, Store
 use muninn_shared::store::read_models::ReadModel;
 use rusqlite::Transaction;
 
+use super::dated::Dated;
 use super::{accounts, banks, cards, entries, interest, payments, tags, transfers};
 use crate::adapters::changes::entry_change;
 
@@ -99,9 +100,9 @@ fn decoded<E>(codec: &impl EventCodec<E>, event: &StoredEvent) -> Result<E, Caus
     codec.decode(record)
 }
 
-fn dated(event: &StoredEvent) -> Result<cards::Dated, Cause> {
-    let day = event.envelope().context().occurred_at().utc_date();
-    Ok(cards::Dated::new(day, decoded(&CardCodec, event)?))
+fn dated<E>(codec: &impl EventCodec<E>, event: &StoredEvent) -> Result<Dated<E>, Cause> {
+    let at = event.envelope().context().occurred_at();
+    Ok(Dated::new(at, decoded(codec, event)?))
 }
 
 /// Applies an event of an entry, of either kind.
@@ -119,20 +120,18 @@ fn applied(transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cau
     let stream = event.envelope().stream();
     match stream.stream_type() {
         BankAccount::STREAM_TYPE => {
-            accounts::apply(transaction, stream, &decoded(&AccountCodec, event)?)
+            accounts::apply(transaction, stream, &dated(&AccountCodec, event)?)
         }
         Transfer::STREAM_TYPE => {
             transfers::apply(transaction, stream, &decoded(&TransferCodec, event)?)
         }
-        Bank::STREAM_TYPE => banks::apply(transaction, stream, &decoded(&BankCodec, event)?),
+        Bank::STREAM_TYPE => banks::apply(transaction, stream, &dated(&BankCodec, event)?),
         Ledger::STREAM_TYPE => payments::apply(transaction, stream, &decoded(&LedgerCodec, event)?),
-        CreditCard::STREAM_TYPE => cards::apply(transaction, stream, &dated(event)?),
+        CreditCard::STREAM_TYPE => cards::apply(transaction, stream, &dated(&CardCodec, event)?),
         InterestChoice::STREAM_TYPE => {
             interest::apply(transaction, stream, decoded(&InterestCodec, event)?)
         }
-        Item::<TagKind>::STREAM_TYPE => {
-            tags::apply(transaction, stream, &decoded(&TagCodec, event)?)
-        }
+        Item::<TagKind>::STREAM_TYPE => tags::apply(transaction, stream, &dated(&TagCodec, event)?),
         Entry::<ExpenseKind>::STREAM_TYPE | Entry::<IncomeKind>::STREAM_TYPE => {
             entry(transaction, event)
         }
@@ -146,7 +145,7 @@ impl ReadModel for MonthsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        9
+        10
     }
 
     fn event_types(&self) -> &'static [&'static str] {

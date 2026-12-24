@@ -1,6 +1,7 @@
 //! What a month needs to know of a bank account.
 
 use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::icon::Icon;
 use muninn_core::look::Look;
@@ -42,8 +43,8 @@ impl std::fmt::Debug for Title {
 pub enum Standing {
     /// It is not.
     Active,
-    /// It is.
-    Archived,
+    /// It is, and has been since this instant.
+    Archived(Instant),
 }
 
 /// The current name and icon of an account or tag, and whether it is archived.

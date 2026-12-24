@@ -134,8 +134,8 @@ pub(super) fn named_cards(
     connection: &Connection,
     query: MonthQuery,
 ) -> rusqlite::Result<Vec<Card>> {
-    let sql = "SELECT c.card_id, c.currency, c.name, c.archived, c.icon, c.color,
-                   b.bank_id, b.name, b.archived, b.icon, b.color
+    let sql = "SELECT c.card_id, c.currency, c.name, c.archived_at, c.icon, c.color,
+                   b.bank_id, b.name, b.archived_at, b.icon, b.color
                FROM reports_cards c
                JOIN reports_banks b ON b.bank_id = c.bank_id AND b.owner_id = c.owner_id
                WHERE c.owner_id = ?1";
@@ -159,7 +159,7 @@ fn tag(row: &Row<'_>) -> rusqlite::Result<Tag> {
 }
 
 pub(super) fn tags(connection: &Connection, query: MonthQuery) -> rusqlite::Result<Vec<Tag>> {
-    let sql = "SELECT tag_id, name, archived, icon, color FROM reports_tags WHERE owner_id = ?1";
+    let sql = "SELECT tag_id, name, archived_at, icon, color FROM reports_tags WHERE owner_id = ?1";
     let mut statement = connection.prepare(sql)?;
     let found = statement.query_map([query.owner().to_string()], tag)?;
     found.collect()

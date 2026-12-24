@@ -51,7 +51,7 @@ impl AccountRow {
     pub(super) fn listed(facts: &AccountFacts, month: Month) -> Result<Option<Self>, MoneyError> {
         let account = facts.account();
         let balances = Balances::around(facts, month)?;
-        let archived = account.label().standing() == Standing::Archived;
+        let archived = matches!(account.label().standing(), Standing::Archived(_));
         let held = balances
             .end
             .is_some_and(|end| !archived || end.minor_units() != 0);

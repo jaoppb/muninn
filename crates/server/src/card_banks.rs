@@ -1,9 +1,7 @@
 //! What the slice `cards` asks the slice `banks`.
 
 use muninn_banks::application::{Asking as BanksAsking, BankRefusal, Request, WriteError};
-use muninn_banks::domain::{
-    BankId as SavedBankId, BankProfile, KnownBank,
-};
+use muninn_banks::domain::{BankId as SavedBankId, BankProfile, KnownBank};
 use muninn_cards::application::{Asking, CardBanks, LinkedBank, LinkedProduct, PortError};
 use muninn_cards::domain::{BankId, BankState, BankTitle, ProductKey};
 use muninn_core::Uuid;

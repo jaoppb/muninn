@@ -13,7 +13,7 @@ use muninn_reports::adapters::memory::Stream;
 use muninn_shared::store::Store;
 
 use super::entries::spec;
-use super::support::{Outcome, Person, World, append, both, money, new_id, opening};
+use super::support::{Outcome, Person, TOLD, World, append, both, money, new_id, opening};
 
 async fn to_ledger(store: &Store, told: (UserId, CreditCardId, LedgerEvent)) -> Outcome<()> {
     append::<Ledger>(store, LedgerCodec, told).await
@@ -22,7 +22,7 @@ async fn to_ledger(store: &Store, told: (UserId, CreditCardId, LedgerEvent)) -> 
 impl Person {
     pub(super) async fn ledger(&self, card: Uuid, event: LedgerEvent) -> Outcome<()> {
         let key = CreditCardId::from(card);
-        let stream = Stream::new(self.owner, key);
+        let stream = Stream::new(self.owner, key).at(TOLD);
         match &self.world {
             World::Memory(months) => months.ledger(stream, &event),
             World::Sqlite(store) => to_ledger(store, (self.owner, key, event)).await?,

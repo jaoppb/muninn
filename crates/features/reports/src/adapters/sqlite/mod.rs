@@ -3,6 +3,7 @@
 mod accounts;
 mod banks;
 mod cards;
+mod dated;
 mod entries;
 mod interest;
 mod methods;
@@ -35,6 +36,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(8, include_str!("0008_card_icons.sql")),
         Migration::new(9, include_str!("0009_card_banks.sql")),
         Migration::new(10, include_str!("0010_colors.sql")),
+        Migration::new(11, include_str!("0011_archived_at.sql")),
     ],
 );
 

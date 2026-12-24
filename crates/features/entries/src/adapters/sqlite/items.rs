@@ -52,9 +52,7 @@ fn profile<K: SqliteKind>(row: &Row<'_>) -> rusqlite::Result<ItemProfile<K>> {
     let key = ItemKey::new(UserId::from(uuid(row, 1)?), K::ItemId::from(uuid(row, 0)?));
     let version = u64::try_from(row.get::<_, i64>(4)?).map_err(|error| invalid(4, error))?;
     let version = version.try_into().map_err(|error| invalid(4, error))?;
-    let since = row
-        .get::<_, Option<i64>>(3)?
-        .map(Instant::from_unix_millis);
+    let since = row.get::<_, Option<i64>>(3)?.map(Instant::from_unix_millis);
     let profile = ItemProfile::new(key, item(row)?, StreamVersion::new(version));
     Ok(profile.since(since))
 }
