@@ -130,6 +130,10 @@ States are drawn where they can happen.
 
 The language switch is the user menu (signed in, see Sign out, menu open) and the link under the card on the signed-out screens.
 
+## Narrow dialogs
+
+Every dialog at 390 is a bottom sheet over the dimmed page (#189). The frame is 844 high; it is taller when the content does not fit 48px below the top, to show everything the sheet scrolls.
+
 ## Screen frames
 
 ### Access (page `7:72`)
@@ -321,7 +325,7 @@ At 1440 the filters are one line, in the Entries list and Transfers frames: the 
 
 #### Create item and brand suggestion frames (section `134:33104`, page `7:74`)
 
-The create dialog of the entry form (#128), over the Add expense frame at 1440 and full screen at 390. "Name in use" is for an active item; an archived one is offered back in the restore frames below (#145).
+The create dialog of the entry form (#128), over the Add expense frame at 1440 and as a sheet over that form at 390. "Name in use" is for an active item; an archived one is offered back in the restore frames below (#145).
 
 | State | 1440 | 390 |
 |-------|------|-----|

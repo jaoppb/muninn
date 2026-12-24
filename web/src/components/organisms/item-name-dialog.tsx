@@ -127,7 +127,7 @@ function ItemNameDialog(props: Props): VNode {
   const state = useNameForm(props);
   const { refusal, form } = state;
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={title} onClose={onClose} roomy={true}>
       {refusal.alert === undefined ? null : <Alert kind="error" message={refusal.alert} />}
       <form ref={form.ref} noValidate={true} class="flex flex-col gap-4" onSubmit={form.onSubmit}>
         <NameRow state={state} {...(kind === undefined ? {} : { kind })} />
