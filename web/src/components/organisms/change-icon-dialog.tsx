@@ -48,7 +48,7 @@ function ChangeIconDialog(props: Props): VNode {
         <span class="min-w-0 break-words text-body">{item.name}</span>
       </div>
       {/* The sheet gives the picker what its header, item and actions leave. */}
-      <div class="flex h-[calc(100dvh-16rem)] min-h-60 flex-col md:h-100 md:max-h-[50dvh]">
+      <div class="flex h-[calc(100dvh-16.75rem)] min-h-60 flex-col md:h-100 md:max-h-[50dvh]">
         <IconPicker
           kind={kind}
           value={icon}
