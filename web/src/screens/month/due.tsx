@@ -35,7 +35,9 @@ function LeftToPay({ section, month }: Props): VNode {
     minorUnits: section.statementsDue.reduce((total, one) => total + of(one), 0),
     currency: section.currency,
   });
-  const left = sum((one) => one.outstanding.minorUnits);
+  // A statement paid early past its total owes nothing, not less than nothing; what was paid
+  // over is paid all the same.
+  const left = sum((one) => Math.max(0, one.outstanding.minorUnits));
   const paid = sum((one) => one.total.minorUnits - one.outstanding.minorUnits);
   return (
     <div class="flex flex-col gap-1">

@@ -175,6 +175,24 @@ describe("paying a statement", () => {
   });
 });
 
+// The server's refusals that are about one field (#161).
+describe("a payment the server refuses", () => {
+  it.each([
+    ["payment_date_outside_statement", "Date"],
+    ["carry_before_closing", "Carry to December, with interest"],
+  ])("says %s at its field", async (code, field) => {
+    await paying({ [payKey]: refusal(status.conflict, code) });
+    fill("Amount", "500.00");
+    fill("Carry to December, with interest", "507.20");
+
+    press("Pay");
+
+    const input = inDialog().getByLabelText(field);
+    await waitFor(() => expect(input.getAttribute("aria-invalid")).toBe("true"));
+    expect(inDialog().queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("the focus after a payment", () => {
   it("goes to the statement when the button that paid it is gone", async () => {
     const off = summary("2026-11-21", "2026-11-28", {

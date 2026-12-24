@@ -40,7 +40,8 @@ const blamed: ReadonlyMap<string, FieldName> = new Map([
   ["payment_exceeds_outstanding", "amount"],
   ["invalid_amount", "amount"],
   ["carry_below_remainder", "carry"],
-  ["payment_before_closing", "date"],
+  ["payment_date_outside_statement", "date"],
+  ["carry_before_closing", "carry"],
 ]);
 
 function useValues({ seen, accounts }: Settings) {

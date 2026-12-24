@@ -109,6 +109,16 @@ describe("the statements due in a month", () => {
     expect(screen.getByRole("heading", { name: "Nothing due in December" })).toBeTruthy();
   });
 
+  it("counts nothing owed for a statement paid past its total", async () => {
+    const surplus = { ...due("Early card", "2026-12-28", -10_000, "open") };
+    visited({ ...detailed, statementsDue: [...detailed.statementsDue, surplus] });
+
+    expect(await screen.findByText("R$856.90")).toBeTruthy();
+    expect(screen.getByText("R$1,243.10 already paid")).toBeTruthy();
+  });
+});
+
+describe("a month with more than what is due", () => {
   it("leaves out a second currency with nothing due", async () => {
     visit({
       [monthKey(december)]: report(december, detailed, dollars),
