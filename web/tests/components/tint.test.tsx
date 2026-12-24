@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Glyph, ItemIcon } from "../../src/components/atoms/item-icon.tsx";
 import { TagChip } from "../../src/components/atoms/tag-chip.tsx";
+import { type Account, shownColor } from "../../src/screens/accounts/requests.ts";
 import { show, violations } from "./support.tsx";
 
 const classes = (container: Element): string =>
@@ -74,5 +75,18 @@ describe("a tinted tag chip", () => {
 
     expect(classes(container)).toContain("bg-accent-subtle");
     expect(classes(container)).not.toContain("tint");
+  });
+});
+
+const account = (icon: string | null, color: string | null): Account =>
+  ({ icon, color, bank: { icon: "bank", color: "green" } }) as unknown as Account;
+
+describe("the color an account is drawn with", () => {
+  it.each([
+    ["its own color first", account(null, "red"), "red"],
+    ["its bank's while it borrows the bank's icon", account(null, null), "green"],
+    ["none with its own icon and no color", account("wallet", null), null],
+  ])("takes %s", (_, held, expected) => {
+    expect(shownColor(held)).toBe(expected);
   });
 });
