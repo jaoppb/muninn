@@ -6,6 +6,10 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** bank accounts, banks, credit cards, places, sources and tags answer `archivedAt`, the time they were archived (RFC 3339 in UTC with milliseconds) or `null`, in place of the `archived` boolean, nested answers and the month view included. The `?archived=` filters are unchanged. Nubank cards may also be Croma, Inter cards Prime or Win, and Bradesco cards Prime or Black. Upgrading needs `muninn read-models rebuild --all`. (#185)
+
 ### Added
 
 - Preset colours for tags, places, sources, bank accounts, credit cards and banks: an optional `color` of a closed palette of eight keys, picked in the icon picker, which tints non-brand icons and tag chips. The API takes and answers `color` wherever it has `icon`, adds `POST /{collection}/{id}/change-color` and the error code `unknown_color`. Upgrading needs `muninn read-models rebuild --all`. (#147, #184)
