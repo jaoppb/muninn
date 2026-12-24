@@ -18,6 +18,7 @@ The words below are Muninn's domain language. Code, documentation, the API and b
 | Source | Fonte | Who paid an income |
 | Tag | Etiqueta | A free label on an entry |
 | Transfer | Transferência | Money moved between two accounts of the same person |
+| Early payment | Antecipação | A payment of the open statement, dated before its closing date. It lowers what is due and frees the limit, and is not an expense |
 | Refund | Estorno | Money returned on a purchase of a credit card, wholly or in part: a dated credit on a statement, not an income. In Portuguese **estorno** only ever means this; voiding is **anular** |
 | Installment | Parcela | One part of an expense split over consecutive statements |
 | Recurrence | Recorrência | A rule that produces an expected entry every week or month |
