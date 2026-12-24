@@ -68,6 +68,13 @@ const errorsEn = {
   "error.payment_voided": "This payment is voided already.",
   "error.next_statement_paid": "Void the payment of the next statement first.",
   "error.due_date_before_closing": "The due date cannot be before the statement closes.",
+  "error.unknown_expense": "This expense no longer exists.",
+  "error.expense_voided": "This expense is voided, so it cannot be refunded.",
+  "error.not_a_card_purchase": "Only a card purchase can be refunded.",
+  "error.expense_refunded": "This expense has a refund. Void the refund before this change.",
+  "error.refund_before_purchase": "A refund cannot be dated before the purchase.",
+  "error.refund_exceeds_purchase": "The refunds cannot be more than the purchase.",
+  "error.refund_voided": "This refund is voided and can no longer change.",
 } as const;
 
 export { errorsEn };

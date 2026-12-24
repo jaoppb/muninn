@@ -69,6 +69,13 @@ const errorsPtBr = {
   "error.payment_voided": "Este pagamento já foi anulado.",
   "error.next_statement_paid": "Anule primeiro o pagamento da próxima fatura.",
   "error.due_date_before_closing": "O vencimento não pode ser antes do fechamento da fatura.",
+  "error.unknown_expense": "Esta despesa não existe mais.",
+  "error.expense_voided": "Esta despesa foi anulada, então não pode ter estorno.",
+  "error.not_a_card_purchase": "Só uma compra no cartão pode ter estorno.",
+  "error.expense_refunded": "Esta despesa tem um estorno. Anule o estorno antes desta mudança.",
+  "error.refund_before_purchase": "Um estorno não pode ter data anterior à compra.",
+  "error.refund_exceeds_purchase": "Os estornos não podem passar do valor da compra.",
+  "error.refund_voided": "Este estorno foi anulado e não pode mais mudar.",
 } as const;
 
 export { errorsPtBr };

@@ -364,6 +364,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards/{id}/change-installment-refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set what refunds of the card's installment purchases do by default. Refunds already
+         *     registered keep the rule they were registered with.
+         */
+        post: operations["change_card_installment_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cards/{id}/edit": {
         parameters: {
             query?: never;
@@ -801,6 +821,83 @@ export interface paths {
         put?: never;
         /** Offer an archived place again. */
         post: operations["unarchive_place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund a card purchase, wholly or in part. It lands on the statement open on its date, or on
+         *     the one open today when that has closed, and frees the card's limit at once.
+         */
+        post: operations["register_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/refunds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One refund, voided or not. */
+        get: operations["get_refund"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/refunds/{id}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the values of a refund whose statement is open. The same values again record nothing.
+         *     The version is shared by every refund of the purchase.
+         */
+        post: operations["amend_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/refunds/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void a refund whose statement is open: the statement and the limit are as before it. There is
+         *     no way back.
+         */
+        post: operations["void_refund"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1268,6 +1365,14 @@ export interface components {
              */
             version?: number | null;
         };
+        /** @description The new values of a refund. They replace all the old ones. */
+        AmendRefundBody: components["schemas"]["ValuesInput"] & {
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
         /** @description The new values of a transfer. They replace all the old ones. */
         AmendTransferBody: components["schemas"]["MovementInput"] & components["schemas"]["AnnotationInput"] & {
             /**
@@ -1375,6 +1480,8 @@ export interface components {
             closingDay: number;
             /** Format: int32 */
             dueDay: number;
+            /** @description What a refund of an installment purchase does unless the refund says. */
+            installmentRefund: components["schemas"]["InstallmentRefundKey"];
             limit: components["schemas"]["MoneyAmount"];
         };
         /** @description The version an action on a card saw. */
@@ -1433,6 +1540,16 @@ export interface components {
         /** @description The icon to draw a card with, `null` for none. The field has to be there. */
         ChangeCardIconBody: {
             icon: components["schemas"]["Icon"] | null;
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
+        /** @description The installment refund rule a card should have. */
+        ChangeCardInstallmentRefundBody: {
+            /** @description The rule. */
+            installmentRefund: components["schemas"]["InstallmentRefundKey"];
             /**
              * Format: int64
              * @description The version the request saw, unless sent as `If-Match`.
@@ -1613,7 +1730,7 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four" | "unknown_expense" | "expense_voided" | "not_a_card_purchase" | "expense_refunded" | "refund_before_purchase" | "refund_exceeds_purchase" | "refund_voided";
         /** @description An expense. */
         ExpenseResource: components["schemas"]["ChargeFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"];
         /** @description The answer of a passing health check. */
@@ -1645,6 +1762,13 @@ export interface components {
         };
         /** @description An income. */
         IncomeResource: components["schemas"]["PostingFields"] & components["schemas"]["IncomeDescriptionFields"] & components["schemas"]["StandingFields"];
+        /**
+         * @description What a refund does to the installments of a purchase that are not on closed statements:
+         *     `credit` leaves them and credits the whole refund, `cancel_last` and `cancel_next` remove or
+         *     reduce the last or the next ones first, `spread` takes the same amount off each.
+         * @enum {string}
+         */
+        InstallmentRefundKey: "credit" | "cancel_last" | "cancel_next" | "spread";
         /** @description Which installment of how many. */
         InstallmentResource: {
             /**
@@ -1673,8 +1797,12 @@ export interface components {
         Lines: {
             /** @description The line carried from the statement before, zero without one. */
             carried: components["schemas"]["MoneyAmount"];
+            /** @description The credit left over from the statement before, zero without one. */
+            carriedCredit: components["schemas"]["MoneyAmount"];
             payments: components["schemas"]["PaymentResource"][];
+            /** @description The installments billed; one wholly cancelled by a refund is not listed. */
             purchases: components["schemas"]["PurchaseResource"][];
+            refunds: components["schemas"]["RefundLineResource"][];
         };
         /**
          * @description The person's language.
@@ -2068,6 +2196,56 @@ export interface components {
             /** @description The expense. */
             id: string;
         };
+        /** @description What it says. */
+        RefundFields: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            installmentRefund: components["schemas"]["InstallmentRefundKey"];
+            note: string | null;
+            value: components["schemas"]["MoneyAmount"];
+        };
+        /** @description Which refund it is and of what. */
+        RefundIdentity: {
+            cardId: string;
+            expenseId: string;
+            id: string;
+        };
+        /** @description What a refund of a purchase puts on a statement. */
+        RefundLineResource: components["schemas"]["RefundName"] & {
+            /** @description The whole refund. */
+            amount: components["schemas"]["MoneyAmount"];
+            /** @description What it takes off this statement's total: the rest came off installments. */
+            credit: components["schemas"]["MoneyAmount"];
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+        };
+        /** @description Which refund, of which purchase. */
+        RefundName: {
+            expenseId: string;
+            id: string;
+        };
+        /** @description A refund of a card purchase. */
+        RefundResource: components["schemas"]["RefundIdentity"] & components["schemas"]["RefundFields"] & components["schemas"]["RefundStanding"];
+        /** @description Where it stands. */
+        RefundStanding: {
+            /**
+             * @description The closing date of the statement it is on: that of its date, or of the day it was
+             *     recorded when the former had closed by then.
+             */
+            statementClosingDate: string;
+            /** Format: int64 */
+            version: number;
+            /** @description A voided refund counts nowhere. */
+            voided: boolean;
+        };
+        /** @description The version an action on a refund saw. */
+        RefundVersionBody: {
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
         /** @description A new user. The JSON is flat; unknown fields are refused. */
         RegisterBody: components["schemas"]["AccountBody"] & {
             /** @description The person's language. */
@@ -2088,9 +2266,17 @@ export interface components {
             icon?: components["schemas"]["Icon"] | null;
             /** @description A UUID v7 the client chose. */
             id: string;
+            installmentRefund?: components["schemas"]["InstallmentRefundKey"] | null;
         };
         /** @description A new income. */
         RegisterIncomeBody: components["schemas"]["PostingInput"] & components["schemas"]["IncomeDescriptionInput"] & {
+            /** @description A UUID v7 the client chose. */
+            id: string;
+        };
+        /** @description A new refund of a card purchase. */
+        RegisterRefundBody: components["schemas"]["ValuesInput"] & {
+            /** @description The card purchase it refunds. */
+            expenseId: string;
             /** @description A UUID v7 the client chose. */
             id: string;
         };
@@ -2239,7 +2425,10 @@ export interface components {
             /** @description What is left to pay or carry. */
             outstanding: components["schemas"]["MoneyAmount"];
             paid: components["schemas"]["MoneyAmount"];
-            /** @description The purchases and the carried line. */
+            /**
+             * @description The purchases and the carried line, less refunds and carried credit. Below zero when
+             *     those exceed them: then nothing is paid and the next statement gets the difference.
+             */
             total: components["schemas"]["MoneyAmount"];
         };
         /** @description A page of tags, newest first. */
@@ -2288,6 +2477,16 @@ export interface components {
             locale: components["schemas"]["LocaleTag"];
             /** Format: int64 */
             version: number;
+        };
+        /** @description The values of a refund, as sent. */
+        ValuesInput: {
+            /** @description `YYYY-MM-DD`, on or after the purchase. */
+            date: string;
+            installmentRefund?: components["schemas"]["InstallmentRefundKey"] | null;
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            /** @description Above zero, in the currency of the purchase. */
+            value: components["schemas"]["MoneyInput"];
         };
         /** @description The version an action saw. */
         VersionBody: {
@@ -4742,6 +4941,135 @@ export interface operations {
             };
         };
     };
+    change_card_installment_refund: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The card */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeCardInstallmentRefundBody"];
+            };
+        };
+        responses: {
+            /** @description The card as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `card_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     edit_card: {
         parameters: {
             query?: never;
@@ -5687,7 +6015,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived`, `method_not_accepted` or `statement_closed` */
+            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `too_many_tags`, `unknown_account`, `account_archived`, `unknown_place`, `place_archived`, `unknown_tag`, `tag_archived`, `unknown_card`, `card_archived`, `method_not_accepted`, `statement_closed` or `expense_refunded` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5816,7 +6144,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `statement_closed` */
+            /** @description `statement_closed` or `expense_refunded` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7158,6 +7486,410 @@ export interface operations {
                 };
             };
             /** @description `place_not_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    register_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRefundBody"];
+            };
+        };
+        responses: {
+            /** @description The new refund */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `already_exists` or `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `unknown_expense`, `expense_voided`, `not_a_card_purchase`, `refund_before_purchase` or `refund_exceeds_purchase` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The refund */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The refund */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    amend_refund: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The refund */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AmendRefundBody"];
+            };
+        };
+        responses: {
+            /** @description The refund as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` or `refund_voided` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `invalid_amount`, `unknown_currency`, `currency_mismatch`, `invalid_note`, `refund_before_purchase`, `refund_exceeds_purchase` or `statement_closed` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    void_refund: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The refund */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundVersionBody"];
+            };
+        };
+        responses: {
+            /** @description The voided refund */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` or `refund_voided` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `statement_closed` */
             422: {
                 headers: {
                     [name: string]: unknown;
