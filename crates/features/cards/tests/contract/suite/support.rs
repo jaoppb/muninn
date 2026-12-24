@@ -15,7 +15,7 @@ use muninn_cards::application::{
 };
 use muninn_cards::domain::{
     BankId, BankTitle, CardBank, CardDetails, CardKey, CardLabels, CardName, CardProfile,
-    CreditCardId, CreditLimit, Cycle, DayOfMonth, ProductKey, Purchase, PurchaseDetail,
+    CreditCardId, CreditLimit, Cycle, DayOfMonth, ProductKey, Purchase, PurchaseDetail, Refunding,
 };
 use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::ids::{IdGenerator as _, UserId};
@@ -105,6 +105,21 @@ impl Spent {
         self.0.fetch_add(minor_units, Ordering::SeqCst);
         let mut held = self.1.lock().unwrap_or_else(PoisonError::into_inner);
         held.insert(0, found);
+    }
+}
+
+impl Spent {
+    /// Refunds the latest purchase recorded.
+    pub(super) fn refunded(&self, refunding: Refunding) {
+        let mut held = self.1.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(found) = held.first_mut() {
+            let refunds = vec![refunding];
+            let drafted = Purchase::drafted(found.expense_id(), found.date(), found.amount());
+            let drafted = drafted.in_installments(found.plan()).refunded(refunds);
+            *found = drafted.with(found.detail().clone());
+        }
+        self.0
+            .fetch_sub(refunding.amount().minor_units(), Ordering::SeqCst);
     }
 }
 

@@ -7,7 +7,9 @@ use muninn_shared::http::{MoneyAmount, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::application::{StatementDetail, StatementPage, StatementPurchase, StatementSummary};
+use crate::application::{
+    StatementDetail, StatementPage, StatementPurchase, StatementRefund, StatementSummary,
+};
 use crate::domain::{Payment, StatementStatus};
 
 /// Where a statement stands.
@@ -38,7 +40,8 @@ impl From<StatementStatus> for Status {
 /// The sums of a statement.
 #[derive(Serialize, ToSchema)]
 pub(super) struct Sums {
-    /// The purchases and the carried line.
+    /// The purchases and the carried line, less refunds and carried credit. Below zero when
+    /// those exceed them: then nothing is paid and the next statement gets the difference.
     total: MoneyAmount,
     paid: MoneyAmount,
     /// What is left to pay or carry.
@@ -129,6 +132,45 @@ impl From<&StatementPurchase> for PurchaseResource {
     }
 }
 
+/// What a refund of a purchase puts on a statement.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct RefundLineResource {
+    #[serde(flatten)]
+    named: RefundName,
+    /// `YYYY-MM-DD`.
+    date: String,
+    /// The whole refund.
+    amount: MoneyAmount,
+    /// What it takes off this statement's total: the rest came off installments.
+    credit: MoneyAmount,
+}
+
+/// Which refund, of which purchase.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct RefundName {
+    #[serde(rename = "id")]
+    refund_id: String,
+    expense_id: String,
+}
+
+impl From<&StatementRefund> for RefundLineResource {
+    fn from(found: &StatementRefund) -> Self {
+        let credited = found.credited();
+        let refunding = credited.refunding();
+        Self {
+            named: RefundName {
+                refund_id: refunding.refund().to_string(),
+                expense_id: found.purchase().expense_id().to_string(),
+            },
+            date: refunding.date().to_string(),
+            amount: refunding.amount().into(),
+            credit: credited.credit().into(),
+        }
+    }
+}
+
 /// Which payment, and the account it left.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -167,8 +209,13 @@ impl From<&Payment> for PaymentResource {
 
 /// What a statement is made of.
 #[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct Lines {
+    /// The installments billed; one wholly cancelled by a refund is not listed.
     purchases: Vec<PurchaseResource>,
+    refunds: Vec<RefundLineResource>,
+    /// The credit left over from the statement before, zero without one.
+    carried_credit: MoneyAmount,
     /// The line carried from the statement before, zero without one.
     carried: MoneyAmount,
     payments: Vec<PaymentResource>,
@@ -196,6 +243,8 @@ impl From<&StatementDetail> for StatementResource {
             summary: view.summary().into(),
             lines: Lines {
                 purchases: lines.purchases().iter().map(Into::into).collect(),
+                refunds: lines.refunds().iter().map(Into::into).collect(),
+                carried_credit: lines.carried_credit().into(),
                 carried: lines.carried().into(),
                 payments: lines.payments().iter().map(Into::into).collect(),
             },

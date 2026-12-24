@@ -1,11 +1,11 @@
 //! A purchase on a card as a statement lists it. The `entries` slice records it.
 
 use muninn_core::calendar::CalendarDate;
-use muninn_core::money::{InstallmentCount, InstallmentPlan, Money};
+use muninn_core::money::{InstallmentCount, InstallmentPlan, Money, MoneyError};
 use muninn_core::text::Note;
 use muninn_core::typed_id;
 
-use super::CycleHistory;
+use super::{Billable, Billed, CycleHistory, Refunding};
 
 typed_id! {
     /// The id of the expense.
@@ -63,19 +63,11 @@ impl PurchaseDetail {
     }
 }
 
-/// What it costs and in how many installments it is billed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Charge {
-    amount: Money,
-    plan: InstallmentPlan,
-}
-
 /// One purchase.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Purchase {
     expense: PurchaseId,
-    date: CalendarDate,
-    charge: Charge,
+    charge: Billable,
     detail: PurchaseDetail,
 }
 
@@ -83,12 +75,8 @@ impl Purchase {
     /// The purchase `expense` of `amount` on `date`, paid at once, once it has its detail.
     #[must_use]
     pub fn drafted(expense: PurchaseId, date: CalendarDate, amount: Money) -> PurchaseDraft {
-        let plan = InstallmentPlan::default();
-        PurchaseDraft {
-            expense,
-            date,
-            charge: Charge { amount, plan },
-        }
+        let charge = Billable::new(date, amount);
+        PurchaseDraft { expense, charge }
     }
 
     /// The expense.
@@ -100,33 +88,28 @@ impl Purchase {
     /// Its day.
     #[must_use]
     pub const fn date(&self) -> CalendarDate {
-        self.date
+        self.charge.date()
     }
 
-    /// What is billed for it.
+    /// What is billed for it before refunds.
     #[must_use]
     pub const fn amount(&self) -> Money {
-        self.charge.amount
+        self.charge.amount()
     }
 
     /// Its installments.
     #[must_use]
     pub const fn plan(&self) -> InstallmentPlan {
-        self.charge.plan
+        self.charge.plan()
     }
 
-    /// Its billed installments, each on the statement after the one before, the first on the
-    /// statement of the purchase date.
-    pub fn installments(&self, history: &CycleHistory) -> impl Iterator<Item = Installment> {
-        let numbers = (1..=self.plan().billed_count().get()).filter_map(InstallmentCount::new);
-        let parts = self.plan().parts(self.amount());
-        let closings = history.closings_after(self.date);
-        let found = numbers.zip(parts).zip(closings);
-        found.map(|((number, amount), closing)| Installment {
-            closing,
-            number,
-            amount,
-        })
+    /// Its installments less its refunds, and what those credit.
+    ///
+    /// # Errors
+    ///
+    /// [`MoneyError`] when a refund has another currency.
+    pub fn billed(&self, history: &CycleHistory) -> Result<Billed, MoneyError> {
+        self.charge.billed(history)
     }
 
     /// Where and what.
@@ -137,27 +120,32 @@ impl Purchase {
 }
 
 /// A purchase still without its detail.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PurchaseDraft {
     expense: PurchaseId,
-    date: CalendarDate,
-    charge: Charge,
+    charge: Billable,
 }
 
 impl PurchaseDraft {
     /// The same billed in `plan`.
     #[must_use]
-    pub const fn in_installments(mut self, plan: InstallmentPlan) -> Self {
-        self.charge.plan = plan;
+    pub fn in_installments(mut self, plan: InstallmentPlan) -> Self {
+        self.charge = self.charge.in_installments(plan);
+        self
+    }
+
+    /// The same refunded by `refunds`.
+    #[must_use]
+    pub fn refunded(mut self, refunds: Vec<Refunding>) -> Self {
+        self.charge = self.charge.refunded(refunds);
         self
     }
 
     /// The purchase with `detail`.
     #[must_use]
-    pub const fn with(self, detail: PurchaseDetail) -> Purchase {
+    pub fn with(self, detail: PurchaseDetail) -> Purchase {
         Purchase {
             expense: self.expense,
-            date: self.date,
             charge: self.charge,
             detail,
         }
@@ -173,6 +161,18 @@ pub struct Installment {
 }
 
 impl Installment {
+    pub(super) const fn new(
+        closing: CalendarDate,
+        number: InstallmentCount,
+        amount: Money,
+    ) -> Self {
+        Self {
+            closing,
+            number,
+            amount,
+        }
+    }
+
     /// The closing date of the statement it is on.
     #[must_use]
     pub const fn closing(&self) -> CalendarDate {

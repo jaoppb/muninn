@@ -24,7 +24,7 @@ pub use neighbours::Neighbours;
 pub use page::{Page, PageQuery, PageSize};
 pub use ports::{CardChange, Cards, Spending, SpendingQuery};
 pub use sheet::{StatementDates, StatementLines, StatementSummary, StatementView};
-pub use statement_purchase::StatementPurchase;
+pub use statement_purchase::{StatementPurchase, StatementRefund};
 pub use statements::{
     StatementBook, StatementDetail, StatementPage, StatementQuery, StatementTarget,
 };
