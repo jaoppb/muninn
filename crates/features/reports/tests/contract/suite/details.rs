@@ -4,6 +4,7 @@ use muninn_cards::events::{DueDate, LedgerEvent, PaymentId};
 use muninn_core::Uuid;
 use muninn_core::money::{InstallmentCount, InstallmentPlan};
 use muninn_reports::domain::{Method, MonthReport, Section};
+use muninn_shared::store::read_models::Selection;
 
 use super::scene::{Scene, brl, cards, left_by_tag, methods, scene, spent_by_tag};
 use super::support::{Outcome, World, both, opening};
@@ -193,7 +194,23 @@ async fn each_statement_bills_its_part(world: World) -> Outcome<()> {
     Ok(())
 }
 
+async fn rebuilt_the_same(world: World) -> Outcome<()> {
+    let scene = scene(world).await?;
+    carried_once(&scene).await?;
+    let before = scene.march().await?;
+    if let World::Sqlite(store) = &scene.person.world {
+        store.rebuild(&Selection::All).await?;
+    }
+    assert_eq!(scene.march().await?, before);
+    Ok(())
+}
+
 #[test]
 fn each_installment_is_on_its_own_statement() {
     both(|world| Box::pin(each_statement_bills_its_part(world)));
+}
+
+#[test]
+fn a_rebuild_gives_the_same_blocks() {
+    both(|world| Box::pin(rebuilt_the_same(world)));
 }
