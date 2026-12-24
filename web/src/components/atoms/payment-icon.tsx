@@ -1,11 +1,18 @@
 // The Figma `Payment icon`: fixed per method, always beside the method's written name.
-import { ArrowLeftRight, Banknote, Barcode, type LucideIcon, WalletCards } from "lucide-preact";
+import {
+  ArrowLeftRight,
+  Banknote,
+  Barcode,
+  CreditCard,
+  type LucideIcon,
+  WalletCards,
+} from "lucide-preact";
 import type { VNode } from "preact";
 import type { Schemas } from "../../api/client.ts";
 
-type Method = Schemas["PaymentMethodBody"]["type"];
+type Method = Schemas["PaymentMethodBody"]["type"] | "credit_card";
 
-const drawings: Readonly<Record<Exclude<Method, "pix">, LucideIcon>> = {
+const drawings: Readonly<Record<Exclude<Method, "pix" | "credit_card">, LucideIcon>> = {
   boleto: Barcode,
   debit: WalletCards,
   cash: Banknote,
@@ -26,7 +33,7 @@ function PaymentIcon({ method }: { method: Method }): VNode {
       />
     );
   }
-  const Drawing = drawings[method];
+  const Drawing = method === "credit_card" ? CreditCard : drawings[method];
   return <Drawing aria-hidden="true" class="size-6 shrink-0" />;
 }
 

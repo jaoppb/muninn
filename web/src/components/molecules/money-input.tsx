@@ -11,6 +11,8 @@ interface Props {
   value: Money | undefined;
   // `undefined` while the text is not an amount; the text stays for the person to fix.
   onChange: (value: Money | undefined) => void;
+  // What was typed, to tell an empty field from a wrong one.
+  onText?: (text: string) => void;
   error?: string | undefined;
   disabled?: boolean;
   // Takes the focus when its dialog opens.
@@ -18,7 +20,7 @@ interface Props {
 }
 
 function MoneyInput(props: Props): VNode {
-  const { label, currency, value, onChange, error, disabled = false, initialFocus } = props;
+  const { label, currency, value, onChange, onText, error, disabled = false, initialFocus } = props;
   const { locale } = useI18n();
   const [text, setText] = useTypedText(value?.minorUnits, locale, {
     parse: (typed, language) => parseMoney(typed, language, currency)?.minorUnits,
@@ -39,6 +41,7 @@ function MoneyInput(props: Props): VNode {
             disabled={disabled}
             onInput={(event): void => {
               setText(event.currentTarget.value);
+              onText?.(event.currentTarget.value);
               onChange(parseMoney(event.currentTarget.value, locale, currency));
             }}
             onBlur={(): void => {

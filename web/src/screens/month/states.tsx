@@ -13,7 +13,7 @@ const narrowRows = 3;
 
 function Rows({ class: extra }: { class: string }): VNode {
   return (
-    <div class={`${card} flex-col gap-3 ${extra}`}>
+    <div class={`${card} flex-col gap-3 bg-bg-surface ${extra}`}>
       {rows.map((row, index) => (
         <div key={row} class={index < narrowRows ? "" : "hidden md:block"}>
           <SkeletonRow />
@@ -30,6 +30,17 @@ function Skeletons(): VNode {
         <SkeletonCard />
         <SkeletonCard />
         <SkeletonCard />
+      </div>
+      <div class="grid gap-3 lg:grid-cols-3">
+        <Rows class="flex" />
+        <Rows class="hidden md:flex" />
+        <Rows class="hidden md:flex" />
+      </div>
+      <div class="h-11 w-58 rounded-md bg-bg-subtle motion-safe:animate-pulse" />
+      <div class="grid gap-3 lg:grid-cols-3">
+        <Rows class="flex" />
+        <Rows class="hidden md:flex" />
+        <Rows class="hidden md:flex" />
       </div>
       <div class="grid gap-3 md:grid-cols-2">
         <Rows class="flex" />

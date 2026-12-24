@@ -14,6 +14,8 @@ interface Preferences {
   theme?: Theme;
   // The bank account of the last saved entry.
   account?: string;
+  // The card of the last expense on a card.
+  card?: string;
   methods?: Methods;
 }
 
@@ -53,6 +55,9 @@ function parse(text: string): Preferences {
   }
   if ("account" in value && typeof value.account === "string") {
     preferences.account = value.account;
+  }
+  if ("card" in value && typeof value.card === "string") {
+    preferences.card = value.card;
   }
   if ("methods" in value) {
     preferences.methods = methodsOf(value.methods);

@@ -1,0 +1,128 @@
+/* The faces of the Figma `Credit card`. They are the banks' own colours, the same in both themes,
+   so they are not theme tokens. */
+.card-face {
+  --ink: #ffffff;
+  --mark: var(--ink);
+  --mark-back: none;
+  --edge: transparent;
+  --fill: #3e3e43;
+  color: var(--ink);
+  background: var(--fill);
+  border: 1px solid var(--edge);
+}
+
+.card-face[data-face="none"] {
+  --ink: #c6c6c3;
+  --fill: #29292d;
+  --edge: #67676c;
+  border-style: dashed;
+}
+
+.card-face[data-face="nubank"] {
+  --fill: linear-gradient(135deg, #4a1a86, #7d2bc9);
+}
+
+.card-face[data-face="croma"] {
+  --ink: #3f1378;
+  --fill: #e4e4e6;
+}
+
+.card-face[data-face="ultravioleta"] {
+  --mark: #d9cbea;
+  --fill: linear-gradient(135deg, #230f3e 10%, #6b2f8f);
+  --edge: #69567d;
+}
+
+.card-face[data-face="itau"] {
+  --ink: #000066;
+  --mark-back: #ffffff;
+  --fill: #ff5500;
+}
+
+.card-face[data-face="uniclass"] {
+  --fill: #0033a0;
+}
+
+.card-face[data-face="personnalite"] {
+  --fill: repeating-linear-gradient(90deg, #0b1545 0 0.5rem, #1a2457 0.5rem 0.5625rem);
+  --edge: #373c52;
+}
+
+.card-face[data-face="the-one"] {
+  --ink: #e6c98a;
+  --fill: repeating-radial-gradient(
+      circle at 0 50%,
+      transparent 0 1.9rem,
+      #2b2a28 1.9rem 1.96rem,
+      transparent 1.96rem 2rem
+    )
+    #12110f;
+  --edge: #3b3b3b;
+}
+
+.card-face[data-face="inter"] {
+  --ink: #3b1c00;
+  --mark: #ffffff;
+  --fill: #ff8200;
+}
+
+.card-face[data-face="inter-platinum"] {
+  --fill: #66666b;
+}
+
+.card-face[data-face="inter-prime"] {
+  --fill: linear-gradient(135deg, #0a0d14, #151f2d);
+  --edge: #373940;
+}
+
+.card-face[data-face="inter-win"] {
+  --fill: linear-gradient(135deg, #071f3c, #0d2e52);
+  --edge: #334861;
+}
+
+.card-face[data-face="bradesco-neo"] {
+  --fill: linear-gradient(135deg, #d4213d 10%, #4a3f94);
+}
+
+.card-face[data-face="bradesco-like"] {
+  --fill: linear-gradient(135deg, #5e2a78 10%, #d9213f);
+}
+
+.card-face[data-face="bradesco-prime"] {
+  --fill: #4a4a4d;
+}
+
+.card-face[data-face="bradesco-black"] {
+  --fill: #0a0a0b;
+  --edge: #4e4e4f;
+}
+
+.card-face[data-face="ourocard"] {
+  --ink: #1f2a6b;
+  --mark: #465eff;
+  --fill: #f4e600;
+}
+
+.card-face[data-face="ourocard-gold"] {
+  --ink: #4a3a14;
+  --mark: #a17c2c;
+  --fill: #f1e3c6;
+}
+
+.card-face[data-face="ourocard-platinum"] {
+  --ink: #14181b;
+  --mark: #f1e3b0;
+  --fill: #8d9ca4;
+}
+
+.card-face[data-face="ourocard-black"] {
+  --ink: #e6d29a;
+  --fill: #262522;
+  --edge: #353431;
+}
+
+.card-face[data-face="flash"] {
+  --ink: #2a0a18;
+  --mark: #ffffff;
+  --fill: #fe2b8f;
+}

@@ -3,6 +3,7 @@
 @import "@fontsource-variable/familjen-grotesk";
 @import "./tokens.css";
 @import "./raven-loader.css";
+@import "./card-faces.css";
 
 @layer base {
   body {

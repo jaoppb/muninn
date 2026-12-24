@@ -1,14 +1,14 @@
 // The filters of the entries list, kept in the address with the names of the entries API.
 import { addDays, addMonths, monthOf, today } from "../../i18n/date.ts";
 import { sectionPaths } from "../../session/destination.ts";
-import { expenseMethods } from "../entry/method.ts";
+import { recordedMethods } from "../entry/method.ts";
 
 type Kind = "expense" | "income";
 type Tab = "entries" | "transfers";
 // `none` stands for the entries that record no method.
-type MethodAsked = (typeof expenseMethods)[number] | "none";
+type MethodAsked = (typeof recordedMethods)[number] | "none";
 
-const askable: readonly MethodAsked[] = [...expenseMethods, "none"];
+const askable: readonly MethodAsked[] = [...recordedMethods, "none"];
 
 interface Filters {
   // Which list: the transfers have no kind and no method.

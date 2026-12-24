@@ -124,6 +124,7 @@ States are drawn where they can happen.
 | Cards | default, loading, empty, error, empty statement, statement closed, partly paid, carried balance, archived card |
 | Card dialogs | add, bank picker, new bank, edit, field error, archive confirm |
 | Statement | pay, pay part, pay error, change due date |
+| Statement payments | list, carried, row menu, void confirm, void with a carry, void submitting, void refused, voided toast |
 | Tags (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast, user menu; new tag, rename and change icon dialogs |
 | Places and Sources (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast; new, rename and change icon dialogs |
 | Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error, one card selected, nothing due, no card yet |
@@ -420,6 +421,21 @@ The loading frames (`35:1110`, `35:1197`) hold a skeleton for the v0.2.0 blocks 
 | change due date | `140:29400` | `140:29513` |
 | add card, bank picker | `140:30096` | `140:30267` |
 | new bank | `140:30395` | `140:30583` |
+
+#### Statement payments frames (section `187:34378`)
+
+The payments of a statement, listed below its purchases, and voiding one (#42). A statement with no payment has no list (the statement closed frames); loading and error are the statement's own.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| payments, partly paid | `187:34379` | `187:34767` |
+| payments, carried | `187:35137` | `187:35525` |
+| row menu | `187:35895` | `187:36291` |
+| void confirm | `187:36669` | `187:37078` |
+| void confirm, carried | `187:37095` | `187:37500` |
+| void submitting | `187:37517` | `187:37926` |
+| void refused, next statement paid | `187:37943` | `187:38356` |
+| voided toast | `187:38377` | `187:38770` |
 
 ### Organize (page `145:8`)
 

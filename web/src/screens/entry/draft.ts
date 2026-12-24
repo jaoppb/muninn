@@ -3,6 +3,7 @@ import { useRef, useState } from "preact/hooks";
 import { today } from "../../i18n/date.ts";
 import type { Methods } from "../../preferences/store.ts";
 import type { Account } from "../accounts/requests.ts";
+import type { Card } from "../cards/requests.ts";
 import { accountIdOf, type Item } from "../entries/requests.ts";
 import { type Method, methodsFor } from "./method.ts";
 
@@ -15,6 +16,9 @@ interface Draft {
   date: string | undefined;
   // The person's own choice; without one the account is preselected. A transfer leaves it.
   accountId: string | undefined;
+  // Of an expense on a card: the card, and in how many installments.
+  cardId: string | undefined;
+  installments: number;
   // Where a transfer goes.
   toId: string | undefined;
   // The person's own choice; without one a new entry preselects the last one of its kind.
@@ -29,7 +33,17 @@ interface Draft {
 }
 
 type FieldName =
-  "amount" | "date" | "account" | "to" | "method" | "due" | "place" | "source" | "tags" | "note";
+  | "amount"
+  | "date"
+  | "account"
+  | "card"
+  | "to"
+  | "method"
+  | "due"
+  | "place"
+  | "source"
+  | "tags"
+  | "note";
 
 type Errors = Partial<Record<FieldName, string>>;
 
@@ -37,6 +51,7 @@ type Problem =
   | "error.invalid_amount"
   | "account.date_invalid"
   | "entry.account_required"
+  | "entry.card_required"
   | "entry.method_required"
   | "entry.place_required"
   | "entry.source_required";
@@ -46,6 +61,7 @@ type Problems = Partial<Record<FieldName, Problem>>;
 // What the last saved entry used.
 interface Remembered {
   readonly account?: string | undefined;
+  readonly card?: string | undefined;
   readonly methods?: Methods | undefined;
 }
 
@@ -53,6 +69,7 @@ interface Remembered {
 interface Chosen {
   readonly account: Account | undefined;
   readonly to: Account | undefined;
+  readonly card: Card | undefined;
   readonly method: Method | undefined;
 }
 
@@ -61,6 +78,7 @@ const cleared = {
   minorUnits: undefined,
   dueDate: undefined,
   dueText: "",
+  installments: 1,
   placeId: undefined,
   sourceId: undefined,
   tagIds: [],
@@ -68,7 +86,12 @@ const cleared = {
 };
 
 function blank(kind: Kind): Draft {
-  const unchosen = { accountId: undefined, toId: undefined, method: undefined };
+  const unchosen = {
+    accountId: undefined,
+    cardId: undefined,
+    toId: undefined,
+    method: undefined,
+  };
   return { kind, date: today(), ...unchosen, ...cleared };
 }
 
@@ -88,9 +111,12 @@ function payers(kind: Kind, accounts: readonly Account[]): readonly Account[] {
 }
 
 // The chosen one, else the preferred one, else the only one there is.
-function among(accounts: readonly Account[], wanted: string | undefined): Account | undefined {
-  const found = accounts.find((account) => account.id === wanted);
-  return found ?? (accounts.length === 1 ? accounts[0] : undefined);
+function among<One extends { id: string }>(
+  items: readonly One[],
+  wanted: string | undefined,
+): One | undefined {
+  const found = items.find((item) => item.id === wanted);
+  return found ?? (items.length === 1 ? items[0] : undefined);
 }
 
 // Amending an entry that records no method leaves the choice to the person.
@@ -107,16 +133,22 @@ function methodOf(draft: Draft, remembered: Remembered | undefined): Method | un
   return allowed.find((method) => method === last) ?? "pix";
 }
 
+// What can pay.
+interface Payers {
+  readonly accounts: readonly Account[];
+  readonly cards: readonly Card[];
+}
+
 // `remembered` is `undefined` when an entry is amended: nothing is chosen for it.
-function chosenOf(
-  draft: Draft,
-  accounts: readonly Account[],
-  remembered: Remembered | undefined,
-): Chosen {
+function chosenOf(draft: Draft, payable: Payers, remembered: Remembered | undefined): Chosen {
+  const { accounts, cards } = payable;
+  const method = methodOf(draft, remembered);
   const account = among(payers(draft.kind, accounts), draft.accountId ?? remembered?.account);
   const to =
     draft.kind === "transfer" ? among(destinations(accounts, account), draft.toId) : undefined;
-  return { account, to, method: methodOf(draft, remembered) };
+  const card =
+    method === "credit_card" ? among(cards, draft.cardId ?? remembered?.card) : undefined;
+  return { account, to, method, card };
 }
 
 // What only an expense or an income can lack.
@@ -145,7 +177,11 @@ function problemsOf(draft: Draft, chosen: Chosen): Problems {
   if (draft.date === undefined) {
     found.date = "account.date_invalid";
   }
-  if (chosen.account === undefined) {
+  if (chosen.method === "credit_card") {
+    if (chosen.card === undefined) {
+      found.card = "entry.card_required";
+    }
+  } else if (chosen.account === undefined) {
     found.account = "entry.account_required";
   }
   if (draft.kind === "transfer" && chosen.to === undefined) {
@@ -160,8 +196,13 @@ function detailsOf(entry: Item) {
     return { toId: entry.destinationAccountId };
   }
   const { method } = entry;
+  const paid = entry.kind === "expense" ? entry.paidFrom : undefined;
+  const onCard =
+    paid?.type === "credit_card"
+      ? { method: "credit_card" as const, cardId: paid.cardId, installments: paid.installments }
+      : { method: method?.type };
   return {
-    method: method?.type,
+    ...onCard,
     dueDate: method?.type === "boleto" ? (method.dueDate ?? undefined) : undefined,
     placeId: entry.kind === "expense" ? entry.placeId : undefined,
     sourceId: entry.kind === "income" ? entry.sourceId : undefined,

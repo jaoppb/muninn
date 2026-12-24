@@ -1,4 +1,5 @@
 import type { Translation } from "../message.ts";
+import { cardsPtBr } from "./cards-pt-br.ts";
 import type { en } from "./en.ts";
 import { errorsPtBr } from "./errors-pt-br.ts";
 import { iconsPtBr } from "./icons-pt-br.ts";
@@ -8,6 +9,7 @@ const ptBr = {
   ...iconsPtBr,
   ...errorsPtBr,
   ...organizePtBr,
+  ...cardsPtBr,
   brand: "Muninn",
   "common.close": "Fechar",
   "common.loading": "Carregando…",
@@ -76,7 +78,7 @@ const ptBr = {
   "entry.what": "Local ou fonte",
   "entry.account": "Conta",
   "entry.amount": "Valor",
-  "entry.voided": "Estornado",
+  "entry.voided": "Anulado",
   "entry.title": "Novo lançamento",
   "entry.kind": "Tipo de lançamento",
   "entry.expense": "Despesa",
@@ -120,13 +122,13 @@ const ptBr = {
   "transfers.no_match_title": "Nenhuma transferência encontrada",
   "transfers.error_title": "Não foi possível carregar suas transferências",
   "transfers.amend_title": "Corrigir transferência",
-  "transfers.void_title": "Estornar transferência",
+  "transfers.void_title": "Anular transferência",
   "transfers.void_body":
-    "Estornar esta transferência de {amount}? Ela continua no histórico e os dois saldos são restaurados. Esta ação não pode ser desfeita.",
+    "Anular esta transferência de {amount}? Ela continua no histórico e os dois saldos são restaurados. Esta ação não pode ser desfeita.",
   "transfers.changed": "Esta transferência mudou em outro lugar. Confira e tente de novo.",
-  "transfers.voided_elsewhere": "Esta transferência foi estornada em outro lugar.",
+  "transfers.voided_elsewhere": "Esta transferência foi anulada em outro lugar.",
   "transfers.amended_toast": "Transferência corrigida",
-  "transfers.voided_toast": "Transferência estornada",
+  "transfers.voided_toast": "Transferência anulada",
   "entry.load_failed": "Não foi possível carregar o formulário. Verifique sua conexão.",
   "month.by_tag": "Por etiqueta",
   "month.by_account": "Por conta",
@@ -153,7 +155,7 @@ const ptBr = {
   "entries.tag": "Etiqueta",
   "entries.all_accounts": "Todas",
   "entries.all_tags": "Todas",
-  "entries.show_voided": "Mostrar estornados",
+  "entries.show_voided": "Mostrar anulados",
   "entries.method": "Forma",
   "entries.all_methods": "Todas",
   "entries.methods_selected": {
@@ -172,17 +174,17 @@ const ptBr = {
   "entries.error_title": "Não foi possível carregar seus lançamentos",
   "entries.amend": "Corrigir",
   "entries.amend_title": "Corrigir lançamento",
-  "entries.void": "Estornar",
-  "entries.void_title": "Estornar lançamento",
-  "entries.voiding": "Estornando…",
+  "entries.void": "Anular",
+  "entries.void_title": "Anular lançamento",
+  "entries.voiding": "Anulando…",
   "entries.void_expense":
-    "Estornar esta despesa em {name}? Ela continua no histórico e o saldo da conta é restaurado. Esta ação não pode ser desfeita.",
+    "Anular esta despesa em {name}? Ela continua no histórico e o saldo da conta é restaurado. Esta ação não pode ser desfeita.",
   "entries.void_income":
-    "Estornar esta receita de {name}? Ela continua no histórico e o saldo da conta é restaurado. Esta ação não pode ser desfeita.",
+    "Anular esta receita de {name}? Ela continua no histórico e o saldo da conta é restaurado. Esta ação não pode ser desfeita.",
   "entries.changed": "Este lançamento mudou em outro lugar. Confira e tente de novo.",
-  "entries.voided_elsewhere": "Este lançamento foi estornado em outro lugar.",
+  "entries.voided_elsewhere": "Este lançamento foi anulado em outro lugar.",
   "entries.amended_toast": "Lançamento corrigido",
-  "entries.voided_toast": "Lançamento estornado",
+  "entries.voided_toast": "Lançamento anulado",
   "entries.credit_card": "Cartão de crédito",
   "entries.accounts_selected": {
     one: "{count} conta",

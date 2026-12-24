@@ -66,7 +66,11 @@ function VoidDialog(props: Props): VNode {
     if (entry.kind === "transfer") {
       return t("transfers.void_body", { amount: formatMoney(entry.value, locale) });
     }
-    return t(entry.kind === "expense" ? "entries.void_expense" : "entries.void_income", { name });
+    if (entry.kind === "income") {
+      return t("entries.void_income", { name });
+    }
+    const onCard = entry.paidFrom.type === "credit_card";
+    return t(onCard ? "entries.void_card_expense" : "entries.void_expense", { name });
   };
   return (
     <Dialog

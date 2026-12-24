@@ -10,6 +10,7 @@ interface InputOptions {
   disabled?: boolean;
   required?: boolean;
   maxLength?: number;
+  inputMode?: "numeric";
   // Where the focus starts in a dialog.
   "data-initial-focus"?: "true";
 }

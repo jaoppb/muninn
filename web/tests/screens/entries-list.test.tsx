@@ -78,7 +78,7 @@ describe("an expense charged on a card", () => {
     statementClosingDate: "2027-01-10",
   });
 
-  it("is named as such and can be voided but not amended", async () => {
+  it("is named as such and can be amended and voided", async () => {
     show({ "GET /entries": listed([carded]) });
 
     await screen.findByText("Padaria Central");
@@ -87,7 +87,7 @@ describe("an expense charged on a card", () => {
     expect(screen.getAllByRole("listitem")[0]?.querySelector('[data-icon="card"]')).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Actions for Padaria Central" }));
     expect(screen.getByRole("menuitem", { name: "Void" })).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "Amend" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: "Amend" })).toBeTruthy();
   });
 });
 

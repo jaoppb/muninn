@@ -51,7 +51,7 @@ function Menu({ actions, onDone }: { actions: readonly Action[]; onDone: () => v
           type="button"
           role="menuitem"
           tabIndex={-1}
-          class="cursor-pointer rounded-sm p-2 text-left text-body text-text-primary outline-none hover:bg-bg-subtle focus-visible:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-accent-graphic"
+          class="cursor-pointer rounded-sm p-2 text-left text-body text-text-primary outline-none hover:bg-bg-subtle focus-visible:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-accent-graphic focus-visible:outline-solid"
           onClick={(): void => {
             onDone();
             action.onSelect();

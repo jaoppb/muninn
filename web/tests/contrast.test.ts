@@ -23,6 +23,7 @@ const text: [string, string[]][] = [
   ["danger-solid", surfaces],
   ["money-income", surfaces],
   ["money-expense", surfaces],
+  ["money-income", ["success-subtle"]],
 ];
 
 // The item tints: the glyph and the chip text on their own fill, and the check of a swatch.

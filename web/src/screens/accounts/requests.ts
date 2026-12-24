@@ -44,12 +44,20 @@ function createBank(api: Api, body: NewBank): Promise<Outcome<Bank>> {
 }
 
 // What an account is drawn with: its own icon, else its bank's. `null` is the kind's default.
-function shownIcon({ icon, bank }: Account): Account["icon"] {
+interface Looks {
+  readonly icon: Account["icon"];
+  readonly color: Account["color"];
+}
+
+// An account or a card: its own look, over its bank's.
+type Banked = Looks & { readonly bank: Looks };
+
+function shownIcon({ icon, bank }: Banked): Account["icon"] {
   return icon ?? bank.icon;
 }
 
 // Its own color; without one, a borrowed bank icon keeps the bank's.
-function shownColor({ icon, color, bank }: Account): Account["color"] {
+function shownColor({ icon, color, bank }: Banked): Account["color"] {
   return color ?? (icon === null ? bank.color : null);
 }
 

@@ -70,6 +70,27 @@ interface Transfer {
   voided?: boolean;
 }
 
+// What a card is drawn with.
+interface CardLook {
+  // The catalogue key of the bank; `null` for one that is not in it.
+  known: string | null | undefined;
+  // `undefined` before a bank is chosen.
+  bank: string | undefined;
+  product: { key: string; name: string } | undefined;
+  // The card's own icon and color, else its bank's.
+  icon: IconKey | null | undefined;
+  color: ColorKey | null | undefined;
+}
+
+// A card face with what is written on it.
+interface FilledCard extends CardLook {
+  name: string;
+  lastFour: string | undefined;
+  limit: Money | undefined;
+  closingDay: number | undefined;
+  dueDay: number | undefined;
+}
+
 // What a control needs to be named and described by its field.
 interface ControlProps {
   id: string;
@@ -88,4 +109,16 @@ interface Refusal {
   ) => Promise<Refusal | undefined>;
 }
 
-export type { Action, ControlProps, Entry, IconOption, Option, Refusal, Segment, Tag, Transfer };
+export type {
+  Action,
+  CardLook,
+  ControlProps,
+  Entry,
+  FilledCard,
+  IconOption,
+  Option,
+  Refusal,
+  Segment,
+  Tag,
+  Transfer,
+};

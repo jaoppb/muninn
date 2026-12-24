@@ -1,8 +1,10 @@
 // @vitest-environment node
+
 import { describe, expect, it } from "vitest";
 import { catalogProblems, readRepository, type Sources } from "../scripts/i18n/check.ts";
 import { glossaryTerms } from "../scripts/i18n/glossary.ts";
 import { drawnIcons } from "../scripts/i18n/icons.ts";
+import { catalogs } from "../src/i18n/catalogs/all.ts";
 import { en } from "../src/i18n/catalogs/en.ts";
 import { ptBr } from "../src/i18n/catalogs/pt-br.ts";
 import type { Catalog } from "../src/i18n/message.ts";
@@ -23,6 +25,8 @@ function withMessage(english: string, portuguese: string): string[] {
     ptBr: { ...ptBr, sample: portuguese },
   });
 }
+
+const refundWord = /estorn/iu;
 
 describe("the catalog check", () => {
   it("passes on the committed catalogs", () => {
@@ -90,5 +94,19 @@ describe("the icon check", () => {
     });
 
     expect(problems).toEqual([`${key}: missing in en`, `${key}: missing in pt-BR`]);
+  });
+});
+
+// "Estorno" only ever means a card refund in Portuguese.
+describe("voiding in Portuguese", () => {
+  it("is always anular", () => {
+    const said = Object.entries(catalogs["pt-BR"])
+      // The server's refusals about refunds rightly say "estorno".
+      .filter(([key]) => key.includes("void") && !key.startsWith("error."))
+      .map(([key, message]) => `${key}: ${JSON.stringify(message)}`);
+
+    expect(said.length).toBeGreaterThan(0);
+    expect(said.filter((one) => refundWord.test(one))).toEqual([]);
+    expect(catalogs["pt-BR"]["entry.voided"]).toBe("Anulado");
   });
 });

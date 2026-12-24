@@ -10,7 +10,7 @@ import { type Account, shownColor, shownIcon } from "../accounts/requests.ts";
 import { destinations, payers } from "./draft.ts";
 import { methodsFor } from "./method.ts";
 import type { EntryForm } from "./use-entry-form.ts";
-import { waiting } from "./waiting.ts";
+import { fixed, waiting } from "./waiting.ts";
 
 function Method({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
@@ -31,7 +31,7 @@ function Method({ state }: { state: EntryForm }): VNode {
         draft.change(() => ({ method: allowed.find((type) => type === value) }))
       }
       error={problems.errors.method}
-      disabled={waiting(state)}
+      disabled={fixed(state)}
     />
   );
 }
@@ -96,8 +96,41 @@ function AccountSelect({ state, accounts, chosen, ...props }: AccountProps): VNo
   );
 }
 
-// The account of an expense or income.
+// The card of an expense on a card. With none, the field says where to add one.
+function PaidWithCard({ state }: { state: EntryForm }): VNode {
+  const { t } = useI18n();
+  const { draft, lists, problems, card } = state;
+  const { status, cards } = lists.lists;
+  const none = status === "ready" && cards.length === 0;
+  const options: IconOption[] = cards.map((one) => ({
+    value: one.id,
+    label: one.name,
+    icon: <ItemIcon kind="card" icon={shownIcon(one)} color={shownColor(one)} size="cell" />,
+  }));
+  return (
+    <IconSelect
+      label={t("entry.paid_with")}
+      group={t("nav.cards")}
+      options={options}
+      value={card?.id ?? ""}
+      onChange={(cardId): void => draft.change(() => ({ cardId }))}
+      error={none ? t("entry.no_card") : problems.errors.card}
+      // With no card it looks as drawn, not dimmed; there is just nothing to open.
+      disabled={status !== "ready" || fixed(state)}
+    />
+  );
+}
+
+// The account of an expense or income, or the card of an expense.
 function PaidWith({ state }: { state: EntryForm }): VNode {
+  return state.method === "credit_card" ? (
+    <PaidWithCard state={state} />
+  ) : (
+    <PaidWithAccount state={state} />
+  );
+}
+
+function PaidWithAccount({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
   const { draft, lists, problems, account } = state;
   const expense = draft.draft.kind === "expense";

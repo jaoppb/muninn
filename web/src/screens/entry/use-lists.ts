@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import type { Api } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
 import { type Account, listAccounts } from "../accounts/requests.ts";
+import { type Card, listCards } from "../cards/requests.ts";
 import { type Catalog, type Item, newestItems, readItem } from "../items/requests.ts";
 
 // Newest first: what a picker offers before anything is typed, then what was asked for by id.
@@ -11,9 +12,10 @@ type Catalogs = Record<Catalog, readonly Item[]>;
 interface Lists extends Catalogs {
   readonly status: "loading" | "failed" | "ready";
   readonly accounts: readonly Account[];
+  readonly cards: readonly Card[];
 }
 
-const nothing = { accounts: [], places: [], sources: [], tags: [] };
+const nothing = { accounts: [], cards: [], places: [], sources: [], tags: [] };
 
 // The ids an amended entry already has: offered even when archived.
 type Kept = ReadonlySet<string>;
@@ -44,13 +46,14 @@ async function fetchCatalog(
 async function fetchLists(api: Api, chosen: Chosen, kept: Kept): Promise<Lists | undefined> {
   const ids = chosen();
   const wanted = (catalog: Catalog) => [...new Set(ids[catalog])];
-  const [accounts, places, sources, tags] = await Promise.all([
+  const [accounts, cards, places, sources, tags] = await Promise.all([
     listAccounts(api),
+    listCards(api),
     fetchCatalog(api, "places", wanted("places")),
     fetchCatalog(api, "sources", wanted("sources")),
     fetchCatalog(api, "tags", wanted("tags")),
   ]);
-  if (!(accounts.ok && places && sources && tags)) {
+  if (!(accounts.ok && cards.ok && places && sources && tags)) {
     return;
   }
   const offered = <One extends { id: string; archivedAt: string | null }>(items: One[]): One[] =>
@@ -58,6 +61,7 @@ async function fetchLists(api: Api, chosen: Chosen, kept: Kept): Promise<Lists |
   return {
     status: "ready",
     accounts: offered(accounts.data),
+    cards: offered(cards.data),
     places: offered(places),
     sources: offered(sources),
     tags: offered(tags),

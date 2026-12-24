@@ -8,7 +8,7 @@ import type { Option } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { addMonths, formatShortMonth, formatTypedDate, monthOf } from "../../i18n/date.ts";
 import { shownColor, shownIcon } from "../accounts/requests.ts";
-import { expenseMethods } from "../entry/method.ts";
+import { recordedMethods } from "../entry/method.ts";
 import { currentMonth, type Filters, periodOf, withPeriod } from "./filters.ts";
 import type { Names } from "./use-names.ts";
 
@@ -126,7 +126,7 @@ function KindSelect({ filters, onChange }: Props): VNode {
 
 function Methods({ filters, onChange }: Props): VNode {
   const { t } = useI18n();
-  const asked = [...expenseMethods, "none" as const];
+  const asked = [...recordedMethods, "none" as const];
   return (
     <MultiChoice
       label={t("entries.method")}

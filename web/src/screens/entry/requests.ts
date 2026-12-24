@@ -21,11 +21,6 @@ interface Page {
 
 const pageSize = 100;
 
-// The form's values as an expense names what paid it: always an account here (#42 adds cards).
-function paidByAccount<Posting extends { accountId: string }>({ accountId, ...rest }: Posting) {
-  return { ...rest, paidFrom: { type: "account" as const, accountId } };
-}
-
 // Every one, archived ones included: the caller decides what to offer.
 async function listNamed(api: Api, catalog: Catalog, cursor?: string): Promise<Outcome<Listed[]>> {
   const after = cursor === undefined ? {} : { cursor };
@@ -73,7 +68,6 @@ export {
   type Catalog,
   type Listed,
   listNamed,
-  paidByAccount,
   registerExpense,
   registerIncome,
   registerTransfer,

@@ -7,7 +7,7 @@ import { SegmentedToggle } from "../../components/molecules/segmented-toggle.tsx
 import { card } from "../../components/shared/classes.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { entriesHref } from "./links.ts";
-import type { Currency } from "./requests.ts";
+import type { Currency, Reading } from "./requests.ts";
 
 type Kind = "expense" | "income";
 
@@ -15,6 +15,19 @@ interface Props {
   section: Currency;
   month: string;
   accountIds: readonly string[];
+  reading: Reading;
+}
+
+// What left the accounts has one amount per tag, of expenses only.
+function sidesLeft(section: Currency) {
+  const { tags = [], untagged } = section.leftAccounts ?? {};
+  const rows = tags
+    .filter((tag) => tag.amount.minorUnits > 0)
+    .map((tag) => ({ tag, amount: tag.amount }))
+    .sort((one, other) => other.amount.minorUnits - one.amount.minorUnits);
+  const rest = untagged ?? { minorUnits: 0, currency: section.currency };
+  const largest = Math.max(rest.minorUnits, ...rows.map(({ amount }) => amount.minorUnits));
+  return { tags: rows, untagged: rest, largest };
 }
 
 // The rows with something on the chosen side, largest first; the untagged one comes last.
@@ -29,9 +42,10 @@ function sides(section: Currency, kind: Kind) {
   return { tags, untagged, largest };
 }
 
-function Rows({ section, month, accountIds, kind }: Props & { kind: Kind }): VNode {
+function Rows({ section, month, accountIds, kind, reading }: Props & { kind: Kind }): VNode {
   const { t } = useI18n();
-  const { tags, untagged, largest } = sides(section, kind);
+  const left = reading === "left" && kind === "expense";
+  const { tags, untagged, largest } = left ? sidesLeft(section) : sides(section, kind);
   return (
     <ul class="flex flex-col gap-3">
       {tags.map(({ tag, amount }) => (
@@ -42,7 +56,8 @@ function Rows({ section, month, accountIds, kind }: Props & { kind: Kind }): VNo
             note={tag.archivedAt === null ? undefined : t("month.tag_archived")}
             amount={amount}
             share={amount.minorUnits / largest}
-            href={entriesHref(month, { kind, tagId: tag.id, accountIds })}
+            // The entries list reads by purchase date: it would not add up to this.
+            {...(left ? {} : { href: entriesHref(month, { kind, tagId: tag.id, accountIds }) })}
           />
         </li>
       ))}

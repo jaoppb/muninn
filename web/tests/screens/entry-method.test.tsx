@@ -48,7 +48,14 @@ describe("the payment method of a new entry", () => {
     await add();
 
     expect(method().value).toBe("pix");
-    expect(offered("Payment method")).toEqual(["Pix", "boleto", "Debit", "Cash", "TED"]);
+    expect(offered("Payment method")).toEqual([
+      "Pix",
+      "boleto",
+      "Debit",
+      "Cash",
+      "TED",
+      "Credit card",
+    ]);
     fireEvent.click(inDialog().getByRole("radio", { name: "Income" }));
     expect(offered("Payment method")).toEqual(["Pix", "boleto", "Cash", "TED"]);
   });
