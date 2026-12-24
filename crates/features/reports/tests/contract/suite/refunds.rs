@@ -6,7 +6,7 @@ use muninn_core::money::InstallmentRefund;
 use muninn_entries::events::{RefundEvent, RefundId};
 use muninn_reports::domain::{MonthReport, Section};
 
-use super::scene::{Scene, brl, cards, scene, spent_by_tag};
+use super::scene::{Scene, brl, cards, left_by_tag, scene, spent_by_tag};
 use super::scene_refunds::refunded;
 use super::support::{Outcome, World, both};
 
@@ -140,6 +140,33 @@ async fn a_negative_statement_passes_its_credit_to_the_next(world: World) -> Out
     let found = totals_due(&scene, months).await?;
     assert_eq!(found, [vec![], vec![], vec![200]]);
     Ok(())
+}
+
+/// What left the accounts by each of the first two tags, paying a statement that holds a
+/// purchase of each, the first wholly refunded.
+async fn left_after_paying(scene: &Scene) -> Outcome<[Option<i64>; 2]> {
+    let [first, second, _] = scene.tags;
+    let (entry, _) = scene.bought((100, "2026-03-05", 1), &[first]).await?;
+    scene.bought((100, "2026-03-06", 1), &[second]).await?;
+    scene
+        .refund(entry, (100, "2026-03-07", InstallmentRefund::Credit))
+        .await?;
+    let dates = ("2026-03-10", "2026-03-12");
+    scene.settles(dates, (100, None)).await?;
+    let report = section_of(scene, "2026-03").await?;
+    let march = brl(&report)?;
+    Ok([first, second].map(|tag| left_by_tag(march, tag)))
+}
+
+async fn a_payment_counts_no_refunded_purchase(world: World) -> Outcome<()> {
+    let scene = scene(world).await?;
+    assert_eq!(left_after_paying(&scene).await?, [None, Some(100)]);
+    Ok(())
+}
+
+#[test]
+fn a_statement_payment_is_not_divided_over_what_was_refunded() {
+    both(|world| Box::pin(a_payment_counts_no_refunded_purchase(world)));
 }
 
 #[test]
