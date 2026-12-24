@@ -176,7 +176,7 @@ describe("filtering by payment method", () => {
     const { sent } = show();
     await screen.findByText("Padaria Central");
 
-    fireEvent.click(screen.getByRole("button", { name: "Method: All methods" }));
+    fireEvent.click(screen.getByRole("button", { name: "Method: All" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Pix" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "No method" }));
 
