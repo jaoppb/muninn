@@ -17,14 +17,14 @@ use super::support::{Outcome, ensure, run};
 /// 1000 in `count` installments on `date`, on the card.
 fn split(holder: Carded, count: u16, date: &str) -> Outcome<EntryDetails<ExpenseKind>> {
     let details = charged(holder, 1_000, date)?;
-    Ok(in_parts(&details, count)?)
+    in_parts(&details, count)
 }
 
 fn in_parts(details: &EntryDetails<ExpenseKind>, count: u16) -> Outcome<EntryDetails<ExpenseKind>> {
     let count = InstallmentCount::new(count).ok_or("bad count")?;
     let posting = details
         .posting()
-        .in_installments(InstallmentPlan::of(count));
+        .in_installments(InstallmentPlan::over(count));
     Ok(EntryDetails::new(posting, details.description().clone()))
 }
 

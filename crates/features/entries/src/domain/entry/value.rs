@@ -128,19 +128,13 @@ impl Posting {
     /// nothing.
     #[must_use]
     pub fn cancelled_after(&self, kept: InstallmentCount) -> Option<Self> {
-        let (billed, plan) = self.plan.cut_after(self.amount.money(), kept)?;
-        let amount = Amount::new(billed).ok()?;
+        let left = self.plan.cut_after(self.amount.money(), kept)?;
+        let (amount, plan) = (Amount::new(left.billed()).ok()?, left.plan());
         Some(Self {
             amount,
             plan,
             ..*self
         })
-    }
-
-    /// Whether `other` asks for what this one charges, a cancellation aside.
-    fn restates(&self, other: &Self) -> bool {
-        let same = self.amount == other.amount && self.date == other.date;
-        same && self.source == other.source && self.plan.count() == other.plan.count()
     }
 
     /// How much.
@@ -160,6 +154,17 @@ impl Posting {
     pub const fn paid_from(&self) -> PaidFrom {
         self.source
     }
+}
+
+/// `old` when it has cancelled installments and `asked` is what it charges, else `asked`.
+fn restated(asked: Posting, old: Posting) -> Posting {
+    let cancelled = old.plan.cancelled_after().is_some();
+    let money = asked.amount == old.amount && asked.date == old.date;
+    let held = asked.source == old.source && asked.plan.count() == old.plan.count();
+    if cancelled && money && held {
+        return old;
+    }
+    asked
 }
 
 /// Everything a person says about an entry.
@@ -193,22 +198,19 @@ impl<K: EntryKind> EntryDetails<K> {
     /// [`Inconsistency`].
     pub fn consistent(self) -> Result<Self, Inconsistency> {
         let carded = self.posting.paid_from().card().is_some();
-        if carded && self.description.method().is_some() {
-            return Err(Inconsistency::Method);
-        }
+        let methodical = self.description.method().is_some();
         let split = self.posting.plan().count() > InstallmentCount::ONE;
-        (carded || !split)
-            .then_some(self)
-            .ok_or(Inconsistency::Installments)
+        match (carded, methodical, split) {
+            (true, true, _) => Err(Inconsistency::Method),
+            (false, _, true) => Err(Inconsistency::Installments),
+            _ => Ok(self),
+        }
     }
 
     /// These with the cancelled installments of `old`, when they restate what it charges.
     #[must_use]
     pub fn keeping_cancellation(mut self, old: &Self) -> Self {
-        let cancelled = old.posting.plan().cancelled_after().is_some();
-        if cancelled && self.posting.restates(&old.posting) {
-            self.posting = old.posting;
-        }
+        self.posting = restated(self.posting, old.posting);
         self
     }
 

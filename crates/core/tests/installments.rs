@@ -7,12 +7,13 @@ const fn brl(minor_units: i64) -> Money {
     Money::new(minor_units, Currency::BRL)
 }
 
+/// `value` installments, one when it is out of range.
 fn count(value: u16) -> InstallmentCount {
-    InstallmentCount::new(value).unwrap()
+    InstallmentCount::new(value).unwrap_or(InstallmentCount::ONE)
 }
 
 fn plan(value: u16) -> InstallmentPlan {
-    InstallmentPlan::of(count(value))
+    InstallmentPlan::over(count(value))
 }
 
 fn minor(parts: &[Money]) -> Vec<i64> {
@@ -32,7 +33,8 @@ proptest! {
     fn a_cut_plan_keeps_the_first_parts(total in 24_i64..=1_000_000, parts in 2_u16..=24, keep in 1_u16..=23) {
         prop_assume!(keep < parts);
         let whole = plan(parts).parts(brl(total));
-        let (billed, cut) = plan(parts).cut_after(brl(total), count(keep)).unwrap();
+        let left = plan(parts).cut_after(brl(total), count(keep)).unwrap();
+        let (billed, cut) = (left.billed(), left.plan());
         let kept: Vec<Money> = whole.iter().take(usize::from(keep)).copied().collect();
         let sum = kept.iter().try_fold(brl(0), |sum, part| sum.checked_add(*part));
         prop_assert_eq!(sum, Ok(billed));
@@ -62,7 +64,8 @@ fn a_plan_fits_only_an_amount_that_gives_every_part_a_minor_unit() {
 #[test]
 fn a_cut_keeps_at_least_one_part_and_less_than_all() {
     assert!(plan(3).cut_after(brl(300), count(3)).is_none());
-    let (billed, cut) = plan(3).cut_after(brl(300), count(2)).unwrap();
+    let left = plan(3).cut_after(brl(300), count(2)).unwrap();
+    let (billed, cut) = (left.billed(), left.plan());
     assert_eq!(billed, brl(200));
     assert_eq!(cut.cancelled_after(), Some(count(2)));
     assert_eq!(cut.count(), count(3));

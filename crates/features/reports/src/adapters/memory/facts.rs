@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use muninn_cards::events::CreditCardId;
+use muninn_core::Uuid;
 use muninn_core::money::{Currency, Money, MoneyError};
 
 use super::Held;
@@ -191,24 +193,29 @@ fn tags_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<Tag> {
     tags.collect()
 }
 
+/// The installments of one purchase due in the month.
+fn due_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<DueCharge> {
+    let carded = posted.card();
+    let found = carded.and_then(|carded| {
+        let card_id = CreditCardId::from(Uuid::from(carded.card()));
+        let found = held.moves.cards.get(&card_id);
+        let found = found.filter(|card| card.owner() == query.owner())?;
+        Some((carded.card(), found.days().due_in(posted, query.month())))
+    });
+    let Some((card, parts)) = found else {
+        return Vec::new();
+    };
+    let tags = tags_of(held, query, posted);
+    let charge = |part| DueCharge::new(card, part, tags.clone());
+    parts.into_iter().map(charge).collect()
+}
+
 /// The card installments of the owner due in the month.
 fn due(held: &Held, query: MonthQuery) -> Vec<DueCharge> {
-    let charges = owned(held, query).flat_map(|posted| {
-        let Some(carded) = posted.card() else {
-            return Vec::new();
-        };
-        let found = held.cards.get(&muninn_cards::events::CreditCardId::from(
-            muninn_core::Uuid::from(carded.card),
-        ));
-        let found = found.filter(|card| card.owner == query.owner());
-        let parts = found.map(|card| card.days.due_in(posted, query.month()));
-        let tags = tags_of(held, query, posted);
-        let parts = parts.into_iter().flatten();
-        parts
-            .map(|part| DueCharge::new(carded.card, part, tags.clone()))
-            .collect::<Vec<_>>()
-    });
-    charges.collect()
+    let owned = owned(held, query);
+    owned
+        .flat_map(|posted| due_of(held, query, posted))
+        .collect()
 }
 
 pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, PortError> {

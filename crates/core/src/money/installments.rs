@@ -7,6 +7,10 @@ use super::Money;
 /// The most installments a purchase has.
 const MOST: u16 = 24;
 
+fn checked(sum: Money, part: Money) -> Option<Money> {
+    sum.checked_add(part).ok()
+}
+
 /// A number of installments, from 1 to 24.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct InstallmentCount(NonZeroU16);
@@ -37,6 +41,27 @@ struct Cut {
     total: Money,
 }
 
+/// What a purchase bills, and in which installments.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Billing {
+    billed: Money,
+    plan: InstallmentPlan,
+}
+
+impl Billing {
+    /// The amount billed.
+    #[must_use]
+    pub const fn billed(self) -> Money {
+        self.billed
+    }
+
+    /// Its installments.
+    #[must_use]
+    pub const fn plan(self) -> InstallmentPlan {
+        self.plan
+    }
+}
+
 /// The installments of a purchase. The amount of a purchase is what is billed: all of it, or,
 /// after a cancellation, the parts that stayed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,14 +72,14 @@ pub struct InstallmentPlan {
 
 impl Default for InstallmentPlan {
     fn default() -> Self {
-        Self::of(InstallmentCount::ONE)
+        Self::over(InstallmentCount::ONE)
     }
 }
 
 impl InstallmentPlan {
     /// `count` installments, none cancelled.
     #[must_use]
-    pub const fn of(count: InstallmentCount) -> Self {
+    pub const fn over(count: InstallmentCount) -> Self {
         Self { count, cut: None }
     }
 
@@ -108,17 +133,15 @@ impl InstallmentPlan {
         self.total(billed).minor_units() >= i64::from(self.count.get())
     }
 
-    /// The amount billed and the plan once only the first `kept` installments stay. `None` unless
+    /// What is billed once only the first `kept` installments stay. `None` unless
     /// that cancels something, or when the sum is out of range.
     #[must_use]
-    pub fn cut_after(self, billed: Money, kept: InstallmentCount) -> Option<(Money, Self)> {
-        if kept >= self.billed_count() {
-            return None;
-        }
+    pub fn cut_after(self, billed: Money, kept: InstallmentCount) -> Option<Billing> {
+        (kept < self.billed_count()).then_some(())?;
         let zero = Money::new(0, billed.currency());
         let mut stay = self.parts(billed).into_iter().take(usize::from(kept.get()));
-        let left = stay.try_fold(zero, |sum, part| sum.checked_add(part).ok())?;
+        let left = stay.try_fold(zero, checked)?;
         let plan = Self::cancelled(self.count, kept, self.total(billed))?;
-        Some((left, plan))
+        Some(Billing { billed: left, plan })
     }
 }

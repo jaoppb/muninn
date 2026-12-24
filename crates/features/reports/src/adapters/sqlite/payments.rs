@@ -1,6 +1,6 @@
 //! The statement payment rows.
 
-use muninn_cards::events::LedgerEvent;
+use muninn_cards::events::{LedgerEvent, Payment};
 use muninn_core::event_store::Cause;
 use muninn_shared::store::events::StreamPosition;
 use rusqlite::{Transaction, params};
@@ -18,6 +18,25 @@ const DUE: &str = "INSERT INTO reports_card_due_dates (card_id, closing, owner_i
 const VOID: &str = "UPDATE reports_card_payments SET voided = 1
      WHERE card_id = ?1 AND payment_id = ?2";
 
+fn record(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    payment: &Payment,
+) -> Result<(), Cause> {
+    let posted = paid(payment);
+    let row = params![
+        stream.stream_id().to_string(),
+        payment.payment_id().to_string(),
+        stream.owner().to_string(),
+        posted.account().map(|account| account.to_string()),
+        posted.signed().minor_units(),
+        posted.signed().currency().code(),
+        posted.date().to_string(),
+    ];
+    transaction.execute(PUT, row)?;
+    Ok(())
+}
+
 pub(super) fn apply(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
@@ -25,19 +44,7 @@ pub(super) fn apply(
 ) -> Result<(), Cause> {
     let card_id = stream.stream_id().to_string();
     match event {
-        LedgerEvent::PaymentRecorded(payment) => {
-            let posted = paid(payment);
-            let row = params![
-                card_id,
-                payment.payment_id().to_string(),
-                stream.owner().to_string(),
-                posted.account().map(|account| account.to_string()),
-                posted.signed().minor_units(),
-                posted.signed().currency().code(),
-                posted.date().to_string(),
-            ];
-            transaction.execute(PUT, row)?;
-        }
+        LedgerEvent::PaymentRecorded(payment) => record(transaction, stream, payment)?,
         LedgerEvent::PaymentVoided(payment_id) => {
             transaction.execute(VOID, [card_id, payment_id.to_string()])?;
         }

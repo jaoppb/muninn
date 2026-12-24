@@ -79,7 +79,8 @@ pub(super) struct InstallmentResource {
     /// From 1.
     number: u16,
     /// The number the purchase was made in.
-    of: u16,
+    #[serde(rename = "of")]
+    total: u16,
 }
 
 /// The installment of a purchase that is on a statement.
@@ -118,7 +119,7 @@ impl From<&StatementPurchase> for PurchaseResource {
             detail: PurchaseAbout {
                 installment: InstallmentResource {
                     number: installment.number().get(),
-                    of: purchase.plan().count().get(),
+                    total: purchase.plan().count().get(),
                 },
                 place_id: detail.place().to_string(),
                 note: detail.note().map(|note| note.as_str().to_owned()),

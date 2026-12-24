@@ -152,7 +152,7 @@ fn carded_in(installments: u16) -> Outcome<EntryDetails<ExpenseKind>> {
     let card: CardId = typed("d1")?;
     let count = InstallmentCount::new(installments).ok_or("bad count")?;
     let posting = Posting::new(posting.amount(), posting.date(), card);
-    let posting = posting.in_installments(InstallmentPlan::of(count));
+    let posting = posting.in_installments(InstallmentPlan::over(count));
     Ok(EntryDetails::new(posting, plain.description().clone()))
 }
 

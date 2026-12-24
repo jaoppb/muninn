@@ -3505,7 +3505,7 @@
     },
     "/expenses": {
       "post": {
-        "summary": "Register an expense. One paid from an account lowers its balance; one charged on a card\nuses its limit and lands on the statement open on its date.",
+        "summary": "Register an expense. One paid from an account lowers its balance; one charged on a card\nuses its limit at once and lands on the statement open on its date, its installments on that\none and the next ones.",
         "operationId": "register_expense",
         "requestBody": {
           "content": {
@@ -3833,7 +3833,7 @@
     },
     "/expenses/{id}/void": {
       "post": {
-        "summary": "Void an expense: the balance or limit is restored and the expense takes no change. There is\nno way back. One on a closed card statement cannot be voided.",
+        "summary": "Void an expense: the balance or limit is restored and the expense takes no change. There is\nno way back. A card purchase keeps the installments on closed statements and loses the others;\none wholly on closed statements cannot be voided.",
         "operationId": "void_expense",
         "parameters": [
           {
@@ -9640,6 +9640,28 @@
         ],
         "description": "An income."
       },
+      "InstallmentResource": {
+        "type": "object",
+        "description": "Which installment of how many.",
+        "required": [
+          "number",
+          "of"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "description": "From 1.",
+            "minimum": 0
+          },
+          "of": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The number the purchase was made in.",
+            "minimum": 0
+          }
+        }
+      },
       "LabelsInput": {
         "type": "object",
         "description": "What a card is called, as sent.",
@@ -9819,7 +9841,8 @@
           {
             "type": "object",
             "required": [
-              "accounts"
+              "accounts",
+              "cardDue"
             ],
             "properties": {
               "accounts": {
@@ -9828,11 +9851,101 @@
                   "$ref": "#/components/schemas/MonthAccount"
                 },
                 "description": "Newest first."
+              },
+              "cardDue": {
+                "$ref": "#/components/schemas/MonthDue"
               }
             }
           }
         ],
         "description": "The month in one currency."
+      },
+      "MonthDue": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthDueByTag"
+          },
+          {
+            "type": "object",
+            "required": [
+              "total",
+              "cards"
+            ],
+            "properties": {
+              "cards": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthDueCard"
+                },
+                "description": "Newest card first."
+              },
+              "total": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
+          }
+        ],
+        "description": "The card installments on statements due in the month, those of earlier purchases included,\nwithout carried amounts or interest. It is in no other total and moves no balance."
+      },
+      "MonthDueByTag": {
+        "type": "object",
+        "description": "The same installments by tag.",
+        "required": [
+          "tags",
+          "untagged",
+          "tagsOverlap"
+        ],
+        "properties": {
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthDueTag"
+            },
+            "description": "Newest tag first."
+          },
+          "tagsOverlap": {
+            "type": "boolean",
+            "description": "Some purchase has several tags and counts in each."
+          },
+          "untagged": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          }
+        }
+      },
+      "MonthDueCard": {
+        "type": "object",
+        "description": "What one card charges on statements due in the month.",
+        "required": [
+          "id",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "MonthDueTag": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MonthLabel"
+          },
+          {
+            "type": "object",
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "$ref": "#/components/schemas/MoneyAmount"
+              }
+            }
+          }
+        ],
+        "description": "What the purchases with one tag charge on statements due in the month."
       },
       "MonthLabel": {
         "type": "object",
@@ -10066,11 +10179,28 @@
             "type": "object",
             "required": [
               "cardId",
+              "installments",
+              "cancelledAfter",
               "type"
             ],
             "properties": {
+              "cancelledAfter": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32",
+                "description": "The installments that stayed after the rest were cancelled, `null` without that. The\nvalue is then what they add up to.",
+                "minimum": 0
+              },
               "cardId": {
                 "type": "string"
+              },
+              "installments": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The number of installments the purchase was made in.",
+                "minimum": 0
               },
               "type": {
                 "type": "string",
@@ -10114,6 +10244,13 @@
             "properties": {
               "cardId": {
                 "type": "string"
+              },
+              "installments": {
+                "type": "integer",
+                "format": "int32",
+                "description": "How many consecutive statements the purchase is split over, 1 to 24; 1 when absent.",
+                "maximum": 24,
+                "minimum": 1
               },
               "type": {
                 "type": "string",
@@ -10527,10 +10664,14 @@
         "type": "object",
         "description": "Where a purchase was made and what was said about it.",
         "required": [
+          "installment",
           "placeId",
           "tagIds"
         ],
         "properties": {
+          "installment": {
+            "$ref": "#/components/schemas/InstallmentResource"
+          },
           "note": {
             "type": [
               "string",
@@ -10562,10 +10703,12 @@
             ],
             "properties": {
               "amount": {
-                "$ref": "#/components/schemas/MoneyAmount"
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "What this installment adds to the statement."
               },
               "date": {
-                "type": "string"
+                "type": "string",
+                "description": "The day of the purchase."
               },
               "id": {
                 "type": "string",
@@ -10574,7 +10717,7 @@
             }
           }
         ],
-        "description": "A purchase on a statement."
+        "description": "The installment of a purchase that is on a statement."
       },
       "RegisterBody": {
         "allOf": [

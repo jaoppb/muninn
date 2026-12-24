@@ -6,10 +6,10 @@ use muninn_core::calendar::CalendarDate;
 use muninn_core::event_store::StreamVersion;
 use muninn_core::money::{Currency, Money};
 
-use super::{CardRefusal, LedgerStream, PortError};
+use super::statement_purchase::on_statement;
+use super::{CardRefusal, LedgerStream, PortError, StatementPurchase};
 use crate::domain::{
-    Balance, Bought, CardProfile, CycleHistory, Installment, Payment, Purchase, Statement,
-    StatementStatus,
+    Balance, Bought, CardProfile, CycleHistory, Payment, Purchase, Statement, StatementStatus,
 };
 
 /// When a statement closed or closes, and when it is due.
@@ -66,27 +66,6 @@ struct Purchases(Vec<Purchase>);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Payments(Vec<Payment>);
-
-/// The installment of a purchase that is on one statement.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StatementPurchase {
-    purchase: Purchase,
-    installment: Installment,
-}
-
-impl StatementPurchase {
-    /// The purchase.
-    #[must_use]
-    pub const fn purchase(&self) -> &Purchase {
-        &self.purchase
-    }
-
-    /// Which of its installments, and what it adds to the statement.
-    #[must_use]
-    pub const fn installment(&self) -> Installment {
-        self.installment
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Lined(Vec<StatementPurchase>);
@@ -192,15 +171,7 @@ impl Sheet {
 
     fn bought(&self, closing: CalendarDate) -> impl Iterator<Item = StatementPurchase> {
         let every = self.purchases.0.iter();
-        every.filter_map(move |purchase| {
-            let mut installments = purchase.installments(&self.history);
-            let installment = installments.find(|found| found.closing() == closing)?;
-            let purchase = purchase.clone();
-            Some(StatementPurchase {
-                purchase,
-                installment,
-            })
-        })
+        every.filter_map(move |purchase| on_statement(purchase, &self.history, closing))
     }
 
     fn total(&self, closing: CalendarDate) -> Result<Money, CardRefusal> {

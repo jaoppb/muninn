@@ -50,7 +50,7 @@ fn count(row: &Row<'_>, column: usize) -> rusqlite::Result<InstallmentCount> {
 fn plan(row: &Row<'_>, billed: Money) -> rusqlite::Result<InstallmentPlan> {
     let installments = count(row, 15)?;
     if row.get::<_, Option<u16>>(16)?.is_none() {
-        return Ok(InstallmentPlan::of(installments));
+        return Ok(InstallmentPlan::over(installments));
     }
     let total = Money::new(row.get(17)?, billed.currency());
     let plan = InstallmentPlan::cancelled(installments, count(row, 16)?, total);

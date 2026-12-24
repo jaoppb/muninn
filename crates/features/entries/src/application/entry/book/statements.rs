@@ -66,6 +66,16 @@ async fn open<C: CardStandings, K: EntryKind>(
     (!closed).then_some(()).ok_or(EntryRefusal::StatementClosed)
 }
 
+/// The closing date of the statement of `purchase`, `None` unless it has closed.
+async fn closing_if_closed<C: CardStandings>(
+    cards: &C,
+    purchase: CardPurchase,
+) -> Result<Option<CalendarDate>, EntryRefusal> {
+    let found = cards.statement(purchase).await?;
+    let closed = found.filter(|found| found.is_closed());
+    Ok(closed.map(CardStatement::closing))
+}
+
 /// How many of the first installments of a card entry are on closed statements, 0 for one on an
 /// account.
 async fn closed_installments<C: CardStandings, K: EntryKind>(
@@ -77,16 +87,23 @@ async fn closed_installments<C: CardStandings, K: EntryKind>(
     let Some(card) = posting.paid_from().card() else {
         return Ok(0);
     };
-    let (mut date, mut closed) = (posting.date(), 0_u16);
-    while closed < posting.plan().billed_count().get() {
-        let purchase = CardPurchase::new(owner, card, date);
-        let found = cards.statement(purchase).await?;
-        let Some(found) = found.filter(|found| found.is_closed()) else {
-            break;
-        };
-        (date, closed) = (found.closing(), closed.saturating_add(1));
+    let billed = posting.plan().billed_count().get();
+    let (mut date, mut closed) = (Some(posting.date()), 0_u16);
+    while let Some(day) = date.filter(|_| closed < billed) {
+        let purchase = CardPurchase::new(owner, card, day);
+        date = closing_if_closed(cards, purchase).await?;
+        closed = closed.saturating_add(u16::from(date.is_some()));
     }
     Ok(closed)
+}
+
+/// The event that keeps only the first `closed` installments, refused when that is all of them.
+fn left_after<K: EntryKind>(
+    details: &EntryDetails<K>,
+    closed: InstallmentCount,
+) -> Result<EntryEvent<K>, EntryRefusal> {
+    let left = details.cancelled_after(closed).map(EntryEvent::Amended);
+    left.ok_or(EntryRefusal::StatementClosed)
 }
 
 async fn kept<C: CardStandings, K: EntryKind>(
@@ -142,10 +159,7 @@ where
         let void = entry.void()?;
         let details = entry.details();
         let closed = closed_installments(self.references.payers(), owner, details).await?;
-        let Some(closed) = InstallmentCount::new(closed) else {
-            return Ok(void);
-        };
-        let left = details.cancelled_after(closed).map(EntryEvent::Amended);
-        left.ok_or(EntryRefusal::StatementClosed)
+        let cut = InstallmentCount::new(closed).map(|closed| left_after(details, closed));
+        cut.unwrap_or(Ok(void))
     }
 }

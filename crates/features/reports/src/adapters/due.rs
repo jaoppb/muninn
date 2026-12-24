@@ -32,20 +32,16 @@ impl CardDays {
         set.or_else(|| history.due_after(closing))
     }
 
+    fn due_month(&self, history: &CycleHistory, closing: CalendarDate) -> Option<Month> {
+        self.due(history, closing).map(Month::containing)
+    }
+
     /// The installments of a card purchase that are due in `month`, as amounts above zero.
     pub(super) fn due_in(&self, purchase: &Posted, month: Month) -> Vec<Money> {
-        let Some(carded) = purchase.card() else {
-            return Vec::new();
-        };
-        let signed = purchase.signed();
-        let billed = Money::new(signed.minor_units().saturating_neg(), signed.currency());
         let history = CycleHistory::new(self.changes.clone());
-        let parts = carded.plan.parts(billed).into_iter();
+        let parts = purchase.installments().into_iter();
         let parts = parts.zip(history.closings_after(purchase.date()));
-        let due = parts.filter(|(_, closing)| {
-            let due = self.due(&history, *closing);
-            due.is_some_and(|due| Month::containing(due) == month)
-        });
+        let due = parts.filter(|(_, closing)| self.due_month(&history, *closing) == Some(month));
         due.map(|(part, _)| part).collect()
     }
 }

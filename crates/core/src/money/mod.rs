@@ -7,4 +7,4 @@ mod installments;
 
 pub use amount::{Money, MoneyError};
 pub use currency::{Currency, UnknownCurrency};
-pub use installments::{InstallmentCount, InstallmentPlan};
+pub use installments::{Billing, InstallmentCount, InstallmentPlan};

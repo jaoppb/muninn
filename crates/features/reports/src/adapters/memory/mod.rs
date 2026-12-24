@@ -1,20 +1,21 @@
 //! The in-memory fake of [`MonthViews`]: it keeps what the events said and adds it up on each
 //! query.
 
+mod cards;
 mod facts;
 
+pub use cards::Dated;
 use std::collections::HashMap;
 use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use muninn_accounts::events::{AccountDetails, AccountEvent, TransferEvent, TransferId};
-use muninn_cards::events::{CardEvent, CreditCardId, CycleChange, LedgerEvent, PaymentId};
-use muninn_core::calendar::CalendarDate;
+use muninn_cards::events::{CreditCardId, LedgerEvent, PaymentId};
 use muninn_core::ids::UserId;
 use muninn_entries::events::{CounterpartyId, EntryEvent, EntryId, EntryKind, ItemEvent};
 
-use super::changes::{EntryChange, Posted, entry_change, legs, opening, paid};
-use super::due::CardDays;
+use self::cards::{HeldCard, take_card, take_ledger};
+use super::changes::{EntryChange, Posted, entry_change, legs, opening};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
 
@@ -79,18 +80,12 @@ struct HeldPayment {
     posted: Posted,
 }
 
-/// A card's days, by its owner.
-#[derive(Debug)]
-struct HeldCard {
-    owner: UserId,
-    days: CardDays,
-}
-
-/// What moves a balance and no total. A voided one is gone.
+/// What moves a balance and no total, a voided one being gone, and the days of each card.
 #[derive(Debug, Default)]
 struct Moves {
     transfers: HashMap<TransferId, HeldTransfer>,
     payments: HashMap<PaymentRef, HeldPayment>,
+    cards: HashMap<CreditCardId, HeldCard>,
 }
 
 #[derive(Debug, Default)]
@@ -100,7 +95,6 @@ struct Held {
     /// A voided entry is gone.
     entries: HashMap<EntryRef, HeldEntry>,
     moves: Moves,
-    cards: HashMap<CreditCardId, HeldCard>,
 }
 
 /// Months in memory. Clones share them. It takes the events the other slices record.
@@ -184,52 +178,15 @@ fn take_transfer(held: &mut Held, stream: Stream<TransferId>, event: &TransferEv
         .insert(transfer_id, HeldTransfer { owner, legs });
 }
 
-fn take_ledger(held: &mut Held, stream: Stream<CreditCardId>, event: &LedgerEvent) {
-    let (card_id, owner) = (stream.id_in_slice, stream.owner);
-    let keyed = |payment_id| PaymentRef {
-        card_id,
-        payment_id,
-    };
-    match event {
-        LedgerEvent::PaymentRecorded(payment) => {
-            let posted = paid(payment);
-            let key = keyed(payment.payment_id());
-            held.moves
-                .payments
-                .insert(key, HeldPayment { owner, posted });
-        }
-        LedgerEvent::PaymentVoided(payment_id) => {
-            held.moves.payments.remove(&keyed(*payment_id));
-        }
-        LedgerEvent::DueDateChanged(change) => {
-            let found = held.cards.get_mut(&card_id);
-            let _ = found.map(|card| card.days.set_due(change.closing(), change.due()));
-        }
-    }
-}
-
-fn take_card(held: &mut Held, stream: Stream<CreditCardId>, change: (CalendarDate, &CardEvent)) {
-    let (set_on, event) = change;
-    let (CardEvent::Registered(details) | CardEvent::Edited(details)) = event else {
-        return;
-    };
-    let card = held.cards.entry(stream.id_in_slice);
-    let card = card.or_insert_with(|| HeldCard {
-        owner: stream.owner,
-        days: CardDays::default(),
-    });
-    card.days.change(CycleChange::new(set_on, details.cycle()));
-}
-
 impl MemoryMonths {
     /// Takes an event of a card's statements.
     pub fn ledger(&self, stream: Stream<CreditCardId>, event: &LedgerEvent) {
         take_ledger(&mut self.held(), stream, event);
     }
 
-    /// Takes an event of a card that happened on `day`.
-    pub fn card(&self, stream: Stream<CreditCardId>, day: CalendarDate, event: &CardEvent) {
-        take_card(&mut self.held(), stream, (day, event));
+    /// Takes an event of a card.
+    pub fn card(&self, stream: Stream<CreditCardId>, dated: Dated<'_>) {
+        take_card(&mut self.held(), stream, dated);
     }
 
     fn held(&self) -> MutexGuard<'_, Held> {

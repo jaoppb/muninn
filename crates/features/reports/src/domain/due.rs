@@ -2,7 +2,7 @@
 //! purchases dated in it. It changes no balance and no total.
 
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use muninn_core::money::{Currency, Money, MoneyError};
 use muninn_core::typed_id;
@@ -19,13 +19,18 @@ typed_id! {
 pub struct DueCharge {
     card: CardId,
     amount: Money,
-    tags: Vec<Tag>,
+    tags: ChargeTags,
 }
+
+/// The tags of the purchase an installment is of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ChargeTags(Vec<Tag>);
 
 impl DueCharge {
     /// `amount`, above zero, on `card`, of a purchase with `tags`.
     #[must_use]
     pub const fn new(card: CardId, amount: Money, tags: Vec<Tag>) -> Self {
+        let tags = ChargeTags(tags);
         Self { card, amount, tags }
     }
 
@@ -129,11 +134,9 @@ fn added<'charge>(
 }
 
 fn by_card(zero: Money, charges: &[&DueCharge]) -> Result<Vec<DueCard>, MoneyError> {
-    let cards: BTreeMap<Reverse<CardId>, ()> = charges
-        .iter()
-        .map(|charge| (Reverse(charge.card), ()))
-        .collect();
-    let summed = cards.into_keys().map(|Reverse(card)| {
+    let cards: BTreeSet<Reverse<CardId>> =
+        charges.iter().map(|charge| Reverse(charge.card)).collect();
+    let summed = cards.into_iter().map(|Reverse(card)| {
         let mine = charges.iter().copied().filter(|found| found.card == card);
         let amount = added(zero, mine)?;
         Ok(DueCard { card, amount })
@@ -142,11 +145,11 @@ fn by_card(zero: Money, charges: &[&DueCharge]) -> Result<Vec<DueCard>, MoneyErr
 }
 
 fn by_tag(zero: Money, charges: &[&DueCharge]) -> Result<DueByTag, MoneyError> {
-    let every = charges.iter().flat_map(|charge| charge.tags.iter());
+    let every = charges.iter().flat_map(|charge| charge.tags.0.iter());
     let tags: BTreeMap<Reverse<TagId>, &Tag> =
         every.map(|tag| (Reverse(tag.tag_id()), tag)).collect();
     let summed = tags.into_values().map(|tag| {
-        let holds = |found: &&DueCharge| found.tags.iter().any(|held| held == tag);
+        let holds = |found: &&DueCharge| found.tags.0.iter().any(|held| held == tag);
         let amount = added(zero, charges.iter().copied().filter(holds))?;
         let tag = tag.clone();
         Ok(DueTag { tag, amount })
@@ -154,8 +157,8 @@ fn by_tag(zero: Money, charges: &[&DueCharge]) -> Result<DueByTag, MoneyError> {
     let untagged = charges
         .iter()
         .copied()
-        .filter(|found| found.tags.is_empty());
-    let shared = charges.iter().any(|found| found.tags.len() > 1);
+        .filter(|found| found.tags.0.is_empty());
+    let shared = charges.iter().any(|found| found.tags.0.len() > 1);
     Ok(DueByTag {
         tags: DueTags(summed.collect::<Result<_, MoneyError>>()?),
         untagged: added(zero, untagged)?,

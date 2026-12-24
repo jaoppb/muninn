@@ -190,19 +190,7 @@ fn month_balances_are_the_account_balances() {
 }
 
 fn march() -> Value {
-    json!({"month": "2026-03", "currencies": [{
-        "currency": "BRL", "income": brl(40), "expenses": brl(0), "net": brl(40),
-        "tags": [], "untagged": {"income": brl(40), "expenses": brl(0)}, "tagsOverlap": false,
-        "accounts": [{"id": ACCOUNT, "name": "BRL", "icon": null, "archived": false, "income": brl(40),
-            "expenses": brl(0), "start": brl(11_300), "end": brl(11_340)}]
-    }, {
-        "currency": "USD", "income": usd(0), "expenses": usd(25), "net": usd(-25),
-        "tags": [{"id": TAG, "name": "Food", "icon": null, "archived": false, "income": usd(0),
-            "expenses": usd(25)}],
-        "untagged": {"income": usd(0), "expenses": usd(0)}, "tagsOverlap": false,
-        "accounts": [{"id": DOLLARS, "name": "USD", "icon": null, "archived": false, "income": usd(0),
-            "expenses": usd(25), "start": usd(10_000), "end": usd(9_975)}]
-    }]})
+    serde_json::from_str(include_str!("fixtures/month.2026-03.json")).unwrap_or_default()
 }
 
 fn rebuild(directory: &Path) -> io::Result<Output> {

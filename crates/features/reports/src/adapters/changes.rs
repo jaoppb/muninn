@@ -12,8 +12,22 @@ use crate::domain::{AccountId, CardId, Opening, TagId};
 /// A purchase on a card and its installments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Carded {
-    pub(super) card: CardId,
-    pub(super) plan: InstallmentPlan,
+    card: CardId,
+    plan: InstallmentPlan,
+}
+
+impl Carded {
+    pub(super) const fn new(card: CardId, plan: InstallmentPlan) -> Self {
+        Self { card, plan }
+    }
+
+    pub(super) const fn card(self) -> CardId {
+        self.card
+    }
+
+    pub(super) const fn plan(self) -> InstallmentPlan {
+        self.plan
+    }
 }
 
 /// What a movement is on. A purchase on a card moves no account.
@@ -26,10 +40,9 @@ pub(super) enum Holder {
 fn holder(paid_from: PaidFrom, plan: InstallmentPlan) -> Holder {
     match paid_from {
         PaidFrom::Account(account) => Holder::Account(AccountId::from(Uuid::from(account))),
-        PaidFrom::CreditCard(card) => Holder::Card(Carded {
-            card: CardId::from(Uuid::from(card)),
-            plan,
-        }),
+        PaidFrom::CreditCard(card) => {
+            Holder::Card(Carded::new(CardId::from(Uuid::from(card)), plan))
+        }
     }
 }
 
@@ -79,6 +92,14 @@ impl Posted {
 
     pub(super) const fn date(&self) -> CalendarDate {
         self.date
+    }
+
+    /// The billed installments of a card purchase, as amounts above zero; none on an account.
+    pub(super) fn installments(&self) -> Vec<Money> {
+        let billed = self.signed.minor_units().saturating_neg();
+        let billed = Money::new(billed, self.signed.currency());
+        self.card()
+            .map_or_else(Vec::new, |carded| carded.plan().parts(billed))
     }
 
     pub(super) fn tags(&self) -> &[TagId] {

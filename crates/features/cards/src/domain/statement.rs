@@ -62,9 +62,8 @@ impl CycleHistory {
 
     /// The closing dates of the statement of `date` and of every one after it.
     pub fn closings_after(&self, date: CalendarDate) -> impl Iterator<Item = CalendarDate> {
-        std::iter::successors(self.closing_after(date), |closing| {
-            self.closing_after(*closing)
-        })
+        let next = |closing: &CalendarDate| self.closing_after(*closing);
+        std::iter::successors(self.closing_after(date), next)
     }
 
     /// Whether some statement of the card closes on `date`.

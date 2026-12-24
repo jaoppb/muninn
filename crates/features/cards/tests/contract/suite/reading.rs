@@ -6,7 +6,7 @@ use muninn_cards::application::{
 };
 
 use super::paying::{Accounts, CLOSED_MARCH, MARCH, account, date, pay, paying};
-use super::support::{Outcome, ensure, run, store};
+use super::support::{Outcome, Split, ensure, run, store};
 
 async fn the_most_used_account_is_suggested<R>(repository: R) -> Outcome<()>
 where
@@ -75,8 +75,8 @@ fn billed(found: &StatementDetail) -> (Vec<(i64, u16, u16)>, i64) {
     let lines = view.lines().purchases().iter().map(|line| {
         let installment = line.installment();
         let amount = installment.amount().minor_units();
-        let of = line.purchase().plan().count().get();
-        (amount, installment.number().get(), of)
+        let total = line.purchase().plan().count().get();
+        (amount, installment.number().get(), total)
     });
     (
         lines.collect(),
@@ -89,7 +89,11 @@ where
     R: Cards + AccountPayments + Clone,
 {
     let paying = paying(repository, Accounts::default()).await?;
-    paying.buy_in(MARCH, 100, 3)?;
+    let split = Split {
+        minor_units: 100,
+        count: 3,
+    };
+    paying.buy_in(MARCH, split)?;
     let first = billed(&paying.get(CLOSED_MARCH).await?);
     ensure!(first == (vec![(34, 1, 3)], 34), "first")?;
     let second = billed(&paying.get("2026-04-10").await?);
@@ -107,7 +111,11 @@ where
     R: Cards + AccountPayments + Clone,
 {
     let paying = paying(repository, Accounts::default()).await?;
-    paying.buy_in(MARCH, 300, 3)?;
+    let split = Split {
+        minor_units: 300,
+        count: 3,
+    };
+    paying.buy_in(MARCH, split)?;
     ensure!(
         paying.available().await? == 499_700,
         "the whole is not used"

@@ -30,6 +30,12 @@ const DUE_DATES: &str =
 
 type Days = HashMap<CardId, CardDays>;
 
+/// A purchase and the days of every card.
+struct Known<'read> {
+    days: &'read Days,
+    found: &'read Purchase,
+}
+
 /// A card purchase and which entry it is.
 struct Purchase {
     key: [String; 2],
@@ -53,7 +59,7 @@ fn count(row: &Row<'_>, column: usize) -> rusqlite::Result<InstallmentCount> {
 fn plan(row: &Row<'_>, billed: Money) -> rusqlite::Result<InstallmentPlan> {
     let installments = count(row, 6)?;
     if row.get::<_, Option<u16>>(7)?.is_none() {
-        return Ok(InstallmentPlan::of(installments));
+        return Ok(InstallmentPlan::over(installments));
     }
     let total = Money::new(row.get(8)?, billed.currency());
     let plan = InstallmentPlan::cancelled(installments, count(row, 7)?, total);
@@ -65,7 +71,7 @@ fn purchase(row: &Row<'_>) -> rusqlite::Result<Purchase> {
     let signed = Money::new(row.get(3)?, currency(row, 4)?);
     let billed = signed.checked_neg().map_err(|error| invalid(3, error))?;
     let plan = plan(row, billed)?;
-    let holder = Holder::Card(Carded { card, plan });
+    let holder = Holder::Card(Carded::new(card, plan));
     Ok(Purchase {
         key: [row.get(0)?, row.get(1)?],
         card,
@@ -115,25 +121,32 @@ fn purchases(connection: &Connection, query: MonthQuery) -> rusqlite::Result<Vec
     found.collect()
 }
 
+/// The installments of one purchase due in the month.
+fn due_of(
+    connection: &Connection,
+    query: MonthQuery,
+    Known { days, found }: Known<'_>,
+) -> rusqlite::Result<Vec<DueCharge>> {
+    let card = days.get(&found.card);
+    let parts = card.map(|card| card.due_in(&found.posted, query.month()));
+    let parts = parts.unwrap_or_default();
+    let tags = tags(connection, &query.owner().to_string(), &found.key)?;
+    let charge = |part| DueCharge::new(found.card, part, tags.clone());
+    Ok(parts.into_iter().map(charge).collect())
+}
+
 pub(super) fn of_month(
     connection: &Connection,
     query: MonthQuery,
 ) -> rusqlite::Result<Vec<DueCharge>> {
-    let owner = query.owner().to_string();
-    let days = days(connection, &owner)?;
+    let days = days(connection, &query.owner().to_string())?;
     let mut charges = Vec::new();
     for found in purchases(connection, query)? {
-        let card = days.get(&found.card);
-        let parts = card.map(|card| card.due_in(&found.posted, query.month()));
-        let parts = parts.unwrap_or_default();
-        if parts.is_empty() {
-            continue;
-        }
-        let tags = tags(connection, &owner, &found.key)?;
-        let due = parts
-            .into_iter()
-            .map(|part| DueCharge::new(found.card, part, tags.clone()));
-        charges.extend(due);
+        let known = Known {
+            days: &days,
+            found: &found,
+        };
+        charges.extend(due_of(connection, query, known)?);
     }
     Ok(charges)
 }

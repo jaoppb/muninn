@@ -3,6 +3,7 @@
 use std::marker::PhantomData;
 
 use muninn_core::event_store::Cause;
+use muninn_core::money::InstallmentCount;
 use muninn_shared::store::events::{
     EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
 };
@@ -11,7 +12,9 @@ use rusqlite::{Transaction, params};
 
 use super::SqliteEntryKind;
 use super::method::column;
-use crate::domain::{EntryDetails, EntryEvent, ExpenseKind, IncomeKind, PaymentMethod, SearchKey};
+use crate::domain::{
+    EntryDetails, EntryEvent, ExpenseKind, IncomeKind, PaymentMethod, Posting, SearchKey,
+};
 
 /// The read model of the entries of one kind.
 #[derive(Debug, Clone, Copy)]
@@ -60,12 +63,34 @@ fn tag<K: SqliteEntryKind>(
 
 const PUT: &str = "INSERT INTO entries_entries (entry_id, owner_id, kind, account_id,
          counterparty_id, minor_units, currency, date, note, voided, version, note_key, method,
-         method_due_date, card_id, installments, installments_kept, installments_total)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+         method_due_date, card_id)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11, ?12, ?13, ?14)
      ON CONFLICT (kind, entry_id) DO UPDATE SET account_id = ?4, counterparty_id = ?5,
          minor_units = ?6, currency = ?7, date = ?8, note = ?9, version = ?10, note_key = ?11,
-         method = ?12, method_due_date = ?13, card_id = ?14, installments = ?15,
-         installments_kept = ?16, installments_total = ?17";
+         method = ?12, method_due_date = ?13, card_id = ?14";
+
+const SPLIT: &str = "UPDATE entries_entries SET installments = ?1, installments_kept = ?2,
+         installments_total = ?3 WHERE kind = ?4 AND entry_id = ?5";
+
+/// Writes the installment columns of the row.
+fn split<K: SqliteEntryKind>(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    posting: &Posting,
+) -> Result<(), Cause> {
+    let plan = posting.plan();
+    let kept = plan.cancelled_after();
+    let total = kept.map(|_| plan.total(posting.amount().money()).minor_units());
+    let row = params![
+        plan.count().get(),
+        kept.map(InstallmentCount::get),
+        total,
+        K::KIND,
+        stream.stream_id().to_string(),
+    ];
+    transaction.execute(SPLIT, row)?;
+    Ok(())
+}
 
 /// Inserts the entry or replaces its values.
 fn put<K: SqliteEntryKind>(
@@ -80,9 +105,6 @@ fn put<K: SqliteEntryKind>(
     let note_key = note.and_then(SearchKey::parse);
     let method = description.method();
     let due_date = method.and_then(PaymentMethod::due_date);
-    let plan = posting.plan();
-    let kept = plan.cancelled_after();
-    let total = kept.map(|_| plan.total(money).minor_units());
     let row = params![
         stream.stream_id().to_string(),
         stream.owner().to_string(),
@@ -98,9 +120,6 @@ fn put<K: SqliteEntryKind>(
         method.map(|method| column(method.kind())),
         due_date.map(|date| date.to_string()),
         posting.paid_from().card().map(|found| found.to_string()),
-        plan.count().get(),
-        kept.map(muninn_core::money::InstallmentCount::get),
-        total,
     ];
     transaction.execute(PUT, row)?;
     tag(transaction, stream, details)
@@ -126,7 +145,8 @@ fn applied<K: SqliteEntryKind>(
         EntryEvent::Registered(details) | EntryEvent::Amended(details) => details,
         EntryEvent::Voided => return void::<K>(transaction, stream),
     };
-    put(transaction, stream, &details)
+    put(transaction, stream, &details)?;
+    split::<K>(transaction, stream, details.posting())
 }
 
 impl<K: SqliteEntryKind> ReadModel for EntriesReadModel<K> {

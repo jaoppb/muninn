@@ -23,29 +23,29 @@ fn uuid(text: &str) -> Result<Uuid, Cause> {
 
 /// The text columns of a counted entry. A card purchase has no account.
 struct Columns {
-    holder: (Option<String>, Option<String>),
+    account: Option<String>,
+    card: Option<String>,
     currency: String,
     date: String,
 }
 
 fn columns(row: &Row<'_>) -> rusqlite::Result<Columns> {
     Ok(Columns {
-        holder: (row.get(0)?, row.get(4)?),
+        account: row.get(0)?,
+        card: row.get(4)?,
         currency: row.get(2)?,
         date: row.get(3)?,
     })
 }
 
 /// What the row is on. The totals need no installments, so a card purchase reads as one.
-fn holder((account, card): &(Option<String>, Option<String>)) -> Result<Holder, Cause> {
-    if let Some(account) = account {
+fn holder(columns: &Columns) -> Result<Holder, Cause> {
+    if let Some(account) = &columns.account {
         return Ok(Holder::Account(AccountId::from(uuid(account)?)));
     }
-    let card = card.as_deref().ok_or("neither account nor card")?;
-    Ok(Holder::Card(Carded {
-        card: CardId::from(uuid(card)?),
-        plan: InstallmentPlan::default(),
-    }))
+    let card = columns.card.as_deref().ok_or("neither account nor card")?;
+    let card = CardId::from(uuid(card)?);
+    Ok(Holder::Card(Carded::new(card, InstallmentPlan::default())))
 }
 
 fn tags(transaction: &Transaction<'_>, target: &Target) -> Result<Vec<TagId>, Cause> {
@@ -71,16 +71,34 @@ fn counted(transaction: &Transaction<'_>, target: &Target) -> Result<Option<Post
         return Ok(None);
     };
     let signed = Money::new(signed, columns.currency.parse()?);
-    let posted = Posted::new(holder(&columns.holder)?, signed, columns.date.parse()?);
+    let posted = Posted::new(holder(&columns)?, signed, columns.date.parse()?);
     Ok(Some(posted.tagged(tags(transaction, target)?)))
 }
 
-fn store(transaction: &Transaction<'_>, target: &Target, posted: &Posted) -> Result<(), Cause> {
+const CHARGED: &str = "UPDATE reports_entries SET card_id = ?3, installments = ?4,
+         installments_kept = ?5, installments_total = ?6
+     WHERE kind = ?1 AND entry_id = ?2";
+
+/// Writes the card and the installments of the row, none on an account.
+fn charged(transaction: &Transaction<'_>, target: &Target, posted: &Posted) -> Result<(), Cause> {
     let carded = posted.card();
-    let plan = carded.map(|found| found.plan).unwrap_or_default();
+    let plan = carded.map_or_default(Carded::plan);
     let money = posted.signed();
     let billed = Money::new(money.minor_units().saturating_neg(), money.currency());
     let kept = plan.cancelled_after();
+    let row = params![
+        target.kind,
+        target.entry_id,
+        carded.map(|found| found.card().to_string()),
+        plan.count().get(),
+        kept.map(InstallmentCount::get),
+        kept.map(|_| plan.total(billed).minor_units()),
+    ];
+    transaction.execute(CHARGED, row)?;
+    Ok(())
+}
+
+fn store(transaction: &Transaction<'_>, target: &Target, posted: &Posted) -> Result<(), Cause> {
     let row = params![
         target.kind,
         target.entry_id,
@@ -89,21 +107,15 @@ fn store(transaction: &Transaction<'_>, target: &Target, posted: &Posted) -> Res
         posted.signed().minor_units(),
         posted.signed().currency().code(),
         posted.date().to_string(),
-        carded.map(|found| found.card.to_string()),
-        plan.count().get(),
-        kept.map(InstallmentCount::get),
-        kept.map(|_| plan.total(billed).minor_units()),
     ];
     transaction.execute(
         "INSERT INTO reports_entries (kind, entry_id, owner_id, account_id, signed_minor_units,
-             currency, date, voided, card_id, installments, installments_kept,
-             installments_total)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9, ?10, ?11)
+             currency, date, voided) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)
          ON CONFLICT (kind, entry_id) DO UPDATE SET account_id = ?4, signed_minor_units = ?5,
-             currency = ?6, date = ?7, card_id = ?8, installments = ?9, installments_kept = ?10,
-             installments_total = ?11",
+             currency = ?6, date = ?7",
         row,
     )?;
+    charged(transaction, target, posted)?;
     retag(transaction, target, posted.tags())
 }
 

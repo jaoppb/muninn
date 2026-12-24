@@ -8,9 +8,9 @@ use muninn_shared::http::{IconKey, MoneyAmount};
 use serde::{Serialize, Serializer};
 use utoipa::ToSchema;
 
+use super::due::MonthDue;
 use crate::domain::{
-    AccountRow, Balances, ByTag, Due, DueByTag, Label, MonthReport, Overlap, Section, Standing,
-    TagRow, Totals,
+    AccountRow, Balances, ByTag, Label, MonthReport, Overlap, Section, Standing, TagRow, Totals,
 };
 
 /// Income and expenses.
@@ -90,47 +90,6 @@ pub(super) struct MonthByTag {
     overlap: Overlap,
 }
 
-/// What one card charges on statements due in the month.
-#[derive(Serialize, ToSchema)]
-pub(super) struct MonthDueCard {
-    #[serde(rename = "id")]
-    card_id: String,
-    amount: MoneyAmount,
-}
-
-/// What the purchases with one tag charge on statements due in the month.
-#[derive(Serialize, ToSchema)]
-pub(super) struct MonthDueTag {
-    #[serde(flatten)]
-    label: MonthLabel,
-    amount: MoneyAmount,
-}
-
-/// The card installments on statements due in the month, those of earlier purchases included,
-/// without carried amounts or interest. It is in no other total and moves no balance.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct MonthDue {
-    total: MoneyAmount,
-    /// Newest card first.
-    cards: Vec<MonthDueCard>,
-    #[serde(flatten)]
-    by_tag: MonthDueByTag,
-}
-
-/// The same installments by tag.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct MonthDueByTag {
-    /// Newest tag first.
-    tags: Vec<MonthDueTag>,
-    untagged: MoneyAmount,
-    /// Some purchase has several tags and counts in each.
-    #[serde(rename = "tagsOverlap", serialize_with = "overlap_flag")]
-    #[schema(value_type = bool)]
-    overlap: Overlap,
-}
-
 /// The month in one currency.
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthCurrency {
@@ -152,7 +111,7 @@ pub(super) struct MonthResource {
     currencies: Vec<MonthCurrency>,
 }
 
-fn label(record_id: String, label: &Label) -> MonthLabel {
+pub(super) fn label(record_id: String, label: &Label) -> MonthLabel {
     MonthLabel {
         record_id,
         name: label.title().as_str().to_owned(),
@@ -168,7 +127,7 @@ fn archived_flag<S: Serializer>(
     serializer.serialize_bool(*standing.borrow() == Standing::Archived)
 }
 
-fn overlap_flag<S: Serializer>(
+pub(super) fn overlap_flag<S: Serializer>(
     overlap: impl Borrow<Overlap>,
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
@@ -234,37 +193,6 @@ impl From<&ByTag> for MonthByTag {
             tags: by_tag.tags().iter().map(MonthTag::from).collect(),
             untagged: by_tag.untagged().into(),
             overlap: by_tag.overlap(),
-        }
-    }
-}
-
-impl From<&DueByTag> for MonthDueByTag {
-    fn from(by_tag: &DueByTag) -> Self {
-        let tags = by_tag.tags().iter().map(|found| {
-            let tag = found.tag();
-            MonthDueTag {
-                label: label(tag.tag_id().to_string(), tag.label()),
-                amount: found.amount().into(),
-            }
-        });
-        Self {
-            tags: tags.collect(),
-            untagged: by_tag.untagged().into(),
-            overlap: by_tag.overlap(),
-        }
-    }
-}
-
-impl From<&Due> for MonthDue {
-    fn from(due: &Due) -> Self {
-        let cards = due.cards().iter().map(|found| MonthDueCard {
-            card_id: found.card().to_string(),
-            amount: found.amount().into(),
-        });
-        Self {
-            total: due.total().into(),
-            cards: cards.collect(),
-            by_tag: due.by_tag().into(),
         }
     }
 }

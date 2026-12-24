@@ -57,6 +57,22 @@ fn decoded<E>(codec: &impl EventCodec<E>, event: &StoredEvent) -> Result<E, Caus
     codec.decode(record)
 }
 
+fn dated(event: &StoredEvent) -> Result<cards::Dated, Cause> {
+    let day = event.envelope().context().occurred_at().utc_date();
+    Ok(cards::Dated::new(day, decoded(&CardCodec, event)?))
+}
+
+/// Applies an event of an entry, of either kind.
+fn entry(transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
+    let stream = event.envelope().stream();
+    let change = if stream.stream_type() == Entry::<ExpenseKind>::STREAM_TYPE {
+        entry_change(&decoded(&ExpenseCodec, event)?)
+    } else {
+        entry_change(&decoded(&IncomeCodec, event)?)
+    };
+    entries::apply(transaction, stream, change)
+}
+
 fn applied(transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
     let stream = event.envelope().stream();
     match stream.stream_type() {
@@ -67,20 +83,12 @@ fn applied(transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cau
             transfers::apply(transaction, stream, &decoded(&TransferCodec, event)?)
         }
         Ledger::STREAM_TYPE => payments::apply(transaction, stream, &decoded(&LedgerCodec, event)?),
-        CreditCard::STREAM_TYPE => {
-            let day = event.envelope().context().occurred_at().utc_date();
-            cards::apply(transaction, stream, day, &decoded(&CardCodec, event)?)
-        }
+        CreditCard::STREAM_TYPE => cards::apply(transaction, stream, &dated(event)?),
         Item::<TagKind>::STREAM_TYPE => {
             tags::apply(transaction, stream, &decoded(&TagCodec, event)?)
         }
-        Entry::<ExpenseKind>::STREAM_TYPE => {
-            let change = entry_change(&decoded(&ExpenseCodec, event)?);
-            entries::apply(transaction, stream, change)
-        }
-        Entry::<IncomeKind>::STREAM_TYPE => {
-            let change = entry_change(&decoded(&IncomeCodec, event)?);
-            entries::apply(transaction, stream, change)
+        Entry::<ExpenseKind>::STREAM_TYPE | Entry::<IncomeKind>::STREAM_TYPE => {
+            entry(transaction, event)
         }
         _ => Err("not a stream of a month".into()),
     }

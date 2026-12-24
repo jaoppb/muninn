@@ -93,7 +93,7 @@ fn count(value: u16) -> Result<InstallmentCount, Cause> {
 fn plan(installments: u16, cancelled: Option<CancelledV4>) -> Result<InstallmentPlan, Cause> {
     let installments = count(installments)?;
     let Some(cancelled) = cancelled else {
-        return Ok(InstallmentPlan::of(installments));
+        return Ok(InstallmentPlan::over(installments));
     };
     let total = &cancelled.total;
     let total = Money::new(total.minor_units, total.currency.parse()?);
@@ -101,24 +101,49 @@ fn plan(installments: u16, cancelled: Option<CancelledV4>) -> Result<Installment
     plan.ok_or_else(|| "a cancellation leaves fewer installments".into())
 }
 
+/// What paid and in how many installments.
+struct Paid {
+    source: PaidFrom,
+    plan: InstallmentPlan,
+}
+
+fn on_account(account_id: &str) -> Result<Paid, Cause> {
+    let account = AccountId::from(Uuid::parse_str(account_id)?);
+    Ok(Paid {
+        source: account.into(),
+        plan: InstallmentPlan::default(),
+    })
+}
+
+fn on_card(
+    card_id: &str,
+    installments: u16,
+    cancelled: Option<CancelledV4>,
+) -> Result<Paid, Cause> {
+    let card = CardId::from(Uuid::parse_str(card_id)?);
+    let plan = plan(installments, cancelled)?;
+    Ok(Paid {
+        source: card.into(),
+        plan,
+    })
+}
+
+fn paid(record: PaidFromV4) -> Result<Paid, Cause> {
+    match record {
+        PaidFromV4::Account { account_id } => on_account(&account_id),
+        PaidFromV4::CreditCard {
+            card_id,
+            installments,
+            cancelled,
+        } => on_card(&card_id, installments, cancelled),
+    }
+}
+
 impl TryFrom<PostingV4> for Posting {
     type Error = Cause;
 
     fn try_from(record: PostingV4) -> Result<Self, Cause> {
-        let (source, plan): (PaidFrom, _) = match record.paid_from {
-            PaidFromV4::Account { account_id } => {
-                let account = AccountId::from(Uuid::parse_str(&account_id)?);
-                (account.into(), InstallmentPlan::default())
-            }
-            PaidFromV4::CreditCard {
-                card_id,
-                installments,
-                cancelled,
-            } => {
-                let card = CardId::from(Uuid::parse_str(&card_id)?);
-                (card.into(), plan(installments, cancelled)?)
-            }
-        };
+        let Paid { source, plan } = paid(record.paid_from)?;
         let posting = Self::new(amount(&record.value)?, record.date.parse()?, source);
         Ok(posting.in_installments(plan))
     }

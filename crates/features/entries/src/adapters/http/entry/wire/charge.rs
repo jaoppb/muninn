@@ -84,12 +84,13 @@ impl PaidFromInput {
     }
 
     fn plan(&self) -> Result<InstallmentPlan, Failure> {
-        let Self::CreditCard { installments, .. } = self else {
-            return Ok(InstallmentPlan::default());
+        let installments = match self {
+            Self::Account { .. } => InstallmentCount::ONE.get(),
+            Self::CreditCard { installments, .. } => *installments,
         };
-        let count = InstallmentCount::new(*installments);
+        let count = InstallmentCount::new(installments);
         let count = count.ok_or_else(|| ErrorCode::InvalidRequest.naming("installments"))?;
-        Ok(InstallmentPlan::of(count))
+        Ok(InstallmentPlan::over(count))
     }
 }
 
