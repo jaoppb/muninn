@@ -48,6 +48,11 @@ function shownIcon({ icon, bank }: Account): Account["icon"] {
   return icon ?? bank.icon;
 }
 
+// Its own color; without one, a borrowed bank icon keeps the bank's.
+function shownColor({ icon, color, bank }: Account): Account["color"] {
+  return color ?? (icon === null ? bank.color : null);
+}
+
 function openAccount(api: Api, body: NewAccount): Promise<Outcome<Account>> {
   return api.send((http) => http.POST("/accounts", { body }));
 }
@@ -72,6 +77,20 @@ function changeIcon(api: Api, account: Account, icon: Account["icon"]): Promise<
   );
 }
 
+function changeColor(
+  api: Api,
+  account: Account,
+  color: Account["color"],
+): Promise<Outcome<Account>> {
+  const { id, version } = account;
+  return api.send((http) =>
+    http.POST("/accounts/{id}/change-color", {
+      params: { path: { id } },
+      body: { color, version },
+    }),
+  );
+}
+
 function archiveAccount(api: Api, account: Account): Promise<Outcome<Account>> {
   const { id, version } = account;
   return api.send((http) =>
@@ -83,6 +102,7 @@ export {
   type Account,
   archiveAccount,
   type Bank,
+  changeColor,
   changeIcon,
   createBank,
   listAccounts,
@@ -90,5 +110,6 @@ export {
   type NewAccount,
   openAccount,
   renameAccount,
+  shownColor,
   shownIcon,
 };

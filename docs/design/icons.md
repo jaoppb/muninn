@@ -158,7 +158,9 @@ The card event is not released yet, so it takes the optional icon in place, with
 
 **Read models.** A SQL migration per slice adds the column. The `entries` item tables are filled by a replay, not by the migration: the upcaster matches the name an item was created with, which a renamed item no longer has in its table and SQL cannot read from the encrypted event. So the tag, place and source read models have a new revision, and upgrading needs `muninn read-models rebuild --all`. The bank account table is filled the same way (#142), with no SQL backfill: `lower()` in SQLite folds ASCII only, and a replay gives `Itaú` its brand. The month view answers the icons of its account, tag and card rows, so `reports.months` has a new revision too.
 
-**Colour** is reserved beside the icon: an optional stable key from a closed palette in `crates/core`, never a hex value, on every kind, in the same creation events, changed by its own event and action. It tints non-brand glyphs and tag chips only. #147 decides the palette with #129 and amends the One Accent Rule of `DESIGN.md`. It extends the version 2 events while they are unreleased, so it too merges before v0.2.0.
+**Colour** sits beside the icon (#147): an optional `color`, a stable key of a closed palette in `crates/core`, never a hex value, on every kind above and on banks. The keys are `red`, `orange`, `amber`, `green`, `teal`, `blue`, `purple` and `pink`; a released key is never removed or renamed. It is carried by the same creation events, which were unreleased when it was added, and changed by `…ColorChanged` events (`banks.BankColorChanged` included) through `POST /{collection}/{id}/change-color`, which takes `{color, version}`. An unknown key answers 422 `unknown_color`, and every answer that has `icon` has `color`.
+
+It tints non-brand glyphs and tag chips only: a brand logo is never recoloured, though the chip of a tag with a brand icon is tinted. An account or card without its own icon shows its bank's, in its own colour or else the bank's. Upgrading needs `muninn read-models rebuild --all`.
 
 ## 3. Picking, not typing
 

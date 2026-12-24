@@ -1,21 +1,27 @@
-//! What an item is shown by: its name and, maybe, an icon.
+//! What an item is shown by: its name and, maybe, an icon and a color.
 
+use muninn_core::color::Color;
 use muninn_core::icon::Icon;
 
 use super::Name;
 
-/// A name and the icon picked for it.
+/// A name and the icon and color picked for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Label {
     name: Name,
     icon: Option<Icon>,
+    color: Option<Color>,
 }
 
 impl Label {
     /// `name` drawn as `icon`, or as the default of its kind.
     #[must_use]
     pub const fn new(name: Name, icon: Option<Icon>) -> Self {
-        Self { name, icon }
+        Self {
+            name,
+            icon,
+            color: None,
+        }
     }
 
     /// The name.
@@ -30,7 +36,13 @@ impl Label {
         self.icon
     }
 
-    /// The same icon under `name`.
+    /// The color.
+    #[must_use]
+    pub const fn color(&self) -> Option<Color> {
+        self.color
+    }
+
+    /// The same icon and color under `name`.
     #[must_use]
     pub fn renamed(self, name: Name) -> Self {
         Self { name, ..self }
@@ -40,6 +52,12 @@ impl Label {
     #[must_use]
     pub fn drawn(self, icon: Option<Icon>) -> Self {
         Self { icon, ..self }
+    }
+
+    /// The same name in `color`, or in none.
+    #[must_use]
+    pub fn tinted(self, color: Option<Color>) -> Self {
+        Self { color, ..self }
     }
 }
 

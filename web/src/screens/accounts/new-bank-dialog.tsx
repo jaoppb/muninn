@@ -1,9 +1,10 @@
-// The `Create "name"` row of the bank field: the new bank's name and icon.
+// The `Create "name"` row of the bank field: the new bank's name, icon and color.
 import type { VNode } from "preact";
 import { useState } from "preact/hooks";
 import { useApi } from "../../api/context.ts";
 import { uuidV7 } from "../../api/uuid.ts";
 import { ItemNameDialog } from "../../components/organisms/item-name-dialog.tsx";
+import type { ColorKey } from "../../components/shared/color-catalogue.ts";
 import type { IconKey } from "../../components/shared/icon-catalogue.ts";
 import { folded } from "../../components/shared/use-combobox.ts";
 import type { Refusal } from "../../components/types.ts";
@@ -22,8 +23,12 @@ function useBankCreation(onCreated: (bank: Bank) => void) {
   const { t } = useI18n();
   // One id for the dialog, so sending twice makes one bank.
   const [id] = useState(() => uuidV7());
-  return async (name: string, icon: IconKey | null): Promise<Refusal | undefined> => {
-    const made = await createBank(api, { id, name: name.trim(), icon });
+  return async (
+    name: string,
+    icon: IconKey | null,
+    color: ColorKey | null,
+  ): Promise<Refusal | undefined> => {
+    const made = await createBank(api, { id, name: name.trim(), icon, color });
     if (made.ok) {
       onCreated(made.data);
       return;

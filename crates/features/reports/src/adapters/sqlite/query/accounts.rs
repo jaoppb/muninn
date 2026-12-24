@@ -1,6 +1,7 @@
 //! The accounts of a month: the totals of its entries and what moved each balance.
 
 use muninn_core::Uuid;
+use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
 use muninn_core::money::{Currency, Money};
@@ -36,13 +37,17 @@ pub(super) fn label(row: &Row<'_>, column: usize) -> rusqlite::Result<Label> {
     let key: Option<String> = row.get(column.saturating_add(2))?;
     let icon = key.map(|key| Icon::parse(&key)).transpose();
     let icon = icon.map_err(|error| invalid(column.saturating_add(2), error))?;
-    Ok(Label::new(Title::new(&name), standing).drawn(icon))
+    let key: Option<String> = row.get(column.saturating_add(3))?;
+    let color = key.map(|key| Color::parse(&key)).transpose();
+    let color = color.map_err(|error| invalid(column.saturating_add(3), error))?;
+    let label = Label::new(Title::new(&name), standing);
+    Ok(label.drawn(icon).tinted(color))
 }
 
 fn account(row: &Row<'_>) -> rusqlite::Result<Account> {
-    let date: String = row.get(6)?;
-    let date = date.parse().map_err(|error| invalid(6, error))?;
-    let balance = Money::new(row.get(4)?, currency(row, 5)?);
+    let date: String = row.get(7)?;
+    let date = date.parse().map_err(|error| invalid(7, error))?;
+    let balance = Money::new(row.get(5)?, currency(row, 6)?);
     let account_id = AccountId::from(uuid(row, 0)?);
     Ok(Account::new(
         account_id,
@@ -122,7 +127,7 @@ pub(super) fn of_month(
     connection: &Connection,
     query: MonthQuery,
 ) -> rusqlite::Result<Vec<AccountFacts>> {
-    let sql = "SELECT account_id, name, archived, icon, opening_minor_units, currency, opening_date
+    let sql = "SELECT account_id, name, archived, icon, color, opening_minor_units, currency, opening_date
                FROM reports_accounts WHERE owner_id = ?1";
     let mut statement = connection.prepare(sql)?;
     let accounts = statement.query_map([query.owner().to_string()], account)?;

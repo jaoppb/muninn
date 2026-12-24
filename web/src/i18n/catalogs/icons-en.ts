@@ -1,5 +1,15 @@
 // The icon picker, and the name and search words of every catalogue key.
 const iconsEn = {
+  "color.label": "Colour",
+  "color.none": "No colour",
+  "color.red": "Red",
+  "color.orange": "Orange",
+  "color.amber": "Amber",
+  "color.green": "Green",
+  "color.teal": "Teal",
+  "color.blue": "Blue",
+  "color.purple": "Purple",
+  "color.pink": "Pink",
   "icon.field": "Icon",
   "icon.default": "Default",
   "icon.search": "Search icons",

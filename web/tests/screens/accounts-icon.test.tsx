@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/preact";
+import { fireEvent, screen, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   account,
@@ -13,6 +13,7 @@ import {
 import { answer, refusal } from "./support.tsx";
 
 const iconKey = "POST /accounts/a/change-icon";
+const iconField = /^Icon:/u;
 
 beforeEach(() => {
   localStorage.clear();
@@ -81,5 +82,30 @@ describe("the icon of an existing account", () => {
     await screen.findByText("Account renamed");
     expect(await sent(iconKey)[1]?.json()).toEqual({ icon: null, version: 2 });
     expect(await sent(renameKey)[1]?.json()).toEqual({ name: "Principal", version: 2 });
+  });
+});
+
+describe("the color of an existing account", () => {
+  const renameKey = "POST /accounts/a/rename";
+  const colorKey = "POST /accounts/a/change-color";
+
+  it("is changed with the version the rename answered", async () => {
+    const before = account("a", "Conta corrente", { icon: "wallet" });
+    const after = account("a", "Conta corrente", { icon: "wallet", version: 2 });
+    const { sent } = visit({
+      [listKey]: page([before]),
+      [renameKey]: answer(after),
+      [colorKey]: answer({ ...after, color: "teal", version: 3 }),
+    });
+
+    await choose("Conta corrente", "Rename");
+    fireEvent.click(screen.getByRole("button", { name: iconField }));
+    const picker = screen.getByRole("dialog", { name: "Icon" });
+    fireEvent.click(within(picker).getByRole("radio", { name: "Teal" }));
+    press("Save");
+
+    await screen.findByText("Account renamed");
+    expect(await sent(colorKey)[0]?.json()).toEqual({ color: "teal", version: 2 });
+    expect(sent(iconKey)).toHaveLength(0);
   });
 });

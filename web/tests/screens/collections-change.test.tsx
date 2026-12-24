@@ -4,6 +4,9 @@ import { home, kinds, visitor, works } from "./collections-support.tsx";
 import { answer, refusal, status } from "./support.tsx";
 import { choose, dialog, names, page, press, tag, type } from "./tags-support.tsx";
 
+// What a new item looks like when nothing is picked.
+const plain = { icon: null, color: null };
+
 beforeEach(() => {
   localStorage.clear();
 });
@@ -26,7 +29,7 @@ describe.each(kinds)("changing a $one", (kind) => {
     await screen.findByText(new RegExp(`^${one} created$`, "iu"));
     expect(names(many)).toEqual(["Bar"]);
     const body = await sent(`POST ${api}`)[0]?.json();
-    expect(body).toEqual({ id: expect.any(String), name: "Bar", icon: null });
+    expect(body).toEqual({ id: expect.any(String), name: "Bar", ...plain });
   });
 
   it("renames one with the version seen", async () => {

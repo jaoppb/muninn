@@ -65,7 +65,8 @@ pub(super) async fn register(
     body: Result<Json<RegisterCardBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let Json(body) = body.map_err(|_| Failure::from(ErrorCode::InvalidRequest))?;
-    let card_id = card_id(&body.card_id).ok_or_else(|| ErrorCode::InvalidRequest.naming("id"))?;
+    let card_id =
+        card_id(&body.head.card_id).ok_or_else(|| ErrorCode::InvalidRequest.naming("id"))?;
     let request = caller.about(card_id);
     let found = service.register(request, body.registration()?).await;
     let found = found.map_err(|error| refusal(&error))?;

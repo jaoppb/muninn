@@ -48,7 +48,7 @@ function Name({ account, month }: { account: Account; month: string }): VNode {
   const { t } = useI18n();
   return (
     <span class="inline-flex items-center gap-2 align-middle">
-      <ItemIcon kind="account" icon={account.icon} size="cell" />
+      <ItemIcon kind="account" icon={account.icon} color={account.color} size="cell" />
       <a
         href={entriesHref(month, { accountIds: [account.id] })}
         class={`rounded-sm text-body text-accent-text ${focusRing}`}

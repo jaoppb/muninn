@@ -45,6 +45,7 @@
           "id": "0198c0de-0000-7000-8000-0000000000a1",
           "name": "BRL",
           "icon": null,
+          "color": null,
           "archived": false,
           "income": {
             "minorUnits": 40,
@@ -102,6 +103,7 @@
           "id": "0198c0de-0000-7000-8000-0000000000c1",
           "name": "Food",
           "icon": null,
+          "color": null,
           "archived": false,
           "income": {
             "minorUnits": 0,
@@ -142,6 +144,7 @@
           "id": "0198c0de-0000-7000-8000-0000000000a2",
           "name": "USD",
           "icon": null,
+          "color": null,
           "archived": false,
           "income": {
             "minorUnits": 0,
@@ -191,6 +194,7 @@
             "id": "0198c0de-0000-7000-8000-0000000000c1",
             "name": "Food",
             "icon": null,
+            "color": null,
             "archived": false,
             "amount": {
               "minorUnits": 25,

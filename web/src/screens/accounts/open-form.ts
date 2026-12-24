@@ -4,6 +4,7 @@ import type { Failure } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
 import { uuidV7 } from "../../api/uuid.ts";
 import { iconOf, type Picked } from "../../components/shared/brand-aliases.ts";
+import type { ColorKey } from "../../components/shared/color-catalogue.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { minorDigits } from "../../i18n/currency.ts";
 import { today } from "../../i18n/date.ts";
@@ -18,6 +19,7 @@ interface Values {
   bankId: string | undefined;
   // The icon picked: nothing yet suggests the brand of the bank's name.
   picked: Picked;
+  color: ColorKey | null;
   currency: string;
   // `undefined` while the text is not an amount or a date.
   minorUnits: number | undefined;
@@ -76,6 +78,7 @@ function useValues() {
     name: "",
     bankId: undefined,
     picked: undefined,
+    color: null,
     currency: usual,
     minorUnits: 0,
     date: today(),
@@ -130,13 +133,13 @@ function useOpenForm({ onOpened, onAlreadyOpen }: Callbacks) {
     const found = problems(fields.values);
     setErrors(found);
     setAlert(undefined);
-    const { name, bankId, currency, minorUnits, date } = fields.values;
+    const { name, bankId, color, currency, minorUnits, date } = fields.values;
     const missing = bankId === undefined || minorUnits === undefined || date === undefined;
     if (Object.keys(found).length > 0 || missing) {
       return false;
     }
     const opening = { balance: { minorUnits, currency }, date };
-    return await send({ id, name, bankId, icon, opening });
+    return await send({ id, name, bankId, icon, color, opening });
   });
   return { ...fields, banks, bank, icon, errors, alert, form };
 }

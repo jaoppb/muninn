@@ -4,7 +4,7 @@ use axum::Json;
 use axum::extract::rejection::JsonRejection;
 use muninn_core::Uuid;
 use muninn_core::text::SearchKey;
-use muninn_shared::http::{ErrorCode, Failure, IconKey, icon};
+use muninn_shared::http::{ColorKey, ErrorCode, Failure, IconKey, color, icon};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 
@@ -22,6 +22,8 @@ pub(super) struct CreateBankBody {
     name: String,
     #[schema(value_type = Option<IconKey>)]
     icon: Option<String>,
+    #[schema(value_type = Option<ColorKey>)]
+    color: Option<String>,
 }
 
 /// A bank to create, read from its body.
@@ -47,6 +49,7 @@ impl CreateBankBody {
             bank_id(&self.bank_id).filter(|found| Uuid::from(*found).get_version_num() == 7);
         let bank_id = parsed.ok_or_else(|| ErrorCode::InvalidRequest.naming("id"))?;
         let label = BankLabel::new(name(&self.name)?, icon(self.icon.as_deref())?);
+        let label = label.tinted(color(self.color.as_deref())?);
         Ok(NewBank { bank_id, label })
     }
 }
@@ -69,6 +72,18 @@ pub(super) struct ChangeBankIconBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<IconKey>)]
     pub(super) icon: Option<String>,
+    /// The version the request saw, unless sent as `If-Match`.
+    pub(super) version: Option<u64>,
+}
+
+/// The color to tint a bank with, `null` for none. The field has to be there.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ChangeBankColorBody {
+    /// The color, or `null` to clear it.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[schema(required = true, value_type = Option<ColorKey>)]
+    pub(super) color: Option<String>,
     /// The version the request saw, unless sent as `If-Match`.
     pub(super) version: Option<u64>,
 }

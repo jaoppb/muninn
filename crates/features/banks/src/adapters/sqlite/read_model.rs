@@ -1,5 +1,6 @@
 //! `banks.banks`: one row per bank, which also keeps names unique per person.
 
+use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
 use muninn_shared::store::events::{
@@ -44,10 +45,11 @@ fn insert(
         details.label().icon().map(Icon::key),
         details.known().map(KnownBank::key),
         version(stream)?,
+        details.label().color().map(Color::key),
     ];
     let query = "INSERT INTO banks_banks
-                 (bank_id, owner_id, name, name_key, icon, known_key, archived, version)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7)";
+                 (bank_id, owner_id, name, name_key, icon, known_key, archived, version, color)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7, ?8)";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -99,13 +101,28 @@ fn set_icon(
     Ok(())
 }
 
+fn set_color(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    color: Option<Color>,
+) -> Result<(), Cause> {
+    let row = params![
+        color.map(Color::key),
+        version(stream)?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE banks_banks SET color = ?1, version = ?2 WHERE bank_id = ?3";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
 impl ReadModel for BanksReadModel {
     fn name(&self) -> &'static str {
         "banks.banks"
     }
 
     fn revision(&self) -> u32 {
-        1
+        2
     }
 
     fn event_types(&self) -> &'static [&'static str] {
@@ -120,6 +137,7 @@ impl ReadModel for BanksReadModel {
             BankEvent::Archived => set_state(transaction, stream, BankState::Archived),
             BankEvent::Unarchived => set_state(transaction, stream, BankState::Active),
             BankEvent::IconChanged(icon) => set_icon(transaction, stream, icon),
+            BankEvent::ColorChanged(color) => set_color(transaction, stream, color),
         }
     }
 

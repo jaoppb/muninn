@@ -6,6 +6,7 @@ mod bank_columns;
 mod brands;
 mod codec;
 mod listing;
+mod look_codec;
 mod read_model;
 mod transfer_codec;
 mod transfer_read_model;
@@ -32,6 +33,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(2, include_str!("0002_transfers.sql")),
         Migration::new(3, include_str!("0003_account_icons.sql")),
         Migration::new(4, include_str!("0004_account_banks.sql")),
+        Migration::new(5, include_str!("0005_account_colors.sql")),
     ],
 );
 

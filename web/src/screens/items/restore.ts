@@ -1,13 +1,21 @@
 // A refused name that an archived item holds: the dialog offers to bring that item back.
-import type { Api, Failure } from "../../api/client.ts";
+import type { Api, Failure, Outcome } from "../../api/client.ts";
 import { brandFor, type Picked } from "../../components/shared/brand-aliases.ts";
+import type { ColorKey } from "../../components/shared/color-catalogue.ts";
 import { folded } from "../../components/shared/use-combobox.ts";
 import type { Refusal } from "../../components/types.ts";
 import type { I18n } from "../../i18n/context.ts";
 import { failureMessage } from "../messages.ts";
-import { type Catalog, changeItemIcon, type Item, searchItems, unarchiveItem } from "./requests.ts";
+import {
+  type Catalog,
+  changeItemColor,
+  changeItemIcon,
+  type Item,
+  searchItems,
+  unarchiveItem,
+} from "./requests.ts";
 
-// The item is active again; `failure` is why its icon did not follow.
+// The item is active again; `failure` is why its icon or color did not follow.
 type Restored = (item: Item, failure?: Failure) => Promise<void> | void;
 
 interface Asked {
@@ -23,21 +31,40 @@ const messages = {
   tags: "item.archived_tag",
 } as const;
 
-async function restore(asked: Asked, archived: Item, picked: Picked): Promise<Refusal | undefined> {
+// What the dialog picked; `undefined` keeps what the item has.
+interface Look {
+  readonly picked: Picked;
+  readonly color: ColorKey | null | undefined;
+}
+
+// Only a pick replaces the item's icon; without one, a brand never replaces a chosen icon.
+function redrawn(asked: Asked, item: Item, picked: Picked): Promise<Outcome<Item>> {
+  const { icon } = item;
+  const wanted = picked === undefined ? (icon ?? brandFor(item.name) ?? null) : picked;
+  return wanted === (icon ?? null)
+    ? Promise.resolve({ ok: true, data: item })
+    : changeItemIcon(asked.api, asked.catalog, item, wanted);
+}
+
+function retinted(asked: Asked, item: Item, color: Look["color"]): Promise<Outcome<Item>> {
+  return color === undefined || color === (item.color ?? null)
+    ? Promise.resolve({ ok: true, data: item })
+    : changeItemColor(asked.api, asked.catalog, item, color);
+}
+
+async function restore(asked: Asked, archived: Item, look: Look): Promise<Refusal | undefined> {
   const { api, t, catalog, restored } = asked;
   const active = await unarchiveItem(api, catalog, archived);
   if (!active.ok) {
     return { alert: failureMessage(active.failure, t) };
   }
-  // Only a pick replaces the item's icon; without one, a brand never replaces a chosen icon.
-  const { icon } = active.data;
-  const wanted = picked === undefined ? (icon ?? brandFor(archived.name) ?? null) : picked;
-  if (wanted === (icon ?? null)) {
-    await restored(active.data);
+  const drawn = await redrawn(asked, active.data, look.picked);
+  if (!drawn.ok) {
+    await restored(active.data, drawn.failure);
     return undefined;
   }
-  const changed = await changeItemIcon(api, catalog, active.data, wanted);
-  await (changed.ok ? restored(changed.data) : restored(active.data, changed.failure));
+  const tinted = await retinted(asked, drawn.data, look.color);
+  await (tinted.ok ? restored(tinted.data) : restored(drawn.data, tinted.failure));
   return undefined;
 }
 
@@ -51,7 +78,10 @@ async function archivedRefusal(asked: Asked, name: string): Promise<Refusal | un
     : undefined;
   return same === undefined
     ? undefined
-    : { field: t(messages[catalog]), restore: (picked) => restore(asked, same, picked) };
+    : {
+        field: t(messages[catalog]),
+        restore: (picked, color) => restore(asked, same, { picked, color }),
+      };
 }
 
 export { archivedRefusal };

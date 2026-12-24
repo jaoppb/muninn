@@ -16,7 +16,10 @@ use crate::application::{Busy, PortError};
 /// The slice's tables.
 pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
     "banks",
-    &[Migration::new(1, include_str!("0001_banks.sql"))],
+    &[
+        Migration::new(1, include_str!("0001_banks.sql")),
+        Migration::new(2, include_str!("0002_bank_colors.sql")),
+    ],
 );
 
 /// Banks in the database of the event store.

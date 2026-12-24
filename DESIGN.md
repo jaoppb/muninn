@@ -288,7 +288,7 @@ Warm neutral greys with one gold accent and semantic colours for money and feedb
 
 ### Item tints
 
-Eight tints a person may give a bank account, credit card, place, source or tag: red, orange, amber, green, teal, blue, purple and pink. Each is a soft fill (`tint-<name>-bg`) with a strong foreground (`tint-<name>-fg`) for the glyph and the chip text, deep fill and pale foreground in Dark. They tint item tiles and tag chips only, never a brand logo, a control, money or feedback; a selected chip stays gold. No tint is the default: a `bg-subtle` tile with a `text-primary` glyph.
+Eight tints a person may give a bank, bank account, credit card, place, source or tag: red, orange, amber, green, teal, blue, purple and pink. Each is a soft fill (`tint-<name>-bg`) with a strong foreground (`tint-<name>-fg`) for the glyph and the chip text, deep fill and pale foreground in Dark. They tint item tiles, item glyphs and tag chips only, never a brand logo, a control, money or feedback; a selected chip stays gold. No tint is the default: a `bg-subtle` tile with a `text-primary` glyph. An account or card without its own icon shows its bank's, in its own tint or else the bank's.
 
 ### Money and feedback
 
@@ -344,7 +344,7 @@ Primary, secondary, ghost and danger, 40px high. Try again is always primary, in
 
 ### Chips
 
-Tag chips are 24px pills with a 14px glyph before the name (`tag` when none is chosen): default, removable and selected. A tinted chip takes the tint fill and foreground; a selected chip stays `accent-subtle` with `accent-text`.
+Tag chips are 24px pills with a 14px glyph before the name (`tag` when none is chosen): default, removable and selected. A tinted chip takes the tint fill and foreground, a brand logo in it keeping its own colours; a selected chip stays `accent-subtle` with `accent-text`.
 
 ### Cards / Containers
 
@@ -384,7 +384,7 @@ The interface icons (`Icon/*`) are a separate set and do not change.
 
 ### Icon picker
 
-A 40px `Icon field` button (`131:515`) beside the name field, in the create, account and card dialogs, opens the `Icon picker` (`131:1656`): a popover at 1440, a sheet at 390. It holds a search field, the row of tint swatches (`131:581`), a Default option that clears the icon, and a scrolling grid in named groups, the kind's own group first. The selected glyph has a gold border and a check badge, the selected swatch a ring and a check: selection is never colour alone. A matching brand is preselected under Suggested. The change-icon dialog (`131:2252`) holds the same panel. In management screens an item is an `Item row` (`131:1673`): icon, name and action menu.
+A 40px `Icon field` button (`131:515`) beside the name field, in the create, account and card dialogs, opens the `Icon picker` (`131:1656`): a popover at 1440, a sheet at 390. It holds a search field, the row of tint swatches (`131:581`, no tint first, a radio group under the label Colour), a Default option that clears the icon, and a scrolling grid in named groups, the kind's own group first. The selected glyph has a gold border and a check badge, the selected swatch a ring and a check: selection is never colour alone. A matching brand is preselected under Suggested. The change-icon dialog (`131:2252`) holds the same panel. In management screens an item is an `Item row` (`131:1673`): icon, name and action menu.
 
 ### Payment methods
 

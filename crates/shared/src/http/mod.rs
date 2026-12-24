@@ -3,15 +3,19 @@
 mod actor;
 mod api;
 mod client;
+mod color;
 mod error;
 mod icon;
+mod look;
 mod money;
 mod precondition;
 
 pub use actor::Actor;
 pub use api::{API_BASE, API_ROOT, API_VERSION};
 pub use client::ClientAddress;
+pub use color::{ColorKey, color};
 pub use error::{ErrorBody, ErrorCode, Failure};
 pub use icon::{IconKey, icon};
+pub use look::LookResource;
 pub use money::{MoneyAmount, MoneyInput};
 pub use precondition::{Precondition, etag};

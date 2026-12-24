@@ -66,7 +66,10 @@ const fn renamed(event: &ItemEvent) -> Option<&Name> {
     match event {
         ItemEvent::Created(label) => Some(label.name()),
         ItemEvent::Renamed(name) => Some(name),
-        ItemEvent::Archived | ItemEvent::Unarchived | ItemEvent::IconChanged(_) => None,
+        ItemEvent::Archived
+        | ItemEvent::Unarchived
+        | ItemEvent::IconChanged(_)
+        | ItemEvent::ColorChanged(_) => None,
     }
 }
 

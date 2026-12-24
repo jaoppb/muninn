@@ -19,8 +19,12 @@ function useCatalog(state: EntryForm, catalog: "places" | "sources" | "tags") {
 }
 
 const leading = {
-  place: (item: Named): VNode => <ItemIcon kind="place" icon={item.icon} size="cell" />,
-  source: (item: Named): VNode => <ItemIcon kind="source" icon={item.icon} size="cell" />,
+  place: (item: Named): VNode => (
+    <ItemIcon kind="place" icon={item.icon} color={item.color} size="cell" />
+  ),
+  source: (item: Named): VNode => (
+    <ItemIcon kind="source" icon={item.icon} color={item.color} size="cell" />
+  ),
 };
 
 // The place of an expense or the source of an income.

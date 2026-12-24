@@ -2,7 +2,9 @@
 
 use muninn_core::Uuid;
 use muninn_core::money::Money;
-use muninn_shared::http::{ErrorCode, Failure, IconKey, MoneyAmount, MoneyInput, icon};
+use muninn_shared::http::{
+    ColorKey, ErrorCode, Failure, IconKey, MoneyAmount, MoneyInput, color, icon,
+};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use utoipa::{IntoParams, ToSchema};
@@ -32,12 +34,25 @@ pub(super) struct LabelsInput {
 #[derive(Default, Deserialize)]
 pub(super) struct Unknown(Map<String, Value>);
 
-/// A new credit card.
+/// Which card a registration makes, and how it looks.
 #[derive(Deserialize, ToSchema)]
-pub(super) struct RegisterCardBody {
+pub(super) struct RegisterHead {
     /// A UUID v7 the client chose.
     #[serde(rename = "id")]
     pub(super) card_id: String,
+    /// What to draw the card with. Without it, the default.
+    #[schema(value_type = Option<IconKey>)]
+    icon: Option<String>,
+    /// What to tint the card with. Without it, none.
+    #[schema(value_type = Option<ColorKey>)]
+    color: Option<String>,
+}
+
+/// A new credit card.
+#[derive(Deserialize, ToSchema)]
+pub(super) struct RegisterCardBody {
+    #[serde(flatten)]
+    pub(super) head: RegisterHead,
     #[serde(flatten)]
     labels: LabelsInput,
     #[serde(flatten)]
@@ -48,7 +63,7 @@ pub(super) struct RegisterCardBody {
 }
 
 // No other `flatten` nests in here: its fields would be left over in `Unknown`.
-/// The limit, nominal statement days and icon of a new card.
+/// The limit and nominal statement days of a new card.
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct RegisterTerms {
@@ -58,9 +73,6 @@ pub(super) struct RegisterTerms {
     closing_day: i64,
     /// 1 to 31. The last day of a month that lacks it.
     due_day: i64,
-    /// What to draw the card with. Without it, the default.
-    #[schema(value_type = Option<IconKey>)]
-    icon: Option<String>,
 }
 
 /// Every editable value of a card.
@@ -105,6 +117,18 @@ pub(super) struct ChangeCardIconBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<IconKey>)]
     pub(super) icon: Option<String>,
+    /// The version the request saw, unless sent as `If-Match`.
+    pub(super) version: Option<u64>,
+}
+
+/// The color to tint a card with, `null` for none. The field has to be there.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ChangeCardColorBody {
+    /// The color, or `null` to clear it.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[schema(required = true, value_type = Option<ColorKey>)]
+    pub(super) color: Option<String>,
     /// The version the request saw, unless sent as `If-Match`.
     pub(super) version: Option<u64>,
 }
@@ -160,8 +184,9 @@ impl RegisterCardBody {
         let limit = limit(Money::try_from(&self.terms.limit))?;
         let cycle = cycle(self.terms.closing_day, self.terms.due_day)?;
         let details = CardDetails::new(labels, limit, cycle);
-        let drawn = icon(self.terms.icon.as_deref())?;
-        Ok(Registration::from(details).drawn(drawn))
+        let drawn = icon(self.head.icon.as_deref())?;
+        let tinted = color(self.head.color.as_deref())?;
+        Ok(Registration::from(details).drawn(drawn).tinted(tinted))
     }
 }
 

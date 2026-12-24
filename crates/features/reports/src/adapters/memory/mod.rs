@@ -5,6 +5,7 @@ mod banks;
 mod cards;
 mod details;
 mod facts;
+mod labels;
 
 pub use cards::Dated;
 use std::collections::HashMap;
@@ -19,6 +20,7 @@ use muninn_entries::events::{CounterpartyId, EntryEvent, EntryId, EntryKind, Ite
 
 use self::banks::take_bank;
 use self::cards::{Banks, Cards, take_card, take_ledger};
+use self::labels::{changed, relabelled};
 use super::changes::{EntryChange, Posted, entry_change, legs, opening};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
@@ -106,41 +108,13 @@ struct Held {
 #[derive(Debug, Clone, Default)]
 pub struct MemoryMonths(Arc<Mutex<Held>>);
 
-fn renamed(label: &Label, name: &str) -> Label {
-    label.clone().renamed(Title::new(name))
-}
-
-fn standing(label: &Label, standing: Standing) -> Label {
-    label.clone().standing_as(standing)
-}
-
 fn opened(owner: UserId, details: &AccountDetails) -> HeldAccount {
     HeldAccount {
         owner,
         label: Label::new(Title::new(details.name().as_str()), Standing::Active)
-            .drawn(details.icon()),
+            .drawn(details.icon())
+            .tinted(details.color()),
         opening: opening(details.opening()),
-    }
-}
-
-/// Takes any event of an open account but its opening.
-fn changed(account: &mut HeldAccount, event: &AccountEvent) {
-    match event {
-        AccountEvent::Renamed(name) => account.label = renamed(&account.label, name.as_str()),
-        AccountEvent::OpeningCorrected(found) => account.opening = opening(*found),
-        AccountEvent::Archived => account.label = standing(&account.label, Standing::Archived),
-        AccountEvent::IconChanged(icon) => account.label = account.label.clone().drawn(*icon),
-        AccountEvent::Opened(_) => {}
-    }
-}
-
-fn relabelled(label: &Label, event: &ItemEvent) -> Label {
-    match event {
-        ItemEvent::Renamed(name) => renamed(label, name.as_str()),
-        ItemEvent::Archived => standing(label, Standing::Archived),
-        ItemEvent::Unarchived => standing(label, Standing::Active),
-        ItemEvent::IconChanged(icon) => label.clone().drawn(*icon),
-        ItemEvent::Created(_) => label.clone(),
     }
 }
 
@@ -159,7 +133,9 @@ fn take_tag(held: &mut Held, stream: Stream<TagId>, event: &ItemEvent) {
     let tag_id = stream.id_in_slice;
     if let ItemEvent::Created(created) = event {
         let title = Title::new(created.name().as_str());
-        let label = Label::new(title, Standing::Active).drawn(created.icon());
+        let label = Label::new(title, Standing::Active)
+            .drawn(created.icon())
+            .tinted(created.color());
         let owner = stream.owner;
         held.tags.insert(tag_id, HeldTag { owner, label });
         return;

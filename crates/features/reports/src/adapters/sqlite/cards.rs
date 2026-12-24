@@ -2,6 +2,7 @@
 
 use muninn_cards::events::{CardDetails, CardEvent};
 use muninn_core::calendar::CalendarDate;
+use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
 use muninn_shared::store::events::StreamPosition;
@@ -59,6 +60,19 @@ fn redraw(
     Ok(())
 }
 
+fn retint(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    color: Option<Color>,
+) -> Result<(), Cause> {
+    let row = params![color.map(Color::key), stream.stream_id().to_string()];
+    transaction.execute(
+        "UPDATE reports_cards SET color = ?1 WHERE card_id = ?2",
+        row,
+    )?;
+    Ok(())
+}
+
 pub(super) fn apply(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
@@ -69,10 +83,12 @@ pub(super) fn apply(
         CardEvent::Edited(details) => details,
         CardEvent::Archived => return archive(transaction, stream),
         CardEvent::IconChanged(icon) => return redraw(transaction, stream, *icon),
+        CardEvent::ColorChanged(color) => return retint(transaction, stream, *color),
     };
     name(transaction, stream, details)?;
     if let CardEvent::Registered(registration) = &dated.event {
         redraw(transaction, stream, registration.icon())?;
+        retint(transaction, stream, registration.color())?;
     }
     let row = params![
         stream.stream_id().to_string(),

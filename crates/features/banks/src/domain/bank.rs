@@ -1,7 +1,9 @@
 //! The bank aggregate.
 
+use muninn_core::color::Color;
 use muninn_core::event_store::Aggregate;
 use muninn_core::icon::Icon;
+use muninn_core::look::Look;
 
 use super::{BankId, BankName, KnownBank};
 
@@ -14,18 +16,36 @@ pub enum BankState {
     Archived,
 }
 
-/// What a bank is shown by: its name and, maybe, an icon.
+/// What a bank is shown by: its name and, maybe, an icon and a color.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BankLabel {
     name: BankName,
-    icon: Option<Icon>,
+    look: Look,
 }
 
 impl BankLabel {
     /// `name` drawn as `icon`, or as the default of a bank.
     #[must_use]
-    pub const fn new(name: BankName, icon: Option<Icon>) -> Self {
-        Self { name, icon }
+    pub fn new(name: BankName, icon: Option<Icon>) -> Self {
+        Self {
+            name,
+            look: Look::default().drawn(icon),
+        }
+    }
+
+    /// The same bank in `color`, or in none.
+    #[must_use]
+    pub const fn tinted(mut self, color: Option<Color>) -> Self {
+        self.look = self.look.tinted(color);
+        self
+    }
+
+    const fn redraw(&mut self, icon: Option<Icon>) {
+        self.look = self.look.drawn(icon);
+    }
+
+    const fn retint(&mut self, color: Option<Color>) {
+        self.look = self.look.tinted(color);
     }
 
     /// The name.
@@ -37,7 +57,19 @@ impl BankLabel {
     /// The icon.
     #[must_use]
     pub const fn icon(&self) -> Option<Icon> {
-        self.icon
+        self.look.icon()
+    }
+
+    /// The color.
+    #[must_use]
+    pub const fn color(&self) -> Option<Color> {
+        self.look.color()
+    }
+
+    /// The icon and the color.
+    #[must_use]
+    pub const fn look(&self) -> Look {
+        self.look
     }
 }
 
@@ -81,6 +113,8 @@ pub enum BankEvent {
     Unarchived,
     /// It got another icon, or none.
     IconChanged(Option<Icon>),
+    /// It got another color, or none.
+    ColorChanged(Option<Color>),
 }
 
 /// A history that cannot be folded, or a change the state refuses.
@@ -172,7 +206,8 @@ impl Bank {
         match event {
             BankEvent::Created(_) => return Err(BankError::CreatedTwice),
             BankEvent::Renamed(name) => self.details.label.name = name.clone(),
-            BankEvent::IconChanged(icon) => self.details.label.icon = *icon,
+            BankEvent::IconChanged(icon) => self.details.label.redraw(*icon),
+            BankEvent::ColorChanged(color) => self.details.label.retint(*color),
             BankEvent::Archived => self.state = self.state.archived()?,
             BankEvent::Unarchived => self.state = self.state.unarchived()?,
         }

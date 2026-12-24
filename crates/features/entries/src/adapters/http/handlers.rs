@@ -5,11 +5,13 @@ macro_rules! item_handlers {
         service: $service:ty,
         wire: $create:ident, $rename:ident, $resource:ident, $list:ident, $query:ident,
         paths: $all:literal, $one:literal, $renaming:literal, $archiving:literal,
-            $unarchiving:literal, $redrawing:literal,
+            $unarchiving:literal, $redrawing:literal, $tinting:literal,
         operations: $listing:literal, $creating:literal, $getting:literal, $rename_id:literal,
             $archive_id:literal, $unarchive_id:literal, $icon_id:literal,
+            $color_id:literal,
         docs: $list_doc:literal, $create_doc:literal, $get_doc:literal, $rename_doc:literal,
             $archive_doc:literal, $unarchive_doc:literal, $icon_doc:literal,
+            $color_doc:literal,
         words: $the:literal, $now:literal, $new:literal,
         codes: $already:literal, $not:literal $(,)?
     ) => {
@@ -49,7 +51,7 @@ macro_rules! item_handlers {
                 (status = 409, description = "`name_taken` or `already_exists`", body = ErrorBody),
                 (status = 413, description = "`payload_too_large`", body = ErrorBody),
                 (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
-                (status = 422, description = "`invalid_name` or `unknown_icon`", body = ErrorBody),
+                (status = 422, description = "`invalid_name`, `unknown_icon` or `unknown_color`", body = ErrorBody),
                 (status = 503, description = "`unavailable`", body = ErrorBody),
             )
         )]
@@ -153,6 +155,40 @@ macro_rules! item_handlers {
             Ok(answer::<_, $resource>(&item))
         }
 
+        #[doc = $color_doc]
+        #[utoipa::path(
+            post,
+            path = $tinting,
+            operation_id = $color_id,
+            params(
+                ("id" = String, Path, description = $the),
+                ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+            ),
+            request_body = ChangeColorBody,
+            responses(
+                (status = 200, description = $now, body = $resource),
+                (status = 400, description = "`invalid_request`", body = ErrorBody),
+                (status = 401, description = "`unauthenticated`", body = ErrorBody),
+                (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
+                (status = 404, description = "`not_found`", body = ErrorBody),
+                (status = 409, description = "`version_conflict`", body = ErrorBody),
+                (status = 412, description = "`precondition_failed`", body = ErrorBody),
+                (status = 413, description = "`payload_too_large`", body = ErrorBody),
+                (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
+                (status = 422, description = "`unknown_color`", body = ErrorBody),
+                (status = 428, description = "`precondition_required`", body = ErrorBody),
+                (status = 503, description = "`unavailable`", body = ErrorBody),
+            )
+        )]
+        async fn change_color(
+            State(service): State<Arc<$service>>,
+            target: Target<<$service as Kinded>::Kind>,
+            body: Result<Json<ChangeColorBody>, JsonRejection>,
+        ) -> Result<impl IntoResponse, Failure> {
+            let item = serve::change_color(&service, target, read(body)?).await?;
+            Ok(answer::<_, $resource>(&item))
+        }
+
         item_handlers!(@state archive, $service, $resource, $archiving, $archive_id,
             $archive_doc, $the, $now, $already);
         item_handlers!(@state unarchive, $service, $resource, $unarchiving, $unarchive_id,
@@ -170,6 +206,7 @@ macro_rules! item_handlers {
                 .routes(routes!(archive))
                 .routes(routes!(unarchive))
                 .routes(routes!(change_icon))
+                .routes(routes!(change_color))
         }
     };
     (@state $action:ident, $service:ty, $resource:ident, $path:literal, $id:literal,

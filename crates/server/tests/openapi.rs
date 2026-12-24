@@ -33,10 +33,11 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
 }
 
 /// Every path of the API, relative to the base the `servers` entry states.
-const PATHS: [&str; 63] = [
+const PATHS: [&str; 69] = [
     "/accounts",
     "/accounts/{id}",
     "/accounts/{id}/archive",
+    "/accounts/{id}/change-color",
     "/accounts/{id}/change-icon",
     "/accounts/{id}/correct-opening",
     "/accounts/{id}/entries",
@@ -45,12 +46,14 @@ const PATHS: [&str; 63] = [
     "/banks",
     "/banks/{id}",
     "/banks/{id}/archive",
+    "/banks/{id}/change-color",
     "/banks/{id}/change-icon",
     "/banks/{id}/rename",
     "/banks/{id}/unarchive",
     "/cards",
     "/cards/{id}",
     "/cards/{id}/archive",
+    "/cards/{id}/change-color",
     "/cards/{id}/change-icon",
     "/cards/{id}/edit",
     "/cards/{id}/statements",
@@ -73,6 +76,7 @@ const PATHS: [&str; 63] = [
     "/places",
     "/places/{id}",
     "/places/{id}/archive",
+    "/places/{id}/change-color",
     "/places/{id}/change-icon",
     "/places/{id}/rename",
     "/places/{id}/unarchive",
@@ -83,12 +87,14 @@ const PATHS: [&str; 63] = [
     "/sources",
     "/sources/{id}",
     "/sources/{id}/archive",
+    "/sources/{id}/change-color",
     "/sources/{id}/change-icon",
     "/sources/{id}/rename",
     "/sources/{id}/unarchive",
     "/tags",
     "/tags/{id}",
     "/tags/{id}/archive",
+    "/tags/{id}/change-color",
     "/tags/{id}/change-icon",
     "/tags/{id}/rename",
     "/tags/{id}/unarchive",
@@ -142,7 +148,7 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     unknown_account unknown_card statement_closed unknown_place unknown_source unknown_tag place_archived source_archived
     tag_archived entry_voided
     invalid_amount invalid_note too_many_tags method_not_accepted same_account transfer_voided
-    unknown_icon bank_already_archived bank_not_archived statement_open payment_before_closing
+    unknown_icon unknown_color bank_already_archived bank_not_archived statement_open payment_before_closing
     payment_exceeds_outstanding carry_below_remainder payment_voided next_statement_paid
     due_date_before_closing
     unknown_bank archived_bank unknown_card_product invalid_last_four";

@@ -38,7 +38,7 @@ function Rows({ section, month, accountIds, kind }: Props & { kind: Kind }): VNo
         <li key={tag.id}>
           <BreakdownRow
             label={tag.name}
-            mark={<Glyph kind="tag" icon={tag.icon} class="size-4" />}
+            mark={<Glyph kind="tag" icon={tag.icon} color={tag.color} class="size-4" />}
             note={tag.archived ? t("month.tag_archived") : undefined}
             amount={amount}
             share={amount.minorUnits / largest}

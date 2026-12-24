@@ -1,5 +1,6 @@
 //! The bank account aggregate. Its balance is not part of it: it is derived on read.
 
+use muninn_core::color::Color;
 use muninn_core::event_store::Aggregate;
 use muninn_core::icon::Icon;
 
@@ -27,6 +28,8 @@ pub enum AccountEvent {
     Archived,
     /// It was given another icon, or none.
     IconChanged(Option<Icon>),
+    /// It was given another color, or none.
+    ColorChanged(Option<Color>),
 }
 
 /// A history that cannot be folded, or a change the account refuses.
@@ -112,6 +115,13 @@ impl BankAccount {
         (self.details.icon() != icon).then_some(AccountEvent::IconChanged(icon))
     }
 
+    /// The event that changes the color, or `None` when it has this one. An archived account
+    /// changes its color too.
+    #[must_use]
+    pub fn change_color(&self, color: Option<Color>) -> Option<AccountEvent> {
+        (self.details.color() != color).then_some(AccountEvent::ColorChanged(color))
+    }
+
     /// The event that archives the account.
     ///
     /// # Errors
@@ -135,10 +145,10 @@ impl BankAccount {
         Ok(())
     }
 
-    /// An archived account takes a new icon and nothing else.
+    /// An archived account takes a new icon or color and nothing else.
     const fn accepts(&self, event: &AccountEvent) -> Result<(), AccountError> {
         match event {
-            AccountEvent::IconChanged(_) => Ok(()),
+            AccountEvent::IconChanged(_) | AccountEvent::ColorChanged(_) => Ok(()),
             _ => self.open(),
         }
     }
@@ -156,6 +166,7 @@ impl BankAccount {
             AccountEvent::OpeningCorrected(opening) => self.reopen(*opening)?,
             AccountEvent::Archived => self.state = AccountState::Archived,
             AccountEvent::IconChanged(icon) => self.details.redraw(*icon),
+            AccountEvent::ColorChanged(color) => self.details.retint(*color),
         }
         Ok(self)
     }

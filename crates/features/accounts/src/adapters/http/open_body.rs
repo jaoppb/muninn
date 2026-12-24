@@ -5,7 +5,7 @@ use std::borrow::Cow;
 
 use muninn_core::Uuid;
 use muninn_core::money::Money;
-use muninn_shared::http::{ErrorCode, Failure, IconKey, icon};
+use muninn_shared::http::{ColorKey, ErrorCode, Failure, IconKey, color, icon};
 use serde::Deserialize;
 use utoipa::openapi::schema::{AdditionalProperties, Object, ObjectBuilder, Type};
 use utoipa::openapi::{Ref, RefOr, Schema};
@@ -22,6 +22,7 @@ struct NewAccountLabels {
     #[serde(rename = "bankId")]
     bank_id: String,
     icon: Option<String>,
+    color: Option<String>,
 }
 
 /// A new bank account.
@@ -47,7 +48,8 @@ impl OpenAccountBody {
         let balance = Money::try_from(&self.opening.balance);
         let opening = opening(balance, &self.opening.date)?;
         let details = AccountDetails::new(name(&labels.name)?, bank, opening);
-        Ok(details.drawn(icon(labels.icon.as_deref())?))
+        let details = details.drawn(icon(labels.icon.as_deref())?);
+        Ok(details.tinted(color(labels.color.as_deref())?))
     }
 }
 
@@ -58,12 +60,12 @@ fn text(description: &str) -> Object {
         .build()
 }
 
-/// `icon`, or `null`.
-fn optional_icon() -> Schema {
+/// A key of the schema `name`, or `null`.
+fn optional(name: Cow<'static, str>) -> Schema {
     let null = ObjectBuilder::new().schema_type(Type::Null);
     let either = utoipa::openapi::schema::OneOfBuilder::new()
         .item(null)
-        .item(Ref::from_schema_name(IconKey::name()));
+        .item(Ref::from_schema_name(name));
     either.into()
 }
 
@@ -77,7 +79,8 @@ fn properties(object: ObjectBuilder) -> ObjectBuilder {
             text("The id of one of the person's active banks."),
         )
         .property("opening", opening)
-        .property("icon", optional_icon())
+        .property("icon", optional(IconKey::name()))
+        .property("color", optional(ColorKey::name()))
 }
 
 impl PartialSchema for OpenAccountBody {
@@ -101,6 +104,7 @@ impl ToSchema for OpenAccountBody {
     fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
         schemas.push((OpeningInput::name().into(), OpeningInput::schema()));
         schemas.push((IconKey::name().into(), IconKey::schema()));
+        schemas.push((ColorKey::name().into(), ColorKey::schema()));
         OpeningInput::schemas(schemas);
     }
 }

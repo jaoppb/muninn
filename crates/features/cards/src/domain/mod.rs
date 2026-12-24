@@ -7,6 +7,7 @@ mod label;
 mod ledger;
 mod profile;
 mod purchase;
+mod registration;
 mod statement;
 mod terms;
 
@@ -14,8 +15,10 @@ pub use bank::{
     BankId, BankState, BankTitle, CardBank, InvalidLastFour, InvalidProductKey, LastFour,
     ProductKey,
 };
-pub use card::{CardError, CardEvent, CardState, CreditCard, Registration};
+pub use card::{CardError, CardEvent, CardState, CreditCard};
+pub use muninn_core::color::{Color, UnknownColor};
 pub use muninn_core::icon::Icon;
+pub use registration::Registration;
 
 pub use holiday::{is_business_day, next_business_day};
 pub use label::{CardLabels, CardName, InvalidLabel};

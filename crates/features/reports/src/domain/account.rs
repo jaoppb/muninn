@@ -1,7 +1,9 @@
 //! What a month needs to know of a bank account.
 
 use muninn_core::calendar::CalendarDate;
+use muninn_core::color::Color;
 use muninn_core::icon::Icon;
+use muninn_core::look::Look;
 use muninn_core::money::{Currency, Money};
 use muninn_core::typed_id;
 
@@ -49,7 +51,7 @@ pub enum Standing {
 pub struct Label {
     title: Title,
     standing: Standing,
-    icon: Option<Icon>,
+    look: Look,
 }
 
 impl Label {
@@ -59,20 +61,40 @@ impl Label {
         Self {
             title,
             standing,
-            icon: None,
+            look: Look::EMPTY,
         }
     }
 
     /// The same label drawn as `icon`, or as the default of its kind.
     #[must_use]
     pub fn drawn(self, icon: Option<Icon>) -> Self {
-        Self { icon, ..self }
+        let look = self.look.drawn(icon);
+        Self { look, ..self }
+    }
+
+    /// The same label in `color`, or in none.
+    #[must_use]
+    pub fn tinted(self, color: Option<Color>) -> Self {
+        let look = self.look.tinted(color);
+        Self { look, ..self }
+    }
+
+    /// The color picked for it.
+    #[must_use]
+    pub const fn color(&self) -> Option<Color> {
+        self.look.color()
+    }
+
+    /// The icon and color picked for it.
+    #[must_use]
+    pub const fn look(&self) -> Look {
+        self.look
     }
 
     /// The icon.
     #[must_use]
     pub const fn icon(&self) -> Option<Icon> {
-        self.icon
+        self.look.icon()
     }
 
     /// The same label under `title`.

@@ -2,8 +2,10 @@
 
 use std::future::Future;
 
+use muninn_core::color::Color;
 use muninn_core::icon::Icon;
 use muninn_core::ids::{CorrelationId, UserId};
+use muninn_core::look::Look;
 
 use super::PortError;
 use crate::domain::{BankId, BankState, BankTitle, ProductKey};
@@ -66,7 +68,7 @@ impl LinkedProduct {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Mark {
     title: BankTitle,
-    icon: Option<Icon>,
+    look: Look,
 }
 
 /// The products a bank offers.
@@ -88,7 +90,10 @@ impl LinkedBank {
     pub const fn new(bank_id: BankId, title: BankTitle) -> Self {
         Self {
             bank_id,
-            mark: Mark { title, icon: None },
+            mark: Mark {
+                title,
+                look: Look::EMPTY,
+            },
             state: BankState::Active,
             products: Products(Vec::new()),
         }
@@ -97,7 +102,14 @@ impl LinkedBank {
     /// The same bank drawn as `icon`.
     #[must_use]
     pub const fn drawn(mut self, icon: Option<Icon>) -> Self {
-        self.mark.icon = icon;
+        self.mark.look = self.mark.look.drawn(icon);
+        self
+    }
+
+    /// The same bank in `color`.
+    #[must_use]
+    pub const fn tinted(mut self, color: Option<Color>) -> Self {
+        self.mark.look = self.mark.look.tinted(color);
         self
     }
 
@@ -131,7 +143,13 @@ impl LinkedBank {
     /// Its icon.
     #[must_use]
     pub const fn icon(&self) -> Option<Icon> {
-        self.mark.icon
+        self.mark.look.icon()
+    }
+
+    /// Its icon and color.
+    #[must_use]
+    pub const fn look(&self) -> Look {
+        self.mark.look
     }
 
     /// Whether it takes new cards.

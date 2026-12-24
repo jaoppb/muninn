@@ -1,11 +1,13 @@
 import type { InputHTMLAttributes } from "preact";
 import { useId, useState } from "preact/hooks";
+import type { ColorKey } from "./color-catalogue.ts";
 import type { IconKey } from "./icon-catalogue.ts";
 
 interface Named {
   id: string;
   name: string;
   icon?: IconKey | null | undefined;
+  color?: ColorKey | null | undefined;
 }
 
 type Choice = { create: false; item: Named } | { create: true; name: string };

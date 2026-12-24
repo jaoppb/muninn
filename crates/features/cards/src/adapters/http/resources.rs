@@ -3,9 +3,8 @@
 use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_core::icon::Icon;
 use muninn_core::money::Money;
-use muninn_shared::http::{IconKey, MoneyAmount, etag};
+use muninn_shared::http::{LookResource, MoneyAmount, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -19,8 +18,8 @@ pub(super) struct CardIdentity {
     card_id: String,
     name: String,
     /// What a card with no icon of its own is drawn as; without it, the bank's.
-    #[schema(required = true, value_type = Option<IconKey>)]
-    icon: Option<&'static str>,
+    #[serde(flatten)]
+    look: LookResource,
     #[serde(flatten)]
     issue: CardIssue,
 }
@@ -31,8 +30,8 @@ pub(super) struct CardBankResource {
     #[serde(rename = "id")]
     bank_id: String,
     name: String,
-    #[schema(required = true, value_type = Option<IconKey>)]
-    icon: Option<&'static str>,
+    #[serde(flatten)]
+    look: LookResource,
     #[serde(rename = "archived", serialize_with = "bank_archived")]
     #[schema(value_type = bool)]
     state: BankState,
@@ -136,7 +135,7 @@ fn bank_resource(bank: &LinkedBank) -> CardBankResource {
     CardBankResource {
         bank_id: bank.bank_id().to_string(),
         name: bank.title().as_str().to_owned(),
-        icon: bank.icon().map(Icon::key),
+        look: bank.look().into(),
         state: bank.state(),
     }
 }
@@ -168,7 +167,7 @@ impl From<&Shown> for CardResource {
             identity: CardIdentity {
                 card_id: profile.key().card_id().to_string(),
                 name: details.name().as_str().to_owned(),
-                icon: profile.card().icon().map(Icon::key),
+                look: profile.card().look().into(),
                 issue: issue(shown),
             },
             terms: CardTerms {

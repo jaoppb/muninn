@@ -3,8 +3,7 @@
 use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_core::icon::Icon;
-use muninn_shared::http::{IconKey, etag};
+use muninn_shared::http::{LookResource, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -42,8 +41,8 @@ pub(super) struct BankIdentity {
     #[serde(rename = "id")]
     bank_id: String,
     name: String,
-    #[schema(required = true, value_type = Option<IconKey>)]
-    icon: Option<&'static str>,
+    #[serde(flatten)]
+    look: LookResource,
 }
 
 /// What a bank has from the catalogue of the known ones.
@@ -81,7 +80,7 @@ fn identity(bank: &BankProfile) -> BankIdentity {
     BankIdentity {
         bank_id: bank.key().bank_id().to_string(),
         name: bank.name().as_str().to_owned(),
-        icon: bank.icon().map(Icon::key),
+        look: bank.bank().details().label().look().into(),
     }
 }
 

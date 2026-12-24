@@ -4,12 +4,14 @@ use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
 use muninn_core::money::Money;
-use muninn_shared::http::{ErrorCode, Failure, IconKey, MoneyAmount, MoneyInput, etag};
+use muninn_shared::http::{
+    ColorKey, ErrorCode, Failure, IconKey, LookResource, MoneyAmount, MoneyInput, etag,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::application::{AccountBalance, LinkedBank, Page};
-use crate::domain::{AccountName, AccountState, BankState, Icon, Opening};
+use crate::domain::{AccountName, AccountState, BankState, Opening};
 
 /// The opening of a new account.
 #[derive(Deserialize, ToSchema)]
@@ -63,6 +65,18 @@ pub(super) struct ChangeAccountIconBody {
     pub(super) version: Option<u64>,
 }
 
+/// The color to tint an account with, `null` for none. The field has to be there.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ChangeAccountColorBody {
+    /// The color, or `null` to clear it.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[schema(required = true, value_type = Option<ColorKey>)]
+    pub(super) color: Option<String>,
+    /// The version the request saw, unless sent as `If-Match`.
+    pub(super) version: Option<u64>,
+}
+
 /// The version an action on an account saw.
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
@@ -105,9 +119,9 @@ pub(super) struct AccountBankResource {
     #[serde(rename = "id")]
     bank_id: String,
     name: String,
-    /// What an account with no icon of its own is drawn as.
-    #[schema(required = true, value_type = Option<IconKey>)]
-    icon: Option<&'static str>,
+    /// The icon is what an account with none of its own is drawn as.
+    #[serde(flatten)]
+    look: LookResource,
     /// An archived bank takes no new account.
     #[serde(rename = "archived", serialize_with = "archived_bank::serialize")]
     #[schema(value_type = bool)]
@@ -119,7 +133,7 @@ impl From<&LinkedBank> for AccountBankResource {
         Self {
             bank_id: bank.bank_id().to_string(),
             name: bank.title().as_str().to_owned(),
-            icon: bank.icon().map(Icon::key),
+            look: bank.look().into(),
             state: bank.state(),
         }
     }
@@ -132,8 +146,8 @@ pub(super) struct AccountLabels {
     account_id: String,
     name: String,
     bank: AccountBankResource,
-    #[schema(required = true, value_type = Option<IconKey>)]
-    icon: Option<&'static str>,
+    #[serde(flatten)]
+    look: LookResource,
 }
 
 /// Where the account stands.
@@ -167,7 +181,7 @@ impl From<&AccountBalance> for AccountResource {
                 account_id: profile.key().account_id().to_string(),
                 name: details.name().as_str().to_owned(),
                 bank: found.bank().into(),
-                icon: details.icon().map(Icon::key),
+                look: details.look().into(),
             },
             opening: OpeningBalance {
                 balance: details.opening().balance().into(),

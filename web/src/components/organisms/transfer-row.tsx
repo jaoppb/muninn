@@ -19,7 +19,7 @@ interface Props {
 function Side({ account }: { account: Transfer["from"] }): VNode {
   return (
     <span class="inline-flex items-center gap-1.5">
-      <ItemIcon kind="account" icon={account.icon} size="inline" />
+      <ItemIcon kind="account" icon={account.icon} color={account.color} size="inline" />
       {account.name}
     </span>
   );
@@ -49,7 +49,7 @@ function Main({ transfer }: { transfer: Transfer }): VNode {
       </span>
       <span class="flex flex-wrap gap-1">
         {transfer.tags.map((tag) => (
-          <TagChip key={tag.name} name={tag.name} icon={tag.icon} />
+          <TagChip key={tag.name} name={tag.name} icon={tag.icon} color={tag.color} />
         ))}
       </span>
       {transfer.voided === true ? (

@@ -3,6 +3,7 @@
 mod adopt;
 mod book;
 mod error;
+mod looks;
 mod page;
 mod ports;
 mod seed;

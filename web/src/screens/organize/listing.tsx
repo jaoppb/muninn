@@ -78,6 +78,7 @@ function Rows({ collection, label, items, choices }: RowsProps): VNode {
             kind={collection.kind}
             name={item.name}
             icon={item.icon}
+            color={item.color}
             archived={item.archived}
             actions={actionsOf(item)}
           />

@@ -1,4 +1,4 @@
-//! Open, rename, correct the opening, change the icon, archive, get and list.
+//! Open, rename, correct the opening, archive, get and list.
 
 use std::fmt;
 use std::sync::Arc;
@@ -14,13 +14,19 @@ use super::{
 };
 use crate::domain::{
     AccountDetails, AccountEvent, AccountKey, AccountName, AccountProfile, BankAccount, BankState,
-    Icon, Opening,
+    Opening,
 };
 
 /// An account still at the version the person saw, and the request changing it.
-struct Current {
+pub(super) struct Current {
     profile: AccountProfile,
     request: Request,
+}
+
+impl Current {
+    pub(super) const fn profile(&self) -> &AccountProfile {
+        &self.profile
+    }
 }
 
 /// The bank account use cases.
@@ -156,21 +162,6 @@ impl<R: Accounts, M: Movements, B: BankDirectory> AccountBook<R, M, B> {
         self.record(current, event).await
     }
 
-    /// Another icon, or none. The same one again changes nothing and records nothing.
-    ///
-    /// # Errors
-    ///
-    /// When there is no such account or it changed meanwhile.
-    pub async fn change_icon(
-        &self,
-        edit: Edit,
-        icon: Option<Icon>,
-    ) -> Result<AccountBalance, AccountRefusal> {
-        let current = self.current(edit).await?;
-        let event = current.profile.account().change_icon(icon);
-        self.record(current, event).await
-    }
-
     /// Closes the account to new entries, for good.
     ///
     /// # Errors
@@ -188,7 +179,7 @@ impl<R: Accounts, M: Movements, B: BankDirectory> AccountBook<R, M, B> {
     }
 
     /// The account, if it is still at the version the person saw.
-    async fn current(&self, edit: Edit) -> Result<Current, AccountRefusal> {
+    pub(super) async fn current(&self, edit: Edit) -> Result<Current, AccountRefusal> {
         let profile = self.profile(edit.request().key()).await?;
         let unchanged = profile.version() == edit.seen();
         unchanged.then_some(()).ok_or(WriteError::Stale)?;
@@ -205,7 +196,7 @@ impl<R: Accounts, M: Movements, B: BankDirectory> AccountBook<R, M, B> {
     }
 
     /// Stores the event, if there is one, and answers the account after it.
-    async fn record(
+    pub(super) async fn record(
         &self,
         current: Current,
         event: Option<AccountEvent>,

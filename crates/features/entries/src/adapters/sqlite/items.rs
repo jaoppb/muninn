@@ -10,12 +10,12 @@ use rusqlite::{Connection, OptionalExtension as _, Row, params};
 use super::{SqliteItems, SqliteKind, port_error};
 use crate::application::{Filter, ItemChange, ItemRepository, PageQuery, PortError, WriteError};
 use crate::domain::{
-    Icon, Item, ItemEvent, ItemKey, ItemProfile, ItemState, Label, Name, NameKey, SearchKey,
+    Color, Icon, Item, ItemEvent, ItemKey, ItemProfile, ItemState, Label, Name, NameKey, SearchKey,
 };
 
 fn select<K: SqliteKind>() -> String {
     let (column, table) = (K::ID_COLUMN, K::TABLE);
-    format!("SELECT {column}, owner_id, name, archived, version, icon FROM {table}")
+    format!("SELECT {column}, owner_id, name, archived, version, icon, color FROM {table}")
 }
 
 /// A column that does not hold what the adapter wrote.
@@ -28,12 +28,18 @@ fn uuid(row: &Row<'_>, column: usize) -> rusqlite::Result<Uuid> {
     Uuid::parse_str(&text).map_err(|error| invalid(column, error))
 }
 
+fn color(row: &Row<'_>) -> rusqlite::Result<Option<Color>> {
+    let key: Option<String> = row.get(6)?;
+    let color = key.map(|key| Color::parse(&key)).transpose();
+    color.map_err(|error| invalid(6, error))
+}
+
 fn item<K: SqliteKind>(row: &Row<'_>) -> rusqlite::Result<Item<K>> {
     let name = Name::parse(&row.get::<_, String>(2)?).map_err(|error| invalid(2, error))?;
     let icon: Option<String> = row.get(5)?;
     let icon = icon.map(|key| Icon::parse(&key)).transpose();
     let icon = icon.map_err(|error| invalid(5, error))?;
-    let item = Item::new(Label::new(name, icon));
+    let item = Item::new(Label::new(name, icon).tinted(color(row)?));
     if !row.get::<_, bool>(3)? {
         return Ok(item);
     }
@@ -106,7 +112,10 @@ const fn name_of(event: &ItemEvent) -> Option<&Name> {
     match event {
         ItemEvent::Created(label) => Some(label.name()),
         ItemEvent::Renamed(name) => Some(name),
-        ItemEvent::Archived | ItemEvent::Unarchived | ItemEvent::IconChanged(_) => None,
+        ItemEvent::Archived
+        | ItemEvent::Unarchived
+        | ItemEvent::IconChanged(_)
+        | ItemEvent::ColorChanged(_) => None,
     }
 }
 

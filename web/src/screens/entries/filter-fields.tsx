@@ -7,7 +7,7 @@ import { MultiChoice } from "../../components/organisms/multi-choice.tsx";
 import type { Option } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { addMonths, formatShortMonth, formatTypedDate, monthOf } from "../../i18n/date.ts";
-import { shownIcon } from "../accounts/requests.ts";
+import { shownColor, shownIcon } from "../accounts/requests.ts";
 import { expenseMethods } from "../entry/method.ts";
 import { currentMonth, type Filters, periodOf, withPeriod } from "./filters.ts";
 import type { Names } from "./use-names.ts";
@@ -68,7 +68,14 @@ function Accounts({ filters, names, onChange }: Props): VNode {
       options={names.accounts.map((account) => ({
         value: account.id,
         label: account.name,
-        icon: <ItemIcon kind="account" icon={shownIcon(account)} size="cell" />,
+        icon: (
+          <ItemIcon
+            kind="account"
+            icon={shownIcon(account)}
+            color={shownColor(account)}
+            size="cell"
+          />
+        ),
       }))}
       selected={filters.accountIds}
       summary={{

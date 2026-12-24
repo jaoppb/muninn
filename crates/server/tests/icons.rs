@@ -56,7 +56,10 @@ fn signed(server: &Server) -> Outcome<Signed<'_>> {
 }
 
 fn resource(version: u64, icon: &Value) -> Value {
-    json!({"id": FIRST, "name": "Nubank", "icon": icon, "archived": false, "version": version})
+    json!({
+        "id": FIRST, "name": "Nubank", "icon": icon, "color": null, "archived": false,
+        "version": version,
+    })
 }
 
 #[test]

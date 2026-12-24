@@ -1,6 +1,7 @@
-// The Figma `Item icon` and `Glyph/*`: the chosen icon of an item, or the default of its kind.
-// Decorative: the name is always written beside it.
+// The Figma `Item icon` and `Glyph/*`: the chosen icon of an item, or the default of its kind, in
+// its color. A brand logo keeps its own colors. Decorative: the name is always written beside it.
 import type { VNode } from "preact";
+import { type ColorKey, tintOf } from "../shared/color-catalogue.ts";
 import {
   brandFile,
   glyphs,
@@ -13,6 +14,7 @@ import {
 interface Props {
   kind: ItemKind;
   icon?: IconKey | null | undefined;
+  color?: ColorKey | null | undefined;
   class?: string;
 }
 
@@ -40,7 +42,8 @@ function Glyph(props: Props): VNode {
     );
   }
   const Drawing = glyphs[key];
-  return <Drawing aria-hidden="true" data-icon={key} class={`shrink-0 ${extra}`} />;
+  const ink = tintOf(props.color)?.ink ?? "";
+  return <Drawing aria-hidden="true" data-icon={key} class={`shrink-0 ${extra} ${ink}`} />;
 }
 
 const tiles = {
@@ -60,14 +63,16 @@ interface TileProps extends Props {
 
 // The drawing on its tile.
 function ItemIcon(all: TileProps): VNode {
-  const { size = "card", faded = false, raised = false, ...props } = all;
+  const { size = "card", faded = false, raised = false, color, ...props } = all;
   const brand = isBrand(known(props));
   const { tile, glyph } = tiles[size];
-  const fill = raised ? "bg-bg-surface" : "bg-bg-subtle";
+  const tint = brand ? undefined : tintOf(color);
+  const plain = `text-text-primary ${raised ? "bg-bg-surface" : "bg-bg-subtle"}`;
+  const fill = tint ? `${tint.fill} ${tint.ink}` : plain;
   return (
     <span
       aria-hidden="true"
-      class={`inline-flex shrink-0 items-center justify-center overflow-hidden text-text-primary ${tile} ${brand ? "border border-border-default" : fill} ${faded ? "opacity-60" : ""}`}
+      class={`inline-flex shrink-0 items-center justify-center overflow-hidden ${tile} ${brand ? "border border-border-default" : fill} ${faded ? "opacity-60" : ""}`}
     >
       <Glyph {...props} class={brand ? "size-full" : glyph} />
     </span>

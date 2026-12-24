@@ -5,13 +5,13 @@ use axum::extract::Query;
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{API_BASE, Actor, ErrorCode, Failure, etag, icon};
+use muninn_shared::http::{API_BASE, Actor, ErrorCode, Failure, color, etag, icon};
 use serde::Serialize;
 
 use super::HttpKind;
 use super::extract::{Caller, Target, key};
 use super::refusal::{refusal, refused};
-use super::wire::{ChangeIconBody, Listing, item_id, name};
+use super::wire::{ChangeColorBody, ChangeIconBody, Listing, item_id, name};
 use crate::adapters::sqlite::SqliteItems;
 use crate::application::{ItemBook, ItemEdit, Page};
 use crate::domain::{ItemProfile, Label};
@@ -33,11 +33,12 @@ pub(super) fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure
     body.map(|Json(body)| body)
 }
 
-/// The id, name and icon of a new item, as the body sends them.
+/// The id, name, icon and color of a new item, as the body sends them.
 pub(super) struct NewItem {
     item_id: String,
     name: String,
     icon: Option<String>,
+    color: Option<String>,
 }
 
 impl NewItem {
@@ -46,7 +47,13 @@ impl NewItem {
             item_id,
             name,
             icon,
+            color: None,
         }
+    }
+
+    /// The same item in `color`.
+    pub(super) fn tinted(self, color: Option<String>) -> Self {
+        Self { color, ..self }
     }
 }
 
@@ -96,6 +103,7 @@ pub(super) async fn create<K: HttpKind>(
     let item_id: K::ItemId = item_id(&new.item_id).ok_or_else(unreadable)?;
     let request = caller.about(item_id);
     let label = Label::new(name(&new.name)?, icon(new.icon.as_deref())?);
+    let label = label.tinted(color(new.color.as_deref())?);
     let item = service.create(request, label).await;
     item.map_err(|error| refusal::<K>(&error))
 }
@@ -128,6 +136,19 @@ pub(super) async fn change_icon<K: HttpKind>(
     let seen = target.seen(body.version)?;
     let edit = ItemEdit::new(target.request(), seen.version());
     let item = service.change_icon(edit, icon(body.icon.as_deref())?).await;
+    item.map_err(|error| refused::<K>(&error, seen))
+}
+
+pub(super) async fn change_color<K: HttpKind>(
+    service: &Book<K>,
+    target: Target<K>,
+    body: ChangeColorBody,
+) -> Result<ItemProfile<K>, Failure> {
+    let seen = target.seen(body.version)?;
+    let edit = ItemEdit::new(target.request(), seen.version());
+    let item = service
+        .change_color(edit, color(body.color.as_deref())?)
+        .await;
     item.map_err(|error| refused::<K>(&error, seen))
 }
 

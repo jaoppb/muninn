@@ -43,7 +43,10 @@ const fn named_by(event: &BankEvent) -> Option<&BankName> {
     match event {
         BankEvent::Created(details) => Some(details.label().name()),
         BankEvent::Renamed(name) => Some(name),
-        BankEvent::Archived | BankEvent::Unarchived | BankEvent::IconChanged(_) => None,
+        BankEvent::Archived
+        | BankEvent::Unarchived
+        | BankEvent::IconChanged(_)
+        | BankEvent::ColorChanged(_) => None,
     }
 }
 

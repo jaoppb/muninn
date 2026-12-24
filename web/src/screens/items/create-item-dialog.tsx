@@ -3,6 +3,7 @@ import type { VNode } from "preact";
 import type { Failure } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
 import { ItemNameDialog } from "../../components/organisms/item-name-dialog.tsx";
+import type { ColorKey } from "../../components/shared/color-catalogue.ts";
 import type { IconKey } from "../../components/shared/icon-catalogue.ts";
 import type { Refusal } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
@@ -22,15 +23,19 @@ interface Props {
   id: string;
   name: string;
   onClose: () => void;
-  // The item to choose; `failure` is why a restored one kept its old icon.
+  // The item to choose; `failure` is why a restored one kept its old look.
   onCreated: (item: Item, failure?: Failure) => void;
 }
 
 function useCreation({ catalog, id, onCreated }: Props) {
   const api = useApi();
   const { t } = useI18n();
-  return async (name: string, icon: IconKey | null): Promise<Refusal | undefined> => {
-    const made = await createItem(api, catalog, { id, name: name.trim(), icon });
+  return async (
+    name: string,
+    icon: IconKey | null,
+    color: ColorKey | null,
+  ): Promise<Refusal | undefined> => {
+    const made = await createItem(api, catalog, { id, name: name.trim(), icon, color });
     if (made.ok) {
       onCreated(made.data);
       return;

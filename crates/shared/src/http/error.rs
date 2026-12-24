@@ -119,6 +119,8 @@ pub enum ErrorCode {
     TransferVoided,
     /// Not a key of the icon catalogue.
     UnknownIcon,
+    /// Not a key of the color palette.
+    UnknownColor,
     /// The bank is archived already.
     BankAlreadyArchived,
     /// The bank is not archived.

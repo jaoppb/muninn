@@ -1,6 +1,7 @@
 //! [`Banks`] over the read model and the event stream.
 
 use muninn_core::Uuid;
+use muninn_core::color::Color;
 use muninn_core::event_store::{
     AppendError, Cause, EventStream as _, ExpectedVersion, NonEmpty, StreamRef, StreamVersion,
     StreamWrite,
@@ -18,7 +19,7 @@ use crate::domain::{
 };
 
 const SELECT: &str =
-    "SELECT bank_id, owner_id, name, icon, known_key, archived, version FROM banks_banks";
+    "SELECT bank_id, owner_id, name, icon, known_key, archived, version, color FROM banks_banks";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -30,6 +31,12 @@ fn uuid(row: &Row<'_>, column: usize) -> rusqlite::Result<Uuid> {
     Uuid::parse_str(&text).map_err(|error| invalid(column, error))
 }
 
+fn color(row: &Row<'_>) -> rusqlite::Result<Option<Color>> {
+    let key: Option<String> = row.get(7)?;
+    let color = key.map(|key| Color::parse(&key)).transpose();
+    color.map_err(|error| invalid(7, error))
+}
+
 fn details(row: &Row<'_>) -> rusqlite::Result<BankDetails> {
     let name = BankName::parse(&row.get::<_, String>(2)?).map_err(|error| invalid(2, error))?;
     let icon: Option<String> = row.get(3)?;
@@ -38,7 +45,8 @@ fn details(row: &Row<'_>) -> rusqlite::Result<BankDetails> {
     let known: Option<String> = row.get(4)?;
     let known = known.map(|key| KnownBank::find(&key).ok_or("unknown bank"));
     let known = known.transpose().map_err(|error| invalid(4, error))?;
-    Ok(BankDetails::new(BankLabel::new(name, icon), known))
+    let label = BankLabel::new(name, icon).tinted(color(row)?);
+    Ok(BankDetails::new(label, known))
 }
 
 fn bank(row: &Row<'_>) -> rusqlite::Result<Bank> {
@@ -117,7 +125,10 @@ const fn named_by(event: &BankEvent) -> Option<&BankName> {
     match event {
         BankEvent::Created(details) => Some(details.label().name()),
         BankEvent::Renamed(name) => Some(name),
-        BankEvent::Archived | BankEvent::Unarchived | BankEvent::IconChanged(_) => None,
+        BankEvent::Archived
+        | BankEvent::Unarchived
+        | BankEvent::IconChanged(_)
+        | BankEvent::ColorChanged(_) => None,
     }
 }
 

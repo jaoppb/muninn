@@ -7,7 +7,7 @@ use muninn_shared::store::events::{
 use rusqlite::{Transaction, params};
 
 use super::SqliteKind;
-use crate::domain::{Icon, ItemEvent, ItemState, Label, Name};
+use crate::domain::{Color, Icon, ItemEvent, ItemState, Label, Name};
 
 fn decoded<K: SqliteKind>(event: &StoredEvent) -> Result<ItemEvent, Cause> {
     let kind = event.envelope().kind();
@@ -31,10 +31,11 @@ fn insert<K: SqliteKind>(
         key.as_str(),
         i64::try_from(stream.version().get().get())?,
         label.icon().map(Icon::key),
+        label.color().map(Color::key),
     ];
     let query = format!(
-        "INSERT INTO {} ({}, owner_id, name, name_key, archived, version, icon)
-         VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6)",
+        "INSERT INTO {} ({}, owner_id, name, name_key, archived, version, icon, color)
+         VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6, ?7)",
         K::TABLE,
         K::ID_COLUMN,
     );
@@ -101,6 +102,25 @@ fn set_icon<K: SqliteKind>(
     Ok(())
 }
 
+fn set_color<K: SqliteKind>(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    color: Option<Color>,
+) -> Result<(), Cause> {
+    let row = params![
+        color.map(Color::key),
+        i64::try_from(stream.version().get().get())?,
+        stream.stream_id().to_string(),
+    ];
+    let query = format!(
+        "UPDATE {} SET color = ?1, version = ?2 WHERE {} = ?3",
+        K::TABLE,
+        K::ID_COLUMN,
+    );
+    transaction.execute(&query, row)?;
+    Ok(())
+}
+
 /// Writes what `event` says into the table of the kind.
 pub(super) fn apply<K: SqliteKind>(
     transaction: &Transaction<'_>,
@@ -113,6 +133,7 @@ pub(super) fn apply<K: SqliteKind>(
         ItemEvent::Archived => set_state::<K>(transaction, stream, ItemState::Archived),
         ItemEvent::Unarchived => set_state::<K>(transaction, stream, ItemState::Active),
         ItemEvent::IconChanged(icon) => set_icon::<K>(transaction, stream, icon),
+        ItemEvent::ColorChanged(color) => set_color::<K>(transaction, stream, color),
     }
 }
 
