@@ -48,6 +48,9 @@ pub enum EntryRefusal {
     /// Money already on a closed card statement would move.
     #[error("the card statement is closed")]
     StatementClosed,
+    /// An installment would be less than a minor unit.
+    #[error("an installment would be zero")]
+    PartTooSmall,
     /// The store.
     #[error(transparent)]
     Port(#[from] PortError),

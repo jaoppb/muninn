@@ -3,7 +3,7 @@
 use muninn_core::Uuid;
 use muninn_core::event_store::{Cause, StreamVersion};
 use muninn_core::ids::UserId;
-use muninn_core::money::Money;
+use muninn_core::money::{InstallmentCount, InstallmentPlan, Money};
 use rusqlite::Row;
 
 use super::method;
@@ -18,7 +18,7 @@ pub(super) const SELECT: &str = "SELECT entry_id, owner_id, account_id, counterp
     minor_units, currency, date, note, voided, version,
     (SELECT group_concat(tag_id) FROM entries_entry_tags AS tags
         WHERE tags.kind = entries.kind AND tags.entry_id = entries.entry_id),
-    kind, method, method_due_date, card_id
+    kind, method, method_due_date, card_id, installments, installments_kept, installments_total
     FROM entries_entries AS entries";
 
 /// A column that does not hold what the adapter wrote.
@@ -38,7 +38,23 @@ fn posting(row: &Row<'_>) -> rusqlite::Result<Posting> {
     let amount = Amount::new(money).map_err(|error| invalid(4, error))?;
     let date = row.get::<_, String>(6)?.parse();
     let date = date.map_err(|error| invalid(6, error))?;
-    Ok(Posting::new(amount, date, source(row)?))
+    let plan = plan(row, money)?;
+    Ok(Posting::new(amount, date, source(row)?).in_installments(plan))
+}
+
+fn count(row: &Row<'_>, column: usize) -> rusqlite::Result<InstallmentCount> {
+    InstallmentCount::new(row.get(column)?)
+        .ok_or_else(|| invalid(column, "installments are from 1 to 24"))
+}
+
+fn plan(row: &Row<'_>, billed: Money) -> rusqlite::Result<InstallmentPlan> {
+    let installments = count(row, 15)?;
+    if row.get::<_, Option<u16>>(16)?.is_none() {
+        return Ok(InstallmentPlan::over(installments));
+    }
+    let total = Money::new(row.get(17)?, billed.currency());
+    let plan = InstallmentPlan::cancelled(installments, count(row, 16)?, total);
+    plan.ok_or_else(|| invalid(16, "a cancellation leaves fewer installments"))
 }
 
 fn source(row: &Row<'_>) -> rusqlite::Result<PaidFrom> {

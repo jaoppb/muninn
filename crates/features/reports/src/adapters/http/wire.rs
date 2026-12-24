@@ -8,6 +8,7 @@ use muninn_shared::http::{IconKey, MoneyAmount};
 use serde::{Serialize, Serializer};
 use utoipa::ToSchema;
 
+use super::due::MonthDue;
 use crate::domain::{
     AccountRow, Balances, ByTag, Label, MonthReport, Overlap, Section, Standing, TagRow, Totals,
 };
@@ -98,6 +99,8 @@ pub(super) struct MonthCurrency {
     by_tag: MonthByTag,
     /// Newest first.
     accounts: Vec<MonthAccount>,
+    #[serde(rename = "cardDue")]
+    due: MonthDue,
 }
 
 /// A month, one section per currency.
@@ -108,7 +111,7 @@ pub(super) struct MonthResource {
     currencies: Vec<MonthCurrency>,
 }
 
-fn label(record_id: String, label: &Label) -> MonthLabel {
+pub(super) fn label(record_id: String, label: &Label) -> MonthLabel {
     MonthLabel {
         record_id,
         name: label.title().as_str().to_owned(),
@@ -124,7 +127,7 @@ fn archived_flag<S: Serializer>(
     serializer.serialize_bool(*standing.borrow() == Standing::Archived)
 }
 
-fn overlap_flag<S: Serializer>(
+pub(super) fn overlap_flag<S: Serializer>(
     overlap: impl Borrow<Overlap>,
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
@@ -202,6 +205,7 @@ impl TryFrom<&Section> for MonthCurrency {
             totals: section.totals().try_into()?,
             by_tag: section.by_tag().into(),
             accounts: section.accounts().iter().map(MonthAccount::from).collect(),
+            due: section.due().into(),
         })
     }
 }

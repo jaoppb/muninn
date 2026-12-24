@@ -18,7 +18,7 @@ use muninn_cards::domain::{
 };
 use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::ids::{IdGenerator as _, UserId};
-use muninn_core::money::{Currency, Money};
+use muninn_core::money::{Currency, InstallmentCount, InstallmentPlan, Money};
 use muninn_shared::clock::ManualClock;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::read_models::ReadModels;
@@ -39,6 +39,13 @@ pub(super) use ensure;
 
 pub(super) type Book<R> = CardBook<R, Spent>;
 
+/// An amount in a number of installments.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Split {
+    pub(super) minor_units: i64,
+    pub(super) count: u16,
+}
+
 /// What the test says was spent on every card.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Spent(Arc<AtomicI64>, Arc<Mutex<Vec<Purchase>>>);
@@ -50,9 +57,20 @@ impl Spent {
 
     /// Records a purchase of `minor_units` BRL on `date`, on whatever card is asked about.
     pub(super) fn bought(&self, date: CalendarDate, minor_units: i64) {
+        let count = 1;
+        self.bought_in(date, Split { minor_units, count });
+    }
+
+    /// The same billed in installments.
+    pub(super) fn bought_in(&self, date: CalendarDate, split: Split) {
+        let minor_units = split.minor_units;
+        let count = InstallmentCount::new(split.count).unwrap_or(InstallmentCount::ONE);
         let detail = PurchaseDetail::new(UuidV7Ids.generate(), None, Vec::new());
         let amount = Money::new(minor_units, Currency::BRL);
-        let found = Purchase::drafted(UuidV7Ids.generate(), date, amount).with(detail);
+        let drafted = Purchase::drafted(UuidV7Ids.generate(), date, amount);
+        let found = drafted
+            .in_installments(InstallmentPlan::over(count))
+            .with(detail);
         self.0.fetch_add(minor_units, Ordering::SeqCst);
         let mut held = self.1.lock().unwrap_or_else(PoisonError::into_inner);
         held.insert(0, found);

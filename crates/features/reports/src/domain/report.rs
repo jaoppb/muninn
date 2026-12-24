@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use muninn_core::money::{Currency, MoneyError};
 
 use super::rows::added;
-use super::{AccountRow, ByTag, Month, MonthFacts, Totals};
+use super::{AccountRow, ByTag, Due, Month, MonthFacts, Totals};
 
 /// The accounts of one currency, newest first.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,6 +19,7 @@ pub struct Section {
     totals: Totals,
     by_tag: ByTag,
     accounts: AccountRows,
+    due: Due,
 }
 
 impl Section {
@@ -38,6 +39,7 @@ impl Section {
             totals,
             by_tag: ByTag::from_facts(facts, currency)?,
             accounts: AccountRows(accounts),
+            due: Due::summed(currency, facts.due())?,
         })
     }
 
@@ -51,6 +53,12 @@ impl Section {
     #[must_use]
     pub const fn by_tag(&self) -> &ByTag {
         &self.by_tag
+    }
+
+    /// The card charges on statements due in the month. It is in no other total.
+    #[must_use]
+    pub const fn due(&self) -> &Due {
+        &self.due
     }
 
     /// The accounts in this currency, newest first.
@@ -83,7 +91,7 @@ fn listed(month: Month, facts: &MonthFacts) -> Result<Vec<AccountRow>, MoneyErro
 
 impl MonthReport {
     /// The view of `month`, from what is known of it: one section per currency with an account to
-    /// list or a purchase on a card.
+    /// list, a purchase on a card or a card charge due.
     ///
     /// # Errors
     ///
@@ -91,7 +99,9 @@ impl MonthReport {
     pub fn summed(month: Month, facts: &MonthFacts) -> Result<Self, MoneyError> {
         let rows = listed(month, facts)?;
         let currencies = rows.iter().map(|row| row.account().currency());
-        let currencies: BTreeSet<Currency> = currencies.chain(facts.cards().currencies()).collect();
+        let due = facts.due().iter().map(|charge| charge.amount().currency());
+        let currencies = currencies.chain(facts.cards().currencies()).chain(due);
+        let currencies: BTreeSet<Currency> = currencies.collect();
         let sections = currencies.into_iter();
         let sections = sections.map(|currency| Section::listing(facts, &rows, currency));
         Ok(Self {

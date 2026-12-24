@@ -33,7 +33,8 @@ impl HttpEntry for ExpenseKind {
 }
 
 /// Register an expense. One paid from an account lowers its balance; one charged on a card
-/// uses its limit and lands on the statement open on its date.
+/// uses its limit at once and lands on the statement open on its date, its installments on that
+/// one and the next ones.
 #[utoipa::path(
     post,
     path = "/expenses",
@@ -120,7 +121,8 @@ async fn amend(
 }
 
 /// Void an expense: the balance or limit is restored and the expense takes no change. There is
-/// no way back. One on a closed card statement cannot be voided.
+/// no way back. A card purchase keeps the installments on closed statements and loses the others;
+/// one wholly on closed statements cannot be voided.
 #[utoipa::path(
     post,
     path = "/expenses/{id}/void",

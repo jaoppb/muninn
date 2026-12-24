@@ -63,7 +63,8 @@ fn purchase(found: &EntryProfile<ExpenseKind>) -> Purchase {
     let tags = tags.map(|tag| TagRef::from(Uuid::from(tag))).collect();
     let detail = PurchaseDetail::new(place, description.note().cloned(), tags);
     let expense = PurchaseId::from(Uuid::from(found.key().entry_id()));
-    Purchase::drafted(expense, posting.date(), posting.amount().money()).with(detail)
+    let drafted = Purchase::drafted(expense, posting.date(), posting.amount().money());
+    drafted.in_installments(posting.plan()).with(detail)
 }
 
 fn card_key(owner: UserId, card: CardId) -> CardKey {

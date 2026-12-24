@@ -2,14 +2,16 @@
 
 use std::collections::BTreeMap;
 
+use muninn_cards::events::CreditCardId;
+use muninn_core::Uuid;
 use muninn_core::money::{Currency, Money, MoneyError};
 
 use super::Held;
 use crate::adapters::changes::Posted;
 use crate::application::{MonthQuery, PortError};
 use crate::domain::{
-    Account, AccountFacts, AccountId, CardTotals, Counted, Month, MonthFacts, Tag, TagFacts, TagId,
-    Totals,
+    Account, AccountFacts, AccountId, CardTotals, Counted, DueCharge, Month, MonthFacts, Tag,
+    TagFacts, TagId, Totals,
 };
 
 fn failed(error: MoneyError) -> PortError {
@@ -181,6 +183,41 @@ fn charged(held: &Held, query: MonthQuery) -> Result<CardTotals, MoneyError> {
     Ok(sums)
 }
 
+/// The tags of a purchase that the owner still has.
+fn tags_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<Tag> {
+    let tags = posted.tags().iter().filter_map(|tag_id| {
+        let found = held.tags.get(tag_id);
+        let found = found.filter(|tag| tag.owner == query.owner())?;
+        Some(Tag::new(*tag_id, found.label.clone()))
+    });
+    tags.collect()
+}
+
+/// The installments of one purchase due in the month.
+fn due_of(held: &Held, query: MonthQuery, posted: &Posted) -> Vec<DueCharge> {
+    let carded = posted.card();
+    let found = carded.and_then(|carded| {
+        let card_id = CreditCardId::from(Uuid::from(carded.card()));
+        let found = held.moves.cards.get(&card_id);
+        let found = found.filter(|card| card.owner() == query.owner())?;
+        Some((carded.card(), found.days().due_in(posted, query.month())))
+    });
+    let Some((card, parts)) = found else {
+        return Vec::new();
+    };
+    let tags = tags_of(held, query, posted);
+    let charge = |part| DueCharge::new(card, part, tags.clone());
+    parts.into_iter().map(charge).collect()
+}
+
+/// The card installments of the owner due in the month.
+fn due(held: &Held, query: MonthQuery) -> Vec<DueCharge> {
+    let owned = owned(held, query);
+    owned
+        .flat_map(|posted| due_of(held, query, posted))
+        .collect()
+}
+
 pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, PortError> {
     let overlapping = owned(held, query)
         .filter(|posted| within(query.month(), posted) && posted.tags().len() > 1)
@@ -189,5 +226,6 @@ pub(super) fn of_month(held: &Held, query: MonthQuery) -> Result<MonthFacts, Por
     let accounts = accounts(held, query).map_err(failed)?;
     let tags = tag_facts(held, query).map_err(failed)?;
     let cards = charged(held, query).map_err(failed)?;
-    Ok(MonthFacts::new(accounts, tags, overlapping).with_cards(cards))
+    let facts = MonthFacts::new(accounts, tags, overlapping).with_cards(cards);
+    Ok(facts.with_due(due(held, query)))
 }

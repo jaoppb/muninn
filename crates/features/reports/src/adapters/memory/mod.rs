@@ -1,8 +1,10 @@
 //! The in-memory fake of [`MonthViews`]: it keeps what the events said and adds it up on each
 //! query.
 
+mod cards;
 mod facts;
 
+pub use cards::Dated;
 use std::collections::HashMap;
 use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -12,7 +14,8 @@ use muninn_cards::events::{CreditCardId, LedgerEvent, PaymentId};
 use muninn_core::ids::UserId;
 use muninn_entries::events::{CounterpartyId, EntryEvent, EntryId, EntryKind, ItemEvent};
 
-use super::changes::{EntryChange, Posted, entry_change, legs, opening, paid};
+use self::cards::{HeldCard, take_card, take_ledger};
+use super::changes::{EntryChange, Posted, entry_change, legs, opening};
 use crate::application::{MonthQuery, MonthViews, PortError};
 use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Title};
 
@@ -77,11 +80,12 @@ struct HeldPayment {
     posted: Posted,
 }
 
-/// What moves a balance and no total. A voided one is gone.
+/// What moves a balance and no total, a voided one being gone, and the days of each card.
 #[derive(Debug, Default)]
 struct Moves {
     transfers: HashMap<TransferId, HeldTransfer>,
     payments: HashMap<PaymentRef, HeldPayment>,
+    cards: HashMap<CreditCardId, HeldCard>,
 }
 
 #[derive(Debug, Default)]
@@ -174,31 +178,15 @@ fn take_transfer(held: &mut Held, stream: Stream<TransferId>, event: &TransferEv
         .insert(transfer_id, HeldTransfer { owner, legs });
 }
 
-fn take_ledger(held: &mut Held, stream: Stream<CreditCardId>, event: &LedgerEvent) {
-    let (card_id, owner) = (stream.id_in_slice, stream.owner);
-    let keyed = |payment_id| PaymentRef {
-        card_id,
-        payment_id,
-    };
-    match event {
-        LedgerEvent::PaymentRecorded(payment) => {
-            let posted = paid(payment);
-            let key = keyed(payment.payment_id());
-            held.moves
-                .payments
-                .insert(key, HeldPayment { owner, posted });
-        }
-        LedgerEvent::PaymentVoided(payment_id) => {
-            held.moves.payments.remove(&keyed(*payment_id));
-        }
-        LedgerEvent::DueDateChanged(_) => {}
-    }
-}
-
 impl MemoryMonths {
     /// Takes an event of a card's statements.
     pub fn ledger(&self, stream: Stream<CreditCardId>, event: &LedgerEvent) {
         take_ledger(&mut self.held(), stream, event);
+    }
+
+    /// Takes an event of a card.
+    pub fn card(&self, stream: Stream<CreditCardId>, dated: Dated<'_>) {
+        take_card(&mut self.held(), stream, dated);
     }
 
     fn held(&self) -> MutexGuard<'_, Held> {

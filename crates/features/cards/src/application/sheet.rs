@@ -6,7 +6,8 @@ use muninn_core::calendar::CalendarDate;
 use muninn_core::event_store::StreamVersion;
 use muninn_core::money::{Currency, Money};
 
-use super::{CardRefusal, LedgerStream, PortError};
+use super::statement_purchase::on_statement;
+use super::{CardRefusal, LedgerStream, PortError, StatementPurchase};
 use crate::domain::{
     Balance, Bought, CardProfile, CycleHistory, Payment, Purchase, Statement, StatementStatus,
 };
@@ -66,18 +67,21 @@ struct Purchases(Vec<Purchase>);
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Payments(Vec<Payment>);
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Lined(Vec<StatementPurchase>);
+
 /// What a statement is made of.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StatementLines {
-    purchases: Purchases,
+    purchases: Lined,
     carried: Money,
     payments: Payments,
 }
 
 impl StatementLines {
-    /// The purchases on it, newest first.
+    /// The installments of purchases on it, the newest purchase first.
     #[must_use]
-    pub fn purchases(&self) -> &[Purchase] {
+    pub fn purchases(&self) -> &[StatementPurchase] {
         &self.purchases.0
     }
 
@@ -165,14 +169,16 @@ impl Sheet {
         self.card.card().details().limit().money().currency()
     }
 
-    fn bought(&self, closing: CalendarDate) -> impl Iterator<Item = &Purchase> {
+    fn bought(&self, closing: CalendarDate) -> impl Iterator<Item = StatementPurchase> {
         let every = self.purchases.0.iter();
-        every.filter(move |found| self.history.closing_after(found.date()) == Some(closing))
+        every.filter_map(move |purchase| on_statement(purchase, &self.history, closing))
     }
 
     fn total(&self, closing: CalendarDate) -> Result<Money, CardRefusal> {
         let zero = Money::new(0, self.currency());
-        let mut amounts = self.bought(closing).map(Purchase::amount);
+        let mut amounts = self
+            .bought(closing)
+            .map(|found| found.installment().amount());
         let total = amounts.try_fold(zero, Money::checked_add);
         Ok(total.map_err(|error| PortError::Failed(error.into()))?)
     }
@@ -206,7 +212,7 @@ impl Sheet {
         let carried = lines.try_fold(zero, Money::checked_add);
         let payments = ledger.active().filter(|found| found.closing() == closing);
         Ok(StatementLines {
-            purchases: Purchases(self.bought(closing).cloned().collect()),
+            purchases: Lined(self.bought(closing).collect()),
             carried: carried.map_err(|error| PortError::Failed(error.into()))?,
             payments: Payments(payments.copied().collect()),
         })
@@ -231,9 +237,10 @@ impl Sheet {
     /// The closing dates to list: with a purchase, a payment or a carried line, and the open
     /// one. Newest first.
     pub(super) fn closings(&self, today: CalendarDate) -> Vec<CalendarDate> {
-        let bought = self.purchases.0.iter().map(Purchase::date);
-        let bought = bought.chain([today]);
-        let bought = bought.filter_map(|date| self.history.closing_after(date));
+        let installments = self.purchases.0.iter();
+        let installments = installments.flat_map(|found| found.installments(&self.history));
+        let open = self.history.closing_after(today);
+        let bought = installments.map(|found| found.closing()).chain(open);
         let settled = self.stream.ledger().closings(&self.history);
         let every: BTreeSet<CalendarDate> = bought.chain(settled).collect();
         every.into_iter().rev().collect()

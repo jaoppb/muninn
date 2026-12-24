@@ -15,4 +15,4 @@ pub use kind::{
 };
 pub use method::{MethodKind, MethodNotAccepted, PaymentMethod};
 pub use profile::{EntryKey, EntryProfile};
-pub use value::{Amount, EntryDetails, InvalidAmount, Posting, TagSet, TooManyTags};
+pub use value::{Amount, EntryDetails, Inconsistency, InvalidAmount, Posting, TagSet, TooManyTags};

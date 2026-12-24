@@ -20,6 +20,11 @@ mod statements;
 use statements::Restated;
 pub(in crate::application) use statements::closing_date;
 
+fn fit<K: EntryKind>(details: &EntryDetails<K>) -> Result<(), EntryRefusal> {
+    let fits = details.posting().installments_fit();
+    fits.then_some(()).ok_or(EntryRefusal::PartTooSmall)
+}
+
 /// The acting person, the entry they name and the request that asks.
 #[derive(Debug, Clone, Copy)]
 pub struct EntryRequest {
@@ -109,6 +114,7 @@ where
     ) -> Result<EntryProfile<R::Kind>, EntryRefusal> {
         let taken = self.entries.by_id(request.key.entry_id()).await?;
         taken.is_none().then_some(()).ok_or(WriteError::IdTaken)?;
+        fit(&details)?;
         let proposed = Proposed::new(request.key.owner(), &details);
         self.references.check(proposed).await?;
         let event = EntryEvent::Registered(details.clone());
@@ -129,7 +135,9 @@ where
         details: EntryDetails<R::Kind>,
     ) -> Result<EntryProfile<R::Kind>, EntryRefusal> {
         let current = self.current(edit).await?;
-        match current.profile.entry().amend(details.clone())? {
+        let details = details.keeping_cancellation(current.profile.entry().details());
+        fit(&details)?;
+        match current.profile.entry().amend(details)? {
             Some(event) => self.amended(current, event).await,
             None => Ok(current.profile),
         }
@@ -151,16 +159,17 @@ where
         self.record(current, event).await
     }
 
-    /// Stops the entry from counting, for good.
+    /// Stops the entry from counting, for good. A card purchase keeps the installments that are
+    /// on closed statements, and only those.
     ///
     /// # Errors
     ///
-    /// When there is no such entry, it changed meanwhile or is voided already.
+    /// When there is no such entry, it changed meanwhile, is voided already or is wholly on closed
+    /// statements.
     pub async fn void(&self, edit: EntryEdit) -> Result<EntryProfile<R::Kind>, EntryRefusal> {
         let current = self.current(edit).await?;
-        let event = current.profile.entry().void()?;
-        let (owner, details) = (edit.request.key.owner(), current.profile.entry().details());
-        self.leaves_closed_statements(owner, details).await?;
+        let owner = edit.request.key.owner();
+        let event = self.voiding(owner, current.profile.entry()).await?;
         self.record(current, event).await
     }
 

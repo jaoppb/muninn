@@ -6,7 +6,7 @@ use muninn_cards::application::{
 };
 
 use super::paying::{Accounts, CLOSED_MARCH, MARCH, account, date, pay, paying};
-use super::support::{Outcome, ensure, run, store};
+use super::support::{Outcome, Split, ensure, run, store};
 
 async fn the_most_used_account_is_suggested<R>(repository: R) -> Outcome<()>
 where
@@ -69,6 +69,61 @@ where
     ensure!(second.next().is_none(), "last")
 }
 
+/// The amount and `k of N` of each installment on a statement, and its total.
+fn billed(found: &StatementDetail) -> (Vec<(i64, u16, u16)>, i64) {
+    let view = found.view();
+    let lines = view.lines().purchases().iter().map(|line| {
+        let installment = line.installment();
+        let amount = installment.amount().minor_units();
+        let total = line.purchase().plan().count().get();
+        (amount, installment.number().get(), total)
+    });
+    (
+        lines.collect(),
+        view.summary().balance().total().minor_units(),
+    )
+}
+
+async fn each_statement_bills_its_installment<R>(repository: R) -> Outcome<()>
+where
+    R: Cards + AccountPayments + Clone,
+{
+    let paying = paying(repository, Accounts::default()).await?;
+    let split = Split {
+        minor_units: 100,
+        count: 3,
+    };
+    paying.buy_in(MARCH, split)?;
+    let first = billed(&paying.get(CLOSED_MARCH).await?);
+    ensure!(first == (vec![(34, 1, 3)], 34), "first")?;
+    let second = billed(&paying.get("2026-04-10").await?);
+    ensure!(second == (vec![(33, 2, 3)], 33), "second")?;
+    let third = billed(&paying.get("2026-05-10").await?);
+    ensure!(third == (vec![(33, 3, 3)], 33), "third")?;
+    let size = PageSize::new(10).ok_or("size")?;
+    let query = StatementQuery::new(size);
+    let listed = paying.book.list(paying.key(), query).await?;
+    ensure!(listed.items().len() == 3, "every installment is listed")
+}
+
+async fn the_limit_is_used_whole_and_freed_by_payments<R>(repository: R) -> Outcome<()>
+where
+    R: Cards + AccountPayments + Clone,
+{
+    let paying = paying(repository, Accounts::default()).await?;
+    let split = Split {
+        minor_units: 300,
+        count: 3,
+    };
+    paying.buy_in(MARCH, split)?;
+    ensure!(
+        paying.available().await? == 499_700,
+        "the whole is not used"
+    )?;
+    paying.paid(CLOSED_MARCH, pay(1, 100, None)).await?;
+    ensure!(paying.available().await? == 499_800, "not freed")
+}
+
 macro_rules! contract {
     ($($behaviour:ident)+) => {
         mod in_memory {
@@ -94,4 +149,6 @@ contract!(
     the_most_used_account_is_suggested
     a_due_date_is_set_for_one_statement
     statements_are_listed_latest_first
+    each_statement_bills_its_installment
+    the_limit_is_used_whole_and_freed_by_payments
 );
