@@ -18,6 +18,7 @@ The words below are Muninn's domain language. Code, documentation, the API and b
 | Source | Fonte | Who paid an income |
 | Tag | Etiqueta | A free label on an entry |
 | Transfer | Transferência | Money moved between two accounts of the same person |
+| Refund | Estorno | Money returned on a purchase of a credit card, wholly or in part: a dated credit on a statement, not an income. In Portuguese **estorno** only ever means this; voiding is **anular** |
 | Installment | Parcela | One part of an expense split over consecutive statements |
 | Recurrence | Recorrência | A rule that produces an expected entry every week or month |
 | Occurrence | Ocorrência | One expected entry of a recurrence, pending until confirmed |
@@ -28,7 +29,7 @@ The words below are Muninn's domain language. Code, documentation, the API and b
 
 | Reading (code and English) | Brazilian Portuguese | Meaning |
 |----------------------------|----------------------|---------|
-| Spent | Gasto | Every expense by the day it was made, on a bank account or a credit card, plus the interest charged on a carried statement amount, on the day of the partial payment |
+| Spent | Gasto | Every expense by the day it was made, on a bank account or a credit card, less its refunds, which count in the month of the purchase, plus the interest charged on a carried statement amount, on the day of the partial payment |
 | Left the accounts | Saiu das contas | The expenses paid from a bank account by their date and the statement payments by the payment date. A card purchase leaves the accounts only when its statement is paid. Transfers are in neither reading |
 
 Carried interest counts in the interest tag, which Muninn makes for each person as `Juros` or `Interest`. In "left the accounts" by tag, a statement payment is divided over the tags of what its statement holds; a carried line is traced back to the purchases it came from, and its interest to the interest tag.
