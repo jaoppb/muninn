@@ -5,7 +5,14 @@ import { Icon } from "../atoms/icon.tsx";
 import { FieldShell } from "../molecules/field-shell.tsx";
 import { bare, control } from "../shared/classes.ts";
 import { OptionList } from "../shared/option-list.tsx";
-import { type Choice, folded, type Named, useCombobox } from "../shared/use-combobox.ts";
+import { SearchFailed } from "../shared/search-failed.tsx";
+import {
+  type Choice,
+  folded,
+  type Named,
+  type Search,
+  useCombobox,
+} from "../shared/use-combobox.ts";
 
 interface Props {
   kind: "bank" | "place" | "source";
@@ -15,6 +22,8 @@ interface Props {
   onChange: (selected: Named | undefined) => void;
   // The caller creates it and makes it `selected`.
   onCreate: (name: string) => void;
+  // The options are searched by the caller; without it they are filtered here.
+  search?: Search;
   // Drawn beside each name.
   leading?: (item: Named) => VNode;
   error?: string | undefined;
@@ -24,10 +33,12 @@ interface Props {
 // Single choice of a bank, place or source; creates one by typing its name.
 function EntityPicker(props: Props): VNode {
   const { kind, options, selected, onChange, onCreate, leading, error, disabled = false } = props;
+  const { search } = props;
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const combobox = useCombobox({
     items: options,
+    search,
     onPick: (choice: Choice): void => {
       setEditing(false);
       if (choice.create) {
@@ -38,11 +49,16 @@ function EntityPicker(props: Props): VNode {
     },
     // Emptying the field clears the choice and typing a name in full makes it; the rest is dropped.
     onLeave: (query): void => {
-      const named = options.find((option) => folded(option.name) === folded(query));
-      if (editing && (query === "" || named !== undefined)) {
-        onChange(named);
-      }
       setEditing(false);
+      if (!editing) {
+        return;
+      }
+      const named = options.find((option) => folded(option.name) === folded(query));
+      if (query === "" || named !== undefined) {
+        onChange(named);
+      } else if (search !== undefined && !search.settled) {
+        search.find(query).then((found) => found !== undefined && onChange(found));
+      }
     },
   });
   const label = t(`picker.${kind}`);
@@ -72,6 +88,9 @@ function EntityPicker(props: Props): VNode {
             createLabel={(name) => t(`picker.${kind}_create`, { name })}
             {...(leading === undefined ? {} : { leading })}
           />
+          {search === undefined ? null : (
+            <SearchFailed combobox={combobox} search={search} label={label} />
+          )}
         </div>
       )}
     </FieldShell>

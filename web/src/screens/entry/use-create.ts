@@ -1,84 +1,67 @@
-// A place, source or tag created by typing its name: chosen at once, saved right away.
-import { useRef } from "preact/hooks";
+// The `Create "name"` row of a picker: which dialog is open and choosing what it made.
+import { useRef, useState } from "preact/hooks";
 import type { Failure } from "../../api/client.ts";
-import { useApi } from "../../api/context.ts";
 import { uuidV7 } from "../../api/uuid.ts";
-import { folded, type Named } from "../../components/shared/use-combobox.ts";
+import { useI18n } from "../../i18n/context.ts";
+import type { Catalog, Item } from "../items/requests.ts";
+import { failureMessage } from "../messages.ts";
+import { useNotify } from "../use-toasts.ts";
 import type { Draft } from "./draft.ts";
-import { type Catalog, createNamed } from "./requests.ts";
 import type { useLists } from "./use-lists.ts";
 
-// How a choice of each catalog enters and leaves the draft.
-const choices: Record<Catalog, Choice> = {
-  places: {
-    choose: (_, id) => ({ placeId: id }),
-    release: (draft, id) => (draft.placeId === id ? { placeId: undefined } : {}),
-  },
-  sources: {
-    choose: (_, id) => ({ sourceId: id }),
-    release: (draft, id) => (draft.sourceId === id ? { sourceId: undefined } : {}),
-  },
-  tags: {
-    choose: (draft, id) => ({ tagIds: [...draft.tagIds, id] }),
-    release: (draft, id) => ({ tagIds: draft.tagIds.filter((other) => other !== id) }),
-  },
+// How a choice of each catalog enters the draft.
+const choose: Record<Catalog, (draft: Draft, id: string) => Partial<Draft>> = {
+  places: (_, id) => ({ placeId: id }),
+  sources: (_, id) => ({ sourceId: id }),
+  tags: (draft, id) => ({ tagIds: [...draft.tagIds.filter((other) => other !== id), id] }),
 };
 
-interface Choice {
-  choose: (draft: Draft, id: string) => Partial<Draft>;
-  release: (draft: Draft, id: string) => Partial<Draft>;
+interface Creation {
+  readonly catalog: Catalog;
+  readonly id: string;
+  readonly name: string;
 }
 
 interface Settings {
   lists: ReturnType<typeof useLists>;
   change: (next: (before: Draft) => Partial<Draft>) => void;
-  // `undefined` clears what the field said before.
-  report: (catalog: Catalog, failure: Failure | undefined) => void;
+  // Clears what the field said before.
+  forget: (catalog: Catalog) => void;
 }
 
-function useCreate({ lists, change, report }: Settings) {
-  const api = useApi();
-  const pending = useRef(new Set<Promise<boolean>>());
-  // The name may belong to one that was created elsewhere: take that one.
-  const adopt = async (catalog: Catalog, name: string): Promise<boolean> => {
-    const found = await lists.reload();
-    const same = found?.[catalog].find((item) => folded(item.name) === folded(name));
-    if (same !== undefined) {
-      change((draft) => choices[catalog].choose(draft, same.id));
-    }
-    return same !== undefined;
+// The lookups a picker makes by itself, which saving waits for.
+function useLookups() {
+  const pending = useRef(new Set<Promise<unknown>>());
+  const track = <Found>(lookup: Promise<Found>): Promise<Found> => {
+    pending.current.add(lookup);
+    lookup.finally(() => pending.current.delete(lookup));
+    return lookup;
   };
-  const save = async (catalog: Catalog, item: Named): Promise<boolean> => {
-    const outcome = await createNamed(api, catalog, item);
-    if (outcome.ok) {
-      lists.put(catalog, outcome.data);
-      return true;
-    }
-    const { failure } = outcome;
-    change((draft) => choices[catalog].release(draft, item.id));
-    lists.drop(catalog, item.id);
-    const taken = failure.kind === "api" && failure.code === "name_taken";
-    if (taken && (await adopt(catalog, item.name))) {
-      return true;
-    }
-    report(catalog, failure);
-    return false;
+  const settle = async (): Promise<void> => {
+    await Promise.all(pending.current);
   };
-  const create = (catalog: Catalog, name: string): void => {
-    const item = { id: uuidV7(), name };
-    report(catalog, undefined);
+  return { track, settle };
+}
+
+function useCreate({ lists, change, forget }: Settings) {
+  const { t } = useI18n();
+  const notify = useNotify();
+  const [dialog, setDialog] = useState<Creation>();
+  const lookups = useLookups();
+  const open = (catalog: Catalog, name: string): void => {
+    forget(catalog);
+    setDialog({ catalog, id: uuidV7(), name });
+  };
+  const close = (): void => setDialog(undefined);
+  const created = (catalog: Catalog, item: Item, failure?: Failure): void => {
     lists.put(catalog, item);
-    change((draft) => choices[catalog].choose(draft, item.id));
-    const saving = save(catalog, item);
-    pending.current.add(saving);
-    saving.finally(() => pending.current.delete(saving));
+    change((draft) => choose[catalog](draft, item.id));
+    close();
+    if (failure !== undefined) {
+      notify({ failure: failureMessage(failure, t) });
+    }
   };
-  // `false` when one of those being saved was refused.
-  const settle = async (): Promise<boolean> => {
-    const saved = await Promise.all(pending.current);
-    return saved.every(Boolean);
-  };
-  return { create, settle };
+  return { dialog, open, close, created, ...lookups };
 }
 
 export { useCreate };

@@ -1,5 +1,6 @@
 import type { VNode } from "preact";
 import type { Money } from "../i18n/money.ts";
+import type { Picked } from "./shared/brand-aliases.ts";
 import type { IconKey } from "./shared/icon-catalogue.ts";
 
 // The data components are given.
@@ -75,6 +76,8 @@ interface ControlProps {
 interface Refusal {
   readonly field?: string;
   readonly alert?: string;
+  // Offered when an archived item holds the name; `picked` is the dialog's icon.
+  readonly restore?: (picked: Picked) => Promise<Refusal | undefined>;
 }
 
 export type { Action, ControlProps, Entry, IconOption, Option, Refusal, Segment, Tag, Transfer };

@@ -7,6 +7,7 @@ import { Dialog, DialogActions } from "../../components/organisms/dialog.tsx";
 import { StatePanel } from "../../components/organisms/state-panel.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { OpenDialog } from "../accounts/open-dialog.tsx";
+import { CreateItemDialog } from "../items/create-item-dialog.tsx";
 import { type Done, useNotify } from "../use-toasts.ts";
 import { type Kind, payers } from "./draft.ts";
 import { EntryFields, KindToggle } from "./entry-fields.tsx";
@@ -189,23 +190,41 @@ function titleOf(amend: Amending | undefined) {
   return amend.entry.kind === "transfer" ? "transfers.amend_title" : "entries.amend_title";
 }
 
+// Over the form, outside it: its own form must not be nested.
+function Creating({ state }: { state: EntryForm }): VNode | null {
+  const { dialog, close, created } = state.creating;
+  return dialog === undefined ? null : (
+    <CreateItemDialog
+      {...dialog}
+      onClose={close}
+      onCreated={(item, failure): void => created(dialog.catalog, item, failure)}
+    />
+  );
+}
+
 function EntryBody(props: BodyProps): VNode {
   const { onClose, toasts, onOpenAccount, amend } = props;
   const { t } = useI18n();
   const state = useForm(props);
   const lack = lacking(state);
   return (
-    <Dialog title={t(titleOf(amend))} onClose={onClose}>
-      <div class="flex flex-col gap-3">
-        {amend === undefined && lack !== "account" ? <KindToggle state={state} /> : null}
-        {lack === undefined ? (
-          <Form state={state} onClose={onClose} />
-        ) : (
-          <NoAccount pair={lack === "pair"} onOpen={() => onOpenAccount(state.draft.draft.kind)} />
-        )}
-      </div>
-      {toasts}
-    </Dialog>
+    <>
+      <Dialog title={t(titleOf(amend))} onClose={onClose}>
+        <div class="flex flex-col gap-3">
+          {amend === undefined && lack !== "account" ? <KindToggle state={state} /> : null}
+          {lack === undefined ? (
+            <Form state={state} onClose={onClose} />
+          ) : (
+            <NoAccount
+              pair={lack === "pair"}
+              onOpen={() => onOpenAccount(state.draft.draft.kind)}
+            />
+          )}
+        </div>
+        {toasts}
+      </Dialog>
+      <Creating state={state} />
+    </>
   );
 }
 

@@ -1,10 +1,12 @@
 import type { VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
+import { Glyph } from "../atoms/item-icon.tsx";
 import { TagChip } from "../atoms/tag-chip.tsx";
 import { FieldShell } from "../molecules/field-shell.tsx";
 import { bare, frame } from "../shared/classes.ts";
 import { OptionList } from "../shared/option-list.tsx";
-import { type Choice, type Named, useCombobox } from "../shared/use-combobox.ts";
+import { SearchFailed } from "../shared/search-failed.tsx";
+import { type Choice, type Named, type Search, useCombobox } from "../shared/use-combobox.ts";
 
 interface Props {
   // The tags that can be chosen: the active ones.
@@ -13,17 +15,24 @@ interface Props {
   onChange: (selected: readonly Named[]) => void;
   // The caller creates the tag and adds it to `selected`.
   onCreate: (name: string) => void;
+  // The options are searched by the caller; without it they are filtered here.
+  search?: Search;
   error?: string | undefined;
   disabled?: boolean;
 }
 
+function optionGlyph(tag: Named): VNode {
+  return <Glyph kind="tag" icon={tag.icon} class="size-4" />;
+}
+
 // Multi-choice tags; creates a tag by typing its name.
 function TagPicker(props: Props): VNode {
-  const { options, selected, onChange, onCreate, error, disabled = false } = props;
+  const { options, selected, onChange, onCreate, search, error, disabled = false } = props;
   const { t } = useI18n();
   const combobox = useCombobox({
     items: [...options, ...selected.filter((tag) => !options.some(({ id }) => id === tag.id))],
     hidden: selected.map((tag) => tag.id),
+    search,
     onPick: (choice: Choice): void =>
       choice.create ? onCreate(choice.name) : onChange([...selected, choice.item]),
   });
@@ -63,7 +72,11 @@ function TagPicker(props: Props): VNode {
             combobox={combobox}
             label={t("picker.tags")}
             createLabel={(name) => t("picker.tags_create", { name })}
+            leading={optionGlyph}
           />
+          {search === undefined ? null : (
+            <SearchFailed combobox={combobox} search={search} label={t("picker.tags")} />
+          )}
         </div>
       )}
     </FieldShell>

@@ -5,6 +5,10 @@ const organizeEn = {
   "organize.sources": "Sources",
   "item.name": "Name",
   "item.name_required": "Enter a name.",
+  "item.archived_place": "An archived place has this name.",
+  "item.archived_source": "An archived source has this name.",
+  "item.archived_tag": "An archived tag has this name.",
+  "item.restore": "Restore it",
   "item.create": "Create",
   "item.creating": "Creating…",
   "item.rename": "Rename",
@@ -50,8 +54,6 @@ const organizeEn = {
   "source.archived_toast": "Source archived",
   "source.unarchived_toast": "Source unarchived",
   "source.changed_elsewhere": "This source changed somewhere else. Check it and try again.",
-  "item.name_taken_archived":
-    "This name is already in use. If it is archived, unarchive it in Organize.",
   "nav.organize": "Organize",
 } as const;
 

@@ -12,8 +12,9 @@ interface Reply {
   readonly after?: Promise<void>;
 }
 
-// One reply, or one per call with the last repeated. `unreachable` answers nothing.
-type Route = Reply | Reply[] | "unreachable";
+// One reply, or one per call with the last repeated, or one made from the request.
+// `unreachable` answers nothing.
+type Route = Reply | Reply[] | ((request: Request) => Reply) | "unreachable";
 
 type Routes = Record<string, Route>;
 
@@ -55,7 +56,8 @@ function open(path: string, routes: Routes) {
       const key = keyOf(request);
       const route = routes[key];
       const reply = Array.isArray(route) && route.length > 1 ? route.shift() : route;
-      const found = Array.isArray(reply) ? reply[0] : reply;
+      const chosen = Array.isArray(reply) ? reply[0] : reply;
+      const found = typeof chosen === "function" ? chosen(request) : chosen;
       if (found === undefined || found === "unreachable") {
         return Promise.reject(new TypeError(`no answer to ${key}`));
       }
@@ -68,4 +70,15 @@ function open(path: string, routes: Routes) {
   return { ...render(<App api={api} />), requests, sent };
 }
 
-export { answer, open, type Routes, refusal, session, signedIn, signedOut, status, user };
+export {
+  answer,
+  open,
+  type Reply,
+  type Routes,
+  refusal,
+  session,
+  signedIn,
+  signedOut,
+  status,
+  user,
+};
