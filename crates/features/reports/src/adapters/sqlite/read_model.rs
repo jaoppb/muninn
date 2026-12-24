@@ -17,7 +17,7 @@ use super::{accounts, banks, cards, entries, interest, payments, tags, transfers
 use crate::adapters::changes::entry_change;
 
 /// The types of every event a month is made of.
-const TYPES: [&str; 36] = {
+const TYPES: [&str; 37] = {
     let [opened, renamed, corrected, archived, redrawn, tinted] =
         muninn_accounts::events::EVENT_TYPES;
     let [moved, remade, unmoved] = muninn_accounts::events::TRANSFER_TYPES;
@@ -26,7 +26,7 @@ const TYPES: [&str; 36] = {
     let [created, retitled, shelved, unshelved, retagged, recolored] =
         muninn_entries::events::TAG_TYPES;
     let [paid, unpaid, redated] = muninn_cards::events::LEDGER_EVENT_TYPES;
-    let [issued, edited, shut, reissued, repainted] = muninn_cards::events::EVENT_TYPES;
+    let [issued, edited, shut, reissued, repainted, reruled] = muninn_cards::events::EVENT_TYPES;
     let [founded, rebranded, closed, reopened, restamped, redyed] =
         muninn_banks::events::EVENT_TYPES;
     [
@@ -66,6 +66,7 @@ const TYPES: [&str; 36] = {
         recolored,
         repainted,
         redyed,
+        reruled,
     ]
 };
 

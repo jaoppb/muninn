@@ -4,6 +4,7 @@ mod banks;
 mod behaviours;
 mod colors;
 mod icons;
+mod installment_refunds;
 mod isolation;
 mod lists;
 mod paying;

@@ -3,7 +3,8 @@
 use muninn_core::Uuid;
 use muninn_core::money::Money;
 use muninn_shared::http::{
-    ColorKey, ErrorCode, Failure, IconKey, MoneyAmount, MoneyInput, color, icon,
+    ColorKey, ErrorCode, Failure, IconKey, InstallmentRefundKey, MoneyAmount, MoneyInput, color,
+    icon,
 };
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -46,6 +47,9 @@ pub(super) struct RegisterHead {
     /// What to tint the card with. Without it, none.
     #[schema(value_type = Option<ColorKey>)]
     color: Option<String>,
+    /// What refunds of installment purchases do by default. Without it, `credit`.
+    #[serde(rename = "installmentRefund")]
+    installment_refund: Option<InstallmentRefundKey>,
 }
 
 /// A new credit card.
@@ -133,6 +137,16 @@ pub(super) struct ChangeCardColorBody {
     pub(super) version: Option<u64>,
 }
 
+/// The installment refund rule a card should have.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct ChangeCardInstallmentRefundBody {
+    /// The rule.
+    pub(super) installment_refund: InstallmentRefundKey,
+    /// The version the request saw, unless sent as `If-Match`.
+    pub(super) version: Option<u64>,
+}
+
 fn day(value: i64, field: &str) -> Result<DayOfMonth, Failure> {
     DayOfMonth::new(value).map_err(|_| ErrorCode::InvalidDay.naming(field))
 }
@@ -186,7 +200,9 @@ impl RegisterCardBody {
         let details = CardDetails::new(labels, limit, cycle);
         let drawn = icon(self.head.icon.as_deref())?;
         let tinted = color(self.head.color.as_deref())?;
-        Ok(Registration::from(details).drawn(drawn).tinted(tinted))
+        let rule = self.head.installment_refund.map(Into::into);
+        let registration = Registration::from(details).drawn(drawn).tinted(tinted);
+        Ok(registration.refunding(rule.unwrap_or_default()))
     }
 }
 

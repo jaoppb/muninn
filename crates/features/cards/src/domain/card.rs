@@ -5,6 +5,7 @@ use muninn_core::color::Color;
 use muninn_core::event_store::Aggregate;
 use muninn_core::icon::Icon;
 use muninn_core::look::Look;
+use muninn_core::money::InstallmentRefund;
 
 use super::{CardDetails, CreditCardId, Registration};
 
@@ -30,6 +31,8 @@ pub enum CardEvent {
     IconChanged(Option<Icon>),
     /// It got another color, or none.
     ColorChanged(Option<Color>),
+    /// Refunds of its installment purchases follow another rule from now on.
+    InstallmentRefundChanged(InstallmentRefund),
 }
 
 impl CardEvent {
@@ -66,6 +69,7 @@ pub struct CreditCard {
     details: CardDetails,
     look: Look,
     state: CardState,
+    refunds: InstallmentRefund,
 }
 
 impl CreditCard {
@@ -76,13 +80,28 @@ impl CreditCard {
             details,
             look: Look::EMPTY,
             state: CardState::Open,
+            refunds: InstallmentRefund::Credit,
         }
     }
 
     /// The card a registration gives.
     #[must_use]
     pub fn registered(registration: &Registration) -> Self {
-        Self::new(registration.details().clone()).looking(registration.look())
+        let card = Self::new(registration.details().clone()).looking(registration.look());
+        card.refunding(registration.installment_refund())
+    }
+
+    /// The same card refunding installments by `rule`.
+    #[must_use]
+    pub const fn refunding(mut self, rule: InstallmentRefund) -> Self {
+        self.refunds = rule;
+        self
+    }
+
+    /// What a refund does to the installments of its purchases, unless the refund says.
+    #[must_use]
+    pub const fn installment_refund(&self) -> InstallmentRefund {
+        self.refunds
     }
 
     /// The same card drawn as `icon`.
@@ -184,6 +203,20 @@ impl CreditCard {
         (self.look.color() != color).then_some(CardEvent::ColorChanged(color))
     }
 
+    /// The event that changes the installment refund rule, or `None` when it has this one.
+    ///
+    /// # Errors
+    ///
+    /// [`CardError::Archived`].
+    pub fn change_installment_refund(
+        &self,
+        rule: InstallmentRefund,
+    ) -> Result<Option<CardEvent>, CardError> {
+        self.open()?;
+        let changed = (self.refunds != rule).then_some(rule);
+        Ok(changed.map(CardEvent::InstallmentRefundChanged))
+    }
+
     /// An archived card takes a new icon and nothing else.
     const fn accepts(&self, event: &CardEvent) -> Result<(), CardError> {
         match event {
@@ -211,6 +244,7 @@ impl CreditCard {
             CardEvent::Archived => self.state = CardState::Archived,
             CardEvent::IconChanged(icon) => self.look = self.look.drawn(*icon),
             CardEvent::ColorChanged(color) => self.look = self.look.tinted(*color),
+            CardEvent::InstallmentRefundChanged(rule) => self.refunds = *rule,
         }
         Ok(self)
     }
