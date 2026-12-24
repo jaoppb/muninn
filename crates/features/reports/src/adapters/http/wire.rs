@@ -91,6 +91,15 @@ pub(super) struct MonthByTag {
     overlap: Overlap,
 }
 
+/// The accounts of a currency and its card charges due.
+#[derive(Serialize, ToSchema)]
+pub(super) struct MonthListing {
+    /// Newest first.
+    accounts: Vec<MonthAccount>,
+    #[serde(rename = "cardDue")]
+    due: MonthDue,
+}
+
 /// The month in one currency.
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthCurrency {
@@ -98,17 +107,9 @@ pub(super) struct MonthCurrency {
     totals: CurrencyTotals,
     #[serde(flatten)]
     by_tag: MonthByTag,
-    /// Newest first.
-    accounts: Vec<MonthAccount>,
     #[serde(flatten)]
-    blocks: MonthBlocks,
-}
-
-/// What a month says beside its totals.
-#[derive(Serialize, ToSchema)]
-pub(super) struct MonthBlocks {
-    #[serde(rename = "cardDue")]
-    due: MonthDue,
+    #[schema(inline)]
+    listing: MonthListing,
     #[serde(flatten)]
     detail: MonthDetail,
 }
@@ -214,11 +215,11 @@ impl TryFrom<&Section> for MonthCurrency {
         Ok(Self {
             totals: section.totals().try_into()?,
             by_tag: section.by_tag().into(),
-            accounts: section.accounts().iter().map(MonthAccount::from).collect(),
-            blocks: MonthBlocks {
+            listing: MonthListing {
+                accounts: section.accounts().iter().map(MonthAccount::from).collect(),
                 due: section.due().into(),
-                detail: section.detail().into(),
             },
+            detail: section.detail().into(),
         })
     }
 }

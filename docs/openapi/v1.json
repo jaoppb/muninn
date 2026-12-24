@@ -9804,25 +9804,6 @@
           }
         }
       },
-      "MonthBlocks": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthDetail"
-          },
-          {
-            "type": "object",
-            "required": [
-              "cardDue"
-            ],
-            "properties": {
-              "cardDue": {
-                "$ref": "#/components/schemas/MonthDue"
-              }
-            }
-          }
-        ],
-        "description": "What a month says beside its totals."
-      },
       "MonthByTag": {
         "type": "object",
         "description": "The same entries by tag.",
@@ -9883,12 +9864,11 @@
             "$ref": "#/components/schemas/MonthByTag"
           },
           {
-            "$ref": "#/components/schemas/MonthBlocks"
-          },
-          {
             "type": "object",
+            "description": "The accounts of a currency and its card charges due.",
             "required": [
-              "accounts"
+              "accounts",
+              "cardDue"
             ],
             "properties": {
               "accounts": {
@@ -9897,8 +9877,14 @@
                   "$ref": "#/components/schemas/MonthAccount"
                 },
                 "description": "Newest first."
+              },
+              "cardDue": {
+                "$ref": "#/components/schemas/MonthDue"
               }
             }
+          },
+          {
+            "$ref": "#/components/schemas/MonthDetail"
           }
         ],
         "description": "The month in one currency."
