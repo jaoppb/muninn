@@ -55,6 +55,7 @@ const PATHS: [&str; 69] = [
     "/cards/{id}/archive",
     "/cards/{id}/change-color",
     "/cards/{id}/change-icon",
+    "/cards/{id}/change-installment-refund",
     "/cards/{id}/edit",
     "/cards/{id}/statements",
     "/cards/{id}/statements/{closing}",
@@ -80,6 +81,10 @@ const PATHS: [&str; 69] = [
     "/places/{id}/change-icon",
     "/places/{id}/rename",
     "/places/{id}/unarchive",
+    "/refunds",
+    "/refunds/{id}",
+    "/refunds/{id}/amend",
+    "/refunds/{id}/void",
     "/registration",
     "/sessions",
     "/sessions/current",
@@ -151,7 +156,9 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     unknown_icon unknown_color bank_already_archived bank_not_archived statement_open payment_before_closing
     payment_exceeds_outstanding carry_below_remainder payment_voided next_statement_paid
     due_date_before_closing
-    unknown_bank archived_bank unknown_card_product invalid_last_four";
+    unknown_bank archived_bank unknown_card_product invalid_last_four \
+    unknown_expense expense_voided not_a_card_purchase expense_refunded refund_before_purchase \
+    refund_exceeds_purchase refund_voided";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {
