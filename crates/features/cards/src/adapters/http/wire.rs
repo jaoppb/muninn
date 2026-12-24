@@ -93,7 +93,7 @@ fn day(value: i64, field: &str) -> Result<DayOfMonth, Failure> {
 }
 
 impl Unknown {
-    fn refuse(&self) -> Result<(), Failure> {
+    pub(super) fn refuse(&self) -> Result<(), Failure> {
         let first = self.0.keys().next();
         first.map_or(Ok(()), |name| Err(ErrorCode::InvalidRequest.naming(name)))
     }

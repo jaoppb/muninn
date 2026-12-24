@@ -1,7 +1,7 @@
 //! Which statement a purchase is on, around month ends, short months and changes of the closing
 //! day.
 
-use muninn_cards::domain::{CycleChange, CycleHistory, DayOfMonth};
+use muninn_cards::domain::{Cycle, CycleChange, CycleHistory, DayOfMonth};
 use muninn_core::calendar::CalendarDate;
 
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
@@ -12,9 +12,10 @@ fn date(text: &str) -> Outcome<CalendarDate> {
 
 /// A history of `(day it was set, closing day)` changes.
 fn history(changes: &[(&str, i64)]) -> Outcome<CycleHistory> {
-    let changes = changes
-        .iter()
-        .map(|(set_on, day)| Ok(CycleChange::new(date(set_on)?, DayOfMonth::new(*day)?)));
+    let changes = changes.iter().map(|(set_on, day)| {
+        let cycle = Cycle::new(DayOfMonth::new(*day)?, DayOfMonth::new(1)?);
+        Ok(CycleChange::new(date(set_on)?, cycle))
+    });
     Ok(CycleHistory::new(changes.collect::<Outcome<_>>()?))
 }
 

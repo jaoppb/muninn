@@ -189,6 +189,8 @@ fn a_voided_transfer_moves_nothing_and_takes_no_change() {
     assert_eq!(refused, (StatusCode::CONFLICT, "transfer_voided"));
     let listed = her.get("/transfers?state=voided").unwrap();
     assert_eq!(ids(&listed), [MOVE]);
+    let every = her.get("/transfers?state=all").unwrap();
+    assert_eq!(ids(&every), [MOVE]);
 }
 
 #[test]

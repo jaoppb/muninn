@@ -52,7 +52,6 @@ describe("amending an entry", () => {
       placeId: "p",
       tagIds: ["t"],
       note: "bread",
-      // None recorded: Pix until the form asks (#41).
       method: { type: "pix" },
     });
     expect(screen.getByText("Entry amended")).toBeTruthy();

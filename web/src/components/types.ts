@@ -1,3 +1,4 @@
+import type { VNode } from "preact";
 import type { Money } from "../i18n/money.ts";
 import type { IconKey } from "./shared/icon-catalogue.ts";
 
@@ -5,6 +6,11 @@ import type { IconKey } from "./shared/icon-catalogue.ts";
 interface Option {
   value: string;
   label: string;
+}
+
+// A choice drawn with its icon.
+interface IconOption extends Option {
+  icon: VNode;
 }
 
 interface Segment<Value extends string> {
@@ -40,6 +46,17 @@ interface Entry {
   voided?: boolean;
 }
 
+interface Transfer {
+  // `YYYY-MM-DD`.
+  date: string;
+  // The names of the two accounts.
+  from: string;
+  to: string;
+  tags: readonly Tag[];
+  amount: Money;
+  voided?: boolean;
+}
+
 // What a control needs to be named and described by its field.
 interface ControlProps {
   id: string;
@@ -47,4 +64,4 @@ interface ControlProps {
   "aria-describedby": string | undefined;
 }
 
-export type { Action, ControlProps, Entry, Option, Segment, Tag };
+export type { Action, ControlProps, Entry, IconOption, Option, Segment, Tag, Transfer };

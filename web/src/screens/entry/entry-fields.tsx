@@ -5,13 +5,14 @@ import { DateField } from "../../components/molecules/date-field.tsx";
 import { Field } from "../../components/molecules/field.tsx";
 import { MoneyInput } from "../../components/molecules/money-input.tsx";
 import { SegmentedToggle } from "../../components/molecules/segmented-toggle.tsx";
-import { Select } from "../../components/molecules/select.tsx";
 import { EntityPicker } from "../../components/organisms/entity-picker.tsx";
 import { TagPicker } from "../../components/organisms/tag-picker.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { minorDigits } from "../../i18n/currency.ts";
 import { usual } from "../accounts/currencies.ts";
+import { MethodFields, PaidWith, TransferAccounts } from "./payment-fields.tsx";
 import type { EntryForm } from "./use-entry-form.ts";
+import { waiting } from "./waiting.ts";
 
 const longestNote = 500;
 
@@ -25,6 +26,7 @@ function KindToggle({ state }: { state: EntryForm }): VNode {
       options={[
         { value: "expense", label: t("entry.expense") },
         { value: "income", label: t("entry.income") },
+        { value: "transfer", label: t("entry.transfer") },
       ]}
       value={draft.draft.kind}
       onChange={(kind): void => {
@@ -33,11 +35,6 @@ function KindToggle({ state }: { state: EntryForm }): VNode {
       }}
     />
   );
-}
-
-// An entry being amended is not edited before its lists have arrived.
-function waiting({ form, amending, lists }: EntryForm): boolean {
-  return form.busy || (amending !== undefined && lists.lists.status !== "ready");
 }
 
 // An amount in a currency with other decimals would be another amount: start over.
@@ -72,42 +69,18 @@ function Amount({ state }: { state: EntryForm }): VNode {
   );
 }
 
-function AccountSelect({ state }: { state: EntryForm }): VNode {
-  const { t } = useI18n();
-  const { draft, lists, problems, account, form } = state;
-  const loading = lists.lists.status === "loading";
-  const options = loading
-    ? [{ value: "loading", label: t("common.loading") }]
-    : lists.lists.accounts.map(({ id, name }) => ({ value: id, label: name }));
-  return (
-    <Select
-      // A new list is a new control: the browser keeps a choice the old options had.
-      key={lists.lists.status}
-      label={t("entry.account")}
-      options={options}
-      value={loading ? "loading" : (account?.id ?? "")}
-      onChange={(accountId): void => draft.change(() => ({ accountId }))}
-      error={problems.errors.account}
-      disabled={lists.lists.status !== "ready" || form.busy}
-    />
-  );
-}
-
-function When({ state }: { state: EntryForm }): VNode {
+function DateInput({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
   const { draft, problems } = state;
   return (
-    <div class="grid gap-3 md:grid-cols-2">
-      <DateField
-        label={t("entry.date")}
-        align="start"
-        value={draft.draft.date}
-        onChange={(date): void => draft.change(() => ({ date }))}
-        error={problems.errors.date}
-        disabled={waiting(state)}
-      />
-      <AccountSelect state={state} />
-    </div>
+    <DateField
+      label={t("entry.date")}
+      align="start"
+      value={draft.draft.date}
+      onChange={(date): void => draft.change(() => ({ date }))}
+      error={problems.errors.date}
+      disabled={waiting(state)}
+    />
   );
 }
 
@@ -163,12 +136,39 @@ function Details({ state }: { state: EntryForm }): VNode {
   );
 }
 
+// A transfer: the day, then where it leaves and where it goes.
+function TransferBody({ state }: { state: EntryForm }): VNode {
+  return (
+    <>
+      <DateInput state={state} />
+      <TransferAccounts state={state} />
+    </>
+  );
+}
+
+// An expense or an income: how it was paid comes before with what.
+function EntryBody({ state }: { state: EntryForm }): VNode {
+  return (
+    <>
+      <MethodFields state={state} />
+      <div class="grid gap-3 md:grid-cols-2">
+        <DateInput state={state} />
+        <PaidWith state={state} />
+      </div>
+      <Counterparty state={state} />
+    </>
+  );
+}
+
 function EntryFields({ state }: { state: EntryForm }): VNode {
   return (
     <>
       <Amount state={state} />
-      <When state={state} />
-      <Counterparty state={state} />
+      {state.draft.draft.kind === "transfer" ? (
+        <TransferBody state={state} />
+      ) : (
+        <EntryBody state={state} />
+      )}
       <Details state={state} />
     </>
   );

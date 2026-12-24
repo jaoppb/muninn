@@ -5,12 +5,13 @@ import { useApi } from "../../api/context.ts";
 import { uuidV7 } from "../../api/uuid.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { usePreferences } from "../../preferences/context.ts";
-import type { Account } from "../accounts/requests.ts";
-import { accountIdOf, type Entry } from "../entries/requests.ts";
+import type { Preferences } from "../../preferences/store.ts";
+import { accountIdOf, type Item } from "../entries/requests.ts";
 import { failureMessage } from "../messages.ts";
 import { useForm } from "../use-form.ts";
 import {
-  accountOf,
+  type Chosen,
+  chosenOf,
   cleared,
   type Draft,
   type Errors,
@@ -19,13 +20,8 @@ import {
   problemsOf,
   useDraft,
 } from "./draft.ts";
-import {
-  type Catalog,
-  paidByAccount,
-  registerExpense,
-  registerIncome,
-  unchosenMethod,
-} from "./requests.ts";
+import { entryBody, incomeBody, type Ready, transferBody } from "./posting.ts";
+import { type Catalog, registerExpense, registerIncome, registerTransfer } from "./requests.ts";
 import { type Amending, useAmend } from "./use-amend.ts";
 import { useCreate } from "./use-create.ts";
 import { useLists } from "./use-lists.ts";
@@ -47,6 +43,8 @@ const blamed: ReadonlyMap<string, FieldName> = new Map([
   ["invalid_amount", "amount"],
   ["invalid_note", "note"],
   ["too_many_tags", "tags"],
+  ["method_not_accepted", "method"],
+  ["same_account", "to"],
 ]);
 
 const fields: Record<Catalog, FieldName> = { places: "place", sources: "source", tags: "tags" };
@@ -60,8 +58,8 @@ function useProblems() {
   const { t } = useI18n();
   const [errors, setErrors] = useState<Errors>({});
   const [alert, setAlert] = useState<string>();
-  const check = (draft: Draft, account: Account | undefined): boolean => {
-    const found = Object.entries(problemsOf(draft, account));
+  const check = (draft: Draft, chosen: Chosen): boolean => {
+    const found = Object.entries(problemsOf(draft, chosen));
     setErrors(Object.fromEntries(found.map(([field, key]) => [field, t(key)])));
     setAlert(undefined);
     return found.length === 0;
@@ -85,22 +83,26 @@ function useProblems() {
   return { errors, alert, warn: setAlert, check, refuse, report, clear };
 }
 
-// What both a new entry and a changed one send, besides its id or version.
-function bodyOf(draft: Draft, account: Account) {
-  const value = { minorUnits: draft.minorUnits ?? 0, currency: account.balance.currency };
-  const note = draft.note.trim() === "" ? null : draft.note;
-  const tagIds = [...draft.tagIds];
-  return { value, date: draft.date ?? "", accountId: account.id, note, tagIds };
-}
-
 function useSend() {
   const api = useApi();
-  return (id: string, draft: Draft, account: Account): Promise<Outcome<unknown>> => {
-    const posting = { id, ...bodyOf(draft, account), method: unchosenMethod };
-    return draft.kind === "expense"
-      ? registerExpense(api, { ...paidByAccount(posting), placeId: draft.placeId ?? "" })
-      : registerIncome(api, { ...posting, sourceId: draft.sourceId ?? "" });
+  return (id: string, ready: Ready): Promise<Outcome<unknown>> => {
+    const { kind, placeId = "", sourceId = "" } = ready.values;
+    if (kind === "transfer") {
+      return registerTransfer(api, { id, ...transferBody(ready) });
+    }
+    return kind === "expense"
+      ? registerExpense(api, { id, ...entryBody(ready), placeId })
+      : registerIncome(api, { id, ...incomeBody(ready), sourceId });
   };
+}
+
+// What the next new entry preselects; a transfer records no method and keeps the account.
+function remembering(before: Preferences, { values, account, method }: Ready): Preferences {
+  if (values.kind === "transfer") {
+    return before;
+  }
+  const methods = { ...before.methods, ...(method === undefined ? {} : { [values.kind]: method }) };
+  return { ...before, account: account.id, methods };
 }
 
 // The server has it: either it said so now, or an earlier answer was lost.
@@ -112,14 +114,15 @@ function accepted(outcome: Outcome<unknown>): boolean {
 }
 
 // The values once every name being created is saved and nothing is missing.
-async function settled(state: ReturnType<typeof useValues>) {
+async function settled(state: ReturnType<typeof useValues>): Promise<Ready | undefined> {
   if (!(await state.creating.settle())) {
     return;
   }
   const values = state.draft.latest.current;
-  const account = accountOf(values, state.lists.lists, state.remembered);
-  return state.problems.check(values, account) && account !== undefined
-    ? { values, account }
+  const chosen = chosenOf(values, state.lists.lists.accounts, state.remembered);
+  const { account } = chosen;
+  return state.problems.check(values, chosen) && account !== undefined
+    ? { ...chosen, account, values }
     : undefined;
 }
 
@@ -136,18 +139,18 @@ function useSubmit(
     if (ready === undefined) {
       return false;
     }
-    const { values, account } = ready;
-    const outcome = await send(id, values, account);
+    const outcome = await send(id, ready);
     if (!accepted(outcome)) {
       if (!outcome.ok) {
         await state.refuse(outcome.failure);
       }
       return false;
     }
-    preferences.save({ ...preferences.load(), account: account.id });
+    preferences.save(remembering(preferences.load(), ready));
+    const { values, account, to, method } = ready;
     if (another) {
       setId(uuidV7());
-      state.draft.change(() => ({ ...cleared, accountId: account.id }));
+      state.draft.change(() => ({ ...cleared, accountId: account.id, toId: to?.id, method }));
     }
     onSaved(values.kind, another);
     return true;
@@ -155,24 +158,25 @@ function useSubmit(
 }
 
 // What the entry being amended already has, so that an archived one stays offered.
-function idsOf(entry: Entry | undefined): ReadonlySet<string> {
+function idsOf(entry: Item | undefined): ReadonlySet<string> {
   if (entry === undefined) {
     return new Set();
   }
-  const who = entry.kind === "expense" ? entry.placeId : entry.sourceId;
   const accountId = accountIdOf(entry);
   const paid = accountId === undefined ? [] : [accountId];
+  if (entry.kind === "transfer") {
+    return new Set([...paid, entry.destinationAccountId, ...entry.tagIds]);
+  }
+  const who = entry.kind === "expense" ? entry.placeId : entry.sourceId;
   return new Set([...paid, who, ...entry.tagIds]);
 }
 
-function useValues(entry?: Entry) {
+function useValues(entry?: Item, start?: Kind) {
   const preferences = usePreferences();
-  const [remembered] = useState(() =>
-    entry === undefined ? preferences.load().account : undefined,
-  );
+  const [remembered] = useState(() => (entry === undefined ? preferences.load() : undefined));
   const [kept] = useState(() => idsOf(entry));
   const lists = useLists(kept);
-  const draft = useDraft(entry);
+  const draft = useDraft(entry, start);
   const problems = useProblems();
   const creating = useCreate({ lists, change: draft.change, report: problems.report });
   const refuse = async (failure: Failure): Promise<void> => {
@@ -196,14 +200,20 @@ function useSender() {
   return { pressed, another, press };
 }
 
-function useEntryForm(callbacks: Callbacks, amend?: Amending) {
-  const state = useValues(amend?.entry);
+interface Opening {
+  readonly amend?: Amending | undefined;
+  // The kind a new entry starts on.
+  readonly start?: Kind | undefined;
+}
+
+function useEntryForm(callbacks: Callbacks, { amend, start }: Opening) {
+  const state = useValues(amend?.entry, start);
   const add = useSubmit(state, callbacks);
-  const change = useAmend(state, amend, () => settled(state), bodyOf);
+  const change = useAmend(state, amend, () => settled(state));
   const sender = useSender();
   const form = useForm(() => (amend === undefined ? add(sender.pressed.current) : change()));
-  const account = accountOf(state.draft.draft, state.lists.lists, state.remembered);
-  return { ...state, account, form, ...sender };
+  const chosen = chosenOf(state.draft.draft, state.lists.lists.accounts, state.remembered);
+  return { ...state, ...chosen, form, ...sender };
 }
 
 type EntryForm = ReturnType<typeof useEntryForm>;

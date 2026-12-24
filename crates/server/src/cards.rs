@@ -7,10 +7,10 @@ use muninn_accounts::adapters::http::AccountService;
 use muninn_banks::adapters::http::BankService;
 use muninn_banks::adapters::sqlite::SqliteBanks;
 use muninn_banks::application::BankBook;
-use muninn_cards::adapters::AnySpending;
-use muninn_cards::adapters::http::CardService;
+use muninn_cards::adapters::http::{CardService, StatementService};
 use muninn_cards::adapters::sqlite::SqliteCards;
-use muninn_cards::application::CardBook;
+use muninn_cards::adapters::{AnyPayingAccounts, AnySpending};
+use muninn_cards::application::{CardBook, StatementBook};
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::sqlite::SqliteCardCharges;
 use muninn_shared::store::Store;
@@ -18,13 +18,14 @@ use muninn_shared::store::Store;
 use crate::app::AppState;
 use crate::charges::EntrySpending;
 use crate::entries::Entries;
-use crate::movements::BookStandings;
+use crate::movements::{BookPayers, BookStandings};
 
 /// The use cases over what a person records: their entries, cards and banks.
 #[derive(Debug, Clone)]
 pub struct Records {
     entries: Entries,
     cards: Arc<CardService>,
+    statements: Arc<StatementService>,
     banks: Arc<BankService>,
 }
 
@@ -38,8 +39,11 @@ impl Records {
         let cards = Arc::new(CardBook::new(cards, spending, Arc::clone(&clock)));
         let banks = BankBook::new(SqliteBanks::new(store.clone()), Arc::clone(&clock));
         let payers = BookStandings::new(Arc::clone(accounts), Arc::clone(&cards));
+        let paying = AnyPayingAccounts::new(BookPayers::new(Arc::clone(accounts)));
+        let statements = StatementBook::new(Arc::clone(&cards), paying);
         Self {
             entries: Entries::new(store, clock, payers),
+            statements: Arc::new(statements),
             cards,
             banks: Arc::new(banks),
         }
@@ -55,6 +59,12 @@ impl Records {
 impl FromRef<AppState> for Arc<CardService> {
     fn from_ref(state: &AppState) -> Self {
         Self::clone(&state.records().cards)
+    }
+}
+
+impl FromRef<AppState> for Arc<StatementService> {
+    fn from_ref(state: &AppState) -> Self {
+        Self::clone(&state.records().statements)
     }
 }
 

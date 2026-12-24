@@ -3,5 +3,9 @@
 mod behaviours;
 mod isolation;
 mod lists;
+mod paying;
+mod payments;
+mod reading;
 mod standing;
+mod statement_isolation;
 mod support;

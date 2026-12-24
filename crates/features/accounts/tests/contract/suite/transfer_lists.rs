@@ -134,6 +134,15 @@ async fn voided_apart<R: Accounts, T: Transfers + Movements>(world: World<R, T>)
     Ok(())
 }
 
+async fn both_states<R: Accounts, T: Transfers + Movements>(world: World<R, T>) -> Outcome<()> {
+    let listed = Listed::new(world).await?;
+    let oldest = listed.filled().await?;
+    listed.world.transfers.void(edit(&oldest)).await?;
+    let both = listed.dates_of(Criteria::new(ListedState::All)).await?;
+    assert_eq!(both, NEWEST);
+    Ok(())
+}
+
 async fn of_one_account<R: Accounts, T: Transfers + Movements>(world: World<R, T>) -> Outcome<()> {
     let listed = Listed::new(world).await?;
     listed.filled().await?;
@@ -173,5 +182,6 @@ on_both!(
     filtered_by_day_and_note,
     paged,
     voided_apart,
+    both_states,
     of_one_account
 );

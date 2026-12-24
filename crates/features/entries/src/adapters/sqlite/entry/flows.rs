@@ -4,8 +4,10 @@ use muninn_core::money::Money;
 use muninn_shared::store::Store;
 use rusqlite::{Connection, params};
 
+use super::row::{SELECT, profile};
 use crate::adapters::sqlite::port_error;
 use crate::application::{AccountFlows, CardCharges, CardQuery, FlowQuery, PortError};
+use crate::domain::{EntryProfile, ExpenseKind};
 
 /// The sums of the entries in the database.
 #[derive(Debug, Clone)]
@@ -66,7 +68,33 @@ fn charged(connection: &Connection, query: CardQuery) -> rusqlite::Result<i64> {
     connection.query_row(CHARGED, row, |found| found.get(0))
 }
 
+fn bought(
+    connection: &Connection,
+    query: CardQuery,
+) -> rusqlite::Result<Vec<EntryProfile<ExpenseKind>>> {
+    let asked = format!(
+        "{SELECT} WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided = 0
+         ORDER BY date DESC, entry_id DESC"
+    );
+    let row = params![
+        query.owner().to_string(),
+        query.card().to_string(),
+        query.currency().code(),
+    ];
+    let mut statement = connection.prepare(&asked)?;
+    let found = statement.query_map(row, profile)?;
+    found.collect()
+}
+
 impl CardCharges for SqliteCardCharges {
+    async fn purchases(
+        &self,
+        query: CardQuery,
+    ) -> Result<Vec<EntryProfile<ExpenseKind>>, PortError> {
+        let found = self.0.call(move |connection| bought(connection, query));
+        found.await.map_err(port_error)
+    }
+
     async fn charged(&self, query: CardQuery) -> Result<Money, PortError> {
         let summed = self.0.call(move |connection| charged(connection, query));
         let minor_units = summed.await.map_err(port_error)?;

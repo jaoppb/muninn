@@ -15,7 +15,7 @@ const WHERE: &str = "WHERE owner_id = ?1
     AND (?5 IS NULL OR EXISTS (SELECT 1 FROM accounts_transfer_tags AS tagged
         WHERE tagged.transfer_id = transfers.transfer_id
         AND tagged.tag_id IN (SELECT value FROM json_each(?5))))
-    AND voided = ?6
+    AND (?6 IS NULL OR voided = ?6)
     AND (?7 IS NULL OR instr(note_key, ?7) > 0)
     AND (?8 IS NULL OR (date, transfer_id) < (?8, ?9))
     ORDER BY date DESC, transfer_id DESC LIMIT ?10";
@@ -41,6 +41,15 @@ fn after(cursor: Option<TransferPosition>) -> After {
     }
 }
 
+/// The `voided` flag to keep to, `None` for both.
+const fn voided(state: ListedState) -> Option<bool> {
+    match state {
+        ListedState::Active => Some(false),
+        ListedState::Voided => Some(true),
+        ListedState::All => None,
+    }
+}
+
 pub(super) fn select(
     connection: &Connection,
     query: &TransferQuery,
@@ -55,7 +64,7 @@ pub(super) fn select(
         period.last().map(|date| date.to_string()),
         array(among.accounts()),
         array(among.tags()),
-        criteria.state() == ListedState::Voided,
+        voided(criteria.state()),
         criteria.search().map(SearchKey::as_str),
         after.date,
         after.transfer_id,

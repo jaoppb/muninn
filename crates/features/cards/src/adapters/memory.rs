@@ -12,6 +12,7 @@ use muninn_core::event_store::{
 use muninn_core::ids::UserId;
 use muninn_shared::store::events::MemoryEventStream;
 
+use super::memory_ledgers::MemoryLedgers;
 use crate::application::{CardChange, Cards, PageQuery, PortError, WriteError};
 use crate::domain::{
     CardDetails, CardEvent, CardKey, CardProfile, CreditCard, CreditCardId, CycleChange,
@@ -24,9 +25,10 @@ pub struct MemoryCards {
     events: MemoryEventStream<CreditCard>,
     registered: Arc<Mutex<Vec<CardKey>>>,
     cycles: Arc<Mutex<Vec<Recorded>>>,
+    ledgers: MemoryLedgers,
 }
 
-/// A closing day of one card.
+/// The days of one card from a day on.
 #[derive(Debug, Clone, Copy)]
 struct Recorded {
     card_id: CreditCardId,
@@ -61,16 +63,20 @@ const fn stated(event: &CardEvent) -> Option<&CardDetails> {
     }
 }
 
-/// The closing day `change` gives its card, none for an archival.
+/// The days `change` gives its card, none for an archival.
 fn recorded(change: &CardChange) -> Option<Recorded> {
     let details = stated(change.event())?;
     let set_on = change.context().occurred_at().utc_date();
     let card_id = change.key().card_id();
-    let change = CycleChange::new(set_on, details.cycle().closing());
+    let change = CycleChange::new(set_on, details.cycle());
     Some(Recorded { card_id, change })
 }
 
 impl MemoryCards {
+    pub(super) const fn ledgers(&self) -> &MemoryLedgers {
+        &self.ledgers
+    }
+
     fn registered(&self) -> MutexGuard<'_, Vec<CardKey>> {
         self.registered
             .lock()

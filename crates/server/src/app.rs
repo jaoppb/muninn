@@ -7,6 +7,7 @@ use muninn_accounts::adapters::http::AccountService;
 use muninn_accounts::adapters::sqlite::{SqliteAccounts, SqliteTransfers};
 use muninn_accounts::adapters::{AnyBankDirectory, AnyMovements, Summed};
 use muninn_accounts::application::{AccountBook, Neighbours};
+use muninn_cards::adapters::sqlite::SqliteCards;
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::sqlite::SqliteFlows;
 use muninn_identity::adapters::http::Service;
@@ -24,7 +25,7 @@ use crate::bank_directory::BookBanks;
 use crate::cards::Records;
 use crate::entries::Entries;
 use crate::money_views::MoneyViews;
-use crate::movements::EntryMovements;
+use crate::movements::{CardPayments, EntryMovements};
 use crate::transfers::transfers;
 
 /// The password pepper port over the store's subkey (ADR 0010).
@@ -83,7 +84,9 @@ impl FromRef<AppState> for Arc<Service> {
 
 fn accounts(store: Store, clock: Arc<dyn Clock>) -> Arc<AccountService> {
     let entries = EntryMovements::new(SqliteFlows::new(store.clone()));
-    let movements = AnyMovements::new(Summed::new(entries, SqliteTransfers::new(store.clone())));
+    let cards = CardPayments::new(SqliteCards::new(store.clone()));
+    let own = Summed::new(SqliteTransfers::new(store.clone()), cards);
+    let movements = AnyMovements::new(Summed::new(entries, own));
     let banks = BookBanks::new(store.clone(), Arc::clone(&clock));
     let neighbours = Neighbours::new(movements, AnyBankDirectory::new(banks));
     let accounts = SqliteAccounts::new(store);

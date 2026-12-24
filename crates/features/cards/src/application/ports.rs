@@ -6,8 +6,8 @@ use muninn_core::event_store::{EventContext, ExpectedVersion};
 use muninn_core::ids::UserId;
 use muninn_core::money::{Currency, Money};
 
-use super::{PageQuery, PortError, WriteError};
-use crate::domain::{CardEvent, CardKey, CardProfile, CreditCardId, CycleHistory};
+use super::{Ledgers, PageQuery, PortError, WriteError};
+use crate::domain::{CardEvent, CardKey, CardProfile, CreditCardId, CycleHistory, Purchase};
 
 /// One event to add to one card.
 #[derive(Debug, Clone)]
@@ -62,8 +62,8 @@ impl CardChange {
     }
 }
 
-/// The credit cards of every person.
-pub trait Cards: Send + Sync + 'static {
+/// The credit cards of every person, and their statements' ledgers.
+pub trait Cards: Ledgers {
     /// The card with this id, whoever owns it.
     fn by_id(
         &self,
@@ -118,4 +118,10 @@ impl SpendingQuery {
 pub trait Spending: Send + Sync + 'static {
     /// The sum of the purchases that count, on any date.
     fn spent(&self, query: SpendingQuery) -> impl Future<Output = Result<Money, PortError>> + Send;
+
+    /// The purchases that count, on any date, newest first.
+    fn purchases(
+        &self,
+        query: SpendingQuery,
+    ) -> impl Future<Output = Result<Vec<Purchase>, PortError>> + Send;
 }

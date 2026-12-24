@@ -6,18 +6,27 @@ import { Button } from "../../components/atoms/button.tsx";
 import { Alert } from "../../components/molecules/alert.tsx";
 import { Dialog, DialogActions } from "../../components/organisms/dialog.tsx";
 import { useI18n } from "../../i18n/context.ts";
+import { formatMoney } from "../../i18n/money.ts";
 import { failureMessage } from "../messages.ts";
 import { useForm } from "../use-form.ts";
-import { type Entry, outdated, readEntry, voidEntry } from "./requests.ts";
+import { type Item, outdated, readEntry, voidEntry } from "./requests.ts";
 
 interface Props {
-  readonly entry: Entry;
+  readonly entry: Item;
   // The place or source, as the row names it.
   readonly name: string;
   readonly onClose: () => void;
   readonly onVoided: () => void;
   readonly onOutdated: () => void;
 }
+
+const entryRefusals = { voided: "error.entry_voided", changed: "entries.changed" } as const;
+
+const refusals = {
+  expense: entryRefusals,
+  income: entryRefusals,
+  transfer: { voided: "error.transfer_voided", changed: "transfers.changed" },
+} as const;
 
 function useVoid({ entry, onVoided, onOutdated }: Props) {
   const api = useApi();
@@ -43,7 +52,7 @@ function useVoid({ entry, onVoided, onOutdated }: Props) {
       seen.current = latest.data;
     }
     const voided = latest.ok && latest.data.voided;
-    setAlert(voided ? t("error.entry_voided") : t("entries.changed"));
+    setAlert(t(voided ? refusals[entry.kind].voided : refusals[entry.kind].changed));
     return false;
   });
   return { alert, form };
@@ -51,14 +60,22 @@ function useVoid({ entry, onVoided, onOutdated }: Props) {
 
 function VoidDialog(props: Props): VNode {
   const { entry, name, onClose } = props;
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { alert, form } = useVoid(props);
-  const body = entry.kind === "expense" ? "entries.void_expense" : "entries.void_income";
+  const question = (): string => {
+    if (entry.kind === "transfer") {
+      return t("transfers.void_body", { amount: formatMoney(entry.value, locale) });
+    }
+    return t(entry.kind === "expense" ? "entries.void_expense" : "entries.void_income", { name });
+  };
   return (
-    <Dialog title={t("entries.void_title")} onClose={onClose}>
+    <Dialog
+      title={t(entry.kind === "transfer" ? "transfers.void_title" : "entries.void_title")}
+      onClose={onClose}
+    >
       {alert === undefined ? null : <Alert kind="error" message={alert} />}
       <form ref={form.ref} class="flex flex-col gap-4" onSubmit={form.onSubmit}>
-        <p class="text-body text-text-secondary">{t(body, { name })}</p>
+        <p class="text-body text-text-secondary">{question()}</p>
         <DialogActions>
           <Button variant="secondary" onClick={onClose}>
             {t("common.cancel")}

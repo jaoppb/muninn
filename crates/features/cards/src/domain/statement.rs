@@ -3,20 +3,20 @@
 
 use muninn_core::calendar::CalendarDate;
 
-use super::DayOfMonth;
+use super::{Cycle, DayOfMonth, next_business_day};
 
-/// The closing day a card has from a day on.
+/// The closing and due days a card has from a day on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CycleChange {
     set_on: CalendarDate,
-    closing: DayOfMonth,
+    cycle: Cycle,
 }
 
 impl CycleChange {
-    /// `closing`, set on `set_on`.
+    /// `cycle`, set on `set_on`.
     #[must_use]
-    pub const fn new(set_on: CalendarDate, closing: DayOfMonth) -> Self {
-        Self { set_on, closing }
+    pub const fn new(set_on: CalendarDate, cycle: Cycle) -> Self {
+        Self { set_on, cycle }
     }
 
     /// The day it was set.
@@ -25,14 +25,14 @@ impl CycleChange {
         self.set_on
     }
 
-    /// The closing day.
+    /// The days.
     #[must_use]
-    pub const fn closing(self) -> DayOfMonth {
-        self.closing
+    pub const fn cycle(self) -> Cycle {
+        self.cycle
     }
 }
 
-/// Every closing day a card had, oldest first.
+/// Every closing and due day a card had, oldest first.
 ///
 /// The first also applies to all the time before it. A later one applies to the closing dates
 /// after the day it was set, so that a statement already closed keeps its date.
@@ -54,10 +54,27 @@ impl CycleHistory {
         let segments = self.0.iter().zip(ends.chain([None])).enumerate();
         let mut segments = segments.map(|(index, (change, end))| Segment {
             since: (index > 0).then_some(change.set_on),
-            closing: change.closing,
+            closing: change.cycle.closing(),
             until: end,
         });
         segments.find_map(|segment| segment.closing_after(date))
+    }
+
+    /// Whether some statement of the card closes on `date`.
+    #[must_use]
+    pub fn closes_on(&self, date: CalendarDate) -> bool {
+        let before = date.add_days(-1);
+        before.and_then(|before| self.closing_after(before)) == Some(date)
+    }
+
+    /// When the statement closing on `closing` is due: the first due day after it, on a day
+    /// banks settle on. A change of the days leaves the statements closed before it.
+    #[must_use]
+    pub fn due_after(&self, closing: CalendarDate) -> Option<CalendarDate> {
+        let mut before = self.0.iter().rev();
+        let applied = before.find(|change| change.set_on < closing);
+        let cycle = applied.or_else(|| self.0.first())?.cycle;
+        next_closing(cycle.due(), closing).map(next_business_day)
     }
 }
 

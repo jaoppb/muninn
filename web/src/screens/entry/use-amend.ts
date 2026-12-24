@@ -3,13 +3,13 @@ import { useRef } from "preact/hooks";
 import type { Failure, Outcome } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
 import { useI18n } from "../../i18n/context.ts";
-import type { Account } from "../accounts/requests.ts";
-import { type Entry, outdated, readEntry } from "../entries/requests.ts";
+import { type Item, outdated, readEntry } from "../entries/requests.ts";
 import { type Draft, draftOf } from "./draft.ts";
-import { amendExpense, amendIncome, paidByAccount, unchosenMethod } from "./requests.ts";
+import { entryBody, incomeBody, type Ready, transferBody } from "./posting.ts";
+import { amendExpense, amendIncome, amendTransfer } from "./requests.ts";
 
 interface Amending {
-  readonly entry: Entry;
+  readonly entry: Item;
   readonly onAmended: () => void;
   // The server holds another entry than the one shown: the list is read again.
   readonly onOutdated: () => void;
@@ -23,41 +23,31 @@ interface State {
   readonly refuse: (failure: Failure) => Promise<void>;
 }
 
-interface Ready {
-  readonly values: Draft;
-  readonly account: Account;
+// Amending replaces every value.
+function useSendChange() {
+  const api = useApi();
+  return ({ id, kind, version }: Item, ready: Ready): Promise<Outcome<unknown>> => {
+    if (kind === "transfer") {
+      return amendTransfer(api, id, { ...transferBody(ready), version });
+    }
+    const { placeId = "", sourceId = "" } = ready.values;
+    return kind === "expense"
+      ? amendExpense(api, id, { ...entryBody(ready), placeId, version })
+      : amendIncome(api, id, { ...incomeBody(ready), sourceId, version });
+  };
 }
-
-type Body = (
-  draft: Draft,
-  account: Account,
-) => {
-  value: { minorUnits: number; currency: string };
-  date: string;
-  accountId: string;
-  note: string | null;
-  tagIds: string[];
-};
 
 function useAmend(
   state: State,
   amend: Amending | undefined,
   settled: () => Promise<Ready | undefined>,
-  bodyOf: Body,
 ): () => Promise<boolean> {
   const api = useApi();
   const { t } = useI18n();
+  const send = useSendChange();
   // The entry as last read: a refused change is retried from here.
   const seen = useRef(amend?.entry);
-  const send = (entry: Entry, { values, account }: Ready): Promise<Outcome<unknown>> => {
-    // Amending replaces every value, so the stored method is sent back (#41 lets it change).
-    const method = entry.method ?? unchosenMethod;
-    const posting = { ...bodyOf(values, account), method, version: entry.version };
-    return entry.kind === "expense"
-      ? amendExpense(api, entry.id, { ...paidByAccount(posting), placeId: values.placeId ?? "" })
-      : amendIncome(api, entry.id, { ...posting, sourceId: values.sourceId ?? "" });
-  };
-  const showLatest = async (entry: Entry, failure: Failure): Promise<void> => {
+  const showLatest = async (entry: Item, failure: Failure): Promise<void> => {
     amend?.onOutdated();
     const latest = await readEntry(api, entry);
     if (!latest.ok) {
@@ -70,7 +60,7 @@ function useAmend(
     }
     seen.current = latest.data;
     state.draft.change(() => draftOf(latest.data));
-    state.problems.warn(t("entries.changed"));
+    state.problems.warn(t(entry.kind === "transfer" ? "transfers.changed" : "entries.changed"));
   };
   return async () => {
     const entry = seen.current;

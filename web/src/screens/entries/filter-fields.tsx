@@ -6,11 +6,12 @@ import { MultiChoice } from "../../components/organisms/multi-choice.tsx";
 import type { Option } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { addMonths, formatMonth, formatTypedDate, monthOf } from "../../i18n/date.ts";
+import { expenseMethods } from "../entry/method.ts";
 import { currentMonth, type Filters, periodOf, withPeriod } from "./filters.ts";
 import type { Names } from "./use-names.ts";
 
 // Side by side from 768px up, wrapping before a value would be cut off.
-const column = "md:min-w-44 md:flex-1";
+const column = "md:min-w-44 md:max-w-60 md:flex-1";
 const monthsAhead = 12;
 const monthsBack = 24;
 const monthPattern = /^\d{4}-\d{2}$/u;
@@ -109,6 +110,25 @@ function KindSelect({ filters, onChange }: Props): VNode {
   );
 }
 
+function Methods({ filters, onChange }: Props): VNode {
+  const { t } = useI18n();
+  const asked = [...expenseMethods, "none" as const];
+  return (
+    <MultiChoice
+      label={t("entries.method")}
+      options={asked.map((method) => ({ value: method, label: t(`method.${method}`) }))}
+      selected={filters.methods}
+      summary={{
+        none: t("entries.all_methods"),
+        several: (count) => t("entries.methods_selected", { count }),
+      }}
+      onChange={(chosen): void =>
+        onChange({ ...filters, methods: asked.filter((method) => chosen.includes(method)) })
+      }
+    />
+  );
+}
+
 function FilterFields(props: Props): VNode {
   const { t } = useI18n();
   const { filters, onChange } = props;
@@ -120,12 +140,19 @@ function FilterFields(props: Props): VNode {
       <div class={column}>
         <Accounts {...props} />
       </div>
-      <div class={column}>
-        <KindSelect {...props} />
-      </div>
+      {filters.tab === "entries" ? (
+        <div class={column}>
+          <KindSelect {...props} />
+        </div>
+      ) : null}
       <div class={column}>
         <Tags {...props} />
       </div>
+      {filters.tab === "entries" ? (
+        <div class={column}>
+          <Methods {...props} />
+        </div>
+      ) : null}
       <div class="shrink-0 whitespace-nowrap">
         <Checkbox
           label={t("entries.show_voided")}

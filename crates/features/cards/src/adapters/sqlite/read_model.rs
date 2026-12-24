@@ -103,7 +103,7 @@ impl ReadModel for CardsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        2
+        3
     }
 
     fn event_types(&self) -> &'static [&'static str] {

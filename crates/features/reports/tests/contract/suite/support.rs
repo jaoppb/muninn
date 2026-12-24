@@ -70,7 +70,7 @@ pub(super) async fn sqlite() -> Outcome<World> {
 }
 
 /// Appends `event` to the stream of `owner`, creating it when there is none.
-async fn append<A: Aggregate>(
+pub(super) async fn append<A: Aggregate>(
     store: &Store,
     codec: impl EventCodec<A::Event> + 'static,
     (owner, identity, event): (UserId, A::Identity, A::Event),

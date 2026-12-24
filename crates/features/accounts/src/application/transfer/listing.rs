@@ -48,6 +48,8 @@ pub enum ListedState {
     Active,
     /// The voided ones.
     Voided,
+    /// Every one.
+    All,
 }
 
 impl ListedState {
@@ -57,6 +59,7 @@ impl ListedState {
         match self {
             Self::Active => state == TransferState::Active,
             Self::Voided => state == TransferState::Voided,
+            Self::All => true,
         }
     }
 }

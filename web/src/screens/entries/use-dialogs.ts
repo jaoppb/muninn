@@ -1,11 +1,11 @@
 // Which of the amend and void dialogs is open, and what it reports.
 import { useState } from "preact/hooks";
 import { type Done, useNotify } from "../use-toasts.ts";
-import type { Entry } from "./requests.ts";
+import type { Item } from "./requests.ts";
 
 interface Open {
   readonly kind: "amend" | "void";
-  readonly entry: Entry;
+  readonly entry: Item;
   readonly name: string;
 }
 
