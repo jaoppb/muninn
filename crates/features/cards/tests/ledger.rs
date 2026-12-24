@@ -2,7 +2,7 @@
 
 use muninn_cards::domain::{
     Asked, Balance, Bought, Cycle, CycleChange, CycleHistory, DayOfMonth, DueDate, Funding, Ledger,
-    LedgerError, LedgerEvent, Owed, PayingAccountId, PaymentId, PaymentKey, Proposal,
+    LedgerError, LedgerEvent, Owed, PayingAccountId, PaymentId, PaymentKey, Period, Proposal,
     StatementState, StatementStatus,
 };
 use muninn_core::calendar::CalendarDate;
@@ -55,8 +55,14 @@ impl Ask {
     }
 }
 
-const fn owed(outstanding: i64) -> Owed {
-    Owed::new(brl(outstanding), StatementState::Closed)
+/// `outstanding` on a statement of March or April, both closed.
+fn owed(outstanding: i64) -> Outcome<Owed> {
+    let period = Period::new(
+        date("2026-02-10")?,
+        date("2026-04-20")?,
+        date("2026-05-10")?,
+    );
+    Ok(Owed::new(brl(outstanding), period))
 }
 
 fn after(ledger: Ledger, event: &LedgerEvent) -> Outcome<Ledger> {
@@ -64,7 +70,7 @@ fn after(ledger: Ledger, event: &LedgerEvent) -> Outcome<Ledger> {
 }
 
 fn paid(ledger: Ledger, proposal: &Proposal, outstanding: i64) -> Outcome<Ledger> {
-    let event = ledger.pay(proposal, owed(outstanding))?;
+    let event = ledger.pay(proposal, owed(outstanding)?)?;
     after(ledger, &event)
 }
 
@@ -124,38 +130,28 @@ fn a_statement_without_a_payment_is_open_closed_or_paid_when_nothing_is_owed() {
     assert_eq!(empty.status(StatementState::Closed), StatementStatus::Paid);
 }
 
-fn refusal(amount: i64, carry: Option<i64>, owed: Owed) -> Option<LedgerError> {
+fn refusal(amount: i64, carry: Option<i64>, outstanding: i64) -> Option<LedgerError> {
     let proposal = march(1).asking(amount, carry).ok()?;
-    Ledger::default().pay(&proposal, owed).err()
+    Ledger::default()
+        .pay(&proposal, owed(outstanding).ok()?)
+        .err()
 }
 
 #[test]
-fn a_payment_of_an_open_statement_or_of_a_wrong_amount_is_refused() {
-    let open = Owed::new(brl(100), StatementState::Open);
+fn a_payment_of_a_wrong_amount_is_refused() {
     let found = [
-        refusal(10, None, open),
-        refusal(0, None, owed(100)),
-        refusal(101, None, owed(100)),
-        refusal(40, Some(59), owed(100)),
-        refusal(100, Some(1), owed(100)),
+        refusal(0, None, 100),
+        refusal(101, None, 100),
+        refusal(40, Some(59), 100),
+        refusal(100, Some(1), 100),
     ];
     let expected = [
-        LedgerError::StatementOpen,
         LedgerError::NotPositive,
         LedgerError::ExceedsOutstanding,
         LedgerError::CarryBelowRemainder,
         LedgerError::NothingToCarry,
     ];
     assert_eq!(found, expected.map(Some));
-}
-
-#[test]
-fn a_payment_dated_before_the_closing_date_is_refused() {
-    let funding = Funding::new(account(1), date("2026-03-09").unwrap());
-    let key = PaymentKey::new(payment(1), date(MARCH).unwrap());
-    let early = Proposal::new(key, funding, Asked::new(brl(10), None));
-    let found = Ledger::default().pay(&early, owed(100));
-    assert_eq!(found.unwrap_err(), LedgerError::BeforeClosing);
 }
 
 fn voided() -> Outcome<Ledger> {
@@ -177,7 +173,7 @@ fn a_void_is_final_and_its_id_stays_taken() {
     let void = |number| ledger.void(payment(number), None).unwrap_err();
     assert_eq!(void(1), LedgerError::Voided);
     assert_eq!(void(9), LedgerError::UnknownPayment);
-    let again = ledger.pay(&march(1).asking(1, None).unwrap(), owed(98_000));
+    let again = ledger.pay(&march(1).asking(1, None).unwrap(), owed(98_000).unwrap());
     assert_eq!(again.unwrap_err(), LedgerError::DuplicatePayment);
 }
 

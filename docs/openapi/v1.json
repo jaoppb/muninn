@@ -3797,7 +3797,7 @@
     },
     "/cards/{id}/statements/{closing}/pay": {
       "post": {
-        "summary": "Pay a closed statement from a bank account, in full or in part.",
+        "summary": "Pay a closed statement, or the open one, from a bank account, in full or in part.",
         "operationId": "pay_statement",
         "parameters": [
           {
@@ -3933,7 +3933,7 @@
             }
           },
           "422": {
-            "description": "`statement_open`, `invalid_amount`, `unknown_currency`, `currency_mismatch`, `unknown_account`, `account_archived`, `payment_before_closing`, `payment_exceeds_outstanding` or `carry_below_remainder`",
+            "description": "`statement_open`, `invalid_amount`, `unknown_currency`, `currency_mismatch`, `unknown_account`, `account_archived`, `payment_date_outside_statement`, `carry_before_closing`, `payment_exceeds_outstanding` or `carry_below_remainder`",
             "content": {
               "application/json": {
                 "schema": {
@@ -11561,7 +11561,8 @@
           "bank_already_archived",
           "bank_not_archived",
           "statement_open",
-          "payment_before_closing",
+          "payment_date_outside_statement",
+          "carry_before_closing",
           "payment_exceeds_outstanding",
           "carry_below_remainder",
           "payment_voided",

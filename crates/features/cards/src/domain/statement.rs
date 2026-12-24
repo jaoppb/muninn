@@ -60,6 +60,15 @@ impl CycleHistory {
         segments.find_map(|segment| segment.closing_after(date))
     }
 
+    /// The first day of the statement closing on `closing`: the closing date before it.
+    #[must_use]
+    pub fn opening_of(&self, closing: CalendarDate) -> Option<CalendarDate> {
+        let before = |date: &CalendarDate| date.add_days(-1);
+        let days = std::iter::successors(before(&closing), before);
+        let held = days.take_while(|day| self.closing_after(*day) == Some(closing));
+        held.last()
+    }
+
     /// The closing dates of the statement of `date` and of every one after it.
     pub fn closings_after(&self, date: CalendarDate) -> impl Iterator<Item = CalendarDate> {
         let next = |closing: &CalendarDate| self.closing_after(*closing);

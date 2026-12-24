@@ -32,7 +32,7 @@ pub use holiday::{is_business_day, next_business_day};
 pub use label::{CardLabels, CardName, InvalidLabel};
 pub use ledger::{
     Asked, Balance, Bought, Carry, DueDate, Funding, Ledger, LedgerError, LedgerEvent, Owed,
-    PayingAccountId, Payment, PaymentId, PaymentKey, Proposal, Settlement, StatementStatus,
+    PayingAccountId, Payment, PaymentId, PaymentKey, Period, Proposal, Settlement, StatementStatus,
 };
 pub use profile::{CardKey, CardProfile, CreditCardId};
 pub use purchase::{
