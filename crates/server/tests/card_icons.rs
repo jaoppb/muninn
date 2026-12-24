@@ -174,7 +174,7 @@ fn the_card_rows_of_a_month_carry_the_label_of_the_card() {
     assert_eq!(row(&month, "byCard/0", "id"), label);
     assert_eq!(row(&month, "cardDue/cards/0", "id"), label);
     assert_eq!(row(&month, "statementsDue/0", "cardId"), label);
-    let bank = json!({"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "archived": false});
+    let bank = json!({"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "color": null, "archived": false});
     for path in ["byCard/0", "cardDue/cards/0", "statementsDue/0"] {
         let found = month.pointer(&format!("/currencies/0/{path}/bank"));
         assert_eq!(found, Some(&bank), "{path}");

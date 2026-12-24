@@ -167,7 +167,7 @@ fn an_account_answers_its_bank_as_it_is_now() {
     ana.bank(&format!("/{BANK}/archive"), json!({"version": 2}))
         .unwrap();
     let found = ana.get(&format!("/accounts/{ACCOUNT}")).unwrap();
-    let bank = json!({"id": BANK, "name": "Nova", "icon": null, "archived": true});
+    let bank = json!({"id": BANK, "name": "Nova", "icon": null, "color": null, "archived": true});
     assert_eq!(found["bank"], bank);
 }
 

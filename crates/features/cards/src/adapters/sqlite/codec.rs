@@ -8,6 +8,7 @@ use muninn_shared::store::events::{EncodedEvent, EventCodec, RecordedEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::color_codec::{decode_tinted, read_color, tinted};
 use crate::domain::{
     BankId, CardBank, CardDetails, CardEvent, CardLabels, CardName, CreditLimit, Cycle, DayOfMonth,
     LastFour, ProductKey, Registration,
@@ -17,9 +18,10 @@ pub(super) const REGISTERED: &str = "cards.CreditCardRegistered";
 pub(super) const EDITED: &str = "cards.CreditCardEdited";
 pub(super) const ARCHIVED: &str = "cards.CreditCardArchived";
 pub(super) const REDRAWN: &str = "cards.CreditCardIconChanged";
+pub(super) const TINTED: &str = "cards.CreditCardColorChanged";
 
 /// The stored types of the card events: registered, edited, archived and icon changed.
-pub const EVENT_TYPES: [&str; 4] = [REGISTERED, EDITED, ARCHIVED, REDRAWN];
+pub const EVENT_TYPES: [&str; 5] = [REGISTERED, EDITED, ARCHIVED, REDRAWN, TINTED];
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -57,13 +59,15 @@ struct CreditCardV1 {
     unknown: Map<String, Value>,
 }
 
-/// A registration is the values of a card and the icon picked for it, if any.
+/// A registration is the values of a card and the icon and color picked for it, if any.
 #[derive(Serialize, Deserialize)]
 struct RegisteredV1 {
     #[serde(flatten)]
     card: CreditCardV1,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     icon: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    color: Option<String>,
 }
 
 /// Nothing in it means no icon.
@@ -111,6 +115,7 @@ fn stored(details: &CardDetails) -> CreditCardV1 {
 fn registered(registration: &Registration) -> Result<Vec<u8>, serde_json::Error> {
     serde_json::to_vec(&RegisteredV1 {
         icon: registration.icon().map(owned),
+        color: registration.color().map(|color| color.key().to_owned()),
         card: stored(registration.details()),
     })
 }
@@ -157,9 +162,9 @@ fn decode_archived(json: &[u8]) -> Result<CardEvent, Cause> {
 fn decode_registered(json: &[u8]) -> Result<CardEvent, Cause> {
     let record: RegisteredV1 = serde_json::from_slice(json)?;
     let registration = Registration::from(details(record.card)?);
-    Ok(CardEvent::Registered(
-        registration.drawn(read(record.icon)?),
-    ))
+    let registration = registration.drawn(read(record.icon)?);
+    let registration = registration.tinted(read_color(record.color)?);
+    Ok(CardEvent::Registered(registration))
 }
 
 fn decode_redrawn(json: &[u8]) -> Result<CardEvent, Cause> {
@@ -183,6 +188,7 @@ impl EventCodec<CardEvent> for CardCodec {
             CardEvent::Registered(registration) => (REGISTERED, registered(registration)?),
             CardEvent::Edited(details) => (EDITED, serde_json::to_vec(&stored(details))?),
             CardEvent::IconChanged(icon) => (REDRAWN, redrawn(*icon)?),
+            CardEvent::ColorChanged(color) => (TINTED, tinted(*color)?),
             CardEvent::Archived => (ARCHIVED, serde_json::to_vec(&Map::new())?),
         };
         Ok(EncodedEvent::new(event_type, 1, json))
@@ -194,6 +200,7 @@ impl EventCodec<CardEvent> for CardCodec {
             (REGISTERED, 1) => decode_registered(json),
             (EDITED, 1) => Ok(CardEvent::Edited(details(serde_json::from_slice(json)?)?)),
             (REDRAWN, 1) => decode_redrawn(json),
+            (TINTED, 1) => decode_tinted(json),
             (ARCHIVED, 1) => decode_archived(json),
             _ => Err("unknown card event".into()),
         }

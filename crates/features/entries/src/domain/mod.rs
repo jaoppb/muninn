@@ -23,6 +23,7 @@ pub use kind::{
     SourceState, Tag, TagError, TagEvent, TagId, TagKey, TagKind, TagProfile, TagState,
 };
 pub use label::Label;
+pub use muninn_core::color::{Color, UnknownColor};
 pub use muninn_core::icon::{Icon, UnknownIcon};
 pub use muninn_core::text::{InvalidNote, Note, SearchKey};
 pub use name::{InvalidName, Name, NameKey};

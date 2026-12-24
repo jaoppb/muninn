@@ -3,6 +3,7 @@
 mod balances;
 mod banks;
 mod behaviours;
+mod colors;
 mod icons;
 mod isolation;
 mod lists;

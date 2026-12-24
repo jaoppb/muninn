@@ -30,7 +30,18 @@ where
         .routes(routes!(banks::list, banks::create))
         .routes(routes!(banks::get))
         .routes(routes!(actions::rename))
-        .routes(routes!(actions::change_icon))
+        .merge(looks())
         .routes(routes!(states::archive))
         .routes(routes!(states::unarchive))
+}
+
+/// The changes of icon and color.
+fn looks<S>() -> OpenApiRouter<S>
+where
+    S: Clone + Send + Sync + 'static,
+    Arc<BankService>: FromRef<S>,
+{
+    OpenApiRouter::new()
+        .routes(routes!(actions::change_icon))
+        .routes(routes!(actions::change_color))
 }

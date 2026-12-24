@@ -1,9 +1,11 @@
 //! The credit card aggregate. What it owes is not part of it.
 
+use muninn_core::color::Color;
 use muninn_core::event_store::Aggregate;
 use muninn_core::icon::Icon;
+use muninn_core::look::Look;
 
-use super::{CardDetails, CreditCardId};
+use super::{CardDetails, CreditCardId, Registration};
 
 /// Whether a card accepts changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -12,44 +14,6 @@ pub enum CardState {
     Open,
     /// It only keeps its history. There is no way back.
     Archived,
-}
-
-/// What a card is registered with: its editable values and its icon.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Registration {
-    details: CardDetails,
-    icon: Option<Icon>,
-}
-
-/// A registration with no icon.
-impl From<CardDetails> for Registration {
-    fn from(details: CardDetails) -> Self {
-        Self {
-            details,
-            icon: None,
-        }
-    }
-}
-
-impl Registration {
-    /// The same card drawn as `icon`, or as the default of its kind.
-    #[must_use]
-    pub const fn drawn(mut self, icon: Option<Icon>) -> Self {
-        self.icon = icon;
-        self
-    }
-
-    /// Its editable values.
-    #[must_use]
-    pub const fn details(&self) -> &CardDetails {
-        &self.details
-    }
-
-    /// The icon picked for it.
-    #[must_use]
-    pub const fn icon(&self) -> Option<Icon> {
-        self.icon
-    }
 }
 
 /// What happened to a credit card.
@@ -63,6 +27,8 @@ pub enum CardEvent {
     Archived,
     /// It was given another icon, or none.
     IconChanged(Option<Icon>),
+    /// It got another color, or none.
+    ColorChanged(Option<Color>),
 }
 
 /// A history that cannot be folded, or a change the card refuses.
@@ -86,7 +52,7 @@ pub enum CardError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CreditCard {
     details: CardDetails,
-    icon: Option<Icon>,
+    look: Look,
     state: CardState,
 }
 
@@ -96,7 +62,7 @@ impl CreditCard {
     pub const fn new(details: CardDetails) -> Self {
         Self {
             details,
-            icon: None,
+            look: Look::EMPTY,
             state: CardState::Open,
         }
     }
@@ -104,20 +70,44 @@ impl CreditCard {
     /// The card a registration gives.
     #[must_use]
     pub fn registered(registration: &Registration) -> Self {
-        Self::new(registration.details.clone()).drawn(registration.icon)
+        Self::new(registration.details().clone()).looking(registration.look())
     }
 
     /// The same card drawn as `icon`.
     #[must_use]
     pub const fn drawn(mut self, icon: Option<Icon>) -> Self {
-        self.icon = icon;
+        self.look = self.look.drawn(icon);
         self
     }
 
     /// The icon picked for it.
     #[must_use]
     pub const fn icon(&self) -> Option<Icon> {
-        self.icon
+        self.look.icon()
+    }
+
+    /// The same card in `color`, or in none.
+    #[must_use]
+    pub const fn tinted(mut self, color: Option<Color>) -> Self {
+        self.look = self.look.tinted(color);
+        self
+    }
+
+    /// The color picked for it.
+    #[must_use]
+    pub const fn color(&self) -> Option<Color> {
+        self.look.color()
+    }
+
+    /// The icon and color picked for it.
+    #[must_use]
+    pub const fn look(&self) -> Look {
+        self.look
+    }
+
+    const fn looking(mut self, look: Look) -> Self {
+        self.look = look;
+        self
     }
 
     /// What the person set on it.
@@ -172,13 +162,20 @@ impl CreditCard {
     /// changes its icon too.
     #[must_use]
     pub fn change_icon(&self, icon: Option<Icon>) -> Option<CardEvent> {
-        (self.icon != icon).then_some(CardEvent::IconChanged(icon))
+        (self.look.icon() != icon).then_some(CardEvent::IconChanged(icon))
+    }
+
+    /// The event that changes the color, or `None` when it has this one. An archived card
+    /// changes its color too.
+    #[must_use]
+    pub fn change_color(&self, color: Option<Color>) -> Option<CardEvent> {
+        (self.look.color() != color).then_some(CardEvent::ColorChanged(color))
     }
 
     /// An archived card takes a new icon and nothing else.
     const fn accepts(&self, event: &CardEvent) -> Result<(), CardError> {
         match event {
-            CardEvent::IconChanged(_) => Ok(()),
+            CardEvent::IconChanged(_) | CardEvent::ColorChanged(_) => Ok(()),
             _ => self.open(),
         }
     }
@@ -200,7 +197,8 @@ impl CreditCard {
             CardEvent::Registered(_) => return Err(CardError::RegisteredTwice),
             CardEvent::Edited(details) => self.replace(details)?,
             CardEvent::Archived => self.state = CardState::Archived,
-            CardEvent::IconChanged(icon) => self.icon = *icon,
+            CardEvent::IconChanged(icon) => self.look = self.look.drawn(*icon),
+            CardEvent::ColorChanged(color) => self.look = self.look.tinted(*color),
         }
         Ok(self)
     }

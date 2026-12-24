@@ -109,7 +109,7 @@ fn purchases(
 
 fn card(row: &Row<'_>) -> rusqlite::Result<Card> {
     let card_id = CardId::from(uuid(row, 0)?);
-    let bank = Bank::new(BankId::from(uuid(row, 5)?), label(row, 6)?);
+    let bank = Bank::new(BankId::from(uuid(row, 6)?), label(row, 7)?);
     let issued = Issued::new(currency(row, 1)?, bank);
     Ok(Card::new(card_id, label(row, 2)?, issued))
 }
@@ -134,8 +134,8 @@ pub(super) fn named_cards(
     connection: &Connection,
     query: MonthQuery,
 ) -> rusqlite::Result<Vec<Card>> {
-    let sql = "SELECT c.card_id, c.currency, c.name, c.archived, c.icon,
-                   b.bank_id, b.name, b.archived, b.icon
+    let sql = "SELECT c.card_id, c.currency, c.name, c.archived, c.icon, c.color,
+                   b.bank_id, b.name, b.archived, b.icon, b.color
                FROM reports_cards c
                JOIN reports_banks b ON b.bank_id = c.bank_id AND b.owner_id = c.owner_id
                WHERE c.owner_id = ?1";
@@ -159,7 +159,7 @@ fn tag(row: &Row<'_>) -> rusqlite::Result<Tag> {
 }
 
 pub(super) fn tags(connection: &Connection, query: MonthQuery) -> rusqlite::Result<Vec<Tag>> {
-    let sql = "SELECT tag_id, name, archived, icon FROM reports_tags WHERE owner_id = ?1";
+    let sql = "SELECT tag_id, name, archived, icon, color FROM reports_tags WHERE owner_id = ?1";
     let mut statement = connection.prepare(sql)?;
     let found = statement.query_map([query.owner().to_string()], tag)?;
     found.collect()

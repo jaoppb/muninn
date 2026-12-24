@@ -2,6 +2,7 @@
 
 mod balances;
 mod card_rows;
+mod colors;
 mod details;
 mod due;
 mod entries;

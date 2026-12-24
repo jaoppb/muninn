@@ -1,5 +1,6 @@
 //! `accounts.bank_accounts`: one row per account, from the account's own events.
 
+use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
 use muninn_shared::store::events::{
@@ -9,7 +10,7 @@ use muninn_shared::store::read_models::ReadModel;
 use rusqlite::{Transaction, params};
 
 use super::bank_columns::{saved, typed};
-use super::codec::{ARCHIVED, AccountCodec, CORRECTED, OPENED, REDRAWN, RENAMED};
+use super::codec::{ARCHIVED, AccountCodec, CORRECTED, OPENED, REDRAWN, RENAMED, TINTED};
 use crate::domain::{AccountDetails, AccountEvent, AccountName, Opening};
 
 /// The read model of bank accounts.
@@ -42,10 +43,12 @@ fn insert(
         i64::try_from(stream.version().get().get())?,
         details.icon().map(Icon::key),
         saved(details.bank()),
+        details.color().map(Color::key),
     ];
     let query = "INSERT INTO accounts_bank_accounts (account_id, owner_id, name, institution,
-                 opening_minor_units, currency, opening_date, archived, version, icon, bank_id)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9, ?10)";
+                 opening_minor_units, currency, opening_date, archived, version, icon, bank_id,
+                 color)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9, ?10, ?11)";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -109,17 +112,32 @@ fn redraw(
     Ok(())
 }
 
+fn retint(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    color: Option<Color>,
+) -> Result<(), Cause> {
+    let row = params![
+        color.map(Color::key),
+        i64::try_from(stream.version().get().get())?,
+        stream.stream_id().to_string(),
+    ];
+    let query = "UPDATE accounts_bank_accounts SET color = ?1, version = ?2 WHERE account_id = ?3";
+    transaction.execute(query, row)?;
+    Ok(())
+}
+
 impl ReadModel for AccountsReadModel {
     fn name(&self) -> &'static str {
         "accounts.bank_accounts"
     }
 
     fn revision(&self) -> u32 {
-        2
+        3
     }
 
     fn event_types(&self) -> &'static [&'static str] {
-        &[OPENED, RENAMED, CORRECTED, ARCHIVED, REDRAWN]
+        &[OPENED, RENAMED, CORRECTED, ARCHIVED, REDRAWN, TINTED]
     }
 
     fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
@@ -130,6 +148,7 @@ impl ReadModel for AccountsReadModel {
             AccountEvent::OpeningCorrected(opening) => correct(transaction, stream, opening),
             AccountEvent::Archived => archive(transaction, stream),
             AccountEvent::IconChanged(icon) => redraw(transaction, stream, icon),
+            AccountEvent::ColorChanged(color) => retint(transaction, stream, color),
         }
     }
 

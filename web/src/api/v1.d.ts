@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{id}/change-color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give an account another color, or none. */
+        post: operations["change_account_color"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{id}/change-icon": {
         parameters: {
             query?: never;
@@ -193,6 +210,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/banks/{id}/change-color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick another color for a bank, or none. */
+        post: operations["change_bank_color"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/banks/{id}/change-icon": {
         parameters: {
             query?: never;
@@ -290,6 +324,23 @@ export interface paths {
         put?: never;
         /** Close a card to changes, for good. */
         post: operations["archive_card"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{id}/change-color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a card another color, or none. */
+        post: operations["change_card_color"];
         delete?: never;
         options?: never;
         head?: never;
@@ -688,6 +739,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/places/{id}/change-color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick another color for a place, or none. */
+        post: operations["change_place_color"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/places/{id}/change-icon": {
         parameters: {
             query?: never;
@@ -859,6 +927,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sources/{id}/change-color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick another color for a source, or none. */
+        post: operations["change_source_color"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sources/{id}/change-icon": {
         parameters: {
             query?: never;
@@ -956,6 +1041,23 @@ export interface paths {
         put?: never;
         /** Stop offering a tag for new entries. It stays on old ones. */
         post: operations["archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tags/{id}/change-color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick another color for a tag, or none. */
+        post: operations["change_color"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1104,10 +1206,9 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @description The bank an account is held at. */
-        AccountBankResource: {
+        AccountBankResource: components["schemas"]["LookResource"] & {
             /** @description An archived bank takes no new account. */
             archived: boolean;
-            icon: components["schemas"]["Icon"] | null;
             id: string;
             name: string;
         };
@@ -1121,9 +1222,8 @@ export interface components {
             password: string;
         };
         /** @description Which account it is. */
-        AccountLabels: {
+        AccountLabels: components["schemas"]["LookResource"] & {
             bank: components["schemas"]["AccountBankResource"];
-            icon: components["schemas"]["Icon"] | null;
             id: string;
             name: string;
         };
@@ -1191,8 +1291,7 @@ export interface components {
             tagIds?: string[] | null;
         };
         /** @description Which bank it is. */
-        BankIdentity: {
-            icon: components["schemas"]["Icon"] | null;
+        BankIdentity: components["schemas"]["LookResource"] & {
             id: string;
             name: string;
         };
@@ -1227,15 +1326,13 @@ export interface components {
             version?: number | null;
         };
         /** @description The bank of a card, as it is now. */
-        CardBankResource: {
+        CardBankResource: components["schemas"]["LookResource"] & {
             archived: boolean;
-            icon: components["schemas"]["Icon"] | null;
             id: string;
             name: string;
         };
         /** @description Which card it is. */
-        CardIdentity: components["schemas"]["CardIssue"] & {
-            icon: components["schemas"]["Icon"] | null;
+        CardIdentity: components["schemas"]["LookResource"] & components["schemas"]["CardIssue"] & {
             id: string;
             name: string;
         };
@@ -1292,9 +1389,27 @@ export interface components {
              */
             version?: number | null;
         };
+        /** @description The color to tint an account with, `null` for none. The field has to be there. */
+        ChangeAccountColorBody: {
+            color: components["schemas"]["Color"] | null;
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
         /** @description The icon to draw an account with, `null` for none. The field has to be there. */
         ChangeAccountIconBody: {
             icon: components["schemas"]["Icon"] | null;
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
+        /** @description The color to tint a bank with, `null` for none. The field has to be there. */
+        ChangeBankColorBody: {
+            color: components["schemas"]["Color"] | null;
             /**
              * Format: int64
              * @description The version the request saw, unless sent as `If-Match`.
@@ -1310,9 +1425,27 @@ export interface components {
              */
             version?: number | null;
         };
+        /** @description The color to tint a card with, `null` for none. The field has to be there. */
+        ChangeCardColorBody: {
+            color: components["schemas"]["Color"] | null;
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
         /** @description The icon to draw a card with, `null` for none. The field has to be there. */
         ChangeCardIconBody: {
             icon: components["schemas"]["Icon"] | null;
+            /**
+             * Format: int64
+             * @description The version the request saw, unless sent as `If-Match`.
+             */
+            version?: number | null;
+        };
+        /** @description The color to tint an item with, `null` for none. The field has to be there. */
+        ChangeColorBody: {
+            color: components["schemas"]["Color"] | null;
             /**
              * Format: int64
              * @description The version the request saw, unless sent as `If-Match`.
@@ -1350,6 +1483,11 @@ export interface components {
             /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
             statementClosingDate: string | null;
         };
+        /**
+         * @description A preset color.
+         * @enum {string}
+         */
+        Color: "red" | "orange" | "amber" | "green" | "teal" | "blue" | "purple" | "pink";
         /** @description The opening balance and date the account should have had. */
         CorrectOpeningBody: {
             /** @description The opening it should have had. */
@@ -1362,6 +1500,7 @@ export interface components {
         };
         /** @description A new bank of the person's own. */
         CreateBankBody: {
+            color?: components["schemas"]["Color"] | null;
             icon?: components["schemas"]["Icon"] | null;
             /** @description A UUID v7 the client chose. */
             id: string;
@@ -1370,6 +1509,7 @@ export interface components {
         };
         /** @description A new place. */
         CreatePlaceBody: {
+            color?: components["schemas"]["Color"] | null;
             icon?: components["schemas"]["Icon"] | null;
             /** @description A UUID v7 the client chose. */
             id: string;
@@ -1378,6 +1518,7 @@ export interface components {
         };
         /** @description A new source. */
         CreateSourceBody: {
+            color?: components["schemas"]["Color"] | null;
             icon?: components["schemas"]["Icon"] | null;
             /** @description A UUID v7 the client chose. */
             id: string;
@@ -1386,6 +1527,7 @@ export interface components {
         };
         /** @description A new tag. */
         CreateTagBody: {
+            color?: components["schemas"]["Color"] | null;
             icon?: components["schemas"]["Icon"] | null;
             /** @description A UUID v7 the client chose. */
             id: string;
@@ -1475,7 +1617,7 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four";
         /** @description An expense. */
         ExpenseResource: components["schemas"]["ChargeFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"];
         /** @description The answer of a passing health check. */
@@ -1543,6 +1685,11 @@ export interface components {
          * @enum {string}
          */
         LocaleTag: "en" | "pt-BR";
+        /** @description How a record looks. */
+        LookResource: {
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
+        };
         /** @description An exact amount. */
         MoneyAmount: {
             /** @description An ISO 4217 code. */
@@ -1625,9 +1772,8 @@ export interface components {
             amount: components["schemas"]["MoneyAmount"];
         };
         /** @description A tag, an account, a card or a bank. */
-        MonthLabel: {
+        MonthLabel: components["schemas"]["LookResource"] & {
             archived: boolean;
-            icon: components["schemas"]["Icon"] | null;
             id: string;
             /** @description Its current name. */
             name: string;
@@ -1688,10 +1834,9 @@ export interface components {
             /** @description `YYYY-MM-DD`, in the month asked. */
             dueDate: string;
         };
-        /** @description The current name and icon of the card, and whether it is archived. */
-        MonthStatementName: {
+        /** @description The current name, icon and color of the card, and whether it is archived. */
+        MonthStatementName: components["schemas"]["LookResource"] & {
             archived: boolean;
-            icon: components["schemas"]["Icon"] | null;
             name: string;
         };
         MonthStatementOwed: {
@@ -1748,6 +1893,7 @@ export interface components {
         OpenAccountBody: {
             /** @description The id of one of the person's active banks. */
             bankId: string;
+            color?: null | components["schemas"]["Color"];
             icon?: null | components["schemas"]["Icon"];
             /** @description A UUID v7 the client chose. */
             id: string;
@@ -1887,6 +2033,7 @@ export interface components {
         PlaceResource: {
             /** @description An archived place stays on old expenses and is not offered for new ones. */
             archived: boolean;
+            color: components["schemas"]["Color"] | null;
             icon: components["schemas"]["Icon"] | null;
             id: string;
             name: string;
@@ -1934,12 +2081,16 @@ export interface components {
             setupToken?: string | null;
         };
         /** @description A new credit card. */
-        RegisterCardBody: components["schemas"]["LabelsInput"] & components["schemas"]["RegisterTerms"] & {
+        RegisterCardBody: components["schemas"]["RegisterHead"] & components["schemas"]["LabelsInput"] & components["schemas"]["RegisterTerms"];
+        /** @description A new expense. */
+        RegisterExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"] & {
             /** @description A UUID v7 the client chose. */
             id: string;
         };
-        /** @description A new expense. */
-        RegisterExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"] & {
+        /** @description Which card a registration makes, and how it looks. */
+        RegisterHead: {
+            color?: components["schemas"]["Color"] | null;
+            icon?: components["schemas"]["Icon"] | null;
             /** @description A UUID v7 the client chose. */
             id: string;
         };
@@ -1948,7 +2099,7 @@ export interface components {
             /** @description A UUID v7 the client chose. */
             id: string;
         };
-        /** @description The limit, nominal statement days and icon of a new card. */
+        /** @description The limit and nominal statement days of a new card. */
         RegisterTerms: {
             /**
              * Format: int64
@@ -1960,7 +2111,6 @@ export interface components {
              * @description 1 to 31. The last day of a month that lacks it.
              */
             dueDay: number;
-            icon?: components["schemas"]["Icon"] | null;
             /** @description Above zero. */
             limit: components["schemas"]["MoneyInput"];
         };
@@ -2051,6 +2201,7 @@ export interface components {
         SourceResource: {
             /** @description An archived source stays on old incomes and is not offered for new ones. */
             archived: boolean;
+            color: components["schemas"]["Color"] | null;
             icon: components["schemas"]["Icon"] | null;
             id: string;
             name: string;
@@ -2107,6 +2258,7 @@ export interface components {
         TagResource: {
             /** @description An archived tag stays on old entries and is not offered for new ones. */
             archived: boolean;
+            color: components["schemas"]["Color"] | null;
             icon: components["schemas"]["Icon"] | null;
             id: string;
             name: string;
@@ -2464,6 +2616,135 @@ export interface operations {
                 };
             };
             /** @description `account_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_account_color: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The account */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeAccountColorBody"];
+            };
+        };
+        responses: {
+            /** @description The account as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_color` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3362,6 +3643,135 @@ export interface operations {
             };
         };
     };
+    change_bank_color: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The bank */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeBankColorBody"];
+            };
+        };
+        responses: {
+            /** @description The bank as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_color` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     change_bank_icon: {
         parameters: {
             query?: never;
@@ -4048,6 +4458,135 @@ export interface operations {
                 };
             };
             /** @description `card_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_card_color: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The card */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeCardColorBody"];
+            };
+        };
+        responses: {
+            /** @description The card as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_color` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5934,7 +6473,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_name` or `unknown_icon` */
+            /** @description `invalid_name`, `unknown_icon` or `unknown_color` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6105,6 +6644,135 @@ export interface operations {
                 };
             };
             /** @description `place_already_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_place_color: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The place */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeColorBody"];
+            };
+        };
+        responses: {
+            /** @description The place as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_color` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6880,7 +7548,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_name` or `unknown_icon` */
+            /** @description `invalid_name`, `unknown_icon` or `unknown_color` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7051,6 +7719,135 @@ export interface operations {
                 };
             };
             /** @description `source_already_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_source_color: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The source */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeColorBody"];
+            };
+        };
+        responses: {
+            /** @description The source as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_color` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7598,7 +8395,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_name` or `unknown_icon` */
+            /** @description `invalid_name`, `unknown_icon` or `unknown_color` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7769,6 +8566,135 @@ export interface operations {
                 };
             };
             /** @description `tag_already_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_color: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The version seen, quoted */
+                "If-Match"?: string | null;
+            };
+            path: {
+                /** @description The tag */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeColorBody"];
+            };
+        };
+        responses: {
+            /** @description The tag as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_color` */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -36,7 +36,18 @@ where
         .routes(routes!(accounts::get))
         .routes(routes!(actions::rename))
         .routes(routes!(actions::correct_opening))
-        .routes(routes!(actions::change_icon))
+        .merge(looks())
         .routes(routes!(actions::archive))
         .merge(transfer::routes())
+}
+
+/// The changes of icon and color.
+fn looks<S>() -> OpenApiRouter<S>
+where
+    S: Clone + Send + Sync + 'static,
+    Arc<AccountService>: FromRef<S>,
+{
+    OpenApiRouter::new()
+        .routes(routes!(actions::change_icon))
+        .routes(routes!(actions::change_color))
 }

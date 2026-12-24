@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use muninn_core::calendar::{Clock, Instant};
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
-use muninn_core::icon::Icon;
 use muninn_core::ownership::owned_by;
 
 use super::{
@@ -14,9 +13,19 @@ use super::{
 use crate::domain::{Bank, BankDetails, BankEvent, BankLabel, BankName, BankProfile};
 
 /// A bank still at the version the person saw, and the request changing it.
-struct Current {
+pub(super) struct Current {
     profile: BankProfile,
     request: Request,
+}
+
+impl Current {
+    pub(super) const fn profile(&self) -> &BankProfile {
+        &self.profile
+    }
+
+    pub(super) fn into_profile(self) -> BankProfile {
+        self.profile
+    }
 }
 
 /// The bank use cases. Each first makes the known banks the person is missing.
@@ -118,24 +127,6 @@ impl<R: Banks> BankBook<R> {
         self.record(current, BankEvent::Renamed(name)).await
     }
 
-    /// Another icon, or none. The same one again changes nothing and records nothing.
-    ///
-    /// # Errors
-    ///
-    /// When there is no such bank or it changed meanwhile.
-    pub async fn change_icon(
-        &self,
-        edit: Edit,
-        icon: Option<Icon>,
-    ) -> Result<BankProfile, BankRefusal> {
-        let current = self.current(edit).await?;
-        let changed = (current.profile.icon() != icon).then_some(icon);
-        match changed {
-            Some(icon) => self.record(current, BankEvent::IconChanged(icon)).await,
-            None => Ok(current.profile),
-        }
-    }
-
     /// Stops offering the bank.
     ///
     /// # Errors
@@ -159,7 +150,7 @@ impl<R: Banks> BankBook<R> {
     }
 
     /// The bank, if it is still at the version the person saw.
-    async fn current(&self, edit: Edit) -> Result<Current, BankRefusal> {
+    pub(super) async fn current(&self, edit: Edit) -> Result<Current, BankRefusal> {
         let profile = self.get(edit.request()).await?;
         let unchanged = profile.version() == edit.seen();
         unchanged.then_some(()).ok_or(WriteError::Stale)?;
@@ -184,7 +175,11 @@ impl<R: Banks> BankBook<R> {
     }
 
     /// Stores the event and answers the bank after it.
-    async fn record(&self, current: Current, event: BankEvent) -> Result<BankProfile, BankRefusal> {
+    pub(super) async fn record(
+        &self,
+        current: Current,
+        event: BankEvent,
+    ) -> Result<BankProfile, BankRefusal> {
         let Current { profile, request } = current;
         let bank = profile.bank().clone().after(&event)?;
         let change = self.change(request, event);

@@ -2,9 +2,11 @@
 //! slice builds on. It does no IO and depends on no other Muninn crate.
 
 pub mod calendar;
+pub mod color;
 pub mod event_store;
 pub mod icon;
 pub mod ids;
+pub mod look;
 pub mod money;
 pub mod ownership;
 #[cfg(feature = "testing")]

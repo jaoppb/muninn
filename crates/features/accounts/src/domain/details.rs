@@ -1,7 +1,9 @@
-//! What a bank account is opened with: its name, bank, opening and icon.
+//! What a bank account is opened with: its name, bank, opening, icon and color.
 
 use muninn_core::calendar::CalendarDate;
+use muninn_core::color::Color;
 use muninn_core::icon::Icon;
+use muninn_core::look::Look;
 use muninn_core::money::Money;
 
 use super::{AccountBank, AccountName};
@@ -39,32 +41,51 @@ pub struct AccountDetails {
     name: AccountName,
     bank: AccountBank,
     opening: Opening,
-    icon: Option<Icon>,
+    look: Look,
 }
 
 impl AccountDetails {
-    /// An account called `name` at `bank`, with no icon.
+    /// An account called `name` at `bank`, with no icon or color.
     #[must_use]
-    pub const fn new(name: AccountName, bank: AccountBank, opening: Opening) -> Self {
+    pub fn new(name: AccountName, bank: AccountBank, opening: Opening) -> Self {
         Self {
             name,
             bank,
             opening,
-            icon: None,
+            look: Look::default(),
         }
     }
 
     /// The same account drawn as `icon`, or as the default of its kind.
     #[must_use]
     pub const fn drawn(mut self, icon: Option<Icon>) -> Self {
-        self.icon = icon;
+        self.look = self.look.drawn(icon);
         self
+    }
+
+    /// The same account in `color`, or in none.
+    #[must_use]
+    pub const fn tinted(mut self, color: Option<Color>) -> Self {
+        self.look = self.look.tinted(color);
+        self
+    }
+
+    /// The icon and color picked for it.
+    #[must_use]
+    pub const fn look(&self) -> Look {
+        self.look
+    }
+
+    /// The color picked for it.
+    #[must_use]
+    pub const fn color(&self) -> Option<Color> {
+        self.look.color()
     }
 
     /// The icon picked for it.
     #[must_use]
     pub const fn icon(&self) -> Option<Icon> {
-        self.icon
+        self.look.icon()
     }
 
     /// What the person calls it.
@@ -94,6 +115,10 @@ impl AccountDetails {
     }
 
     pub(super) const fn redraw(&mut self, icon: Option<Icon>) {
-        self.icon = icon;
+        self.look = self.look.drawn(icon);
+    }
+
+    pub(super) const fn retint(&mut self, color: Option<Color>) {
+        self.look = self.look.tinted(color);
     }
 }

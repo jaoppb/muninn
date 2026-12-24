@@ -14,8 +14,9 @@ pub trait SqliteKind: ItemKind {
     const TABLE: &'static str;
     /// The id column of the table.
     const ID_COLUMN: &'static str;
-    /// The stored types of its events: created, renamed, archived, unarchived and icon changed.
-    const EVENTS: [&'static str; 5];
+    /// The stored types of its events: created, renamed, archived, unarchived, icon changed and color
+    /// changed.
+    const EVENTS: [&'static str; 6];
     /// The codec of its events.
     type Codec: EventCodec<ItemEvent> + Copy + Default + Send + Sync + 'static;
 }
@@ -46,7 +47,7 @@ macro_rules! adapters {
             }
 
             fn revision(&self) -> u32 {
-                2
+                3
             }
 
             fn event_types(&self) -> &'static [&'static str] {
@@ -71,12 +72,13 @@ macro_rules! adapters {
 impl SqliteKind for TagKind {
     const TABLE: &'static str = "entries_tags";
     const ID_COLUMN: &'static str = "tag_id";
-    const EVENTS: [&'static str; 5] = [
+    const EVENTS: [&'static str; 6] = [
         "entries.TagCreated",
         "entries.TagRenamed",
         "entries.TagArchived",
         "entries.TagUnarchived",
         "entries.TagIconChanged",
+        "entries.TagColorChanged",
     ];
     type Codec = TagCodec;
 }
@@ -84,12 +86,13 @@ impl SqliteKind for TagKind {
 impl SqliteKind for PlaceKind {
     const TABLE: &'static str = "entries_places";
     const ID_COLUMN: &'static str = "place_id";
-    const EVENTS: [&'static str; 5] = [
+    const EVENTS: [&'static str; 6] = [
         "entries.PlaceCreated",
         "entries.PlaceRenamed",
         "entries.PlaceArchived",
         "entries.PlaceUnarchived",
         "entries.PlaceIconChanged",
+        "entries.PlaceColorChanged",
     ];
     type Codec = PlaceCodec;
 }
@@ -97,12 +100,13 @@ impl SqliteKind for PlaceKind {
 impl SqliteKind for SourceKind {
     const TABLE: &'static str = "entries_sources";
     const ID_COLUMN: &'static str = "source_id";
-    const EVENTS: [&'static str; 5] = [
+    const EVENTS: [&'static str; 6] = [
         "entries.SourceCreated",
         "entries.SourceRenamed",
         "entries.SourceArchived",
         "entries.SourceUnarchived",
         "entries.SourceIconChanged",
+        "entries.SourceColorChanged",
     ];
     type Codec = SourceCodec;
 }

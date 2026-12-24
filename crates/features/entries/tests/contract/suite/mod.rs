@@ -1,6 +1,7 @@
 //! The suite, one module per concern.
 
 mod behaviours;
+mod colors;
 mod entry_accounts;
 mod entry_behaviours;
 mod entry_cards;

@@ -2,6 +2,7 @@
 
 mod cards;
 mod codec;
+mod color_codec;
 mod cycles;
 mod ledger_codec;
 mod ledgers;
@@ -28,6 +29,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(3, include_str!("0003_statements.sql")),
         Migration::new(4, include_str!("0004_card_icons.sql")),
         Migration::new(5, include_str!("0005_card_banks.sql")),
+        Migration::new(6, include_str!("0006_card_colors.sql")),
     ],
 );
 

@@ -61,7 +61,7 @@ const fn stated(event: &CardEvent) -> Option<&CardDetails> {
     match event {
         CardEvent::Registered(registration) => Some(registration.details()),
         CardEvent::Edited(details) => Some(details),
-        CardEvent::Archived | CardEvent::IconChanged(_) => None,
+        CardEvent::Archived | CardEvent::IconChanged(_) | CardEvent::ColorChanged(_) => None,
     }
 }
 

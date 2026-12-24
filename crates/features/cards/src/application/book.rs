@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use muninn_core::calendar::{CalendarDate, Clock};
 use muninn_core::event_store::{EventContext, ExpectedVersion};
-use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
 use muninn_core::ownership::owned_by;
@@ -25,6 +24,10 @@ pub(super) struct Current {
 impl Current {
     pub(super) const fn profile(&self) -> &CardProfile {
         &self.profile
+    }
+
+    pub(super) fn into_profile(self) -> CardProfile {
+        self.profile
     }
 
     pub(super) const fn request(&self) -> Request {
@@ -83,23 +86,6 @@ impl<R: Cards, S: Spending> CardBook<R, S> {
         found.truncate(size);
         let last = found.last().map(|profile| profile.key().card_id());
         Ok(Page::new(found, last.filter(|_| more)))
-    }
-
-    /// Another icon, or none. The same one again changes nothing and records nothing.
-    ///
-    /// # Errors
-    ///
-    /// When there is no such card or it changed meanwhile.
-    pub async fn change_icon(
-        &self,
-        edit: Edit,
-        icon: Option<Icon>,
-    ) -> Result<CardProfile, CardRefusal> {
-        let current = self.current(edit).await?;
-        match current.profile.card().change_icon(icon) {
-            Some(event) => self.appended(current, event).await,
-            None => Ok(current.profile),
-        }
     }
 
     /// Closes the card to changes, for good.

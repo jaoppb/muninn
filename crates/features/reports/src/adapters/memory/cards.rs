@@ -6,6 +6,7 @@ use muninn_cards::events::{
     CardDetails, CardEvent, CreditCardId, CycleChange, DueDate, LedgerEvent,
 };
 use muninn_core::calendar::CalendarDate;
+use muninn_core::color::Color;
 use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
 use muninn_entries::events::InterestEvent;
@@ -58,6 +59,11 @@ impl HeldCard {
 
     fn redraw(&mut self, icon: Option<Icon>) {
         let label = self.card.label().clone().drawn(icon);
+        self.relabel(label);
+    }
+
+    fn retint(&mut self, color: Option<Color>) {
+        let label = self.card.label().clone().tinted(color);
         self.relabel(label);
     }
 
@@ -160,7 +166,7 @@ fn take_values(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) 
     let details = match dated.event {
         CardEvent::Registered(registration) => registration.details(),
         CardEvent::Edited(details) => details,
-        CardEvent::Archived | CardEvent::IconChanged(_) => return,
+        CardEvent::Archived | CardEvent::IconChanged(_) | CardEvent::ColorChanged(_) => return,
     };
     let bank_id = BankId::from(muninn_core::Uuid::from(details.bank().bank_id()));
     let Some(bank) = held.moves.banks.get(&bank_id) else {
@@ -178,9 +184,13 @@ pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Da
         return;
     };
     match dated.event {
-        CardEvent::Registered(registration) => card.redraw(registration.icon()),
+        CardEvent::Registered(registration) => {
+            card.redraw(registration.icon());
+            card.retint(registration.color());
+        }
         CardEvent::Archived => card.archive(),
         CardEvent::IconChanged(icon) => card.redraw(*icon),
+        CardEvent::ColorChanged(color) => card.retint(*color),
         CardEvent::Edited(_) => {}
     }
 }

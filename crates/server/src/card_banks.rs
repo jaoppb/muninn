@@ -42,6 +42,8 @@ fn linked(found: &BankProfile) -> Result<LinkedBank, PortError> {
         SavedState::Archived => BankState::Archived,
     };
     let bank = LinkedBank::new(bank_id, title).drawn(found.icon());
+    let bank = bank.tinted(found.color());
+    let bank = bank.tinted(found.color());
     Ok(bank.standing(state).offering(products(found)?))
 }
 

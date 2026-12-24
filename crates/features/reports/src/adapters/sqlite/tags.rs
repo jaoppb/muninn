@@ -1,5 +1,6 @@
 //! The tag rows.
 
+use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
 use muninn_entries::events::{ItemEvent, Label};
@@ -12,9 +13,10 @@ fn insert(
     label: &Label,
 ) -> rusqlite::Result<usize> {
     let icon = label.icon().map(Icon::key);
-    let query = "INSERT INTO reports_tags (tag_id, owner_id, name, archived, icon)
-                 VALUES (?1, ?2, ?3, 0, ?4)";
-    let row = rusqlite::params![tag_id, owner, label.name().as_str(), icon];
+    let color = label.color().map(Color::key);
+    let query = "INSERT INTO reports_tags (tag_id, owner_id, name, archived, icon, color)
+                 VALUES (?1, ?2, ?3, 0, ?4, ?5)";
+    let row = rusqlite::params![tag_id, owner, label.name().as_str(), icon, color];
     transaction.execute(query, row)
 }
 
@@ -37,6 +39,10 @@ pub(super) fn apply(
         ItemEvent::IconChanged(icon) => transaction.execute(
             "UPDATE reports_tags SET icon = ?2 WHERE tag_id = ?1",
             rusqlite::params![tag_id, icon.map(Icon::key)],
+        ),
+        ItemEvent::ColorChanged(color) => transaction.execute(
+            "UPDATE reports_tags SET color = ?2 WHERE tag_id = ?1",
+            rusqlite::params![tag_id, color.map(Color::key)],
         ),
     }?;
     Ok(())

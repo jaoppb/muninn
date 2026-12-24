@@ -2,6 +2,7 @@
 
 use std::marker::PhantomData;
 
+use muninn_core::color::Color;
 use muninn_core::event_store::Aggregate;
 use muninn_core::icon::Icon;
 
@@ -29,6 +30,8 @@ pub enum ItemEvent {
     Unarchived,
     /// It got another icon, or none.
     IconChanged(Option<Icon>),
+    /// It got another color, or none.
+    ColorChanged(Option<Color>),
 }
 
 /// A history that cannot be folded, or a change the state refuses.
@@ -113,6 +116,12 @@ impl<K: ItemKind> Item<K> {
         self.label.icon()
     }
 
+    /// Its color, `None` when it has none.
+    #[must_use]
+    pub const fn color(&self) -> Option<Color> {
+        self.label.color()
+    }
+
     /// Whether it is archived.
     #[must_use]
     pub const fn state(&self) -> ItemState {
@@ -129,6 +138,7 @@ impl<K: ItemKind> Item<K> {
             ItemEvent::Created(_) => return Err(ItemError::CreatedTwice),
             ItemEvent::Renamed(name) => self.label = self.label.renamed(name.clone()),
             ItemEvent::IconChanged(icon) => self.label = self.label.drawn(*icon),
+            ItemEvent::ColorChanged(color) => self.label = self.label.tinted(*color),
             ItemEvent::Archived => self.state = self.state.archived()?,
             ItemEvent::Unarchived => self.state = self.state.unarchived()?,
         }

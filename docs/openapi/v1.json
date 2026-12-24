@@ -411,6 +411,167 @@
         }
       }
     },
+    "/accounts/{id}/change-color": {
+      "post": {
+        "summary": "Give an account another color, or none.",
+        "operationId": "change_account_color",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAccountColorBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The account as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_color`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts/{id}/change-icon": {
       "post": {
         "summary": "Give an account another icon, or none.",
@@ -1623,6 +1784,167 @@
         }
       }
     },
+    "/banks/{id}/change-color": {
+      "post": {
+        "summary": "Pick another color for a bank, or none.",
+        "operationId": "change_bank_color",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The bank",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeBankColorBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The bank as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_color`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/banks/{id}/change-icon": {
       "post": {
         "summary": "Pick another icon for a bank, or none.",
@@ -2471,6 +2793,167 @@
           },
           "422": {
             "description": "`card_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/change-color": {
+      "post": {
+        "summary": "Give a card another color, or none.",
+        "operationId": "change_card_color",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCardColorBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The card as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_color`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4909,7 +5392,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name` or `unknown_icon`",
+            "description": "`invalid_name`, `unknown_icon` or `unknown_color`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5120,6 +5603,167 @@
           },
           "422": {
             "description": "`place_already_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/places/{id}/change-color": {
+      "post": {
+        "summary": "Pick another color for a place, or none.",
+        "operationId": "change_place_color",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The place",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeColorBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The place as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_color`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6048,7 +6692,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name` or `unknown_icon`",
+            "description": "`invalid_name`, `unknown_icon` or `unknown_color`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6259,6 +6903,167 @@
           },
           "422": {
             "description": "`source_already_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{id}/change-color": {
+      "post": {
+        "summary": "Pick another color for a source, or none.",
+        "operationId": "change_source_color",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeColorBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The source as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_color`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6945,7 +7750,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name` or `unknown_icon`",
+            "description": "`invalid_name`, `unknown_icon` or `unknown_color`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7156,6 +7961,167 @@
           },
           "422": {
             "description": "`tag_already_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tags/{id}/change-color": {
+      "post": {
+        "summary": "Pick another color for a tag, or none.",
+        "operationId": "change_color",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The tag",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeColorBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The tag as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_color`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8389,37 +9355,33 @@
   "components": {
     "schemas": {
       "AccountBankResource": {
-        "type": "object",
-        "description": "The bank an account is held at.",
-        "required": [
-          "id",
-          "name",
-          "icon",
-          "archived"
-        ],
-        "properties": {
-          "archived": {
-            "type": "boolean",
-            "description": "An archived bank takes no new account."
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LookResource",
+            "description": "The icon is what an account with none of its own is drawn as."
           },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon",
-                "description": "What an account with no icon of its own is drawn as."
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "archived"
+            ],
+            "properties": {
+              "archived": {
+                "type": "boolean",
+                "description": "An archived bank takes no new account."
               },
-              {
-                "type": "null"
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
               }
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
+            }
           }
-        }
+        ],
+        "description": "The bank an account is held at."
       },
       "AccountBody": {
         "type": "object",
@@ -8445,35 +9407,31 @@
         }
       },
       "AccountLabels": {
-        "type": "object",
-        "description": "Which account it is.",
-        "required": [
-          "id",
-          "name",
-          "bank",
-          "icon"
-        ],
-        "properties": {
-          "bank": {
-            "$ref": "#/components/schemas/AccountBankResource"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LookResource"
           },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "bank"
+            ],
+            "properties": {
+              "bank": {
+                "$ref": "#/components/schemas/AccountBankResource"
               },
-              {
-                "type": "null"
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
               }
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
+            }
           }
-        }
+        ],
+        "description": "Which account it is."
       },
       "AccountList": {
         "type": "object",
@@ -8681,31 +9639,27 @@
         }
       },
       "BankIdentity": {
-        "type": "object",
-        "description": "Which bank it is.",
-        "required": [
-          "id",
-          "name",
-          "icon"
-        ],
-        "properties": {
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LookResource"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
               },
-              {
-                "type": "null"
+              "name": {
+                "type": "string"
               }
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
+            }
           }
-        }
+        ],
+        "description": "Which bank it is."
       },
       "BankList": {
         "type": "object",
@@ -8804,38 +9758,38 @@
         "additionalProperties": false
       },
       "CardBankResource": {
-        "type": "object",
-        "description": "The bank of a card, as it is now.",
-        "required": [
-          "id",
-          "name",
-          "icon",
-          "archived"
-        ],
-        "properties": {
-          "archived": {
-            "type": "boolean"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LookResource"
           },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "archived"
+            ],
+            "properties": {
+              "archived": {
+                "type": "boolean"
               },
-              {
-                "type": "null"
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
               }
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
+            }
           }
-        }
+        ],
+        "description": "The bank of a card, as it is now."
       },
       "CardIdentity": {
         "allOf": [
+          {
+            "$ref": "#/components/schemas/LookResource",
+            "description": "What a card with no icon of its own is drawn as; without it, the bank's."
+          },
           {
             "$ref": "#/components/schemas/CardIssue"
           },
@@ -8843,21 +9797,9 @@
             "type": "object",
             "required": [
               "id",
-              "name",
-              "icon"
+              "name"
             ],
             "properties": {
-              "icon": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/Icon",
-                    "description": "What a card with no icon of its own is drawn as; without it, the bank's."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
               "id": {
                 "type": "string"
               },
@@ -9042,6 +9984,36 @@
         },
         "additionalProperties": false
       },
+      "ChangeAccountColorBody": {
+        "type": "object",
+        "description": "The color to tint an account with, `null` for none. The field has to be there.",
+        "required": [
+          "color"
+        ],
+        "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color",
+                "description": "The color, or `null` to clear it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "ChangeAccountIconBody": {
         "type": "object",
         "description": "The icon to draw an account with, `null` for none. The field has to be there.",
@@ -9054,6 +10026,36 @@
               {
                 "$ref": "#/components/schemas/Icon",
                 "description": "The icon, or `null` to clear it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangeBankColorBody": {
+        "type": "object",
+        "description": "The color to tint a bank with, `null` for none. The field has to be there.",
+        "required": [
+          "color"
+        ],
+        "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color",
+                "description": "The color, or `null` to clear it."
               },
               {
                 "type": "null"
@@ -9102,6 +10104,36 @@
         },
         "additionalProperties": false
       },
+      "ChangeCardColorBody": {
+        "type": "object",
+        "description": "The color to tint a card with, `null` for none. The field has to be there.",
+        "required": [
+          "color"
+        ],
+        "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color",
+                "description": "The color, or `null` to clear it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "ChangeCardIconBody": {
         "type": "object",
         "description": "The icon to draw a card with, `null` for none. The field has to be there.",
@@ -9114,6 +10146,36 @@
               {
                 "$ref": "#/components/schemas/Icon",
                 "description": "The icon, or `null` to clear it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version the request saw, unless sent as `If-Match`.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangeColorBody": {
+        "type": "object",
+        "description": "The color to tint an item with, `null` for none. The field has to be there.",
+        "required": [
+          "color"
+        ],
+        "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color",
+                "description": "The color, or `null` to clear it."
               },
               {
                 "type": "null"
@@ -9233,6 +10295,20 @@
           }
         }
       },
+      "Color": {
+        "type": "string",
+        "description": "A preset color.",
+        "enum": [
+          "red",
+          "orange",
+          "amber",
+          "green",
+          "teal",
+          "blue",
+          "purple",
+          "pink"
+        ]
+      },
       "CorrectOpeningBody": {
         "type": "object",
         "description": "The opening balance and date the account should have had.",
@@ -9264,6 +10340,16 @@
           "name"
         ],
         "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "icon": {
             "oneOf": [
               {
@@ -9293,6 +10379,16 @@
           "name"
         ],
         "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "icon": {
             "oneOf": [
               {
@@ -9322,6 +10418,16 @@
           "name"
         ],
         "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "icon": {
             "oneOf": [
               {
@@ -9351,6 +10457,16 @@
           "name"
         ],
         "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "icon": {
             "oneOf": [
               {
@@ -9705,6 +10821,7 @@
           "same_account",
           "transfer_voided",
           "unknown_icon",
+          "unknown_color",
           "bank_already_archived",
           "bank_not_archived",
           "statement_open",
@@ -10015,6 +11132,38 @@
           "pt-BR"
         ]
       },
+      "LookResource": {
+        "type": "object",
+        "description": "How a record looks.",
+        "required": [
+          "icon",
+          "color"
+        ],
+        "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color",
+                "description": "`null` for no color."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon",
+                "description": "`null` for the default of its kind."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "MoneyAmount": {
         "type": "object",
         "description": "An exact amount.",
@@ -10317,36 +11466,32 @@
         "description": "What the purchases with one tag charge on statements due in the month."
       },
       "MonthLabel": {
-        "type": "object",
-        "description": "A tag, an account, a card or a bank.",
-        "required": [
-          "id",
-          "name",
-          "icon",
-          "archived"
-        ],
-        "properties": {
-          "archived": {
-            "type": "boolean"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LookResource"
           },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "archived"
+            ],
+            "properties": {
+              "archived": {
+                "type": "boolean"
               },
-              {
-                "type": "null"
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "Its current name."
               }
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "description": "Its current name."
+            }
           }
-        }
+        ],
+        "description": "A tag, an account, a card or a bank."
       },
       "MonthLeft": {
         "allOf": [
@@ -10561,31 +11706,27 @@
         }
       },
       "MonthStatementName": {
-        "type": "object",
-        "description": "The current name and icon of the card, and whether it is archived.",
-        "required": [
-          "name",
-          "icon",
-          "archived"
-        ],
-        "properties": {
-          "archived": {
-            "type": "boolean"
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LookResource"
           },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
+          {
+            "type": "object",
+            "required": [
+              "name",
+              "archived"
+            ],
+            "properties": {
+              "archived": {
+                "type": "boolean"
               },
-              {
-                "type": "null"
+              "name": {
+                "type": "string"
               }
-            ]
-          },
-          "name": {
-            "type": "string"
+            }
           }
-        }
+        ],
+        "description": "The current name, icon and color of the card, and whether it is archived."
       },
       "MonthStatementOwed": {
         "type": "object",
@@ -10767,6 +11908,16 @@
           "bankId": {
             "type": "string",
             "description": "The id of one of the person's active banks."
+          },
+          "color": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Color"
+              }
+            ]
           },
           "icon": {
             "oneOf": [
@@ -11256,6 +12407,7 @@
           "id",
           "name",
           "icon",
+          "color",
           "archived",
           "version"
         ],
@@ -11263,6 +12415,16 @@
           "archived": {
             "type": "boolean",
             "description": "An archived place stays on old expenses and is not offered for new ones."
+          },
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "icon": {
             "oneOf": [
@@ -11424,22 +12586,13 @@
       "RegisterCardBody": {
         "allOf": [
           {
+            "$ref": "#/components/schemas/RegisterHead"
+          },
+          {
             "$ref": "#/components/schemas/LabelsInput"
           },
           {
             "$ref": "#/components/schemas/RegisterTerms"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "A UUID v7 the client chose."
-              }
-            }
           }
         ],
         "description": "A new credit card."
@@ -11467,6 +12620,41 @@
         ],
         "description": "A new expense."
       },
+      "RegisterHead": {
+        "type": "object",
+        "description": "Which card a registration makes, and how it looks.",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color",
+                "description": "What to tint the card with. Without it, none."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon",
+                "description": "What to draw the card with. Without it, the default."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "A UUID v7 the client chose."
+          }
+        }
+      },
       "RegisterIncomeBody": {
         "allOf": [
           {
@@ -11492,7 +12680,7 @@
       },
       "RegisterTerms": {
         "type": "object",
-        "description": "The limit, nominal statement days and icon of a new card.",
+        "description": "The limit and nominal statement days of a new card.",
         "required": [
           "limit",
           "closingDay",
@@ -11508,17 +12696,6 @@
             "type": "integer",
             "format": "int64",
             "description": "1 to 31. The last day of a month that lacks it."
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon",
-                "description": "What to draw the card with. Without it, the default."
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "limit": {
             "$ref": "#/components/schemas/MoneyInput",
@@ -11751,6 +12928,7 @@
           "id",
           "name",
           "icon",
+          "color",
           "archived",
           "version"
         ],
@@ -11758,6 +12936,16 @@
           "archived": {
             "type": "boolean",
             "description": "An archived source stays on old incomes and is not offered for new ones."
+          },
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "icon": {
             "oneOf": [
@@ -11946,6 +13134,7 @@
           "id",
           "name",
           "icon",
+          "color",
           "archived",
           "version"
         ],
@@ -11953,6 +13142,16 @@
           "archived": {
             "type": "boolean",
             "description": "An archived tag stays on old entries and is not offered for new ones."
+          },
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "icon": {
             "oneOf": [

@@ -2,6 +2,7 @@
 
 use muninn_core::Uuid;
 use muninn_core::calendar::CalendarDate;
+use muninn_core::color::Color;
 use muninn_core::event_store::{
     AppendError, Cause, EventStream as _, ExpectedVersion, NonEmpty, StreamRef, StreamVersion,
     StreamWrite,
@@ -19,7 +20,7 @@ use crate::domain::{
 };
 
 const SELECT: &str = "SELECT account_id, owner_id, name, institution, opening_minor_units,
-    currency, opening_date, archived, version, icon, bank_id FROM accounts_bank_accounts";
+    currency, opening_date, archived, version, icon, bank_id, color FROM accounts_bank_accounts";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -45,6 +46,12 @@ fn icon(row: &Row<'_>) -> rusqlite::Result<Option<Icon>> {
     icon.map_err(|error| invalid(9, error))
 }
 
+fn color(row: &Row<'_>) -> rusqlite::Result<Option<Color>> {
+    let key: Option<String> = row.get(11)?;
+    let color = key.map(|key| Color::parse(&key)).transpose();
+    color.map_err(|error| invalid(11, error))
+}
+
 /// The saved bank, or else the typed institution: the table holds exactly one.
 fn bank(row: &Row<'_>) -> rusqlite::Result<AccountBank> {
     if row.get::<_, Option<String>>(10)?.is_some() {
@@ -59,7 +66,7 @@ fn account(row: &Row<'_>) -> rusqlite::Result<BankAccount> {
     let name = AccountName::parse(&row.get::<_, String>(2)?);
     let name = name.map_err(|error| invalid(2, error))?;
     let details = AccountDetails::new(name, bank(row)?, opening(row)?);
-    let account = BankAccount::new(details.drawn(icon(row)?));
+    let account = BankAccount::new(details.drawn(icon(row)?).tinted(color(row)?));
     if !row.get::<_, bool>(7)? {
         return Ok(account);
     }

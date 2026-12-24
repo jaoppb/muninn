@@ -12,6 +12,7 @@ fn relabelled(label: Label, event: &BankEvent) -> Label {
         BankEvent::Created(_) => label,
         BankEvent::Renamed(name) => label.renamed(Title::new(name.as_str())),
         BankEvent::IconChanged(icon) => label.drawn(*icon),
+        BankEvent::ColorChanged(color) => label.tinted(*color),
         BankEvent::Archived => label.standing_as(Standing::Archived),
         BankEvent::Unarchived => label.standing_as(Standing::Active),
     }
@@ -21,7 +22,8 @@ fn label_of(held: &Held, bank_id: BankId, event: &BankEvent) -> Option<Label> {
     if let BankEvent::Created(details) = event {
         let title = Title::new(details.label().name().as_str());
         let label = Label::new(title, Standing::Active);
-        return Some(label.drawn(details.label().icon()));
+        let label = label.drawn(details.label().icon());
+        return Some(label.tinted(details.label().color()));
     }
     let found = held.moves.banks.get(&bank_id)?;
     Some(relabelled(found.label().clone(), event))

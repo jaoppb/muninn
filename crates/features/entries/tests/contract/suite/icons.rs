@@ -20,15 +20,15 @@ use muninn_shared::store::{Sources, Store, StoreSettings};
 
 use super::support::{Outcome, ensure, run, user};
 
-type Profile<R> = ItemProfile<<R as ItemRepository>::Kind>;
-type Answered<R> = Result<Profile<R>, ItemRefusal>;
+pub(super) type Profile<R> = ItemProfile<<R as ItemRepository>::Kind>;
+pub(super) type Answered<R> = Result<Profile<R>, ItemRefusal>;
 
-fn book<R: ItemRepository>(items: R) -> ItemBook<R> {
+pub(super) fn book<R: ItemRepository>(items: R) -> ItemBook<R> {
     let now = muninn_core::calendar::Instant::from_unix_millis(1_000);
     ItemBook::new(items, std::sync::Arc::new(ManualClock::new(now)))
 }
 
-async fn store() -> Outcome<Store> {
+pub(super) async fn store() -> Outcome<Store> {
     let name = UuidV7Ids.next_uuid().to_string();
     let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     tokio::fs::create_dir_all(&root).await?;
@@ -43,11 +43,11 @@ async fn store() -> Outcome<Store> {
     Ok(store)
 }
 
-fn request<K: ItemKind>(owner: UserId, item_id: K::ItemId) -> ItemRequest<K> {
+pub(super) fn request<K: ItemKind>(owner: UserId, item_id: K::ItemId) -> ItemRequest<K> {
     ItemRequest::new(ItemKey::new(owner, item_id), UuidV7Ids.generate())
 }
 
-fn edit<K: ItemKind>(item: &ItemProfile<K>) -> ItemEdit<K> {
+pub(super) fn edit<K: ItemKind>(item: &ItemProfile<K>) -> ItemEdit<K> {
     let key = item.key();
     ItemEdit::new(request(key.owner(), key.item_id()), item.version())
 }
@@ -56,7 +56,7 @@ fn icon(key: &str) -> Option<Icon> {
     Icon::parse(key).ok()
 }
 
-async fn create<R: ItemRepository>(
+pub(super) async fn create<R: ItemRepository>(
     book: &ItemBook<R>,
     owner: UserId,
     drawn: Option<Icon>,

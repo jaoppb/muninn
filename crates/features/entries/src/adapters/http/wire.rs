@@ -2,7 +2,7 @@
 //! with its names and words.
 
 use muninn_core::Uuid;
-use muninn_shared::http::{ErrorCode, Failure, IconKey};
+use muninn_shared::http::{ColorKey, ErrorCode, Failure, IconKey};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
@@ -25,6 +25,18 @@ pub(super) struct ChangeIconBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<IconKey>)]
     pub(super) icon: Option<String>,
+    /// The version the request saw, unless sent as `If-Match`.
+    pub(super) version: Option<u64>,
+}
+
+/// The color to tint an item with, `null` for none. The field has to be there.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ChangeColorBody {
+    /// The color, or `null` to clear it.
+    #[serde(deserialize_with = "Option::deserialize")]
+    #[schema(required = true, value_type = Option<ColorKey>)]
+    pub(super) color: Option<String>,
     /// The version the request saw, unless sent as `If-Match`.
     pub(super) version: Option<u64>,
 }
@@ -125,6 +137,8 @@ macro_rules! item_wire {
             name: String,
             #[schema(value_type = Option<IconKey>)]
             icon: Option<String>,
+            #[schema(value_type = Option<ColorKey>)]
+            color: Option<String>,
         }
 
         #[doc = $renamed]
@@ -145,6 +159,8 @@ macro_rules! item_wire {
             name: String,
             #[schema(required = true, value_type = Option<IconKey>)]
             icon: Option<&'static str>,
+            #[schema(required = true, value_type = Option<ColorKey>)]
+            color: Option<&'static str>,
             #[doc = $kept]
             #[serde(rename = "archived", serialize_with = "archived_flag::serialize")]
             #[schema(value_type = bool)]
@@ -158,6 +174,7 @@ macro_rules! item_wire {
                     item_id: item.key().item_id().to_string(),
                     name: item.name().as_str().to_owned(),
                     icon: item.icon().map(muninn_core::icon::Icon::key),
+                    color: item.color().map(muninn_core::color::Color::key),
                     state: item.state(),
                     version: item.version().get().get(),
                 }
@@ -205,7 +222,7 @@ macro_rules! item_wire {
 
         impl From<$create> for NewItem {
             fn from(body: $create) -> Self {
-                Self::new(body.item_id, body.name, body.icon)
+                Self::new(body.item_id, body.name, body.icon).tinted(body.color)
             }
         }
 

@@ -1,7 +1,6 @@
 //! The JSON of the statements due and the transfers of a month.
 
-use muninn_core::icon::Icon;
-use muninn_shared::http::{IconKey, MoneyAmount};
+use muninn_shared::http::{LookResource, MoneyAmount};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -39,12 +38,12 @@ pub(super) struct MonthStatementCard {
     bank: MonthLabel,
 }
 
-/// The current name and icon of the card, and whether it is archived.
+/// The current name, icon and color of the card, and whether it is archived.
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthStatementName {
     name: String,
-    #[schema(required = true, value_type = Option<IconKey>)]
-    icon: Option<&'static str>,
+    #[serde(flatten)]
+    look: LookResource,
     #[serde(rename = "archived", serialize_with = "archived_flag")]
     #[schema(value_type = bool)]
     standing: Standing,
@@ -104,7 +103,7 @@ impl From<&Falling> for MonthStatement {
                 card_id: card.card_id().to_string(),
                 named: MonthStatementName {
                     name: card.label().title().as_str().to_owned(),
-                    icon: card.label().icon().map(Icon::key),
+                    look: card.label().look().into(),
                     standing: card.label().standing(),
                 },
                 bank: bank_label(card),

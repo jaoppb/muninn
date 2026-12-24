@@ -1,6 +1,7 @@
 //! The name, icon and standing of each bank.
 
 use muninn_banks::events::{BankDetails, BankEvent};
+use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
 use muninn_shared::store::events::StreamPosition;
@@ -16,9 +17,10 @@ fn create(
         stream.owner().to_string(),
         details.label().name().as_str(),
         details.label().icon().map(Icon::key),
+        details.label().color().map(Color::key),
     ];
-    let query = "INSERT INTO reports_banks (bank_id, owner_id, name, archived, icon)
-                 VALUES (?1, ?2, ?3, 0, ?4)";
+    let query = "INSERT INTO reports_banks (bank_id, owner_id, name, archived, icon, color)
+                 VALUES (?1, ?2, ?3, 0, ?4, ?5)";
     transaction.execute(query, row)?;
     Ok(())
 }
@@ -33,6 +35,7 @@ pub(super) fn apply(
         BankEvent::Created(details) => return create(transaction, stream, details),
         BankEvent::Renamed(name) => ("name", Box::new(name.as_str().to_owned())),
         BankEvent::IconChanged(icon) => ("icon", Box::new(icon.map(Icon::key))),
+        BankEvent::ColorChanged(color) => ("color", Box::new(color.map(Color::key))),
         BankEvent::Archived => ("archived", Box::new(true)),
         BankEvent::Unarchived => ("archived", Box::new(false)),
     };

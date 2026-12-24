@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use muninn_core::calendar::Clock;
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
-use muninn_core::icon::Icon;
 use muninn_core::ids::{CorrelationId, UserId};
 use muninn_core::ownership::owned_by;
 
@@ -43,9 +42,19 @@ impl<K: ItemKind> ItemEdit<K> {
 }
 
 /// An item still at the version the person saw, and the request changing it.
-struct Current<K: ItemKind> {
+pub(super) struct Current<K: ItemKind> {
     profile: ItemProfile<K>,
     request: ItemRequest<K>,
+}
+
+impl<K: ItemKind> Current<K> {
+    pub(super) const fn profile(&self) -> &ItemProfile<K> {
+        &self.profile
+    }
+
+    pub(super) fn into_profile(self) -> ItemProfile<K> {
+        self.profile
+    }
 }
 
 /// The use cases of one kind of item.
@@ -159,24 +168,6 @@ impl<R: ItemRepository> ItemBook<R> {
         self.record(current, ItemEvent::Renamed(name)).await
     }
 
-    /// Another icon, or none. The same one again changes nothing and records nothing.
-    ///
-    /// # Errors
-    ///
-    /// When there is no such item or it changed meanwhile.
-    pub async fn change_icon(
-        &self,
-        edit: ItemEdit<R::Kind>,
-        icon: Option<Icon>,
-    ) -> Result<ItemProfile<R::Kind>, ItemRefusal> {
-        let current = self.current(edit).await?;
-        let changed = (current.profile.icon() != icon).then_some(icon);
-        match changed {
-            Some(icon) => self.record(current, ItemEvent::IconChanged(icon)).await,
-            None => Ok(current.profile),
-        }
-    }
-
     /// Stops offering the item.
     ///
     /// # Errors
@@ -206,7 +197,10 @@ impl<R: ItemRepository> ItemBook<R> {
     }
 
     /// The item, if it is still at the version the person saw.
-    async fn current(&self, edit: ItemEdit<R::Kind>) -> Result<Current<R::Kind>, ItemRefusal> {
+    pub(super) async fn current(
+        &self,
+        edit: ItemEdit<R::Kind>,
+    ) -> Result<Current<R::Kind>, ItemRefusal> {
         let profile = self.get(edit.request.key).await?;
         let unchanged = profile.version() == edit.seen;
         unchanged.then_some(()).ok_or(WriteError::Stale)?;
@@ -229,7 +223,7 @@ impl<R: ItemRepository> ItemBook<R> {
         ItemChange::new(request.key, event, context)
     }
 
-    async fn record(
+    pub(super) async fn record(
         &self,
         current: Current<R::Kind>,
         event: ItemEvent,

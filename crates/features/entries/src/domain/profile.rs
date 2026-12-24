@@ -1,5 +1,6 @@
 //! An item as read back.
 
+use muninn_core::color::Color;
 use muninn_core::event_store::StreamVersion;
 use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
@@ -73,6 +74,12 @@ impl<K: ItemKind> ItemProfile<K> {
     #[must_use]
     pub const fn icon(&self) -> Option<Icon> {
         self.item.icon()
+    }
+
+    /// Its color.
+    #[must_use]
+    pub const fn color(&self) -> Option<Color> {
+        self.item.color()
     }
 
     /// Whether it is archived.

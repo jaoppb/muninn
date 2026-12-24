@@ -56,6 +56,7 @@ fn linked(found: &BankProfile) -> LinkedBank {
     };
     LinkedBank::new(bank_id, title)
         .drawn(found.icon())
+        .tinted(found.color())
         .standing(state)
 }
 

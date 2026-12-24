@@ -2,7 +2,9 @@
 
 use std::future::Future;
 
+use muninn_core::color::Color;
 use muninn_core::icon::Icon;
+use muninn_core::look::Look;
 
 use super::{Asking, PortError};
 use crate::domain::{BankId, BankState, BankTitle, Institution};
@@ -12,18 +14,18 @@ use crate::domain::{BankId, BankState, BankTitle, Institution};
 pub struct LinkedBank {
     bank_id: BankId,
     title: BankTitle,
-    icon: Option<Icon>,
+    look: Look,
     state: BankState,
 }
 
 impl LinkedBank {
-    /// The active bank `bank_id` called `title`, with no icon.
+    /// The active bank `bank_id` called `title`, with no icon or color.
     #[must_use]
-    pub const fn new(bank_id: BankId, title: BankTitle) -> Self {
+    pub fn new(bank_id: BankId, title: BankTitle) -> Self {
         Self {
             bank_id,
             title,
-            icon: None,
+            look: Look::default(),
             state: BankState::Active,
         }
     }
@@ -31,7 +33,14 @@ impl LinkedBank {
     /// The same bank drawn as `icon`.
     #[must_use]
     pub const fn drawn(mut self, icon: Option<Icon>) -> Self {
-        self.icon = icon;
+        self.look = self.look.drawn(icon);
+        self
+    }
+
+    /// The same bank in `color`.
+    #[must_use]
+    pub const fn tinted(mut self, color: Option<Color>) -> Self {
+        self.look = self.look.tinted(color);
         self
     }
 
@@ -57,7 +66,13 @@ impl LinkedBank {
     /// Its icon.
     #[must_use]
     pub const fn icon(&self) -> Option<Icon> {
-        self.icon
+        self.look.icon()
+    }
+
+    /// Its icon and color.
+    #[must_use]
+    pub const fn look(&self) -> Look {
+        self.look
     }
 
     /// Whether it takes new accounts.

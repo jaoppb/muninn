@@ -16,15 +16,18 @@ use super::{accounts, banks, cards, entries, interest, payments, tags, transfers
 use crate::adapters::changes::entry_change;
 
 /// The types of every event a month is made of.
-const TYPES: [&str; 32] = {
-    let [opened, renamed, corrected, archived, redrawn] = muninn_accounts::events::EVENT_TYPES;
+const TYPES: [&str; 36] = {
+    let [opened, renamed, corrected, archived, redrawn, tinted] =
+        muninn_accounts::events::EVENT_TYPES;
     let [moved, remade, unmoved] = muninn_accounts::events::TRANSFER_TYPES;
     let [spent, respent, unspent] = muninn_entries::events::EXPENSE_TYPES;
     let [earned, reearned, unearned] = muninn_entries::events::INCOME_TYPES;
-    let [created, retitled, shelved, unshelved, retagged] = muninn_entries::events::TAG_TYPES;
+    let [created, retitled, shelved, unshelved, retagged, recolored] =
+        muninn_entries::events::TAG_TYPES;
     let [paid, unpaid, redated] = muninn_cards::events::LEDGER_EVENT_TYPES;
-    let [issued, edited, shut, reissued] = muninn_cards::events::EVENT_TYPES;
-    let [founded, rebranded, closed, reopened, restamped] = muninn_banks::events::EVENT_TYPES;
+    let [issued, edited, shut, reissued, repainted] = muninn_cards::events::EVENT_TYPES;
+    let [founded, rebranded, closed, reopened, restamped, redyed] =
+        muninn_banks::events::EVENT_TYPES;
     [
         opened,
         renamed,
@@ -58,6 +61,10 @@ const TYPES: [&str; 32] = {
         closed,
         reopened,
         restamped,
+        tinted,
+        recolored,
+        repainted,
+        redyed,
     ]
 };
 
@@ -139,7 +146,7 @@ impl ReadModel for MonthsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        8
+        9
     }
 
     fn event_types(&self) -> &'static [&'static str] {
