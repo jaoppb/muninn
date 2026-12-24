@@ -128,13 +128,11 @@ pub(super) fn apply<K: SqliteKind>(
     event: &StoredEvent,
 ) -> Result<(), Cause> {
     let stream = event.envelope().stream();
+    let happened = event.envelope().context().occurred_at();
     match decoded::<K>(event)? {
         ItemEvent::Created(label) => insert::<K>(transaction, stream, &label),
         ItemEvent::Renamed(name) => rename::<K>(transaction, stream, &name),
-        ItemEvent::Archived => {
-            let at = event.envelope().context().occurred_at();
-            set_archived::<K>(transaction, stream, Some(at))
-        }
+        ItemEvent::Archived => set_archived::<K>(transaction, stream, Some(happened)),
         ItemEvent::Unarchived => set_archived::<K>(transaction, stream, None),
         ItemEvent::IconChanged(icon) => set_icon::<K>(transaction, stream, icon),
         ItemEvent::ColorChanged(color) => set_color::<K>(transaction, stream, color),

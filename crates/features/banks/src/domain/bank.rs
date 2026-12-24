@@ -119,11 +119,11 @@ pub enum BankEvent {
 }
 
 impl BankEvent {
-    /// Since when a bank is archived once this happened at `at`, having been since `before`.
+    /// Since when a bank is archived once this happened at `happened`, having been since `before`.
     #[must_use]
-    pub const fn archival(&self, before: Option<Instant>, at: Instant) -> Option<Instant> {
+    pub const fn archival(&self, before: Option<Instant>, happened: Instant) -> Option<Instant> {
         match self {
-            Self::Archived => Some(at),
+            Self::Archived => Some(happened),
             Self::Unarchived => None,
             _ => before,
         }

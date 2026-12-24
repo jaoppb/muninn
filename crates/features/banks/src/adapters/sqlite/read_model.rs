@@ -132,13 +132,11 @@ impl ReadModel for BanksReadModel {
 
     fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
         let stream = event.envelope().stream();
+        let happened = event.envelope().context().occurred_at();
         match decoded(event)? {
             BankEvent::Created(details) => insert(transaction, stream, &details),
             BankEvent::Renamed(name) => rename(transaction, stream, &name),
-            BankEvent::Archived => {
-                let at = event.envelope().context().occurred_at();
-                set_archived(transaction, stream, Some(at))
-            }
+            BankEvent::Archived => set_archived(transaction, stream, Some(happened)),
             BankEvent::Unarchived => set_archived(transaction, stream, None),
             BankEvent::IconChanged(icon) => set_icon(transaction, stream, icon),
             BankEvent::ColorChanged(color) => set_color(transaction, stream, color),

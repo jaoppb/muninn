@@ -100,23 +100,21 @@ impl MemoryBanks {
         let bank_id = change.key().bank_id();
         let mut archived = self.archived();
         let before = archived.remove(&bank_id);
-        let at = change.context().occurred_at();
-        let since = change.event().archival(before, at);
+        let happened = change.context().occurred_at();
+        let since = change.event().archival(before, happened);
         archived.extend(since.map(|since| (bank_id, since)));
     }
 
     async fn folded(&self, key: BankKey) -> Result<Option<BankProfile>, PortError> {
         let stream = StreamRef::new(key.owner(), key.bank_id());
-        match self.events.load(stream).await {
+        let found = match self.events.load(stream).await {
             Err(LoadError::NotFound) => Ok(None),
-            other => {
-                let found = other
-                    .map_err(failed)
-                    .and_then(|stream| profile(key, stream))?;
-                let since = self.archived().get(&key.bank_id()).copied();
-                Ok(found.map(|found| found.since(since)))
-            }
-        }
+            other => other
+                .map_err(failed)
+                .and_then(|stream| profile(key, stream)),
+        }?;
+        let since = self.archived().get(&key.bank_id()).copied();
+        Ok(found.map(|found| found.since(since)))
     }
 
     async fn name_is_free(&self, change: &BankChange) -> Result<(), WriteError> {

@@ -58,23 +58,21 @@ impl MemoryAccounts {
         let account_id = change.key().account_id();
         let mut archived = self.archived();
         let before = archived.remove(&account_id);
-        let at = change.context().occurred_at();
-        let since = change.event().archival(before, at);
+        let happened = change.context().occurred_at();
+        let since = change.event().archival(before, happened);
         archived.extend(since.map(|since| (account_id, since)));
     }
 
     async fn folded(&self, key: AccountKey) -> Result<Option<AccountProfile>, PortError> {
         let stream = StreamRef::new(key.owner(), key.account_id());
-        match self.events.load(stream).await {
+        let found = match self.events.load(stream).await {
             Err(LoadError::NotFound) => Ok(None),
-            other => {
-                let found = other
-                    .map_err(failed)
-                    .and_then(|stream| profile(key, stream))?;
-                let since = self.archived().get(&key.account_id()).copied();
-                Ok(found.map(|found| found.since(since)))
-            }
-        }
+            other => other
+                .map_err(failed)
+                .and_then(|stream| profile(key, stream)),
+        }?;
+        let since = self.archived().get(&key.account_id()).copied();
+        Ok(found.map(|found| found.since(since)))
     }
 }
 

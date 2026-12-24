@@ -36,9 +36,9 @@ fn name(
 fn archive(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
-    at: Instant,
+    since: Instant,
 ) -> Result<(), Cause> {
-    let row = params![at.unix_millis(), stream.stream_id().to_string()];
+    let row = params![since.unix_millis(), stream.stream_id().to_string()];
     transaction.execute(
         "UPDATE reports_cards SET archived_at = ?1 WHERE card_id = ?2",
         row,
@@ -78,7 +78,7 @@ pub(super) fn apply(
     let details = match dated.event() {
         CardEvent::Registered(registration) => registration.details(),
         CardEvent::Edited(details) => details,
-        CardEvent::Archived => return archive(transaction, stream, dated.at()),
+        CardEvent::Archived => return archive(transaction, stream, dated.happened()),
         CardEvent::IconChanged(icon) => return redraw(transaction, stream, *icon),
         CardEvent::ColorChanged(color) => return retint(transaction, stream, *color),
     };
@@ -91,7 +91,7 @@ pub(super) fn apply(
         stream.stream_id().to_string(),
         i64::try_from(stream.version().get().get())?,
         stream.owner().to_string(),
-        dated.at().utc_date().to_string(),
+        dated.happened().utc_date().to_string(),
         details.cycle().closing().get(),
         details.cycle().due().get(),
     ];

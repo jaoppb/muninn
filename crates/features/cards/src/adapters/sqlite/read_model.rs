@@ -84,10 +84,10 @@ fn replace(
 fn archive(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
-    at: Instant,
+    since: Instant,
 ) -> Result<(), Cause> {
     let row = params![
-        at.unix_millis(),
+        since.unix_millis(),
         i64::try_from(stream.version().get().get())?,
         stream.stream_id().to_string(),
     ];
@@ -159,13 +159,11 @@ impl ReadModel for CardsReadModel {
 
     fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
         let stream = event.envelope().stream();
+        let happened = event.envelope().context().occurred_at();
         match decoded(event)? {
             CardEvent::Registered(registration) => registered(transaction, event, &registration),
             CardEvent::Edited(details) => edited(transaction, event, &details),
-            CardEvent::Archived => {
-                let at = event.envelope().context().occurred_at();
-                archive(transaction, stream, at)
-            }
+            CardEvent::Archived => archive(transaction, stream, happened),
             CardEvent::IconChanged(icon) => redraw(transaction, stream, icon),
             CardEvent::ColorChanged(color) => retint(transaction, stream, color),
         }

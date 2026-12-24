@@ -3,17 +3,17 @@
 use muninn_core::calendar::Instant;
 
 pub(super) struct Dated<E> {
-    at: Instant,
+    happened: Instant,
     event: E,
 }
 
 impl<E> Dated<E> {
-    pub(super) const fn new(at: Instant, event: E) -> Self {
-        Self { at, event }
+    pub(super) const fn new(happened: Instant, event: E) -> Self {
+        Self { happened, event }
     }
 
-    pub(super) const fn at(&self) -> Instant {
-        self.at
+    pub(super) const fn happened(&self) -> Instant {
+        self.happened
     }
 
     pub(super) const fn event(&self) -> &E {

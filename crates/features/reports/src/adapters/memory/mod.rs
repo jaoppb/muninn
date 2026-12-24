@@ -31,7 +31,7 @@ use crate::domain::{AccountId, Label, MonthFacts, Opening, Standing, TagId, Titl
 pub struct Stream<I> {
     owner: UserId,
     id_in_slice: I,
-    at: Instant,
+    happened: Instant,
 }
 
 impl<I: Copy> Stream<I> {
@@ -41,14 +41,14 @@ impl<I: Copy> Stream<I> {
         Self {
             owner,
             id_in_slice,
-            at: Instant::from_unix_millis(0),
+            happened: Instant::from_unix_millis(0),
         }
     }
 
-    /// The same, for an event that happened `at`, which dates an archiving.
+    /// The same, for an event that `happened` then, which dates an archiving.
     #[must_use]
-    pub const fn at(mut self, at: Instant) -> Self {
-        self.at = at;
+    pub const fn dated(mut self, happened: Instant) -> Self {
+        self.happened = happened;
         self
     }
 }
@@ -139,7 +139,7 @@ fn take_account(held: &mut Held, stream: Stream<AccountId>, event: &AccountEvent
         return;
     }
     let found = held.accounts.get_mut(&account_id);
-    let _ = found.map(|account| changed(account, event, stream.at));
+    let _ = found.map(|account| changed(account, event, stream.happened));
 }
 
 fn take_tag(held: &mut Held, stream: Stream<TagId>, event: &ItemEvent) {
@@ -154,7 +154,7 @@ fn take_tag(held: &mut Held, stream: Stream<TagId>, event: &ItemEvent) {
         return;
     }
     let found = held.tags.get_mut(&tag_id);
-    let _ = found.map(|tag| tag.label = relabelled(&tag.label, event, stream.at));
+    let _ = found.map(|tag| tag.label = relabelled(&tag.label, event, stream.happened));
 }
 
 fn take_transfer(held: &mut Held, stream: Stream<TransferId>, event: &TransferEvent) {

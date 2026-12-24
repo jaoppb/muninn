@@ -64,22 +64,31 @@ async fn redrawn_archived_and_back<R: Banks>(book: &Book<R>, owner: UserId) -> O
     archived_and_back(book, &drawn).await
 }
 
-async fn archived_and_back<R: Banks>(book: &Book<R>, drawn: &BankProfile) -> Outcome<()> {
-    let archived = book.archive(edit(drawn)).await?;
-    assert_eq!(archived.state(), BankState::Archived);
+async fn dated_and_read_back<R: Banks>(book: &Book<R>, archived: &BankProfile) -> Outcome<()> {
     assert_eq!(archived.archived_at(), Some(NOW));
     let key = archived.key();
     let read = book.get(request(key.owner(), key.bank_id())).await?;
-    assert_eq!(read, archived);
+    assert_eq!(read, *archived);
+    Ok(())
+}
+
+async fn brought_back<R: Banks>(book: &Book<R>, archived: &BankProfile) -> Outcome<()> {
+    let back = book.unarchive(edit(archived)).await?;
+    assert_eq!(back.state(), BankState::Active);
+    assert_eq!(back.archived_at(), None);
+    Ok(())
+}
+
+async fn archived_and_back<R: Banks>(book: &Book<R>, drawn: &BankProfile) -> Outcome<()> {
+    let archived = book.archive(edit(drawn)).await?;
+    assert_eq!(archived.state(), BankState::Archived);
+    dated_and_read_back(book, &archived).await?;
     let twice = book.archive(edit(&archived)).await;
     assert!(matches!(
         twice,
         Err(BankRefusal::State(BankError::AlreadyArchived))
     ));
-    let back = book.unarchive(edit(&archived)).await?;
-    assert_eq!(back.state(), BankState::Active);
-    assert_eq!(back.archived_at(), None);
-    Ok(())
+    brought_back(book, &archived).await
 }
 
 async fn a_stale_change_is_refused<R: Banks>(book: &Book<R>, owner: UserId) -> Outcome<()> {

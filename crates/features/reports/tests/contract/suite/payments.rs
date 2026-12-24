@@ -22,7 +22,7 @@ async fn to_ledger(store: &Store, told: (UserId, CreditCardId, LedgerEvent)) -> 
 impl Person {
     pub(super) async fn ledger(&self, card: Uuid, event: LedgerEvent) -> Outcome<()> {
         let key = CreditCardId::from(card);
-        let stream = Stream::new(self.owner, key).at(TOLD);
+        let stream = Stream::new(self.owner, key).dated(TOLD);
         match &self.world {
             World::Memory(months) => months.ledger(stream, &event),
             World::Sqlite(store) => to_ledger(store, (self.owner, key, event)).await?,

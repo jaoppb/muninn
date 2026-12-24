@@ -183,8 +183,8 @@ impl<R: Banks> BankBook<R> {
         let Current { profile, request } = current;
         let bank = profile.bank().clone().after(&event)?;
         let change = self.change(request, event);
-        let at = change.context().occurred_at();
-        let since = change.event().archival(profile.archived_at(), at);
+        let happened = change.context().occurred_at();
+        let since = change.event().archival(profile.archived_at(), happened);
         let expected = ExpectedVersion::Exact(profile.version());
         self.banks.write(change.expecting(expected)).await?;
         let version = profile.version().advanced_by(1);

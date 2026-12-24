@@ -231,8 +231,8 @@ impl<R: ItemRepository> ItemBook<R> {
         let Current { profile, request } = current;
         let item = profile.item().clone().after(&event)?;
         let change = self.change(request, event);
-        let at = change.context().occurred_at();
-        let since = change.event().archival(profile.archived_at(), at);
+        let happened = change.context().occurred_at();
+        let since = change.event().archival(profile.archived_at(), happened);
         let expected = ExpectedVersion::Exact(profile.version());
         self.items.write(change.expecting(expected)).await?;
         let version = profile.version().advanced_by(1);

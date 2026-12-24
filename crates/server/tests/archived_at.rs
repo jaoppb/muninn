@@ -73,7 +73,7 @@ impl Signed<'_> {
 
     /// Every record as the API answers it now.
     fn records(&self) -> Outcome<Vec<Value>> {
-        let paths = RECORDS.map(|(collection, id)| format!("/{collection}/{id}"));
+        let paths = RECORDS.map(|(collection, record)| format!("/{collection}/{record}"));
         paths.iter().map(|path| self.get(path)).collect()
     }
 
@@ -102,8 +102,11 @@ fn furnish(her: &Signed<'_>) -> Outcome<()> {
     let card = json!({"id": CARD, "name": "Roxinho", "bankId": BANK, "limit": money,
         "closingDay": 3, "dueDay": 10});
     her.post("/cards", card)?;
-    for (collection, id) in [("places", PLACE), ("sources", SOURCE), ("tags", TAG)] {
-        her.post(&format!("/{collection}"), json!({"id": id, "name": "Mine"}))?;
+    for (collection, record) in [("places", PLACE), ("sources", SOURCE), ("tags", TAG)] {
+        her.post(
+            &format!("/{collection}"),
+            json!({"id": record, "name": "Mine"}),
+        )?;
     }
     let expense = json!({"id": EXPENSE, "value": {"minorUnits": 50}, "date": "2026-03-01",
         "paidFrom": {"type": "credit_card", "cardId": CARD}, "placeId": PLACE,
@@ -115,15 +118,20 @@ fn furnish(her: &Signed<'_>) -> Outcome<()> {
 /// Posts `action` to every record, which is at `version`.
 fn act(her: &Signed<'_>, records: &[(&str, &str)], action: (&str, u64)) -> Outcome<Vec<Value>> {
     let (action, version) = action;
-    let answers = records.iter().map(|(collection, id)| {
-        let path = format!("/{collection}/{id}/{action}");
+    let answers = records.iter().map(|(collection, record)| {
+        let path = format!("/{collection}/{record}/{action}");
         her.post(&path, json!({"version": version}))
     });
     answers.collect()
 }
 
+/// What stands for a field an answer lacks.
+fn absent() -> Value {
+    json!("absent")
+}
+
 fn dates(records: &[Value]) -> Vec<Value> {
-    let dated = |record: &Value| record.get("archivedAt").cloned().unwrap_or(json!("absent"));
+    let dated = |record: &Value| record.get("archivedAt").cloned().unwrap_or_else(absent);
     records.iter().map(dated).collect()
 }
 
@@ -139,7 +147,7 @@ fn month_dates(month: &Value) -> Vec<Value> {
     ];
     let dated = paths.map(|path| format!("/currencies/0/{path}/archivedAt"));
     let found = dated.map(|path| month.pointer(&path).cloned());
-    found.map(|date| date.unwrap_or(json!("absent"))).to_vec()
+    found.map(|date| date.unwrap_or_else(absent)).to_vec()
 }
 
 fn rebuild(directory: &Path) -> Outcome<()> {

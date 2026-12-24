@@ -101,26 +101,24 @@ impl MemoryCards {
     /// Notes the closing day a stored event gives the card, and when it was archived.
     fn note(&self, change: &CardChange) {
         let card_id = change.key().card_id();
-        let at = change.context().occurred_at();
+        let happened = change.context().occurred_at();
         let mut history = self.history();
         history.cycles.extend(recorded(change));
         let before = history.archived.remove(&card_id);
-        let since = change.event().archival(before, at);
+        let since = change.event().archival(before, happened);
         history.archived.extend(since.map(|since| (card_id, since)));
     }
 
     async fn folded(&self, key: CardKey) -> Result<Option<CardProfile>, PortError> {
         let stream = StreamRef::new(key.owner(), key.card_id());
-        match self.events.load(stream).await {
+        let found = match self.events.load(stream).await {
             Err(LoadError::NotFound) => Ok(None),
-            other => {
-                let found = other
-                    .map_err(failed)
-                    .and_then(|stream| profile(key, stream))?;
-                let since = self.history().archived.get(&key.card_id()).copied();
-                Ok(found.map(|found| found.since(since)))
-            }
-        }
+            other => other
+                .map_err(failed)
+                .and_then(|stream| profile(key, stream)),
+        }?;
+        let since = self.history().archived.get(&key.card_id()).copied();
+        Ok(found.map(|found| found.since(since)))
     }
 }
 

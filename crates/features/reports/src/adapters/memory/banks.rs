@@ -8,13 +8,13 @@ use super::{Held, Stream};
 use crate::domain::{Bank, BankId, Label, Standing, Title};
 
 /// The label of a bank after `event`.
-fn relabelled(label: Label, event: &BankEvent, at: Instant) -> Label {
+fn relabelled(label: Label, event: &BankEvent, happened: Instant) -> Label {
     match event {
         BankEvent::Created(_) => label,
         BankEvent::Renamed(name) => label.renamed(Title::new(name.as_str())),
         BankEvent::IconChanged(icon) => label.drawn(*icon),
         BankEvent::ColorChanged(color) => label.tinted(*color),
-        BankEvent::Archived => label.standing_as(Standing::Archived(at)),
+        BankEvent::Archived => label.standing_as(Standing::Archived(happened)),
         BankEvent::Unarchived => label.standing_as(Standing::Active),
     }
 }
@@ -31,7 +31,7 @@ fn label_of(held: &Held, stream: Stream<SavedBankId>, event: &BankEvent) -> Opti
         return Some(label.tinted(details.label().color()));
     }
     let found = held.moves.banks.get(&bank_id(stream))?;
-    Some(relabelled(found.label().clone(), event, stream.at))
+    Some(relabelled(found.label().clone(), event, stream.happened))
 }
 
 pub(super) fn take_bank(held: &mut Held, stream: Stream<SavedBankId>, event: &BankEvent) {

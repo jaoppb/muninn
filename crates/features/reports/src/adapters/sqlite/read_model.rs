@@ -101,8 +101,8 @@ fn decoded<E>(codec: &impl EventCodec<E>, event: &StoredEvent) -> Result<E, Caus
 }
 
 fn dated<E>(codec: &impl EventCodec<E>, event: &StoredEvent) -> Result<Dated<E>, Cause> {
-    let at = event.envelope().context().occurred_at();
-    Ok(Dated::new(at, decoded(codec, event)?))
+    let happened = event.envelope().context().occurred_at();
+    Ok(Dated::new(happened, decoded(codec, event)?))
 }
 
 /// Applies an event of an entry, of either kind.

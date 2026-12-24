@@ -52,12 +52,12 @@ impl HeldCard {
         self.card = Card::new(self.card.card_id(), label, issued);
     }
 
-    fn archive(&mut self, at: Instant) {
+    fn archive(&mut self, happened: Instant) {
         let label = self
             .card
             .label()
             .clone()
-            .standing_as(Standing::Archived(at));
+            .standing_as(Standing::Archived(happened));
         self.relabel(label);
     }
 
@@ -192,7 +192,7 @@ pub(super) fn take_card(held: &mut Held, stream: Stream<CreditCardId>, dated: Da
             card.redraw(registration.icon());
             card.retint(registration.color());
         }
-        CardEvent::Archived => card.archive(stream.at),
+        CardEvent::Archived => card.archive(stream.happened),
         CardEvent::IconChanged(icon) => card.redraw(*icon),
         CardEvent::ColorChanged(color) => card.retint(*color),
         CardEvent::Edited(_) => {}

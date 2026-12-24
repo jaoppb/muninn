@@ -71,7 +71,7 @@ pub(super) fn apply(
         ),
         AccountEvent::Archived => transaction.execute(
             "UPDATE reports_accounts SET archived_at = ?1 WHERE account_id = ?2",
-            params![dated.at().unix_millis(), account_id],
+            params![dated.happened().unix_millis(), account_id],
         ),
     }?;
     Ok(())

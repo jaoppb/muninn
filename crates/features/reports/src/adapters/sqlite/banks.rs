@@ -38,7 +38,7 @@ pub(super) fn apply(
         BankEvent::Renamed(name) => ("name", Box::new(name.as_str().to_owned())),
         BankEvent::IconChanged(icon) => ("icon", Box::new(icon.map(Icon::key))),
         BankEvent::ColorChanged(color) => ("color", Box::new(color.map(Color::key))),
-        BankEvent::Archived => ("archived_at", Box::new(dated.at().unix_millis())),
+        BankEvent::Archived => ("archived_at", Box::new(dated.happened().unix_millis())),
         BankEvent::Unarchived => ("archived_at", Box::new(None::<i64>)),
     };
     let query = format!("UPDATE reports_banks SET {column} = ?2 WHERE bank_id = ?1");
