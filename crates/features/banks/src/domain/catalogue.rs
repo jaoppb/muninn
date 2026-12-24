@@ -2,10 +2,11 @@
 
 use super::known::{CardProduct, KnownBank};
 
-const NUBANK: [CardProduct; 3] = [
+const NUBANK: [CardProduct; 4] = [
     CardProduct::new("gold", "Gold"),
     CardProduct::new("platinum", "Platinum"),
     CardProduct::new("ultravioleta", "Ultravioleta"),
+    CardProduct::new("croma", "Croma"),
 ];
 
 const ITAU: [CardProduct; 4] = [
@@ -15,7 +16,16 @@ const ITAU: [CardProduct; 4] = [
     CardProduct::new("the-one", "The One"),
 ];
 
-const INTER: [CardProduct; 3] = [
+const INTER: [CardProduct; 5] = [
+    CardProduct::new("gold", "Gold"),
+    CardProduct::new("platinum", "Platinum"),
+    CardProduct::new("black", "Black"),
+    CardProduct::new("prime", "Prime"),
+    CardProduct::new("win", "Win"),
+];
+
+/// Also what BTG Pactual issues.
+const CAIXA: [CardProduct; 3] = [
     CardProduct::new("gold", "Gold"),
     CardProduct::new("platinum", "Platinum"),
     CardProduct::new("black", "Black"),
@@ -27,11 +37,13 @@ const BANCO_DO_BRASIL: [CardProduct; 3] = [
     CardProduct::new("infinite", "Infinite"),
 ];
 
-const BRADESCO: [CardProduct; 4] = [
+const BRADESCO: [CardProduct; 6] = [
     CardProduct::new("neo", "Neo"),
     CardProduct::new("like", "Like"),
     CardProduct::new("signature", "Signature"),
     CardProduct::new("aeternum", "Aeternum"),
+    CardProduct::new("prime", "Prime"),
+    CardProduct::new("black", "Black"),
 ];
 
 const SANTANDER: [CardProduct; 4] = [
@@ -67,7 +79,7 @@ pub(super) const CATALOGUE: [KnownBank; 20] = [
         .issuing(&BRADESCO),
     KnownBank::new("caixa", "Caixa")
         .drawn("brand-caixa")
-        .issuing(&INTER),
+        .issuing(&CAIXA),
     KnownBank::new("santander", "Santander")
         .drawn("brand-santander")
         .issuing(&SANTANDER),
@@ -76,7 +88,7 @@ pub(super) const CATALOGUE: [KnownBank; 20] = [
         .issuing(&C6_BANK),
     KnownBank::new("btg-pactual", "BTG Pactual")
         .drawn("brand-btg-pactual")
-        .issuing(&INTER),
+        .issuing(&CAIXA),
     KnownBank::new("xp", "XP")
         .drawn("brand-xp")
         .issuing(&XP_INVESTMENTS),
