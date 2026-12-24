@@ -11,8 +11,15 @@ interface Sums {
   paid?: number;
 }
 
+const beside = (month: string, step: number): string => {
+  const moved = new Date(Date.parse(`${month}-15`));
+  moved.setUTCMonth(moved.getUTCMonth() + step);
+  return moved.toISOString().slice(0, 7);
+};
+
 const summary = (closingDate: string, dueDate: string, { status, total, paid = 0 }: Sums) => ({
   closingDate,
+  month: dueDate.slice(0, 7),
   dueDate,
   status,
   total: reais(total),
@@ -36,6 +43,8 @@ const detail = (of: ReturnType<typeof summary>, more: Record<string, unknown> = 
   purchases: [purchase("e1")],
   carried: reais(0),
   payments: [],
+  previousMonth: beside(of.month, -1),
+  nextMonth: beside(of.month, 1),
   suggestedAccountId: "a",
   version: 3,
   ...more,

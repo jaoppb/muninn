@@ -9,7 +9,7 @@ import { formatDayMonth } from "../../i18n/date.ts";
 import { formatMoney, type Money } from "../../i18n/money.ts";
 import { shownColor, shownIcon } from "../accounts/requests.ts";
 import type { Card } from "./requests.ts";
-import { monthBeside, monthName, statementMonth } from "./statement-names.ts";
+import { monthName } from "./statement-names.ts";
 import type { Payment, Purchase } from "./statement-requests.ts";
 import type { Found } from "./use-statements.ts";
 
@@ -81,11 +81,11 @@ function PurchaseNote({ purchase, card }: { purchase: Purchase; card: Card }): V
 }
 
 // The rest of the statement before, with what it cost to carry it.
-function Carried({ found, card }: { found: Found; card: Card }): VNode {
+function Carried({ found }: { found: Found }): VNode {
   const { locale, t } = useI18n();
   const { statement } = found;
-  // Carried from the statement right before, which is named one month earlier.
-  const month = monthName(monthBeside(statementMonth(statement.closingDate, card), -1), locale);
+  // Carried from the statement right before.
+  const month = monthName(statement.previousMonth, locale);
   return (
     <Row
       mark={tile(<Icon name="list" />)}
@@ -107,7 +107,7 @@ function Purchases({ found, card, actionsOf }: LinesProps): VNode {
         <p class="text-body text-text-secondary">{t("statement.none")}</p>
       ) : (
         <ul class={list}>
-          {carried.minorUnits > 0 ? <Carried found={found} card={card} /> : null}
+          {carried.minorUnits > 0 ? <Carried found={found} /> : null}
           {purchases.map((purchase) => {
             const place = places.find((one) => one.id === purchase.placeId);
             const name = place?.name ?? "";
@@ -131,11 +131,10 @@ function Purchases({ found, card, actionsOf }: LinesProps): VNode {
 // Absent while there is none.
 interface PaymentsProps {
   found: Found;
-  card: Card;
   onVoid: (payment: Payment) => void;
 }
 
-function Payments({ found, card, onVoid }: PaymentsProps): VNode | null {
+function Payments({ found, onVoid }: PaymentsProps): VNode | null {
   const { locale, t } = useI18n();
   const { statement, accounts } = found;
   const { payments } = statement;
@@ -147,8 +146,7 @@ function Payments({ found, card, onVoid }: PaymentsProps): VNode | null {
     if (carried === undefined || carried === null) {
       return day;
     }
-    const next = monthBeside(statementMonth(statement.closingDate, card), 1);
-    const month = monthName(next, locale);
+    const month = monthName(statement.nextMonth, locale);
     return `${day} · ${t("statement.carried_to", { amount: formatMoney(carried, locale), month })}`;
   };
   return (

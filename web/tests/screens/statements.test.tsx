@@ -20,6 +20,7 @@ import { answer, refusal, status } from "./support.tsx";
 
 const serverError = 500;
 const carriedName = /October statement balance/u;
+const julyBalance = /July statement balance/u;
 const installmentNote = /installment 1 of 4/u;
 const tomorrow = /^Closes tomorrow/u;
 
@@ -109,6 +110,32 @@ describe("the lines of a statement", () => {
 
     expect(await screen.findByText("Could not load this statement.")).toBeTruthy();
     expect(button("Try again")).toBeTruthy();
+  });
+});
+
+describe("the month a statement is named by", () => {
+  it("names it and its neighbours as answered, whatever the card's days say now", async () => {
+    const payment = {
+      id: "y",
+      accountId: "a",
+      amount: reais(50_000),
+      date: "2026-11-23",
+      carried: reais(50_720),
+    };
+    const more = { previousMonth: "2026-07", nextMonth: "2027-02", carried: reais(12_000) };
+    stated({
+      [statementKey(november.closingDate)]: answer(
+        detail({ ...november, month: "2026-09" }, { ...more, payments: [payment] }),
+      ),
+    });
+
+    expect(await heading("September statement")).toBeTruthy();
+    expect(screen.getByText(julyBalance)).toBeTruthy();
+    expect(screen.getByText("11/23 · R$507.20 to February")).toBeTruthy();
+    press1("Pay statement");
+    await screen.findByRole("dialog", { name: "Pay September statement" });
+    fill("Amount", "500.00");
+    expect(inDialog().getByLabelText("Carry to February, with interest")).toBeTruthy();
   });
 });
 

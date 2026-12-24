@@ -76,6 +76,7 @@ describe("an expense charged on a card", () => {
   const carded = expense("1", {
     paidFrom: { type: "credit_card", cardId: "c" },
     statementClosingDate: "2027-01-10",
+    statementMonth: "2027-01",
   });
 
   it("is named as such and can be amended and voided", async () => {
