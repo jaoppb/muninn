@@ -6,13 +6,16 @@ import { LoadingRegion, SkeletonCard, SkeletonRow } from "../../components/atoms
 import { Alert } from "../../components/molecules/alert.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { Dialogs } from "../entries/dialogs.tsx";
+import { useNotify } from "../use-toasts.ts";
 import type { Card } from "./requests.ts";
 import { StatementDialogs } from "./statement-dialogs.tsx";
 import { Header, Switcher, Totals } from "./statement-header.tsx";
 import { Payments, Purchases } from "./statement-lines.tsx";
-import type { Asked } from "./statement-requests.ts";
+import { monthBeside } from "./statement-names.ts";
+import type { Asked, Payment } from "./statement-requests.ts";
 import { usePurchaseActions } from "./use-purchase-actions.ts";
 import { type Found, useStatements } from "./use-statements.ts";
+import { VoidPaymentDialog } from "./void-payment-dialog.tsx";
 
 const rows = ["1", "2", "3", "4", "5"];
 
@@ -53,7 +56,10 @@ interface ShownProps extends Props {
 
 function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
   const [asked, setAsked] = useState<Asked>();
+  const [voided, setVoided] = useState<Payment>();
   const purchases = usePurchaseActions();
+  const notify = useNotify();
+  const { locale } = useI18n();
   const { statement, statements } = found;
   const owing = statement.status === "closed" || statement.status === "partly_paid";
   const changed = (): void => {
@@ -69,7 +75,21 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
         totals={<Totals statement={statement} onChangeDue={() => setAsked("due")} />}
       />
       <Purchases found={found} card={card} actionsOf={purchases.actionsOf} />
-      <Payments found={found} />
+      <Payments found={found} onVoid={setVoided} />
+      {voided === undefined ? null : (
+        <VoidPaymentDialog
+          seen={{ cardId: card.id, statement }}
+          payment={voided}
+          next={monthBeside(statement, 1, locale)}
+          onClose={(): void => setVoided(undefined)}
+          onVoided={(): void => {
+            setVoided(undefined);
+            notify("void_payment.voided_toast");
+            changed();
+          }}
+          onStale={onStale}
+        />
+      )}
       <StatementDialogs
         asked={asked}
         found={found}

@@ -132,7 +132,12 @@ function Purchases({ found, card, actionsOf }: LinesProps): VNode {
 }
 
 // Absent while there is none.
-function Payments({ found }: { found: Found }): VNode | null {
+interface PaymentsProps {
+  found: Found;
+  onVoid: (payment: Payment) => void;
+}
+
+function Payments({ found, onVoid }: PaymentsProps): VNode | null {
   const { locale, t } = useI18n();
   const { statement, accounts } = found;
   const { payments } = statement;
@@ -157,6 +162,7 @@ function Payments({ found }: { found: Found }): VNode | null {
             name={accounts.find((account) => account.id === payment.accountId)?.name ?? ""}
             note={noteOf(payment)}
             amount={payment.amount}
+            actions={[{ label: t("entries.void"), onSelect: (): void => onVoid(payment) }]}
           />
         ))}
       </ul>

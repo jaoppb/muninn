@@ -40,6 +40,13 @@ function payStatement(api: Api, seen: Seen, payment: NewPayment): Promise<Outcom
   );
 }
 
+function voidPayment(api: Api, seen: Seen, paymentId: string): Promise<Outcome<Statement>> {
+  const body = { paymentId, version: seen.statement.version };
+  return api.send((http) =>
+    http.POST("/cards/{id}/statements/{closing}/void-payment", { ...at(seen), body }),
+  );
+}
+
 function changeDueDate(api: Api, seen: Seen, dueDate: string): Promise<Outcome<Statement>> {
   const body = { dueDate, version: seen.statement.version };
   return api.send((http) =>
@@ -58,4 +65,5 @@ export {
   type Seen,
   type Statement,
   type Summary,
+  voidPayment,
 };

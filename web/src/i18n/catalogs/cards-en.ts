@@ -103,6 +103,12 @@ const cardsEn = {
   "month.by_card": "By card",
   "month.by_method": "By method",
   "month.transfers": "Transfers",
+  "void_payment.title": "Void payment",
+  "void_payment.body":
+    "Void this payment of {amount}? The statement owes it again and the account balance is restored. This cannot be undone.",
+  "void_payment.carried_body":
+    "Void this payment of {amount}? The statement owes it again, the {carried} leave the {month} statement and the account balance is restored. This cannot be undone.",
+  "void_payment.voided_toast": "Payment voided",
 } as const;
 
 export { cardsEn };

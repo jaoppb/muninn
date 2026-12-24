@@ -106,6 +106,12 @@ const cardsPtBr: Translation<typeof cardsEn> = {
   "month.by_card": "Por cartão",
   "month.by_method": "Por forma",
   "month.transfers": "Transferências",
+  "void_payment.title": "Anular pagamento",
+  "void_payment.body":
+    "Anular este pagamento de {amount}? A fatura volta a dever esse valor e o saldo da conta é restaurado. Esta ação não pode ser desfeita.",
+  "void_payment.carried_body":
+    "Anular este pagamento de {amount}? A fatura volta a dever esse valor, os {carried} saem da fatura de {month} e o saldo da conta é restaurado. Esta ação não pode ser desfeita.",
+  "void_payment.voided_toast": "Pagamento anulado",
 };
 
 export { cardsPtBr };
