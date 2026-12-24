@@ -7,8 +7,6 @@ use super::{
     Carry, DueDate, Funding, Ledger, LedgerError, LedgerEvent, Payment, PaymentId, PaymentKey,
     Settlement,
 };
-use crate::domain::StatementState;
-
 /// The money the person asks to pay and, when not all, to carry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Asked {
@@ -80,18 +78,58 @@ impl Proposal {
     }
 }
 
-/// What a statement owes, and whether it closed.
+/// The days that rule when a statement is paid: its first one, today and the closing date of
+/// the statement open today.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Period {
+    opened: CalendarDate,
+    today: CalendarDate,
+    current: CalendarDate,
+}
+
+impl Period {
+    /// A statement that opened on `opened`, seen on `today`, when `current` is the open one.
+    #[must_use]
+    pub const fn new(opened: CalendarDate, today: CalendarDate, current: CalendarDate) -> Self {
+        Self {
+            opened,
+            today,
+            current,
+        }
+    }
+
+    /// Whether the statement closing on `closing` takes payments: closed, or the open one.
+    fn takes(self, closing: CalendarDate) -> Result<(), LedgerError> {
+        let takes = self.today >= closing || closing == self.current;
+        takes.then_some(()).ok_or(LedgerError::StatementOpen)
+    }
+
+    /// A payment before the closing date is dated from the statement's first day up to today;
+    /// one from the closing date on needs the statement closed.
+    fn dates(self, closing: CalendarDate, date: CalendarDate) -> Result<(), LedgerError> {
+        let early = date < closing && date >= self.opened && date <= self.today;
+        let late = date >= closing && self.today >= closing;
+        (early || late)
+            .then_some(())
+            .ok_or(LedgerError::OutsideStatement)
+    }
+}
+
+/// What a statement owes, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Owed {
     outstanding: Money,
-    state: StatementState,
+    period: Period,
 }
 
 impl Owed {
-    /// `outstanding` on a statement in `state`.
+    /// `outstanding` on a statement in `period`.
     #[must_use]
-    pub const fn new(outstanding: Money, state: StatementState) -> Self {
-        Self { outstanding, state }
+    pub const fn new(outstanding: Money, period: Period) -> Self {
+        Self {
+            outstanding,
+            period,
+        }
     }
 }
 
@@ -130,10 +168,13 @@ impl Ledger {
     pub fn pay(&self, proposal: &Proposal, owed: Owed) -> Result<LedgerEvent, LedgerError> {
         let new = !self.holds(proposal.payment_id());
         new.then_some(()).ok_or(LedgerError::DuplicatePayment)?;
-        let closed = owed.state == StatementState::Closed;
-        closed.then_some(()).ok_or(LedgerError::StatementOpen)?;
-        let after = proposal.funding.date() >= proposal.closing();
-        after.then_some(()).ok_or(LedgerError::BeforeClosing)?;
+        let (closing, date) = (proposal.closing(), proposal.funding.date());
+        owed.period.takes(closing)?;
+        owed.period.dates(closing, date)?;
+        let carries = date < closing && proposal.asked.carry.is_some();
+        (!carries)
+            .then_some(())
+            .ok_or(LedgerError::CarryBeforeClosing)?;
         let settled = settlement(proposal.asked, owed)?;
         let payment = Payment::new(proposal.key, proposal.funding, settled);
         Ok(LedgerEvent::PaymentRecorded(payment))

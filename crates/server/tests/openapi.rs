@@ -153,7 +153,7 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     unknown_account unknown_card statement_closed unknown_place unknown_source unknown_tag place_archived source_archived
     tag_archived entry_voided
     invalid_amount invalid_note too_many_tags method_not_accepted same_account transfer_voided
-    unknown_icon unknown_color bank_already_archived bank_not_archived statement_open payment_before_closing
+    unknown_icon unknown_color bank_already_archived bank_not_archived statement_open payment_date_outside_statement carry_before_closing
     payment_exceeds_outstanding carry_below_remainder payment_voided next_statement_paid
     due_date_before_closing
     unknown_bank archived_bank unknown_card_product invalid_last_four \

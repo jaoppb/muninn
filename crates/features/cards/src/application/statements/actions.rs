@@ -8,9 +8,10 @@ use muninn_core::money::Money;
 use super::{StatementBook, StatementDetail, StatementTarget};
 use crate::application::sheet::Sheet;
 use crate::application::{
-    AccountProblem, CardRefusal, Cards, LedgerChange, PayingAccounts, Spending, WriteError,
+    AccountProblem, CardRefusal, Cards, LedgerChange, PayingAccounts, PortError, Spending,
+    WriteError,
 };
-use crate::domain::{DueDate, LedgerError, LedgerEvent, Owed, PaymentId, Proposal, Statement};
+use crate::domain::{DueDate, LedgerError, LedgerEvent, Owed, PaymentId, Period, Proposal};
 
 fn unchanged(sheet: &Sheet, target: StatementTarget) -> Result<(), CardRefusal> {
     let same = sheet.stream().shown() == target.edit.seen();
@@ -47,8 +48,11 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         let today = self.today();
         let view = sheet.as_of(today)?.statement(closing)?;
         let outstanding = view.summary().balance().outstanding();
-        let state = Statement::as_of(closing, today).state();
-        Ok(Owed::new(outstanding, state))
+        let opened = sheet.history().opening_of(closing);
+        let current = sheet.history().closing_after(today);
+        let days = opened.zip(current);
+        let (opened, current) = days.ok_or_else(|| PortError::Failed("no statement".into()))?;
+        Ok(Owed::new(outstanding, Period::new(opened, today, current)))
     }
 
     fn change(&self, target: StatementTarget, event: LedgerEvent) -> LedgerChange {
@@ -68,7 +72,7 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         self.get(key, closing).await
     }
 
-    /// Pays the closed statement, in full or in part.
+    /// Pays the closed or the open statement, in full or in part.
     ///
     /// # Errors
     ///

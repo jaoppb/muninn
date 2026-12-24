@@ -88,7 +88,7 @@ fn a_payment_outside_the_rules_names_what_is_wrong() {
     let (server, clock) = world().unwrap();
     let her = signed(&server, HER).unwrap();
     her.furnished().unwrap();
-    let early = her.pay("2026-02-10", payment(100, None, 1)).unwrap();
+    let early = her.pay("2026-03-10", payment(100, None, 1)).unwrap();
     refused(&early, StatusCode::UNPROCESSABLE_ENTITY, "statement_open");
     closed(&clock);
     let unprocessable = StatusCode::UNPROCESSABLE_ENTITY;
@@ -99,9 +99,9 @@ fn a_payment_outside_the_rules_names_what_is_wrong() {
         .unwrap();
     refused(&low, unprocessable, "carry_below_remainder");
     let mut before = payment(100, None, 1);
-    before["date"] = json!("2026-02-09");
+    before["date"] = json!("2026-01-09");
     let before = her.pay("2026-02-10", before).unwrap();
-    refused(&before, unprocessable, "payment_before_closing");
+    refused(&before, unprocessable, "payment_date_outside_statement");
     let mut stranger = payment(100, None, 1);
     stranger["accountId"] = json!(EXPENSE);
     let stranger = her.pay("2026-02-10", stranger).unwrap();

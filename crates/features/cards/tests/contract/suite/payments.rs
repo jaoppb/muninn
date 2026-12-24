@@ -159,12 +159,12 @@ where
     R: Cards + AccountPayments + Clone,
 {
     let paying = paying(repository, Accounts::default()).await?;
-    paying.buy("2026-03-12", 100)?;
-    let proposal = Paying::<R>::proposal("2026-04-10", pay(1, 100, None))?;
-    let open = paying.pay("2026-04-10", proposal).await?;
+    paying.buy("2026-04-12", 100)?;
+    let proposal = Paying::<R>::proposal("2026-05-10", pay(1, 100, None))?;
+    let later = paying.pay("2026-05-10", proposal).await?;
     ensure!(
-        matches!(open, Err(CardRefusal::Ledger(LedgerError::StatementOpen))),
-        "open"
+        matches!(later, Err(CardRefusal::Ledger(LedgerError::StatementOpen))),
+        "later"
     )?;
     let none = paying.book.get(paying.key(), date("2026-03-11")?).await;
     ensure!(matches!(none, Err(CardRefusal::Unknown)), "no statement")

@@ -102,12 +102,20 @@ impl Told<'_> {
 
     /// Takes off each statement the credit the one before left over.
     fn credit(&self, sheets: &mut Sheets, purchases: &[Purchased]) -> Result<(), Unreadable> {
-        let first = first_refunded(&self.history, purchases)?;
+        let refunded = first_refunded(&self.history, purchases)?;
+        let paid = self.ledger.active().map(Payment::closing);
+        let first = refunded.into_iter().chain(paid).min();
         let span = CreditSpan::new(&self.history, first, self.today);
-        let received = span.carried(|closing| self.net(sheets, closing))?;
+        let received = span.carried(|closing| self.left(sheets, closing))?;
         let mut received = received.into_iter();
         received.try_for_each(|(closing, credit)| take_off(sheets, closing, credit))?;
         Ok(())
+    }
+
+    /// What is left of a statement: what it adds up to less what was paid on it.
+    fn left(&self, sheets: &Sheets, closing: CalendarDate) -> Result<Money, MoneyError> {
+        let settled = self.ledger.settled(closing, self.card.currency())?;
+        self.net(sheets, closing)?.checked_sub(settled)
     }
 
     /// What a statement adds up to: what is owed on it and the line carried into it.

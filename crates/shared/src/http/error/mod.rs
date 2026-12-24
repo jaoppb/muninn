@@ -124,10 +124,13 @@ pub enum ErrorCode {
     BankAlreadyArchived,
     /// The bank is not archived.
     BankNotArchived,
-    /// The statement has not closed, so it cannot be paid.
+    /// The statement has not closed and is not the open one, so it cannot be paid yet.
     StatementOpen,
-    /// A statement payment is not dated before the closing date.
-    PaymentBeforeClosing,
+    /// A payment before the closing date is dated from the statement's first day up to today;
+    /// one from the closing date on needs the statement closed.
+    PaymentDateOutsideStatement,
+    /// A payment before the closing date carries nothing.
+    CarryBeforeClosing,
     /// A statement payment is at most what is outstanding.
     PaymentExceedsOutstanding,
     /// The carried amount is at least what the payment leaves.

@@ -3,7 +3,7 @@
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::{Currency, Money, MoneyError};
 
-use super::{Carry, Ledger, LedgerError, PayingAccountId, Payment};
+use super::{Ledger, LedgerError, PayingAccountId, Payment, Settlement};
 use crate::domain::{CycleHistory, StatementState};
 
 /// Where a statement stands.
@@ -87,6 +87,12 @@ fn sum(currency: Currency, amounts: impl Iterator<Item = Money>) -> Result<Money
     summed.map_err(|_: MoneyError| LedgerError::Amounts)
 }
 
+/// What a payment took off its statement: the money and the rest it carried.
+fn taken(settlement: Settlement) -> impl Iterator<Item = Money> {
+    let covered = settlement.carry().map(|carry| carry.covered());
+    std::iter::once(settlement.amount()).chain(covered)
+}
+
 impl Ledger {
     fn paying(&self, closing: CalendarDate) -> impl Iterator<Item = &Payment> {
         self.active()
@@ -130,17 +136,26 @@ impl Ledger {
             .paying(closing)
             .map(|found| found.settlement().amount());
         let paid = sum(currency, paid)?;
-        let carried = self
-            .paying(closing)
-            .filter_map(|found| found.settlement().carry());
-        let covered = sum(currency, carried.map(|carry: Carry| carry.covered()))?;
-        let left = total.checked_sub(paid);
-        let left = left.and_then(|left| left.checked_sub(covered));
+        let settled = self.settled(closing, currency);
+        let left = total.checked_sub(settled.map_err(|_| LedgerError::Amounts)?);
         Ok(Balance {
             total,
             paid,
             outstanding: left.map_err(|_| LedgerError::Amounts)?,
         })
+    }
+
+    /// What the payments of the statement closing on `closing` settled: what was paid on it
+    /// and the rest it carried.
+    ///
+    /// # Errors
+    ///
+    /// [`MoneyError`] when a sum is out of range.
+    pub fn settled(&self, closing: CalendarDate, currency: Currency) -> Result<Money, MoneyError> {
+        let mut every = self
+            .paying(closing)
+            .flat_map(|found| taken(found.settlement()));
+        every.try_fold(Money::new(0, currency), Money::checked_add)
     }
 
     /// What the payments give back to the limit: what was paid less the interest carried.

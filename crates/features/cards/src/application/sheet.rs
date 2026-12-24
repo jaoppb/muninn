@@ -6,7 +6,7 @@ use muninn_core::money::{Currency, Money, MoneyError};
 use super::dated::Dated;
 use super::statement_purchase::Lined;
 use super::{CardRefusal, LedgerStream, PortError};
-use crate::domain::{CardProfile, CreditSpan, Credited, CycleHistory, Purchase};
+use crate::domain::{CardProfile, CreditSpan, Credited, CycleHistory, Payment, Purchase};
 
 pub(super) fn failed(error: MoneyError) -> CardRefusal {
     PortError::Failed(error.into()).into()
@@ -96,10 +96,19 @@ impl Sheet {
         credits.map(Credited::closing)
     }
 
+    /// What is left of a statement before any credit carried into it, below zero when more
+    /// was paid than it adds up to.
+    fn left(&self, closing: CalendarDate) -> Result<Money, MoneyError> {
+        let settled = self.stream.ledger().settled(closing, self.currency())?;
+        self.owed(closing)?.checked_sub(settled)
+    }
+
     /// The sheet as of `today`, with the credit each statement receives.
     pub(super) fn as_of(&self, today: CalendarDate) -> Result<Dated<'_>, CardRefusal> {
-        let span = CreditSpan::new(&self.history, self.credits().min(), today);
-        let credits = span.carried(|closing| self.owed(closing));
+        let paid = self.stream.ledger().active().map(Payment::closing);
+        let first = self.credits().chain(paid).min();
+        let span = CreditSpan::new(&self.history, first, today);
+        let credits = span.carried(|closing| self.left(closing));
         Ok(Dated::new(self, today, credits.map_err(failed)?))
     }
 }

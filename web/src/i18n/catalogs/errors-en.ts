@@ -61,8 +61,11 @@ const errorsEn = {
   "error.method_not_accepted": "This payment method cannot be used here.",
   "error.same_account": "Choose two different accounts.",
   "error.transfer_voided": "This transfer is voided and can no longer change.",
-  "error.statement_open": "This statement has not closed yet, so it cannot be paid.",
-  "error.payment_before_closing": "A payment cannot be dated before the statement closes.",
+  "error.statement_open": "Only the current open statement can be paid before it closes.",
+  "error.payment_date_outside_statement":
+    "Date the payment from the statement's first day up to today. A payment dated from the closing date on needs the statement closed.",
+  "error.carry_before_closing":
+    "A payment made before the statement closes cannot carry a balance.",
   "error.payment_exceeds_outstanding": "The amount is more than what is left to pay.",
   "error.carry_below_remainder": "The amount to carry cannot be less than what is left to pay.",
   "error.payment_voided": "This payment is voided already.",
