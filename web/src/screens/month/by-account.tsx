@@ -71,7 +71,7 @@ function Table({ accounts, month }: Props): VNode {
   const { t } = useI18n();
   return (
     <div class="hidden overflow-x-auto lg:block">
-      <table class="w-full">
+      <table aria-label={t("month.by_account")} class="w-full">
         <thead>
           <tr class="text-label text-text-secondary">
             <th scope="col" class="py-1 pr-3 text-left font-medium">

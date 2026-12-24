@@ -29,7 +29,24 @@ const held = (id: string, name: string, more = {}) => ({
   ...more,
 });
 
+// The blocks of a currency with nothing in them.
+const blocks = (currency = "BRL") => ({
+  statementsDue: [],
+  transfers: [],
+  byCard: [],
+  byMethod: [],
+  leftAccounts: {
+    total: money(0, currency),
+    byCard: [],
+    byMethod: [],
+    tags: [],
+    tagsOverlap: false,
+    untagged: money(0, currency),
+  },
+});
+
 const reais = {
+  ...blocks(),
   currency: "BRL",
   ...totals(850_000, 513_290),
   net: money(336_710),
@@ -44,6 +61,7 @@ const reais = {
 };
 
 const dollars = {
+  ...blocks("USD"),
   currency: "USD",
   ...totals(120_000, 31_000, "USD"),
   net: money(89_000, "USD"),

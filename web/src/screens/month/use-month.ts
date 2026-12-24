@@ -22,8 +22,13 @@ async function find(api: Api, month: string): Promise<Found> {
   if (!read.ok) {
     return failed;
   }
+  // A month with something to pay or moved is not an empty one.
   const quiet = read.data.currencies.every(
-    ({ income, expenses }) => income.minorUnits === 0 && expenses.minorUnits === 0,
+    ({ income, expenses, statementsDue = [], transfers = [] }) =>
+      income.minorUnits === 0 &&
+      expenses.minorUnits === 0 &&
+      statementsDue.length === 0 &&
+      transfers.length === 0,
   );
   if (!quiet) {
     // Without the accounts the report still shows, with the icons it answers.

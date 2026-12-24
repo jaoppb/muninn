@@ -58,7 +58,7 @@ describe("choosing the month", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
 
     await screen.findByText("R$1.00");
-    expect(screen.getByText("November 2026")).toBeTruthy();
+    expect(screen.getByText("November 2026", { selector: "[aria-live]" })).toBeTruthy();
     expect(location.search).toBe("?month=2026-11");
     expect(sent(monthKey(november))).toHaveLength(1);
   });

@@ -1,9 +1,12 @@
 // A month with entries: the totals of every currency, then what explains each.
 import type { VNode } from "preact";
+import { useState } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
 import { ByAccount } from "./by-account.tsx";
 import { ByTag } from "./by-tag.tsx";
-import type { Currency, Month } from "./requests.ts";
+import { Due } from "./due.tsx";
+import { Readings } from "./readings.tsx";
+import type { Currency, Month, Reading } from "./requests.ts";
 import { Totals } from "./totals.tsx";
 
 interface Props {
@@ -30,11 +33,20 @@ function CurrencyName({ section }: { section: Currency }): VNode {
 function Breakdowns(props: Props): VNode {
   const { section, month, several } = props;
   const heading = several ? "h3" : "h2";
+  const [reading, setReading] = useState<Reading>("spent");
   return (
     <>
       {several ? <CurrencyName section={section} /> : null}
+      <Due section={section} month={month} heading={heading} />
+      <Readings section={section} reading={reading} onChange={setReading} heading={heading} />
       <div class="grid items-start gap-3 xl:grid-cols-[26.25rem_minmax(0,1fr)]">
-        <ByTag section={section} month={month} accountIds={narrowing(props)} heading={heading} />
+        <ByTag
+          section={section}
+          month={month}
+          accountIds={narrowing(props)}
+          heading={heading}
+          reading={reading}
+        />
         <ByAccount accounts={section.accounts} month={month} heading={heading} />
       </div>
     </>

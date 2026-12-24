@@ -86,15 +86,18 @@ describe("the breakdowns of a month", () => {
       .map((row) => row.querySelector("[data-icon]")?.getAttribute("data-icon"));
 
     expect(drawn).toEqual(["tag", "home", undefined]);
-    expect(screen.getByRole("table").querySelector("[data-icon]")?.getAttribute("data-icon")).toBe(
-      "brand-nubank",
-    );
+    expect(
+      screen
+        .getByRole("table", { name: "By account" })
+        .querySelector("[data-icon]")
+        ?.getAttribute("data-icon"),
+    ).toBe("brand-nubank");
   });
 
   it("draws the icon of its bank for an account with none", async () => {
     const at = { ...main, bank: { ...main.bank, icon: "brand-nubank" } };
     visit({ ...one(), "GET /accounts": accountsPage(at) });
-    const table = await screen.findByRole("table");
+    const table = await screen.findByRole("table", { name: "By account" });
 
     expect(table.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("brand-nubank");
   });
@@ -115,7 +118,7 @@ describe("the breakdowns of a month", () => {
 
   it("links an account to its entries", async () => {
     visit(one());
-    await screen.findByRole("table");
+    await screen.findByRole("table", { name: "By account" });
 
     expect(hrefs("Conta corrente")).toEqual([
       `/entries?${period}&accountId=a-main`,
@@ -133,7 +136,7 @@ describe("a month with two currencies", () => {
     expect(screen.getAllByRole("heading", { name: "Totals in BRL" })).toHaveLength(2);
     expect(screen.getAllByRole("heading", { name: "Totals in USD" })).toHaveLength(2);
     expect(screen.getAllByRole("heading", { name: "By tag" })).toHaveLength(2);
-    expect(screen.getAllByRole("table")).toHaveLength(2);
+    expect(screen.getAllByRole("table", { name: "By account" })).toHaveLength(2);
     expect(await violations(container)).toEqual([]);
   });
 
@@ -152,7 +155,7 @@ describe("a month with two currencies", () => {
     visit(two());
     await screen.findByText("$890.00");
 
-    const [, table] = screen.getAllByRole("table");
+    const [, table] = screen.getAllByRole("table", { name: "By account" });
     const [, wise] = within(table as HTMLElement).getAllByRole("row");
     expect(within(wise as HTMLElement).getAllByText("Not opened yet")).toHaveLength(2);
     expect(screen.getAllByText("Balances start at each account's opening date.")).toHaveLength(1);
