@@ -183,10 +183,12 @@ impl<R: Banks> BankBook<R> {
         let Current { profile, request } = current;
         let bank = profile.bank().clone().after(&event)?;
         let change = self.change(request, event);
+        let at = change.context().occurred_at();
+        let since = change.event().archival(profile.archived_at(), at);
         let expected = ExpectedVersion::Exact(profile.version());
         self.banks.write(change.expecting(expected)).await?;
         let version = profile.version().advanced_by(1);
         let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
-        Ok(BankProfile::new(profile.key(), bank, version))
+        Ok(BankProfile::new(profile.key(), bank, version).since(since))
     }
 }

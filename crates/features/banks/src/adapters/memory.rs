@@ -1,8 +1,10 @@
 //! The in-memory fake of [`Banks`]: queries fold the in-memory events.
 
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{
     Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
     NonEmpty, StreamRef, StreamWrite,
@@ -19,6 +21,7 @@ pub struct MemoryBanks {
     events: MemoryEventStream<Bank>,
     created: Arc<Mutex<Vec<BankKey>>>,
     writer: Arc<tokio::sync::Mutex<()>>,
+    archived: Arc<Mutex<HashMap<BankId, Instant>>>,
 }
 
 impl fmt::Debug for MemoryBanks {
@@ -88,13 +91,31 @@ impl MemoryBanks {
         self.created.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn archived(&self) -> MutexGuard<'_, HashMap<BankId, Instant>> {
+        self.archived.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Keeps the time of the archiving, which the folded events do not carry.
+    fn stamp(&self, change: &BankChange) {
+        let bank_id = change.key().bank_id();
+        let mut archived = self.archived();
+        let before = archived.remove(&bank_id);
+        let at = change.context().occurred_at();
+        let since = change.event().archival(before, at);
+        archived.extend(since.map(|since| (bank_id, since)));
+    }
+
     async fn folded(&self, key: BankKey) -> Result<Option<BankProfile>, PortError> {
         let stream = StreamRef::new(key.owner(), key.bank_id());
         match self.events.load(stream).await {
             Err(LoadError::NotFound) => Ok(None),
-            other => other
-                .map_err(failed)
-                .and_then(|stream| profile(key, stream)),
+            other => {
+                let found = other
+                    .map_err(failed)
+                    .and_then(|stream| profile(key, stream))?;
+                let since = self.archived().get(&key.bank_id()).copied();
+                Ok(found.map(|found| found.since(since)))
+            }
         }
     }
 
@@ -169,6 +190,7 @@ impl Banks for MemoryBanks {
         self.id_is_free(&change).await?;
         self.name_is_free(&change).await?;
         self.append(&change).await?;
+        self.stamp(&change);
         let new = change.expected() == ExpectedVersion::NoStream;
         new.then(|| self.created().push(change.key()));
         drop(writing);

@@ -42,3 +42,11 @@ fn an_instant_is_on_the_utc_day_it_falls_in() {
     assert_eq!(day_of(86_400_000), "1970-01-02");
     assert_eq!(day_of(-1), "1969-12-31");
 }
+
+#[test]
+fn an_instant_is_written_as_rfc_3339_in_utc_with_milliseconds() {
+    let written = |millis| Instant::from_unix_millis(millis).to_string();
+    assert_eq!(written(0), "1970-01-01T00:00:00.000Z");
+    assert_eq!(written(1_773_145_805_007), "2026-03-10T12:30:05.007Z");
+    assert_eq!(written(-1), "1969-12-31T23:59:59.999Z");
+}

@@ -9,6 +9,7 @@ mod icon;
 mod look;
 mod money;
 mod precondition;
+mod timestamp;
 
 pub use actor::Actor;
 pub use api::{API_BASE, API_ROOT, API_VERSION};
@@ -19,3 +20,4 @@ pub use icon::{IconKey, icon};
 pub use look::LookResource;
 pub use money::{MoneyAmount, MoneyInput};
 pub use precondition::{Precondition, etag};
+pub use timestamp::Timestamp;

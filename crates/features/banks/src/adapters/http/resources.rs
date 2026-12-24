@@ -3,12 +3,12 @@
 use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{LookResource, etag};
+use muninn_shared::http::{LookResource, Timestamp, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::application::Page;
-use crate::domain::{BankProfile, BankState, CardProduct, KnownBank};
+use crate::domain::{BankProfile, CardProduct, KnownBank};
 
 /// A card product of a known bank.
 #[derive(Serialize, ToSchema)]
@@ -26,13 +26,6 @@ impl From<&CardProduct> for CardProductResource {
             name: product.name(),
         }
     }
-}
-
-fn archived<S: serde::Serializer>(
-    state: impl std::borrow::Borrow<BankState>,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    serializer.serialize_bool(*state.borrow() == BankState::Archived)
 }
 
 /// Which bank it is.
@@ -58,10 +51,11 @@ pub(super) struct BankOrigin {
 /// Where the bank stands.
 #[derive(Serialize, ToSchema)]
 pub(super) struct BankStanding {
-    /// An archived bank is not offered for new accounts and cards.
-    #[serde(rename = "archived", serialize_with = "archived")]
-    #[schema(value_type = bool)]
-    state: BankState,
+    /// When it was archived, `null` while it is not. An archived bank is not offered for new
+    /// accounts and cards.
+    #[serde(rename = "archivedAt")]
+    #[schema(required = true)]
+    archived_at: Option<Timestamp>,
     version: u64,
 }
 
@@ -98,7 +92,7 @@ impl From<&BankProfile> for BankResource {
             identity: identity(bank),
             origin: origin(bank),
             standing: BankStanding {
-                state: bank.state(),
+                archived_at: bank.archived_at().map(Timestamp::from),
                 version: bank.version().get().get(),
             },
         }

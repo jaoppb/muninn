@@ -5,7 +5,7 @@ use muninn_banks::domain::{BankError, BankLabel, BankProfile, BankState};
 use muninn_core::icon::Icon;
 use muninn_core::ids::UserId;
 
-use super::support::{Book, Outcome, create, edit, memory, name, request, run, sqlite, user};
+use super::support::{Book, NOW, Outcome, create, edit, memory, name, request, run, sqlite, user};
 
 async fn created_and_read<R: Banks>(book: &Book<R>, owner: UserId) -> Outcome<()> {
     let made = create(book, owner, "  Banco   X ").await?;
@@ -67,6 +67,10 @@ async fn redrawn_archived_and_back<R: Banks>(book: &Book<R>, owner: UserId) -> O
 async fn archived_and_back<R: Banks>(book: &Book<R>, drawn: &BankProfile) -> Outcome<()> {
     let archived = book.archive(edit(drawn)).await?;
     assert_eq!(archived.state(), BankState::Archived);
+    assert_eq!(archived.archived_at(), Some(NOW));
+    let key = archived.key();
+    let read = book.get(request(key.owner(), key.bank_id())).await?;
+    assert_eq!(read, archived);
     let twice = book.archive(edit(&archived)).await;
     assert!(matches!(
         twice,
@@ -74,6 +78,7 @@ async fn archived_and_back<R: Banks>(book: &Book<R>, drawn: &BankProfile) -> Out
     ));
     let back = book.unarchive(edit(&archived)).await?;
     assert_eq!(back.state(), BankState::Active);
+    assert_eq!(back.archived_at(), None);
     Ok(())
 }
 

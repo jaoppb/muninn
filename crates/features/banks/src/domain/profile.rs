@@ -1,5 +1,6 @@
 //! A bank as read back.
 
+use muninn_core::calendar::Instant;
 use muninn_core::color::Color;
 use muninn_core::event_store::StreamVersion;
 use muninn_core::icon::Icon;
@@ -47,13 +48,32 @@ pub struct BankProfile {
     key: BankKey,
     bank: Bank,
     version: StreamVersion,
+    archived_at: Option<Instant>,
 }
 
 impl BankProfile {
     /// The bank `key` at `version`.
     #[must_use]
     pub const fn new(key: BankKey, bank: Bank, version: StreamVersion) -> Self {
-        Self { key, bank, version }
+        Self {
+            key,
+            bank,
+            version,
+            archived_at: None,
+        }
+    }
+
+    /// The same bank, archived since `archived_at`.
+    #[must_use]
+    pub const fn since(mut self, archived_at: Option<Instant>) -> Self {
+        self.archived_at = archived_at;
+        self
+    }
+
+    /// When it was archived, `None` while it is not.
+    #[must_use]
+    pub const fn archived_at(&self) -> Option<Instant> {
+        self.archived_at
     }
 
     /// Which bank, of whom.
