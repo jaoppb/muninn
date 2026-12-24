@@ -18,7 +18,7 @@ use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_core::money::{Currency, Money};
 use muninn_shared::ids::UuidV7Ids;
 
-use super::support::{Outcome, Spent, Timed, edit, register, request, timed, user};
+use super::support::{Outcome, Spent, Split, Timed, edit, register, request, timed, user};
 
 /// The accounts a test knows: every one is open in BRL unless it says otherwise.
 #[derive(Debug, Clone, Default)]
@@ -118,6 +118,11 @@ impl<R: Cards + AccountPayments + Clone> Paying<R> {
 
     pub(super) fn buy(&self, day: &str, minor_units: i64) -> Outcome<()> {
         self.spent.bought(date(day)?, minor_units);
+        Ok(())
+    }
+
+    pub(super) fn buy_in(&self, day: &str, split: Split) -> Outcome<()> {
+        self.spent.bought_in(date(day)?, split);
         Ok(())
     }
 

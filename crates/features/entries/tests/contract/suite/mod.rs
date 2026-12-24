@@ -8,6 +8,7 @@ mod entry_cards_desk;
 mod entry_cards_listing;
 mod entry_cards_refusals;
 mod entry_ids;
+mod entry_installments;
 mod entry_isolation;
 mod entry_list;
 mod entry_list_both;

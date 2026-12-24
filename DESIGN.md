@@ -356,7 +356,9 @@ A label above a 40px control with 12px side padding and a 1px `border-control` o
 
 ### Navigation
 
-Sidebar (wide) and bottom bar (narrow) with Month, Entries, Accounts and Cards. Entries has two tabs, Entries and Transfers, drawn with the segmented toggle. The current sidebar item has an `accent-subtle` fill. The user menu holds language, theme and sign-out.
+Sidebar (wide) and bottom bar (narrow) with Month, Entries, Accounts and Cards. The sidebar also has Organize; on narrow it is reached from the user menu and the bottom bar highlights nothing. Entries has two tabs, Entries and Transfers, drawn with the segmented toggle, and Organize has Tags, drawn the same way. The current sidebar item has an `accent-subtle` fill. The user menu holds language, theme and sign-out, plus Organize on narrow.
+
+Managed items (Organize) are 64px rows with the item icon, the name and a menu (Rename, Change icon, Archive or Unarchive), active ones A to Z and archived ones in their own section on `bg-subtle`.
 
 ### Dialogs and feedback
 

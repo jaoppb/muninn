@@ -1,6 +1,7 @@
 //! Months on SQLite: the read model, its tables and the query.
 
 mod accounts;
+mod cards;
 mod entries;
 mod payments;
 mod query;
@@ -26,6 +27,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(3, include_str!("0003_icons.sql")),
         Migration::new(4, include_str!("0004_cards.sql")),
         Migration::new(5, include_str!("0005_card_payments.sql")),
+        Migration::new(6, include_str!("0006_card_due.sql")),
     ],
 );
 

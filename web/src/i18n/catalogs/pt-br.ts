@@ -2,10 +2,12 @@ import type { Translation } from "../message.ts";
 import type { en } from "./en.ts";
 import { errorsPtBr } from "./errors-pt-br.ts";
 import { iconsPtBr } from "./icons-pt-br.ts";
+import { organizePtBr } from "./organize-pt-br.ts";
 
 const ptBr = {
   ...iconsPtBr,
   ...errorsPtBr,
+  ...organizePtBr,
   brand: "Muninn",
   "common.close": "Fechar",
   "common.loading": "Carregando…",

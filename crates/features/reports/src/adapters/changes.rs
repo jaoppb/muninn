@@ -4,16 +4,52 @@ use muninn_accounts::events::{Opening as RecordedOpening, TransferDetails};
 use muninn_cards::events::Payment;
 use muninn_core::Uuid;
 use muninn_core::calendar::CalendarDate;
-use muninn_core::money::Money;
-use muninn_entries::events::{CounterpartyId, EntryDetails, EntryEvent, EntryKind};
+use muninn_core::money::{InstallmentPlan, Money};
+use muninn_entries::events::{CounterpartyId, EntryDetails, EntryEvent, EntryKind, PaidFrom};
 
-use crate::domain::{AccountId, Opening, TagId};
+use crate::domain::{AccountId, CardId, Opening, TagId};
+
+/// A purchase on a card and its installments.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Carded {
+    card: CardId,
+    plan: InstallmentPlan,
+}
+
+impl Carded {
+    pub(super) const fn new(card: CardId, plan: InstallmentPlan) -> Self {
+        Self { card, plan }
+    }
+
+    pub(super) const fn card(self) -> CardId {
+        self.card
+    }
+
+    pub(super) const fn plan(self) -> InstallmentPlan {
+        self.plan
+    }
+}
+
+/// What a movement is on. A purchase on a card moves no account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Holder {
+    Account(AccountId),
+    Card(Carded),
+}
+
+fn holder(paid_from: PaidFrom, plan: InstallmentPlan) -> Holder {
+    match paid_from {
+        PaidFrom::Account(account) => Holder::Account(AccountId::from(Uuid::from(account))),
+        PaidFrom::CreditCard(card) => {
+            Holder::Card(Carded::new(CardId::from(Uuid::from(card)), plan))
+        }
+    }
+}
 
 /// The values of an entry that a report needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Posted {
-    /// None for a purchase on a card, which moves no account.
-    account: Option<AccountId>,
+    holder: Holder,
     /// Above zero for income, below it for an expense.
     signed: Money,
     date: CalendarDate,
@@ -21,10 +57,10 @@ pub(super) struct Posted {
 }
 
 impl Posted {
-    /// `signed` on `account` on `date`, without tags.
-    pub(super) const fn new(account: Option<AccountId>, signed: Money, date: CalendarDate) -> Self {
+    /// `signed` held by `holder` on `date`, without tags.
+    pub(super) const fn new(holder: Holder, signed: Money, date: CalendarDate) -> Self {
         Self {
-            account,
+            holder,
             signed,
             date,
             tags: Vec::new(),
@@ -37,7 +73,17 @@ impl Posted {
     }
 
     pub(super) const fn account(&self) -> Option<AccountId> {
-        self.account
+        match self.holder {
+            Holder::Account(account) => Some(account),
+            Holder::Card(_) => None,
+        }
+    }
+
+    pub(super) const fn card(&self) -> Option<Carded> {
+        match self.holder {
+            Holder::Card(carded) => Some(carded),
+            Holder::Account(_) => None,
+        }
     }
 
     pub(super) const fn signed(&self) -> Money {
@@ -46,6 +92,14 @@ impl Posted {
 
     pub(super) const fn date(&self) -> CalendarDate {
         self.date
+    }
+
+    /// The billed installments of a card purchase, as amounts above zero; none on an account.
+    pub(super) fn installments(&self) -> Vec<Money> {
+        let billed = self.signed.minor_units().saturating_neg();
+        let billed = Money::new(billed, self.signed.currency());
+        self.card()
+            .map_or_else(Vec::new, |carded| carded.plan().parts(billed))
     }
 
     pub(super) fn tags(&self) -> &[TagId] {
@@ -69,11 +123,10 @@ where
     let money = posting.amount().money();
     let signed = K::FLOW.signed(money.minor_units());
     let tags = description.tags().iter();
-    let account = posting.paid_from().account();
-    let account = account.map(|found| AccountId::from(Uuid::from(found)));
+    let holder = holder(posting.paid_from(), posting.plan());
     let signed = Money::new(signed, money.currency());
     let tags = tags.map(|tag| TagId::from(Uuid::from(tag)));
-    Posted::new(account, signed, posting.date()).tagged(tags.collect())
+    Posted::new(holder, signed, posting.date()).tagged(tags.collect())
 }
 
 pub(super) fn entry_change<K: EntryKind>(event: &EntryEvent<K>) -> EntryChange
@@ -99,7 +152,7 @@ pub(super) fn legs(details: &TransferDetails) -> [Posted; 2] {
     let leg = |account: muninn_accounts::events::BankAccountId, signed: i64| {
         let account = AccountId::from(Uuid::from(account));
         Posted::new(
-            Some(account),
+            Holder::Account(account),
             Money::new(signed, money.currency()),
             movement.date(),
         )
@@ -118,5 +171,5 @@ pub(super) fn paid(payment: &Payment) -> Posted {
     let money = payment.settlement().amount();
     let out = money.minor_units().saturating_neg();
     let signed = Money::new(out, money.currency());
-    Posted::new(Some(account), signed, payment.funding().date())
+    Posted::new(Holder::Account(account), signed, payment.funding().date())
 }

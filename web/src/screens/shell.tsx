@@ -14,6 +14,7 @@ import { EntriesPage } from "./entries/entries-page.tsx";
 import type { Kind } from "./entry/draft.ts";
 import { EntryDialog } from "./entry/entry-dialog.tsx";
 import { MonthPage } from "./month/month-page.tsx";
+import { TagsPage } from "./organize/tags-page.tsx";
 import { Toasts } from "./toasts.tsx";
 import { NotifyContext, useToasts } from "./use-toasts.ts";
 
@@ -53,6 +54,8 @@ function useAdding() {
   // Adding from the transfers starts on a transfer.
   const [start, setStart] = useState<Kind>("expense");
   const [revision, setRevision] = useState(0);
+  // What a closed dialog may have created without saving an entry, such as a tag.
+  const [closed, setClosed] = useState(0);
   const opened = useRef(0);
   const opener = useRef<Element | null>(null);
   const open = (): void => {
@@ -65,6 +68,7 @@ function useAdding() {
     setAdding(opened.current);
   };
   const close = (which: number): void => {
+    setClosed((count) => count + 1);
     setAdding((shown) => (shown === which ? undefined : shown));
   };
   // The dialog may have been replaced on the way, losing what to give the focus back to.
@@ -75,16 +79,20 @@ function useAdding() {
     }
   }, [adding]);
   const changed = useCallback((): void => setRevision((count) => count + 1), []);
-  return { adding, start, revision, open, close, changed };
+  return { adding, start, revision, closed, open, close, changed };
 }
 
 interface PageProps {
   section: Section;
   revision: number;
+  closed: number;
   onAdd: () => void;
 }
 
-function Page({ section, revision, onAdd }: PageProps): VNode {
+function Page({ section, revision, closed, onAdd }: PageProps): VNode {
+  if (section === "organize") {
+    return <TagsPage revision={revision + closed} />;
+  }
   if (section === "month") {
     return <MonthPage revision={revision} onAdd={onAdd} />;
   }
@@ -100,7 +108,7 @@ function Shell({ section, email }: { section: Section; email: string }): VNode {
   const { t } = useI18n();
   const menu = { email, ...useSignOut() };
   useRevalidation(section);
-  const { adding, start, revision, open, close, changed } = useAdding();
+  const { adding, start, revision, closed, open, close, changed } = useAdding();
   const toasts = useToasts();
   const navigation = { current: section, hrefs: sectionPaths, onAdd: open };
   return (
@@ -110,10 +118,10 @@ function Shell({ section, email }: { section: Section; email: string }): VNode {
           <UserMenuButton place="sidebar" {...menu} />
         </Sidebar>
         <TopBar title={t(`nav.${section}`)}>
-          <UserMenuButton place="top-bar" {...menu} />
+          <UserMenuButton place="top-bar" organizeHref={sectionPaths.organize} {...menu} />
         </TopBar>
         <main class="min-h-0 flex-1 overflow-auto">
-          <Page section={section} revision={revision} onAdd={open} />
+          <Page section={section} revision={revision} closed={closed} onAdd={open} />
         </main>
         <BottomBar {...navigation} />
         {adding === undefined ? null : (

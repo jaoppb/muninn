@@ -10,6 +10,8 @@ interface InputOptions {
   disabled?: boolean;
   required?: boolean;
   maxLength?: number;
+  // Where the focus starts in a dialog.
+  "data-initial-focus"?: "true";
 }
 
 interface Props {

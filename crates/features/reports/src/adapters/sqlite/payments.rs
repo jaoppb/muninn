@@ -1,6 +1,6 @@
 //! The statement payment rows.
 
-use muninn_cards::events::LedgerEvent;
+use muninn_cards::events::{LedgerEvent, Payment};
 use muninn_core::event_store::Cause;
 use muninn_shared::store::events::StreamPosition;
 use rusqlite::{Transaction, params};
@@ -11,8 +11,31 @@ const PUT: &str = "INSERT INTO reports_card_payments (card_id, payment_id, owner
          minor_units, currency, date, voided)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)";
 
+const DUE: &str = "INSERT INTO reports_card_due_dates (card_id, closing, owner_id, due)
+     VALUES (?1, ?2, ?3, ?4)
+     ON CONFLICT (card_id, closing) DO UPDATE SET due = ?4";
+
 const VOID: &str = "UPDATE reports_card_payments SET voided = 1
      WHERE card_id = ?1 AND payment_id = ?2";
+
+fn record(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    payment: &Payment,
+) -> Result<(), Cause> {
+    let posted = paid(payment);
+    let row = params![
+        stream.stream_id().to_string(),
+        payment.payment_id().to_string(),
+        stream.owner().to_string(),
+        posted.account().map(|account| account.to_string()),
+        posted.signed().minor_units(),
+        posted.signed().currency().code(),
+        posted.date().to_string(),
+    ];
+    transaction.execute(PUT, row)?;
+    Ok(())
+}
 
 pub(super) fn apply(
     transaction: &Transaction<'_>,
@@ -21,23 +44,19 @@ pub(super) fn apply(
 ) -> Result<(), Cause> {
     let card_id = stream.stream_id().to_string();
     match event {
-        LedgerEvent::PaymentRecorded(payment) => {
-            let posted = paid(payment);
-            let row = params![
-                card_id,
-                payment.payment_id().to_string(),
-                stream.owner().to_string(),
-                posted.account().map(|account| account.to_string()),
-                posted.signed().minor_units(),
-                posted.signed().currency().code(),
-                posted.date().to_string(),
-            ];
-            transaction.execute(PUT, row)?;
-        }
+        LedgerEvent::PaymentRecorded(payment) => record(transaction, stream, payment)?,
         LedgerEvent::PaymentVoided(payment_id) => {
             transaction.execute(VOID, [card_id, payment_id.to_string()])?;
         }
-        LedgerEvent::DueDateChanged(_) => {}
+        LedgerEvent::DueDateChanged(change) => {
+            let row = params![
+                card_id,
+                change.closing().to_string(),
+                stream.owner().to_string(),
+                change.due().to_string(),
+            ];
+            transaction.execute(DUE, row)?;
+        }
     }
     Ok(())
 }

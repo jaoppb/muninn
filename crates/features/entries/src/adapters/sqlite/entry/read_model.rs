@@ -3,6 +3,7 @@
 use std::marker::PhantomData;
 
 use muninn_core::event_store::Cause;
+use muninn_core::money::InstallmentCount;
 use muninn_shared::store::events::{
     EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
 };
@@ -11,7 +12,9 @@ use rusqlite::{Transaction, params};
 
 use super::SqliteEntryKind;
 use super::method::column;
-use crate::domain::{EntryDetails, EntryEvent, ExpenseKind, IncomeKind, PaymentMethod, SearchKey};
+use crate::domain::{
+    EntryDetails, EntryEvent, ExpenseKind, IncomeKind, PaymentMethod, Posting, SearchKey,
+};
 
 /// The read model of the entries of one kind.
 #[derive(Debug, Clone, Copy)]
@@ -66,6 +69,29 @@ const PUT: &str = "INSERT INTO entries_entries (entry_id, owner_id, kind, accoun
          minor_units = ?6, currency = ?7, date = ?8, note = ?9, version = ?10, note_key = ?11,
          method = ?12, method_due_date = ?13, card_id = ?14";
 
+const SPLIT: &str = "UPDATE entries_entries SET installments = ?1, installments_kept = ?2,
+         installments_total = ?3 WHERE kind = ?4 AND entry_id = ?5";
+
+/// Writes the installment columns of the row.
+fn split<K: SqliteEntryKind>(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    posting: &Posting,
+) -> Result<(), Cause> {
+    let plan = posting.plan();
+    let kept = plan.cancelled_after();
+    let total = kept.map(|_| plan.total(posting.amount().money()).minor_units());
+    let row = params![
+        plan.count().get(),
+        kept.map(InstallmentCount::get),
+        total,
+        K::KIND,
+        stream.stream_id().to_string(),
+    ];
+    transaction.execute(SPLIT, row)?;
+    Ok(())
+}
+
 /// Inserts the entry or replaces its values.
 fn put<K: SqliteEntryKind>(
     transaction: &Transaction<'_>,
@@ -119,7 +145,8 @@ fn applied<K: SqliteEntryKind>(
         EntryEvent::Registered(details) | EntryEvent::Amended(details) => details,
         EntryEvent::Voided => return void::<K>(transaction, stream),
     };
-    put(transaction, stream, &details)
+    put(transaction, stream, &details)?;
+    split::<K>(transaction, stream, details.posting())
 }
 
 impl<K: SqliteEntryKind> ReadModel for EntriesReadModel<K> {
@@ -128,7 +155,7 @@ impl<K: SqliteEntryKind> ReadModel for EntriesReadModel<K> {
     }
 
     fn revision(&self) -> u32 {
-        4
+        5
     }
 
     fn event_types(&self) -> &'static [&'static str] {

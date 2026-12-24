@@ -429,7 +429,8 @@ export interface paths {
         put?: never;
         /**
          * Register an expense. One paid from an account lowers its balance; one charged on a card
-         *     uses its limit and lands on the statement open on its date.
+         *     uses its limit at once and lands on the statement open on its date, its installments on that
+         *     one and the next ones.
          */
         post: operations["register_expense"];
         delete?: never;
@@ -486,7 +487,8 @@ export interface paths {
         put?: never;
         /**
          * Void an expense: the balance or limit is restored and the expense takes no change. There is
-         *     no way back. One on a closed card statement cannot be voided.
+         *     no way back. A card purchase keeps the installments on closed statements and loses the others;
+         *     one wholly on closed statements cannot be voided.
          */
         post: operations["void_expense"];
         delete?: never;
@@ -1460,6 +1462,19 @@ export interface components {
         };
         /** @description An income. */
         IncomeResource: components["schemas"]["PostingFields"] & components["schemas"]["IncomeDescriptionFields"] & components["schemas"]["StandingFields"];
+        /** @description Which installment of how many. */
+        InstallmentResource: {
+            /**
+             * Format: int32
+             * @description From 1.
+             */
+            number: number;
+            /**
+             * Format: int32
+             * @description The number the purchase was made in.
+             */
+            of: number;
+        };
         /** @description What a card is called, as sent. */
         LabelsInput: {
             /** @description The bank or company, 1 to 100 characters. */
@@ -1519,6 +1534,33 @@ export interface components {
         MonthCurrency: components["schemas"]["CurrencyTotals"] & components["schemas"]["MonthByTag"] & {
             /** @description Newest first. */
             accounts: components["schemas"]["MonthAccount"][];
+            cardDue: components["schemas"]["MonthDue"];
+        };
+        /**
+         * @description The card installments on statements due in the month, those of earlier purchases included,
+         *     without carried amounts or interest. It is in no other total and moves no balance.
+         */
+        MonthDue: components["schemas"]["MonthDueByTag"] & {
+            /** @description Newest card first. */
+            cards: components["schemas"]["MonthDueCard"][];
+            total: components["schemas"]["MoneyAmount"];
+        };
+        /** @description The same installments by tag. */
+        MonthDueByTag: {
+            /** @description Newest tag first. */
+            tags: components["schemas"]["MonthDueTag"][];
+            /** @description Some purchase has several tags and counts in each. */
+            tagsOverlap: boolean;
+            untagged: components["schemas"]["MoneyAmount"];
+        };
+        /** @description What one card charges on statements due in the month. */
+        MonthDueCard: {
+            amount: components["schemas"]["MoneyAmount"];
+            id: string;
+        };
+        /** @description What the purchases with one tag charge on statements due in the month. */
+        MonthDueTag: components["schemas"]["MonthLabel"] & {
+            amount: components["schemas"]["MoneyAmount"];
         };
         /** @description A tag or an account. */
         MonthLabel: {
@@ -1591,7 +1633,18 @@ export interface components {
             /** @enum {string} */
             type: "account";
         } | {
+            /**
+             * Format: int32
+             * @description The installments that stayed after the rest were cancelled, `null` without that. The
+             *     value is then what they add up to.
+             */
+            cancelledAfter: number | null;
             cardId: string;
+            /**
+             * Format: int32
+             * @description The number of installments the purchase was made in.
+             */
+            installments: number;
             /** @enum {string} */
             type: "credit_card";
         };
@@ -1602,6 +1655,11 @@ export interface components {
             type: "account";
         } | {
             cardId: string;
+            /**
+             * Format: int32
+             * @description How many consecutive statements the purchase is split over, 1 to 24; 1 when absent.
+             */
+            installments?: number;
             /** @enum {string} */
             type: "credit_card";
         };
@@ -1712,13 +1770,16 @@ export interface components {
         };
         /** @description Where a purchase was made and what was said about it. */
         PurchaseAbout: {
+            installment: components["schemas"]["InstallmentResource"];
             note?: string | null;
             placeId: string;
             tagIds: string[];
         };
-        /** @description A purchase on a statement. */
+        /** @description The installment of a purchase that is on a statement. */
         PurchaseResource: components["schemas"]["PurchaseAbout"] & {
+            /** @description What this installment adds to the statement. */
             amount: components["schemas"]["MoneyAmount"];
+            /** @description The day of the purchase. */
             date: string;
             /** @description The expense. */
             id: string;

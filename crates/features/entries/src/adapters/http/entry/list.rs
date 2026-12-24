@@ -55,9 +55,10 @@ fn refusal(error: &EntryRefusal) -> Failure {
         EntryRefusal::Unknown => ErrorCode::NotFound.into(),
         EntryRefusal::Port(error) => port(error),
         EntryRefusal::Write(error) => write(error),
-        EntryRefusal::State(_) | EntryRefusal::Reference(_) | EntryRefusal::StatementClosed => {
-            ErrorCode::InternalError.into()
-        }
+        EntryRefusal::State(_)
+        | EntryRefusal::Reference(_)
+        | EntryRefusal::StatementClosed
+        | EntryRefusal::PartTooSmall => ErrorCode::InternalError.into(),
     }
 }
 
