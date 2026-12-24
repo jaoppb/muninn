@@ -129,6 +129,8 @@ describe("paying a statement", () => {
 
     await closed();
     expect(await screen.findByText("Statement paid")).toBeTruthy();
+    // Paid off, it stays on screen.
+    expect(new URLSearchParams(location.search).get("statement")).toBe("2026-11-21");
     expect(await body(sent(payKey))).toMatchObject({
       accountId: "a",
       amount: reais(98_000),

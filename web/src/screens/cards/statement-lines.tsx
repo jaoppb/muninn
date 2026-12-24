@@ -3,7 +3,6 @@ import type { ComponentChildren, VNode } from "preact";
 import { Icon } from "../../components/atoms/icon.tsx";
 import { ItemIcon } from "../../components/atoms/item-icon.tsx";
 import { ActionMenu } from "../../components/organisms/action-menu.tsx";
-import { card as frame } from "../../components/shared/classes.ts";
 import type { Action } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
@@ -28,7 +27,7 @@ function Row({ mark, name, note, amount, actions }: RowProps): VNode {
     <li class="flex items-center gap-3 border-border-default border-b px-4 py-3 last:border-b-0">
       {mark}
       <div class="flex min-w-0 flex-1 flex-col">
-        <span class="truncate text-body-strong text-text-primary">{name}</span>
+        <span class="break-words text-body-strong text-text-primary">{name}</span>
         <span class="text-label text-text-secondary">{note}</span>
       </div>
       <span class="whitespace-nowrap text-amount tabular-nums text-text-primary">
@@ -52,7 +51,7 @@ function Section({ title, children }: { title: string; children: ComponentChildr
   );
 }
 
-const list = `${frame} flex flex-col overflow-clip bg-bg-surface p-0`;
+const list = "flex flex-col overflow-clip rounded-lg border border-border-default bg-bg-surface";
 
 const tile = (child: ComponentChildren): VNode => (
   <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-bg-subtle text-text-primary">

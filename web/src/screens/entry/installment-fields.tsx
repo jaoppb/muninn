@@ -7,7 +7,7 @@ import { formatMoney, type Money } from "../../i18n/money.ts";
 import type { Card } from "../cards/requests.ts";
 import { statementDues } from "./statement-days.ts";
 import type { EntryForm } from "./use-entry-form.ts";
-import { fixed } from "./waiting.ts";
+import { billed, fixed } from "./waiting.ts";
 
 const most = 24;
 const counts = Array.from({ length: most }, (_, index) => index + 1);
@@ -59,7 +59,9 @@ function Installments({ state }: { state: EntryForm }): VNode {
     value: String(count),
     label: count === 1 ? t("entry.one_payment") : t("entry.installment_count", { count }),
   }));
-  const previewed = card !== undefined && date !== undefined && minorUnits >= installments;
+  // Nothing changes once a statement of it has closed: there is nothing to preview.
+  const open = card !== undefined && date !== undefined && !billed(state);
+  const previewed = open && minorUnits >= installments;
   return (
     <>
       <Select

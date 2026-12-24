@@ -116,7 +116,7 @@ function Readings({ section, reading, onChange, heading }: Props): VNode {
   const shown = reading === "left" ? section.leftAccounts : section;
   return (
     <>
-      <div class="w-fit">
+      <div class="w-84 max-w-full">
         <SegmentedToggle
           label={t("month.reading")}
           hideLabel={true}

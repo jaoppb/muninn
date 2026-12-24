@@ -63,6 +63,8 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
   const { statement, statements } = found;
   const owing = statement.status === "closed" || statement.status === "partly_paid";
   const changed = (): void => {
+    // Paid off, it would no longer be the first one to show: stay on it.
+    onShow(statement.closingDate);
     onStale();
     onChanged();
   };

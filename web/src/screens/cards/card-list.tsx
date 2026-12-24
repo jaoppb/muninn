@@ -16,14 +16,14 @@ interface Props {
   onChoose: (card: Card) => void;
 }
 
-// Of a card behind, only the top shows. `order-last` paints the chosen one over them without
-// moving it in the document, so the focus stays on it.
+// Of a card behind, only the top shows. The chosen one is drawn last and over them without
+// moving in the document, so the focus stays on it.
 function Stack({ cards, banks, chosen, onChoose }: Props): VNode {
   const { t } = useI18n();
   return (
     <ul aria-label={t("cards.list")} class="flex flex-col">
       {cards.map((card) => (
-        <li key={card.id} class={card.id === chosen ? "order-last" : "-mb-37.5"}>
+        <li key={card.id} class={card.id === chosen ? "relative z-10 order-last" : "-mb-37.5"}>
           <button
             type="button"
             aria-pressed={card.id === chosen}

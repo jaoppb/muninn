@@ -2,6 +2,7 @@
 import type { ComponentChildren, VNode } from "preact";
 import { Button } from "../../components/atoms/button.tsx";
 import { IconButton } from "../../components/atoms/icon-button.tsx";
+import { focusRing } from "../../components/shared/classes.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { addDays, formatDayMonth, today } from "../../i18n/date.ts";
 import { formatMoney } from "../../i18n/money.ts";
@@ -64,9 +65,13 @@ function Dates({ statement, onChangeDue }: { statement: Statement; onChangeDue: 
       <span class="text-body text-text-secondary">
         {`${closing()} · ${t("statement.due_on", { date: formatDayMonth(dueDate, locale) })}`}
       </span>
-      <Button variant="ghost" onClick={onChangeDue}>
+      <button
+        type="button"
+        class={`cursor-pointer rounded-sm py-1 text-body-strong text-accent-text ${focusRing}`}
+        onClick={onChangeDue}
+      >
         {t("statement.change_due")}
-      </Button>
+      </button>
     </p>
   );
 }
@@ -131,7 +136,7 @@ function Header(props: {
     <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <div>{switcher}</div>
       {onPay === undefined ? null : (
-        <div class="order-last flex flex-col md:order-none">
+        <div class="order-last flex flex-col md:order-none md:items-end md:justify-self-end">
           <Button onClick={onPay}>{t("statement.pay")}</Button>
         </div>
       )}
