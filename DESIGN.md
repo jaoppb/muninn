@@ -347,6 +347,8 @@ Primary, secondary, ghost and danger, 40px high. Try again is always primary, in
 
 Menus, the calendar and the lists lie over the page or dialog, whole: they never change its height or its scrolling and are never cut off by it. A popup opens below its button, or above when only there does it fit; when neither fits, a list shrinks and scrolls, and the calendar and menus move inside the window. It follows its button on scroll and closes once the button is out of sight. Below 768px the calendar, the row menu (`Action menu` `Layout=Sheet`, `215:2614`) and the open list of an icon select (`212:123607`, `215:122981`) or of a multiple choice (`51:2609`) are bottom sheets, over a dialog's own sheet when opened from one. The search lists of places, sources and tags stay by their input. Each sheet has the header of a dialog sheet, a title (the row's name or the field's label) and a 44px close button, and targets at least 44px high; Escape and a press outside close it too.
 
+A list option under the pointer takes `bg-subtle` with no outline; a touch leaves none. The one the arrow keys reached keeps `accent-subtle` with the `accent-graphic` outline, under the pointer too, and stays in view in a list that scrolls. The chosen option of a method or account list ends with a check. The chevron of a search field (bank, place, source, tag) opens and closes its list and keeps the typed text.
+
 ### Chips
 
 Tag chips are 24px pills with a 14px glyph before the name (`tag` when none is chosen): default, removable and selected. A tinted chip takes the tint fill and foreground, a brand logo in it keeping its own colours; a selected chip stays `accent-subtle` with `accent-text`.
