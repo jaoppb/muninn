@@ -23,8 +23,7 @@ fn generated() -> Outcome<Value> {
 fn schemas(document: &Value) -> BTreeMap<&str, &Value> {
     let all = document["components"]["schemas"].as_object();
     let each = all.into_iter().flatten();
-    each.map(|(name, schema)| (name.as_str(), schema))
-        .collect()
+    each.map(|(name, schema)| (name.as_str(), schema)).collect()
 }
 
 /// Every value inside `value`, itself included.
@@ -93,8 +92,15 @@ fn every_union_is_discriminated_by_type() {
         assert_eq!(value["discriminator"]["propertyName"], "type", "{value}");
         let mapped = value["discriminator"]["mapping"].as_object().unwrap();
         let mapped: BTreeSet<_> = mapped.values().filter_map(Value::as_str).collect();
-        let listed: BTreeSet<_> = variants.iter().filter_map(|one| one["$ref"].as_str()).collect();
-        assert_eq!(listed.len(), variants.len(), "a variant is not named: {value}");
+        let listed: BTreeSet<_> = variants
+            .iter()
+            .filter_map(|one| one["$ref"].as_str())
+            .collect();
+        assert_eq!(
+            listed.len(),
+            variants.len(),
+            "a variant is not named: {value}"
+        );
         assert_eq!(mapped, listed, "{value}");
     }
 }
@@ -119,8 +125,8 @@ fn an_answer_holds_every_field_of_its_shape() {
 
 /// The bodies whose one field is the icon or the color they set.
 fn may_hold_a_look(name: &str) -> bool {
-    let setting = name.starts_with("Change")
-        && (name.ends_with("IconBody") || name.ends_with("ColorBody"));
+    let setting =
+        name.starts_with("Change") && (name.ends_with("IconBody") || name.ends_with("ColorBody"));
     setting || name.starts_with("Look")
 }
 
@@ -132,9 +138,15 @@ fn a_look_and_a_state_have_one_name() {
             .into_iter()
             .filter_map(|value| value.get("properties")?.as_object());
         for property in properties.flat_map(serde_json::Map::keys) {
-            assert!(!["voided", "kind"].contains(&property.as_str()), "{name}.{property}");
+            assert!(
+                !["voided", "kind"].contains(&property.as_str()),
+                "{name}.{property}"
+            );
             let look = ["icon", "color"].contains(&property.as_str());
-            assert!(!look || may_hold_a_look(name), "{name}.{property} is outside look");
+            assert!(
+                !look || may_hold_a_look(name),
+                "{name}.{property} is outside look"
+            );
         }
     }
 }

@@ -1176,23 +1176,10 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @description The bank an account is held at. */
-        AccountBankResource: components["schemas"]["LookResource"] & {
+        AccountBankResource: {
             archivedAt: components["schemas"]["Timestamp"] | null;
-            id: string;
-            name: string;
-        };
-        /** @description The new user's id, sign-in name and password. */
-        AccountBody: {
-            /** @description The sign-in name. */
-            email: string;
-            /** @description A UUID v7 the client chose. */
-            id: string;
-            /** @description 12 to 128 characters, different from the email. */
-            password: string;
-        };
-        /** @description Which account it is. */
-        AccountLabels: components["schemas"]["LookResource"] & {
-            bank: components["schemas"]["AccountBankResource"];
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
             id: string;
             name: string;
         };
@@ -1203,41 +1190,76 @@ export interface components {
             next: string | null;
         };
         /** @description A bank account. */
-        AccountResource: components["schemas"]["AccountLabels"] & components["schemas"]["AccountStanding"] & {
+        AccountResource: {
+            archivedAt: components["schemas"]["Timestamp"] | null;
             /** @description The opening balance and every entry from the opening date on. */
             balance: components["schemas"]["MoneyAmount"];
+            bank: components["schemas"]["AccountBankResource"];
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
+            name: string;
             opening: components["schemas"]["OpeningBalance"];
-        };
-        /** @description Where the account stands. */
-        AccountStanding: {
-            archivedAt: components["schemas"]["Timestamp"] | null;
             /** Format: int64 */
             version: number;
         };
         /** @description The new values of an expense. They replace all the old ones. */
-        AmendExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"];
-        /** @description The new values of an income. They replace all the old ones. */
-        AmendIncomeBody: components["schemas"]["PostingInput"] & components["schemas"]["IncomeDescriptionInput"];
-        /** @description The new values of a refund. They replace all the old ones. */
-        AmendRefundBody: components["schemas"]["ValuesInput"];
-        /** @description The new values of a transfer. They replace all the old ones. */
-        AmendTransferBody: components["schemas"]["MovementInput"] & components["schemas"]["AnnotationInput"];
-        /** @description What explains it, as answered. */
-        AnnotationFields: {
-            note: string | null;
-            tagIds: string[];
-        };
-        /** @description What explains a transfer, as sent. */
-        AnnotationInput: {
+        AmendExpenseBody: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            method?: components["schemas"]["PaymentMethodInput"] | null;
             /** @description Up to 500 characters; absent for none. */
             note?: string | null;
+            /** @description The bank account or credit card that paid. */
+            paidFrom: components["schemas"]["PaidFromInput"];
+            /** @description Where it was made. */
+            placeId: string;
             /** @description Up to 20 tags; absent for none. */
             tagIds?: string[] | null;
+            /** @description Above zero, in the currency of the account or card. */
+            value: components["schemas"]["MoneyInput"];
         };
-        /** @description Which bank it is. */
-        BankIdentity: components["schemas"]["LookResource"] & {
-            id: string;
-            name: string;
+        /** @description The new values of an income. They replace all the old ones. */
+        AmendIncomeBody: {
+            /** @description The bank account that paid or received. */
+            accountId: string;
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            /** @description How it was paid. */
+            method: components["schemas"]["PaymentMethodInput"];
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            /** @description Who paid it. */
+            sourceId: string;
+            /** @description Up to 20 tags; absent for none. */
+            tagIds?: string[] | null;
+            /** @description Above zero, in the currency of the account. */
+            value: components["schemas"]["MoneyInput"];
+        };
+        /** @description The new values of a refund. They replace all the old ones. */
+        AmendRefundBody: {
+            /** @description `YYYY-MM-DD`, on or after the purchase. */
+            date: string;
+            installmentRefund?: components["schemas"]["InstallmentRefundKey"] | null;
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            /** @description Above zero, in the currency of the purchase. */
+            value: components["schemas"]["MoneyInput"];
+        };
+        /** @description The new values of a transfer. They replace all the old ones. */
+        AmendTransferBody: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            /** @description The account it enters, another one. */
+            destinationAccountId: string;
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            /** @description The account the money leaves. */
+            sourceAccountId: string;
+            /** @description Up to 20 tags; absent for none. */
+            tagIds?: string[] | null;
+            /** @description Above zero, in the currency of both accounts. */
+            value: components["schemas"]["MoneyInput"];
         };
         /** @description A page of banks, A to Z. */
         BankList: {
@@ -1245,37 +1267,27 @@ export interface components {
             /** @description The `cursor` of the next page, `null` on the last one. */
             next: string | null;
         };
-        /** @description What a bank has from the catalogue of the known ones. */
-        BankOrigin: {
+        /** @description A bank. */
+        BankResource: {
+            archivedAt: components["schemas"]["Timestamp"] | null;
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
             /** @description The key of the known bank it was made from, `null` for one the person typed. */
             known: string | null;
+            name: string;
             /** @description The card products it issues, empty for a bank the person typed. */
             products: components["schemas"]["CardProductResource"][];
-        };
-        /** @description A bank. */
-        BankResource: components["schemas"]["BankIdentity"] & components["schemas"]["BankOrigin"] & components["schemas"]["BankStanding"];
-        /** @description Where the bank stands. */
-        BankStanding: {
-            archivedAt: components["schemas"]["Timestamp"] | null;
             /** Format: int64 */
             version: number;
         };
         /** @description The bank of a card, as it is now. */
-        CardBankResource: components["schemas"]["LookResource"] & {
+        CardBankResource: {
             archivedAt: components["schemas"]["Timestamp"] | null;
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
             id: string;
             name: string;
-        };
-        /** @description Which card it is. */
-        CardIdentity: components["schemas"]["LookResource"] & components["schemas"]["CardIssue"] & {
-            id: string;
-            name: string;
-        };
-        /** @description Where the card is from. */
-        CardIssue: {
-            bank: components["schemas"]["CardBankResource"];
-            lastFour: string | null;
-            product: components["schemas"]["CardProductOfCard"] | null;
         };
         /** @description A page of cards, newest first. */
         CardList: {
@@ -1297,25 +1309,26 @@ export interface components {
             name: string;
         };
         /** @description A credit card. */
-        CardResource: components["schemas"]["CardIdentity"] & components["schemas"]["CardTerms"] & components["schemas"]["CardStanding"] & {
+        CardResource: {
+            archivedAt: components["schemas"]["Timestamp"] | null;
             /** @description The limit less every purchase on the card; below zero when they exceed it. */
             availableLimit: components["schemas"]["MoneyAmount"];
-        };
-        /** @description Where the card stands. */
-        CardStanding: {
-            archivedAt: components["schemas"]["Timestamp"] | null;
-            /** Format: int64 */
-            version: number;
-        };
-        /** @description The limit and the statement days. */
-        CardTerms: {
+            bank: components["schemas"]["CardBankResource"];
             /** Format: int32 */
             closingDay: number;
+            color: components["schemas"]["Color"] | null;
             /** Format: int32 */
             dueDay: number;
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
             /** @description What a refund of an installment purchase does unless the refund says. */
             installmentRefund: components["schemas"]["InstallmentRefundKey"];
+            lastFour: string | null;
             limit: components["schemas"]["MoneyAmount"];
+            name: string;
+            product: components["schemas"]["CardProductOfCard"] | null;
+            /** Format: int64 */
+            version: number;
         };
         /** @description The color to tint an account with, `null` for none. The field has to be there. */
         ChangeAccountColorBody: {
@@ -1353,30 +1366,6 @@ export interface components {
         /** @description The icon to draw an item with, `null` for none. The field has to be there. */
         ChangeIconBody: {
             icon: components["schemas"]["Icon"] | null;
-        };
-        /** @description What moves money on an expense. */
-        ChargeFields: components["schemas"]["Charged"] & {
-            /** @description `YYYY-MM-DD`. */
-            date: string;
-            id: string;
-            value: components["schemas"]["MoneyAmount"];
-        };
-        /** @description What moves money on an expense, as sent. */
-        ChargeInput: {
-            /** @description `YYYY-MM-DD`. */
-            date: string;
-            /** @description The bank account or credit card that paid. */
-            paidFrom: components["schemas"]["PaidFromInput"];
-            /** @description Above zero, in the currency of the account or card. */
-            value: components["schemas"]["MoneyInput"];
-        };
-        /** @description What paid and the statement it is on. */
-        Charged: {
-            paidFrom: components["schemas"]["PaidFromBody"];
-            /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
-            statementClosingDate: string | null;
-            /** @description `YYYY-MM`, the month that statement is called by, `null` as its closing date is. */
-            statementMonth: string | null;
         };
         /**
          * @description A preset color.
@@ -1424,41 +1413,15 @@ export interface components {
             /** @description 1 to 50 characters, unique ignoring case, accents and extra spaces. */
             name: string;
         };
-        /** @description What a currency adds up to, every entry once. */
-        CurrencyTotals: {
-            /** @description An ISO 4217 code. */
-            currency: string;
-            expenses: components["schemas"]["MoneyAmount"];
-            income: components["schemas"]["MoneyAmount"];
-            /** @description Income less expenses. */
-            net: components["schemas"]["MoneyAmount"];
-        };
-        /** @description What explains it. */
-        DescriptionFields: {
-            method: components["schemas"]["PaymentMethodBody"] | null;
-            note: string | null;
-            placeId: string;
-            tagIds: string[];
-        };
-        /** @description What explains an expense, as sent. */
-        DescriptionInput: {
-            method?: components["schemas"]["PaymentMethodInput"] | null;
-            /** @description Up to 500 characters; absent for none. */
-            note?: string | null;
-            /** @description Where it was made. */
-            placeId: string;
-            /** @description Up to 20 tags; absent for none. */
-            tagIds?: string[] | null;
-        };
         /** @description The due date one statement should have. */
         DueDateBody: {
             /** @description `YYYY-MM-DD`, not before the closing date. Used as sent. */
             dueDate: string;
         };
         /** @description Every editable value of a card. */
-        EditCardBody: components["schemas"]["LabelsInput"] & components["schemas"]["EditTerms"];
-        /** @description The limit and days a card should have. */
-        EditTerms: {
+        EditCardBody: {
+            /** @description One of the person's banks. */
+            bankId: string;
             /**
              * Format: int64
              * @description 1 to 31. The last day of a month that lacks it.
@@ -1469,8 +1432,14 @@ export interface components {
              * @description 1 to 31. The last day of a month that lacks it.
              */
             dueDay: number;
+            /** @description The last 4 digits of the card's number. The number itself is never taken. */
+            lastFour?: string | null;
             /** @description Above zero, in the card's currency. */
             limit: components["schemas"]["MoneyAmount"];
+            /** @description 1 to 100 characters, not holding a card number. */
+            name: string;
+            /** @description The key of a card product of that bank. */
+            product?: string | null;
         };
         /** @description A page of entries, newest date first. */
         EntryList: {
@@ -1479,13 +1448,45 @@ export interface components {
             next: string | null;
         };
         /** @description An expense or an income, as `kind` says. */
-        EntryResource: (components["schemas"]["ExpenseResource"] & {
+        EntryResource: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            id: string;
             /** @enum {string} */
             kind: "expense";
-        }) | (components["schemas"]["IncomeResource"] & {
+            method: components["schemas"]["PaymentMethodBody"] | null;
+            note: string | null;
+            paidFrom: components["schemas"]["PaidFromBody"];
+            placeId: string;
+            refundable: components["schemas"]["MoneyAmount"] | null;
+            refunded: components["schemas"]["MoneyAmount"] | null;
+            /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
+            statementClosingDate: string | null;
+            /** @description `YYYY-MM`, the month that statement is called by, `null` as its closing date is. */
+            statementMonth: string | null;
+            tagIds: string[];
+            value: components["schemas"]["MoneyAmount"];
+            /** Format: int64 */
+            version: number;
+            /** @description A voided entry keeps its values and counts nowhere. */
+            voided: boolean;
+        } | {
+            accountId: string;
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            id: string;
             /** @enum {string} */
             kind: "income";
-        });
+            method: components["schemas"]["PaymentMethodBody"] | null;
+            note: string | null;
+            sourceId: string;
+            tagIds: string[];
+            value: components["schemas"]["MoneyAmount"];
+            /** Format: int64 */
+            version: number;
+            /** @description A voided entry keeps its values and counts nowhere. */
+            voided: boolean;
+        };
         /** @description The body of every failed request. */
         ErrorBody: {
             /** @description Why the request failed. */
@@ -1498,7 +1499,27 @@ export interface components {
         /** @description The machine-readable reason of a failed request. */
         ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_date_outside_statement" | "carry_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four" | "unknown_expense" | "expense_voided" | "not_a_card_purchase" | "expense_refunded" | "refund_before_purchase" | "refund_exceeds_purchase" | "refund_voided";
         /** @description An expense. */
-        ExpenseResource: components["schemas"]["ChargeFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"] & components["schemas"]["RefundBalanceFields"];
+        ExpenseResource: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            id: string;
+            method: components["schemas"]["PaymentMethodBody"] | null;
+            note: string | null;
+            paidFrom: components["schemas"]["PaidFromBody"];
+            placeId: string;
+            refundable: components["schemas"]["MoneyAmount"] | null;
+            refunded: components["schemas"]["MoneyAmount"] | null;
+            /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
+            statementClosingDate: string | null;
+            /** @description `YYYY-MM`, the month that statement is called by, `null` as its closing date is. */
+            statementMonth: string | null;
+            tagIds: string[];
+            value: components["schemas"]["MoneyAmount"];
+            /** Format: int64 */
+            version: number;
+            /** @description A voided entry keeps its values and counts nowhere. */
+            voided: boolean;
+        };
         /** @description The answer of a passing health check. */
         Health: {
             status: string;
@@ -1508,26 +1529,22 @@ export interface components {
          * @enum {string}
          */
         Icon: "bank" | "wallet" | "savings" | "cash" | "coins" | "payer" | "dollar" | "card" | "vault" | "investment" | "chart" | "receipt" | "percent" | "crypto" | "exchange" | "store" | "supermarket" | "shopping" | "restaurant" | "cafe" | "bakery" | "fast-food" | "bar" | "fuel" | "car" | "bus" | "train" | "plane" | "home" | "hospital" | "pharmacy" | "gym" | "school" | "hotel" | "person" | "people" | "child" | "family" | "work" | "company" | "industry" | "partner" | "care" | "government" | "tag" | "heart" | "star" | "gift" | "book" | "games" | "music" | "movies" | "tv" | "phone" | "internet" | "energy" | "water" | "gas" | "repairs" | "clothing" | "pet" | "travel" | "recurring" | "brand-banco-do-brasil" | "brand-banco-pan" | "brand-banrisul" | "brand-bradesco" | "brand-btg-pactual" | "brand-c6" | "brand-caixa" | "brand-flash" | "brand-icloud" | "brand-inter" | "brand-itau" | "brand-mercado-pago" | "brand-neon" | "brand-netflix" | "brand-nubank" | "brand-pagbank" | "brand-picpay" | "brand-safra" | "brand-santander" | "brand-sicoob" | "brand-sicredi" | "brand-spotify" | "brand-wise" | "brand-xp";
-        /** @description What explains it. */
-        IncomeDescriptionFields: {
+        /** @description An income. */
+        IncomeResource: {
+            accountId: string;
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            id: string;
             method: components["schemas"]["PaymentMethodBody"] | null;
             note: string | null;
             sourceId: string;
             tagIds: string[];
+            value: components["schemas"]["MoneyAmount"];
+            /** Format: int64 */
+            version: number;
+            /** @description A voided entry keeps its values and counts nowhere. */
+            voided: boolean;
         };
-        /** @description What explains an income, as sent. */
-        IncomeDescriptionInput: {
-            /** @description How it was paid. */
-            method: components["schemas"]["PaymentMethodInput"];
-            /** @description Up to 500 characters; absent for none. */
-            note?: string | null;
-            /** @description Who paid it. */
-            sourceId: string;
-            /** @description Up to 20 tags; absent for none. */
-            tagIds?: string[] | null;
-        };
-        /** @description An income. */
-        IncomeResource: components["schemas"]["PostingFields"] & components["schemas"]["IncomeDescriptionFields"] & components["schemas"]["StandingFields"];
         /**
          * @description What a refund does to the installments that are not on closed statements.
          *
@@ -1549,34 +1566,11 @@ export interface components {
              */
             of: number;
         };
-        /** @description What a card is called and where it is from, as sent. */
-        LabelsInput: {
-            /** @description One of the person's banks. */
-            bankId: string;
-            /** @description The last 4 digits of the card's number. The number itself is never taken. */
-            lastFour?: string | null;
-            /** @description 1 to 100 characters, not holding a card number. */
-            name: string;
-            /** @description The key of a card product of that bank. */
-            product?: string | null;
-        };
-        /** @description What a statement is made of. */
-        Lines: components["schemas"]["Received"] & {
-            payments: components["schemas"]["PaymentResource"][];
-            /** @description The installments billed; one wholly cancelled by a refund is not listed. */
-            purchases: components["schemas"]["PurchaseResource"][];
-            refunds: components["schemas"]["RefundLineResource"][];
-        };
         /**
          * @description The person's language.
          * @enum {string}
          */
         LocaleTag: "en" | "pt-BR";
-        /** @description How a record looks. */
-        LookResource: {
-            color: components["schemas"]["Color"] | null;
-            icon: components["schemas"]["Icon"] | null;
-        };
         /** @description An exact amount. */
         MoneyAmount: {
             /** @description An ISO 4217 code. */
@@ -1598,69 +1592,96 @@ export interface components {
             minorUnits: number;
         };
         /** @description One bank account in the month. */
-        MonthAccount: components["schemas"]["MonthLabel"] & components["schemas"]["MonthTotals"] & components["schemas"]["MonthBalances"];
-        /** @description The balances around a month. */
-        MonthBalances: {
+        MonthAccount: {
+            archivedAt: components["schemas"]["Timestamp"] | null;
+            color: components["schemas"]["Color"] | null;
             end: components["schemas"]["MoneyAmount"] | null;
+            expenses: components["schemas"]["MoneyAmount"];
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
+            income: components["schemas"]["MoneyAmount"];
+            /** @description Its current name. */
+            name: string;
             start: components["schemas"]["MoneyAmount"] | null;
         };
-        /** @description The same entries by tag. */
-        MonthByTag: {
-            /** @description The tags with entries in the month, newest first. */
-            tags: components["schemas"]["MonthTag"][];
-            /** @description Some entry has several tags and counts in each, so the tags add up to more than the month. */
-            tagsOverlap: boolean;
-            /** @description The entries without a tag. */
-            untagged: components["schemas"]["MonthTotals"];
-        };
         /** @description What went to one card. */
-        MonthCard: components["schemas"]["MonthLabel"] & {
+        MonthCard: {
             amount: components["schemas"]["MoneyAmount"];
+            archivedAt: components["schemas"]["Timestamp"] | null;
             bank: components["schemas"]["MonthLabel"];
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
+            /** @description Its current name. */
+            name: string;
         };
         /** @description The month in one currency. */
-        MonthCurrency: components["schemas"]["CurrencyTotals"] & components["schemas"]["MonthByTag"] & {
+        MonthCurrency: {
             /** @description Newest first. */
             accounts: components["schemas"]["MonthAccount"][];
-            cardDue: components["schemas"]["MonthDue"];
-        } & components["schemas"]["MonthDetail"];
-        /** @description The blocks of one currency. */
-        MonthDetail: components["schemas"]["MonthListed"] & {
             /** @description What was spent by card, purchases by their date and carried interest; the largest first. */
             byCard: components["schemas"]["MonthCard"][];
             /** @description What was spent by method, the largest first. */
             byMethod: components["schemas"]["MonthMethodAmount"][];
+            cardDue: components["schemas"]["MonthDue"];
+            /** @description An ISO 4217 code. */
+            currency: string;
+            expenses: components["schemas"]["MoneyAmount"];
+            income: components["schemas"]["MoneyAmount"];
             leftAccounts: components["schemas"]["MonthLeft"];
+            /** @description Income less expenses. */
+            net: components["schemas"]["MoneyAmount"];
+            /** @description The statements due in the month, soonest first. */
+            statementsDue: components["schemas"]["MonthStatement"][];
+            /** @description The tags with entries in the month, newest first. */
+            tags: components["schemas"]["MonthTag"][];
+            /** @description Some entry has several tags and counts in each, so the tags add up to more than the month. */
+            tagsOverlap: boolean;
+            /** @description Newest first. */
+            transfers: components["schemas"]["MonthTransfer"][];
+            /** @description The entries without a tag. */
+            untagged: components["schemas"]["MonthTotals"];
         };
         /**
          * @description The card installments on statements due in the month, those of earlier purchases included,
          *     without carried amounts or interest. It is in no other total and moves no balance.
          */
-        MonthDue: components["schemas"]["MonthDueByTag"] & {
+        MonthDue: {
             /** @description Newest card first. */
             cards: components["schemas"]["MonthDueCard"][];
-            total: components["schemas"]["MoneyAmount"];
-        };
-        /** @description The same installments by tag. */
-        MonthDueByTag: {
             /** @description Newest tag first. */
             tags: components["schemas"]["MonthDueTag"][];
             /** @description Some purchase has several tags and counts in each. */
             tagsOverlap: boolean;
+            total: components["schemas"]["MoneyAmount"];
             untagged: components["schemas"]["MoneyAmount"];
         };
         /** @description What one card charges on statements due in the month. */
-        MonthDueCard: components["schemas"]["MonthLabel"] & {
+        MonthDueCard: {
             amount: components["schemas"]["MoneyAmount"];
+            archivedAt: components["schemas"]["Timestamp"] | null;
             bank: components["schemas"]["MonthLabel"];
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
+            /** @description Its current name. */
+            name: string;
         };
         /** @description What the purchases with one tag charge on statements due in the month. */
-        MonthDueTag: components["schemas"]["MonthLabel"] & {
+        MonthDueTag: {
             amount: components["schemas"]["MoneyAmount"];
+            archivedAt: components["schemas"]["Timestamp"] | null;
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
+            /** @description Its current name. */
+            name: string;
         };
         /** @description A tag, an account, a card or a bank. */
-        MonthLabel: components["schemas"]["LookResource"] & {
+        MonthLabel: {
             archivedAt: components["schemas"]["Timestamp"] | null;
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
             id: string;
             /** @description Its current name. */
             name: string;
@@ -1669,27 +1690,17 @@ export interface components {
          * @description What left the bank accounts in the month: the expenses paid from them by their date, and the
          *     statement payments by the payment date.
          */
-        MonthLeft: components["schemas"]["MonthLeftBy"] & components["schemas"]["MonthLeftByTag"] & {
-            total: components["schemas"]["MoneyAmount"];
-        };
-        MonthLeftBy: {
+        MonthLeft: {
             /** @description The statement payments by card, the largest first. */
             byCard: components["schemas"]["MonthCard"][];
             /** @description All of it by method, statement payments as `credit_card`; the largest first. */
             byMethod: components["schemas"]["MonthMethodAmount"][];
-        };
-        MonthLeftByTag: {
             /** @description All of it by tag, a payment divided over what its statement holds; newest tag first. */
             tags: components["schemas"]["MonthTagAmount"][];
             /** @description Some part has several tags and counts in each. */
             tagsOverlap: boolean;
+            total: components["schemas"]["MoneyAmount"];
             untagged: components["schemas"]["MoneyAmount"];
-        };
-        MonthListed: {
-            /** @description The statements due in the month, soonest first. */
-            statementsDue: components["schemas"]["MonthStatement"][];
-            /** @description Newest first. */
-            transfers: components["schemas"]["MonthTransfer"][];
         };
         /**
          * @description How money was paid.
@@ -1708,29 +1719,22 @@ export interface components {
             month: string;
         };
         /** @description A statement that falls due in the month. */
-        MonthStatement: components["schemas"]["MonthStatementCard"] & components["schemas"]["MonthStatementDates"] & components["schemas"]["MonthStatementOwed"] & {
-            status: components["schemas"]["MonthStatementStatus"];
-        };
-        MonthStatementCard: components["schemas"]["MonthStatementName"] & {
+        MonthStatement: {
+            archivedAt: components["schemas"]["Timestamp"] | null;
             bank: components["schemas"]["MonthLabel"];
             cardId: string;
-        };
-        MonthStatementDates: {
             /** @description `YYYY-MM-DD`, which identifies the statement. */
             closingDate: string;
+            color: components["schemas"]["Color"] | null;
             /** @description `YYYY-MM-DD`, in the month asked. */
             dueDate: string;
+            icon: components["schemas"]["Icon"] | null;
             /** @description `YYYY-MM`, the month the statement is called by. */
             month: string;
-        };
-        /** @description The current name, icon and color of the card, and when it was archived. */
-        MonthStatementName: components["schemas"]["LookResource"] & {
-            archivedAt: components["schemas"]["Timestamp"] | null;
             name: string;
-        };
-        MonthStatementOwed: {
             /** @description What is still to pay or carry. */
             outstanding: components["schemas"]["MoneyAmount"];
+            status: components["schemas"]["MonthStatementStatus"];
             total: components["schemas"]["MoneyAmount"];
         };
         /**
@@ -1739,10 +1743,25 @@ export interface components {
          */
         MonthStatementStatus: "open" | "closed" | "partly_paid" | "paid";
         /** @description The entries with one tag. */
-        MonthTag: components["schemas"]["MonthLabel"] & components["schemas"]["MonthTotals"];
+        MonthTag: {
+            archivedAt: components["schemas"]["Timestamp"] | null;
+            color: components["schemas"]["Color"] | null;
+            expenses: components["schemas"]["MoneyAmount"];
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
+            income: components["schemas"]["MoneyAmount"];
+            /** @description Its current name. */
+            name: string;
+        };
         /** @description What counted in one tag. */
-        MonthTagAmount: components["schemas"]["MonthLabel"] & {
+        MonthTagAmount: {
             amount: components["schemas"]["MoneyAmount"];
+            archivedAt: components["schemas"]["Timestamp"] | null;
+            color: components["schemas"]["Color"] | null;
+            icon: components["schemas"]["Icon"] | null;
+            id: string;
+            /** @description Its current name. */
+            name: string;
         };
         /** @description Income and expenses. */
         MonthTotals: {
@@ -1750,33 +1769,12 @@ export interface components {
             income: components["schemas"]["MoneyAmount"];
         };
         /** @description A transfer of the month. It is never income or expense. */
-        MonthTransfer: components["schemas"]["MonthTransferEnds"] & {
+        MonthTransfer: {
             amount: components["schemas"]["MoneyAmount"];
             date: string;
-            id: string;
-        };
-        MonthTransferEnds: {
             from: components["schemas"]["MonthLabel"];
+            id: string;
             to: components["schemas"]["MonthLabel"];
-        };
-        /** @description What moved, as answered. */
-        MovementFields: {
-            /** @description `YYYY-MM-DD`. */
-            date: string;
-            destinationAccountId: string;
-            sourceAccountId: string;
-            value: components["schemas"]["MoneyAmount"];
-        };
-        /** @description The accounts, value and day of a transfer, as sent. */
-        MovementInput: {
-            /** @description `YYYY-MM-DD`. */
-            date: string;
-            /** @description The account it enters, another one. */
-            destinationAccountId: string;
-            /** @description The account the money leaves. */
-            sourceAccountId: string;
-            /** @description Above zero, in the currency of both accounts. */
-            value: components["schemas"]["MoneyInput"];
         };
         /** @description A new bank account. */
         OpenAccountBody: {
@@ -1805,11 +1803,16 @@ export interface components {
             date: string;
         };
         /** @description What paid an expense. */
-        PaidFromBody: {
+        PaidFromBody: components["schemas"]["PaidFromBodyAccount"] | components["schemas"]["PaidFromBodyCreditCard"];
+        PaidFromBodyAccount: {
             accountId: string;
-            /** @enum {string} */
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "account";
-        } | {
+        };
+        PaidFromBodyCreditCard: {
             /**
              * Format: int32
              * @description The installments that stayed after the rest were cancelled, `null` without that. The
@@ -1822,89 +1825,135 @@ export interface components {
              * @description The number of installments the purchase was made in.
              */
             installments: number;
-            /** @enum {string} */
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "credit_card";
         };
         /** @description What paid an expense, as sent. */
-        PaidFromInput: {
+        PaidFromInput: components["schemas"]["PaidFromInputAccount"] | components["schemas"]["PaidFromInputCreditCard"];
+        /** @description A bank account, whose balance the expense lowers. */
+        PaidFromInputAccount: {
             accountId: string;
-            /** @enum {string} */
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "account";
-        } | {
+        };
+        /** @description A credit card, whose limit the expense uses. No balance changes. */
+        PaidFromInputCreditCard: {
             cardId: string;
             /**
              * Format: int32
              * @description How many consecutive statements the purchase is split over, 1 to 24; 1 when absent.
              */
             installments?: number;
-            /** @enum {string} */
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "credit_card";
         };
-        /** @description What is paid and carried, in the card's currency. */
-        PaidInput: {
+        /** @description A payment of a statement. */
+        PayStatementBody: {
+            /** @description The bank account that pays. */
+            accountId: string;
             /** @description Above zero, at most what is outstanding. */
             amount: components["schemas"]["MoneyAmount"];
             carry?: components["schemas"]["MoneyAmount"] | null;
             /** @description The day it is paid, `YYYY-MM-DD`, not before the closing date. */
             date: string;
-        };
-        /** @description A payment of a statement. */
-        PayStatementBody: components["schemas"]["PayingInput"] & components["schemas"]["PaidInput"];
-        /** @description Which payment, from which account. */
-        PayingInput: {
-            /** @description The bank account that pays. */
-            accountId: string;
             /** @description A UUID v7 the client chose. */
             id: string;
         };
         /** @description How an entry was paid. */
-        PaymentMethodBody: {
-            /** @enum {string} */
-            type: "pix";
-        } | {
+        PaymentMethodBody: components["schemas"]["PaymentMethodBodyPix"] | components["schemas"]["PaymentMethodBodyBoleto"] | components["schemas"]["PaymentMethodBodyDebit"] | components["schemas"]["PaymentMethodBodyCash"] | components["schemas"]["PaymentMethodBodyTed"];
+        PaymentMethodBodyBoleto: {
             /** @description `YYYY-MM-DD`, `null` when not said. */
             dueDate: string | null;
-            /** @enum {string} */
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "boleto";
-        } | {
-            /** @enum {string} */
-            type: "debit";
-        } | {
-            /** @enum {string} */
+        };
+        PaymentMethodBodyCash: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "cash";
-        } | {
-            /** @enum {string} */
+        };
+        PaymentMethodBodyDebit: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "debit";
+        };
+        PaymentMethodBodyPix: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pix";
+        };
+        PaymentMethodBodyTed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "ted";
         };
         /** @description How an entry was paid, as sent. Only a boleto may hold a due date. */
-        PaymentMethodInput: {
-            /** @enum {string} */
-            type: "pix";
-        } | {
+        PaymentMethodInput: components["schemas"]["PaymentMethodInputPix"] | components["schemas"]["PaymentMethodInputBoleto"] | components["schemas"]["PaymentMethodInputDebit"] | components["schemas"]["PaymentMethodInputCash"] | components["schemas"]["PaymentMethodInputTed"];
+        PaymentMethodInputBoleto: {
             /** @description `YYYY-MM-DD`; absent for none. */
             dueDate?: string | null;
-            /** @enum {string} */
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "boleto";
-        } | {
-            /** @enum {string} */
-            type: "debit";
-        } | {
-            /** @enum {string} */
+        };
+        PaymentMethodInputCash: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "cash";
-        } | {
-            /** @enum {string} */
+        };
+        /** @description Expenses only. */
+        PaymentMethodInputDebit: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "debit";
+        };
+        PaymentMethodInputPix: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pix";
+        };
+        PaymentMethodInputTed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
             type: "ted";
         };
-        /** @description Which payment, and the account it left. */
-        PaymentName: {
-            accountId: string;
-            id: string;
-        };
         /** @description A payment of a statement. */
-        PaymentResource: components["schemas"]["PaymentName"] & {
+        PaymentResource: {
+            accountId: string;
             amount: components["schemas"]["MoneyAmount"];
             carried?: components["schemas"]["MoneyAmount"] | null;
             date: string;
+            id: string;
         };
         /** @description A page of places, newest first. */
         PlaceList: {
@@ -1922,94 +1971,43 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
-        /** @description What moves the balance. */
-        PostingFields: {
-            accountId: string;
-            /** @description `YYYY-MM-DD`. */
-            date: string;
-            id: string;
-            value: components["schemas"]["MoneyAmount"];
-        };
-        /** @description What moves the balance, as sent. */
-        PostingInput: {
-            /** @description The bank account that paid or received. */
-            accountId: string;
-            /** @description `YYYY-MM-DD`. */
-            date: string;
-            /** @description Above zero, in the currency of the account. */
-            value: components["schemas"]["MoneyInput"];
-        };
-        /** @description Where a purchase was made and what was said about it. */
-        PurchaseAbout: {
-            installment: components["schemas"]["InstallmentResource"];
-            note?: string | null;
-            placeId: string;
-            tagIds: string[];
-        };
         /** @description The installment of a purchase that is on a statement. */
-        PurchaseResource: components["schemas"]["PurchaseSums"] & components["schemas"]["PurchaseAbout"] & {
+        PurchaseResource: {
+            /** @description What this installment adds to the statement. */
+            amount: components["schemas"]["MoneyAmount"];
             /** @description The day of the purchase. */
             date: string;
             /** @description The expense. */
             id: string;
-        };
-        /** @description What a purchase line adds up to. */
-        PurchaseSums: {
-            /** @description What this installment adds to the statement. */
-            amount: components["schemas"]["MoneyAmount"];
+            installment: components["schemas"]["InstallmentResource"];
+            note?: string | null;
+            placeId: string;
             /** @description What a refund of the whole purchase would be accepted for now. */
             refundable: components["schemas"]["MoneyAmount"];
             /** @description The sum of the refunds of the whole purchase that count. */
             refunded: components["schemas"]["MoneyAmount"];
-        };
-        /** @description What a statement receives from the one before, and what the ones around it are called. */
-        Received: {
-            /** @description The line carried, zero without one. */
-            carried: components["schemas"]["MoneyAmount"];
-            /** @description The credit left over, zero without one. */
-            carriedCredit: components["schemas"]["MoneyAmount"];
-            /** @description `YYYY-MM`, the month of the statement after, which a rest is carried to. */
-            nextMonth: string;
-            /** @description `YYYY-MM`, the month of the statement before, which these come from. */
-            previousMonth: string;
-        };
-        /** @description What was refunded of a card purchase. */
-        RefundBalanceFields: {
-            refundable: components["schemas"]["MoneyAmount"] | null;
-            refunded: components["schemas"]["MoneyAmount"] | null;
-        };
-        /** @description What it says. */
-        RefundFields: {
-            /** @description `YYYY-MM-DD`. */
-            date: string;
-            installmentRefund: components["schemas"]["InstallmentRefundKey"];
-            note: string | null;
-            value: components["schemas"]["MoneyAmount"];
-        };
-        /** @description Which refund it is and of what. */
-        RefundIdentity: {
-            cardId: string;
-            expenseId: string;
-            id: string;
+            tagIds: string[];
         };
         /** @description What a refund of a purchase puts on a statement. */
-        RefundLineResource: components["schemas"]["RefundName"] & {
+        RefundLineResource: {
             /** @description The whole refund. */
             amount: components["schemas"]["MoneyAmount"];
             /** @description What it takes off this statement's total: the rest came off installments. */
             credit: components["schemas"]["MoneyAmount"];
             /** @description `YYYY-MM-DD`. */
             date: string;
-        };
-        /** @description Which refund, of which purchase. */
-        RefundName: {
             expenseId: string;
             id: string;
         };
         /** @description A refund of a card purchase. */
-        RefundResource: components["schemas"]["RefundIdentity"] & components["schemas"]["RefundFields"] & components["schemas"]["RefundStanding"];
-        /** @description Where it stands. */
-        RefundStanding: {
+        RefundResource: {
+            cardId: string;
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            expenseId: string;
+            id: string;
+            installmentRefund: components["schemas"]["InstallmentRefundKey"];
+            note: string | null;
             /**
              * @description The closing date of the statement it is on: that of its date, or of the day it was
              *     recorded when the former had closed by then.
@@ -2017,64 +2015,120 @@ export interface components {
             statementClosingDate: string;
             /** @description `YYYY-MM`, the month that statement is called by. */
             statementMonth: string;
+            value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
             /** @description A voided refund counts nowhere. */
             voided: boolean;
         };
         /** @description A new user. The JSON is flat; unknown fields are refused. */
-        RegisterBody: components["schemas"]["AccountBody"] & {
+        RegisterBody: {
+            /** @description The sign-in name. */
+            email: string;
+            /** @description A UUID v7 the client chose. */
+            id: string;
             /** @description The person's language. */
             locale: components["schemas"]["LocaleTag"];
+            /** @description 12 to 128 characters, different from the email. */
+            password: string;
             /** @description Needed only while no user exists. */
             setupToken?: string | null;
         };
         /** @description A new credit card. */
-        RegisterCardBody: components["schemas"]["RegisterHead"] & components["schemas"]["LabelsInput"] & components["schemas"]["RegisterTerms"];
-        /** @description A new expense. */
-        RegisterExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"] & {
-            /** @description A UUID v7 the client chose. */
-            id: string;
-        };
-        /** @description Which card a registration makes, and how it looks. */
-        RegisterHead: {
-            color?: components["schemas"]["Color"] | null;
-            icon?: components["schemas"]["Icon"] | null;
-            /** @description A UUID v7 the client chose. */
-            id: string;
-            installmentRefund?: components["schemas"]["InstallmentRefundKey"] | null;
-        };
-        /** @description A new income. */
-        RegisterIncomeBody: components["schemas"]["PostingInput"] & components["schemas"]["IncomeDescriptionInput"] & {
-            /** @description A UUID v7 the client chose. */
-            id: string;
-        };
-        /** @description A new refund of a card purchase. */
-        RegisterRefundBody: components["schemas"]["ValuesInput"] & {
-            /** @description The card purchase it refunds. */
-            expenseId: string;
-            /** @description A UUID v7 the client chose. */
-            id: string;
-        };
-        /** @description The limit and nominal statement days of a new card. */
-        RegisterTerms: {
+        RegisterCardBody: {
+            /** @description One of the person's banks. */
+            bankId: string;
             /**
              * Format: int64
              * @description 1 to 31. The last day of a month that lacks it.
              */
             closingDay: number;
+            color?: components["schemas"]["Color"] | null;
             /**
              * Format: int64
              * @description 1 to 31. The last day of a month that lacks it.
              */
             dueDay: number;
-            /** @description Above zero. */
-            limit: components["schemas"]["MoneyInput"];
-        };
-        /** @description A new transfer. */
-        RegisterTransferBody: components["schemas"]["MovementInput"] & components["schemas"]["AnnotationInput"] & {
+            icon?: components["schemas"]["Icon"] | null;
             /** @description A UUID v7 the client chose. */
             id: string;
+            installmentRefund?: components["schemas"]["InstallmentRefundKey"] | null;
+            /** @description The last 4 digits of the card's number. The number itself is never taken. */
+            lastFour?: string | null;
+            /** @description Above zero. */
+            limit: components["schemas"]["MoneyInput"];
+            /** @description 1 to 100 characters, not holding a card number. */
+            name: string;
+            /** @description The key of a card product of that bank. */
+            product?: string | null;
+        };
+        /** @description A new expense. */
+        RegisterExpenseBody: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            /** @description A UUID v7 the client chose. */
+            id: string;
+            method?: components["schemas"]["PaymentMethodInput"] | null;
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            /** @description The bank account or credit card that paid. */
+            paidFrom: components["schemas"]["PaidFromInput"];
+            /** @description Where it was made. */
+            placeId: string;
+            /** @description Up to 20 tags; absent for none. */
+            tagIds?: string[] | null;
+            /** @description Above zero, in the currency of the account or card. */
+            value: components["schemas"]["MoneyInput"];
+        };
+        /** @description A new income. */
+        RegisterIncomeBody: {
+            /** @description The bank account that paid or received. */
+            accountId: string;
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            /** @description A UUID v7 the client chose. */
+            id: string;
+            /** @description How it was paid. */
+            method: components["schemas"]["PaymentMethodInput"];
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            /** @description Who paid it. */
+            sourceId: string;
+            /** @description Up to 20 tags; absent for none. */
+            tagIds?: string[] | null;
+            /** @description Above zero, in the currency of the account. */
+            value: components["schemas"]["MoneyInput"];
+        };
+        /** @description A new refund of a card purchase. */
+        RegisterRefundBody: {
+            /** @description `YYYY-MM-DD`, on or after the purchase. */
+            date: string;
+            /** @description The card purchase it refunds. */
+            expenseId: string;
+            /** @description A UUID v7 the client chose. */
+            id: string;
+            installmentRefund?: components["schemas"]["InstallmentRefundKey"] | null;
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            /** @description Above zero, in the currency of the purchase. */
+            value: components["schemas"]["MoneyInput"];
+        };
+        /** @description A new transfer. */
+        RegisterTransferBody: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            /** @description The account it enters, another one. */
+            destinationAccountId: string;
+            /** @description A UUID v7 the client chose. */
+            id: string;
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            /** @description The account the money leaves. */
+            sourceAccountId: string;
+            /** @description Up to 20 tags; absent for none. */
+            tagIds?: string[] | null;
+            /** @description Above zero, in the currency of both accounts. */
+            value: components["schemas"]["MoneyInput"];
         };
         /** @description What a visitor may do about signing up. */
         RegistrationResource: {
@@ -2139,13 +2193,6 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
-        /** @description Where the entry stands. */
-        StandingFields: {
-            /** Format: int64 */
-            version: number;
-            /** @description A voided entry keeps its values and counts nowhere. */
-            voided: boolean;
-        };
         /** @description A page of statements, the latest first. */
         StatementList: {
             items: components["schemas"]["StatementSummaryResource"][];
@@ -2153,37 +2200,60 @@ export interface components {
             next: string | null;
         };
         /** @description One statement in full. */
-        StatementResource: components["schemas"]["StatementSummaryResource"] & components["schemas"]["Lines"] & {
+        StatementResource: {
+            /** @description The line carried, zero without one. */
+            carried: components["schemas"]["MoneyAmount"];
+            /** @description The credit left over, zero without one. */
+            carriedCredit: components["schemas"]["MoneyAmount"];
+            /** @description The closing date, which identifies the statement. */
+            closingDate: string;
+            dueDate: string;
+            /** @description `YYYY-MM`: that of its normal due day, by the card's days when it was made. */
+            month: string;
+            /** @description `YYYY-MM`, the month of the statement after, which a rest is carried to. */
+            nextMonth: string;
+            /** @description What is left to pay or carry. */
+            outstanding: components["schemas"]["MoneyAmount"];
+            paid: components["schemas"]["MoneyAmount"];
+            payments: components["schemas"]["PaymentResource"][];
+            /** @description `YYYY-MM`, the month of the statement before, which these come from. */
+            previousMonth: string;
+            /** @description The installments billed; one wholly cancelled by a refund is not listed. */
+            purchases: components["schemas"]["PurchaseResource"][];
+            refunds: components["schemas"]["RefundLineResource"][];
+            status: components["schemas"]["Status"];
             /** @description The account to suggest for paying: the one that paid this card most. */
             suggestedAccountId: string | null;
+            /**
+             * @description The purchases and the carried line, less refunds and carried credit. Below zero when
+             *     those exceed them: then nothing is paid and the next statement gets the difference.
+             */
+            total: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
         };
         /** @description A statement of a card. */
-        StatementSummaryResource: components["schemas"]["Sums"] & {
+        StatementSummaryResource: {
             /** @description The closing date, which identifies the statement. */
             closingDate: string;
             dueDate: string;
-            status: components["schemas"]["Status"];
-        };
-        /**
-         * @description Where a statement stands.
-         * @enum {string}
-         */
-        Status: "open" | "closed" | "partly_paid" | "paid";
-        /** @description The sums of a statement, and the month it is called by. */
-        Sums: {
             /** @description `YYYY-MM`: that of its normal due day, by the card's days when it was made. */
             month: string;
             /** @description What is left to pay or carry. */
             outstanding: components["schemas"]["MoneyAmount"];
             paid: components["schemas"]["MoneyAmount"];
+            status: components["schemas"]["Status"];
             /**
              * @description The purchases and the carried line, less refunds and carried credit. Below zero when
              *     those exceed them: then nothing is paid and the next statement gets the difference.
              */
             total: components["schemas"]["MoneyAmount"];
         };
+        /**
+         * @description Where a statement stands.
+         * @enum {string}
+         */
+        Status: "open" | "closed" | "partly_paid" | "paid";
         /** @description A page of tags, newest first. */
         TagList: {
             items: components["schemas"]["TagResource"][];
@@ -2212,8 +2282,19 @@ export interface components {
             next: string | null;
         };
         /** @description A transfer. */
-        TransferResource: components["schemas"]["MovementFields"] & components["schemas"]["AnnotationFields"] & components["schemas"]["StandingFields"] & {
+        TransferResource: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            destinationAccountId: string;
             id: string;
+            note: string | null;
+            sourceAccountId: string;
+            tagIds: string[];
+            value: components["schemas"]["MoneyAmount"];
+            /** Format: int64 */
+            version: number;
+            /** @description A voided entry keeps its values and counts nowhere. */
+            voided: boolean;
         };
         /** @description A user. */
         UserResource: {
@@ -2222,16 +2303,6 @@ export interface components {
             locale: components["schemas"]["LocaleTag"];
             /** Format: int64 */
             version: number;
-        };
-        /** @description The values of a refund, as sent. */
-        ValuesInput: {
-            /** @description `YYYY-MM-DD`, on or after the purchase. */
-            date: string;
-            installmentRefund?: components["schemas"]["InstallmentRefundKey"] | null;
-            /** @description Up to 500 characters; absent for none. */
-            note?: string | null;
-            /** @description Above zero, in the currency of the purchase. */
-            value: components["schemas"]["MoneyInput"];
         };
     };
     responses: never;
