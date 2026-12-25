@@ -15,6 +15,13 @@ const bare =
 
 const card = "rounded-lg border border-border-default p-4";
 
+// An option of a list: the one the arrows reached keeps its look under the pointer, and the
+// others take a lighter one. `hover` asks for a pointer that hovers, so a touch leaves none.
+const optionState = (active: boolean): string =>
+  active
+    ? "bg-accent-subtle outline-2 -outline-offset-2 outline-accent-graphic"
+    : "hover:bg-bg-subtle";
+
 // A sheet on the bottom edge: as tall as its content, never closer than 48px to the top.
 const sheet =
   "mx-0 mt-auto mb-0 h-fit max-h-[calc(100dvh-3rem)] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-lg";
@@ -26,4 +33,4 @@ const floating =
 // The box of a floating list or menu.
 const popup = `${floating} rounded-md border bg-bg-surface p-1`;
 
-export { bare, card, control, floating, focusRing, frame, popup, sheet };
+export { bare, card, control, floating, focusRing, frame, optionState, popup, sheet };

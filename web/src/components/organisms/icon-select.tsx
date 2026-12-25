@@ -1,11 +1,12 @@
 // A select whose options draw an icon beside their name, which a native select cannot.
 import type { VNode } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useRef } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
 import { Icon } from "../atoms/icon.tsx";
 import { FieldShell } from "../molecules/field-shell.tsx";
-import { frame, popup } from "../shared/classes.ts";
+import { frame, optionState, popup } from "../shared/classes.ts";
 import { listPlacement } from "../shared/place.ts";
+import { useInSight } from "../shared/use-in-sight.ts";
 import { type Listbox, useListbox } from "../shared/use-listbox.ts";
 import { useNarrow } from "../shared/use-narrow.ts";
 import { usePopover } from "../shared/use-popover.ts";
@@ -31,15 +32,6 @@ interface ListProps extends Pick<Props, "label" | "options" | "value" | "group">
   listbox: Listbox;
 }
 
-// A dialog scrolls, and would leave the lower options out of sight.
-function useInSight(active: number) {
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    list.current?.querySelectorAll("[role=option]")[active]?.scrollIntoView?.({ block: "nearest" });
-  }, [active]);
-  return list;
-}
-
 function Options({ options, value, group, listbox }: Omit<ListProps, "label">): VNode {
   const { active, listId, pick } = listbox;
   return (
@@ -57,13 +49,18 @@ function Options({ options, value, group, listbox }: Omit<ListProps, "label">): 
           role="option"
           tabIndex={-1}
           aria-selected={option.value === value}
-          class={`flex w-full cursor-pointer items-center gap-2 rounded-sm p-2 text-left text-body text-text-primary max-md:min-h-11 ${index === active ? "bg-accent-subtle outline-2 -outline-offset-2 outline-accent-graphic" : ""}`}
+          class={`flex w-full cursor-pointer items-center gap-2 rounded-sm p-2 text-left text-body text-text-primary max-md:min-h-11 ${optionState(index === active)}`}
           // Keeps the focus where it is, so the pick happens before it blurs.
           onMouseDown={(event): void => event.preventDefault()}
           onClick={(): void => pick(option.value)}
         >
           {option.icon}
           {option.label}
+          {option.value === value ? (
+            <span data-check="true" class="ml-auto inline-flex">
+              <Icon name="check" />
+            </span>
+          ) : null}
         </button>
       ))}
     </>
@@ -73,7 +70,9 @@ function Options({ options, value, group, listbox }: Omit<ListProps, "label">): 
 // From 768px up: the focus stays on the button.
 function FloatingList(props: ListProps): VNode {
   const { active, listId, close } = props.listbox;
-  const list = useInSight(active);
+  const list = useRef<HTMLDivElement>(null);
+  // A dialog scrolls, and would leave the lower options out of sight.
+  useInSight(list, active, true);
   usePopover(list, { ...listPlacement, open: true, onHidden: close });
   return (
     <div
@@ -94,7 +93,8 @@ function FloatingList(props: ListProps): VNode {
 // In a sheet the button is out of reach: the list takes the focus and the keys.
 function SheetList(props: ListProps): VNode {
   const { active, listId, onKeyDown } = props.listbox;
-  const list = useInSight(active);
+  const list = useRef<HTMLDivElement>(null);
+  useInSight(list, active, true);
   return (
     <div
       ref={list}
