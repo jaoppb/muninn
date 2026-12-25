@@ -8,9 +8,10 @@ use serde::Serialize;
 
 use super::extract::{Creation, Seen};
 use super::refusal::{Counterparty, refusal, refused};
+use super::wire::CardFacts;
 use crate::adapters::AnyStandings;
 use crate::adapters::sqlite::{SqliteEntries, SqliteEntryKind, SqliteTags};
-use crate::application::{CardStatement, EntryBook, ItemRepository};
+use crate::application::{EntryBook, ItemRepository};
 use crate::domain::{EntryDetails, EntryId, EntryKey, EntryProfile};
 
 /// A kind of entry as the API serves it.
@@ -22,12 +23,26 @@ pub(super) trait HttpEntry: SqliteEntryKind {
     /// One entry, as answered.
     type Resource: Serialize;
 
-    /// `found`, on `statement` when a card paid it.
-    fn resource(found: &EntryProfile<Self>, statement: Option<CardStatement>) -> Self::Resource;
+    /// `found`, with its `card` facts when a card paid it.
+    fn resource(found: &EntryProfile<Self>, card: CardFacts) -> Self::Resource;
 }
 
 /// The use cases of a kind, over the items `P` of its counterparties.
 type Service<K, P> = EntryBook<SqliteEntries<K>, P, SqliteTags, AnyStandings>;
+
+/// What the card and the refunds of `found` say of it.
+async fn facts<K, P>(service: &Service<K, P>, found: &EntryProfile<K>) -> Result<CardFacts, Failure>
+where
+    K: HttpEntry,
+    P: ItemRepository<Kind = K::Counterparty>,
+{
+    let refused = |error| refusal(&error, K::COUNTERPARTY);
+    let owner = found.key().owner();
+    let statement = service.statement(owner, found.entry().details()).await;
+    let balance = service.refund_balance(found).await;
+    let statement = statement.map_err(refused)?;
+    Ok(CardFacts::new(statement, balance.map_err(refused)?))
+}
 
 /// An entry as the answer to a request for it, with its `ETag`.
 async fn answer<K, P>(
@@ -38,11 +53,9 @@ where
     K: HttpEntry,
     P: ItemRepository<Kind = K::Counterparty>,
 {
-    let owner = found.key().owner();
-    let statement = service.statement(owner, found.entry().details()).await;
-    let statement = statement.map_err(|error| refusal(&error, K::COUNTERPARTY))?;
+    let card = facts(service, found).await?;
     let headers = AppendHeaders([(header::ETAG, etag(found.version()))]);
-    Ok((headers, Json(K::resource(found, statement))))
+    Ok((headers, Json(K::resource(found, card))))
 }
 
 /// The id a body names for the entry it creates.

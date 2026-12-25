@@ -1,14 +1,16 @@
 //! The in-memory fake of [`EntryListing`]: it filters and sorts what the in-memory events fold to.
 
+use std::collections::HashMap;
+
 use muninn_core::Uuid;
 
 use crate::adapters::memory::{MemoryPlaces, MemorySources};
 use crate::adapters::memory_entries::{MemoryExpenses, MemoryIncomes};
 use crate::application::{
     Criteria, EntryListing, EntryPosition, EntryQuery, ItemRepository, Listable, ListedEntry,
-    PortError,
+    PageRefunds, PortError, Purchases, RefundRepository,
 };
-use crate::domain::{EntryKind, EntryProfile, ItemKind, SearchKey};
+use crate::domain::{EntryKey, EntryKind, EntryProfile, ItemKind, SearchKey};
 
 /// Both kinds of entries in memory, with the names they point at.
 #[derive(Debug, Clone)]
@@ -96,12 +98,30 @@ where
     Ok(matched)
 }
 
+/// The refunds of each of the purchases.
+async fn refunds_of(
+    expenses: &MemoryExpenses,
+    purchases: &Purchases,
+) -> Result<PageRefunds, PortError> {
+    let mut found = HashMap::new();
+    for purchase in purchases.ids() {
+        let key = EntryKey::new(purchases.owner(), *purchase);
+        let stream = expenses.refunds(key).await?;
+        found.insert(*purchase, stream.refunds().clone());
+    }
+    Ok(PageRefunds::new(found))
+}
+
 /// Whether `entry` comes after the one at `cursor`.
 fn follows(entry: &ListedEntry, cursor: Option<EntryPosition>) -> bool {
     cursor.is_none_or(|last| entry.position() < last)
 }
 
 impl EntryListing for MemoryListing {
+    async fn refunds(&self, purchases: Purchases) -> Result<PageRefunds, PortError> {
+        refunds_of(&self.expenses, &purchases).await
+    }
+
     async fn list(&self, query: EntryQuery) -> Result<Vec<ListedEntry>, PortError> {
         let (owner, criteria) = (query.owner(), query.criteria());
         let expenses = self.expenses.all(owner).await?;

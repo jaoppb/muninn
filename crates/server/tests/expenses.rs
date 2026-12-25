@@ -99,7 +99,7 @@ fn amendment(minor_units: i64, version: u64) -> Value {
 
 fn resource(minor_units: i64, date: &str, version: u64) -> Value {
     json!({"id": EXPENSE, "value": {"minorUnits": minor_units, "currency": "BRL"}, "date": date,
-        "paidFrom": {"type": "account", "accountId": ACCOUNT}, "statementClosingDate": null, "statementMonth": null,
+        "paidFrom": {"type": "account", "accountId": ACCOUNT}, "statementClosingDate": null, "statementMonth": null, "refunded": null, "refundable": null,
         "placeId": PLACE, "tagIds": [TAG], "note": "pão",
         "method": {"type": "boleto", "dueDate": "2026-02-10"},
         "voided": false, "version": version})

@@ -5,8 +5,10 @@ use rusqlite::{Connection, Row, params};
 use super::method::column;
 use super::row::{SELECT, profile};
 use crate::adapters::sqlite::port_error;
+use crate::adapters::sqlite::refund::of_purchases;
 use crate::application::{
-    EntryListing, EntryPosition, EntryQuery, ListedEntry, ListedKind, ListedState, PortError,
+    EntryListing, EntryPosition, EntryQuery, ListedEntry, ListedKind, ListedState, PageRefunds,
+    PortError, Purchases,
 };
 use crate::domain::SearchKey;
 use muninn_shared::store::Store;
@@ -121,6 +123,13 @@ fn select(connection: &Connection, query: &EntryQuery) -> rusqlite::Result<Vec<L
 }
 
 impl EntryListing for SqliteListing {
+    async fn refunds(&self, purchases: Purchases) -> Result<PageRefunds, PortError> {
+        let found = self
+            .store
+            .call(move |connection| of_purchases(connection, &purchases));
+        found.await.map(PageRefunds::new).map_err(port_error)
+    }
+
     async fn list(&self, query: EntryQuery) -> Result<Vec<ListedEntry>, PortError> {
         let found = self
             .store

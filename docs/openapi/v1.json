@@ -11599,6 +11599,9 @@
           },
           {
             "$ref": "#/components/schemas/StandingFields"
+          },
+          {
+            "$ref": "#/components/schemas/RefundBalanceFields"
           }
         ],
         "description": "An expense."
@@ -13329,20 +13332,18 @@
       "PurchaseResource": {
         "allOf": [
           {
+            "$ref": "#/components/schemas/PurchaseSums"
+          },
+          {
             "$ref": "#/components/schemas/PurchaseAbout"
           },
           {
             "type": "object",
             "required": [
               "id",
-              "date",
-              "amount"
+              "date"
             ],
             "properties": {
-              "amount": {
-                "$ref": "#/components/schemas/MoneyAmount",
-                "description": "What this installment adds to the statement."
-              },
               "date": {
                 "type": "string",
                 "description": "The day of the purchase."
@@ -13355,6 +13356,29 @@
           }
         ],
         "description": "The installment of a purchase that is on a statement."
+      },
+      "PurchaseSums": {
+        "type": "object",
+        "description": "What a purchase line adds up to.",
+        "required": [
+          "amount",
+          "refunded",
+          "refundable"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "What this installment adds to the statement."
+          },
+          "refundable": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "What a refund of the whole purchase would be accepted for now."
+          },
+          "refunded": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The sum of the refunds of the whole purchase that count."
+          }
+        }
       },
       "Received": {
         "type": "object",
@@ -13381,6 +13405,38 @@
           "previousMonth": {
             "type": "string",
             "description": "`YYYY-MM`, the month of the statement before, which these come from."
+          }
+        }
+      },
+      "RefundBalanceFields": {
+        "type": "object",
+        "description": "What was refunded of a card purchase.",
+        "required": [
+          "refunded",
+          "refundable"
+        ],
+        "properties": {
+          "refundable": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "What a refund of it would be accepted for now: `value` less `refunded`, zero once voided,\n`null` for one paid from an account."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refunded": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "The sum of its refunds that count, `null` for one paid from an account."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

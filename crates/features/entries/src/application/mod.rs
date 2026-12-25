@@ -23,7 +23,7 @@ pub use interest::{
 };
 pub use listing::{
     Among, Criteria, EntryList, EntryListing, EntryPage, EntryPosition, EntryQuery, Listable,
-    ListedEntry, ListedKind, ListedState, Period, Selection,
+    ListedEntry, ListedKind, ListedState, PageRefunds, Period, Purchases, Selection,
 };
 pub use page::{Filter, Page, PageQuery, PageSize};
 pub use ports::{ItemChange, ItemRepository, Tags};

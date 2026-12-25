@@ -41,6 +41,17 @@ fn credited(found: &StatementDetail) -> Vec<i64> {
         .collect()
 }
 
+/// What was refunded of each purchase line, and what is left.
+fn balances(found: &StatementDetail) -> Vec<(i64, i64)> {
+    let lines = found.view().lines().purchases().iter();
+    let sums = lines.map(|line| {
+        let purchase = line.purchase();
+        (purchase.refunded(), purchase.refundable())
+    });
+    sums.map(|(refunded, left)| (refunded.minor_units(), left.minor_units()))
+        .collect()
+}
+
 fn received(found: &StatementDetail) -> i64 {
     found.view().lines().carried_credit().minor_units()
 }
@@ -78,6 +89,26 @@ where
     ensure!(total(&paying.get(MAY).await?) == 0, "cancelled")?;
     ensure!(bought(&paying.get(MAY).await?) == 0, "still listed")?;
     ensure!(credited(&paying.get(APRIL).await?) == [0], "no credit left")
+}
+
+async fn every_installment_answers_for_the_whole_purchase<R>(repository: R) -> Outcome<()>
+where
+    R: Cards + AccountPayments + Clone,
+{
+    let paying = paying(repository, Accounts::default()).await?;
+    let split = Split {
+        minor_units: 900,
+        count: 3,
+    };
+    paying.spent.bought_in(date(MARCH)?, split);
+    ensure!(balances(&paying.get(APRIL).await?) == [(0, 900)], "new")?;
+    let refund = refunding(300, "2026-03-14", InstallmentRefund::Spread)?;
+    paying.spent.refunded(refund);
+    ensure!(
+        balances(&paying.get(CLOSED_MARCH).await?) == [(300, 600)],
+        "closed"
+    )?;
+    ensure!(balances(&paying.get(MAY).await?) == [(300, 600)], "later")
 }
 
 async fn a_closed_statement_keeps_its_total<R>(repository: R) -> Outcome<()>
@@ -143,6 +174,7 @@ macro_rules! contract {
 contract!(
     a_refund_is_a_credit_on_the_open_statement
     a_cancelled_installment_leaves_its_statement
+    every_installment_answers_for_the_whole_purchase
     a_closed_statement_keeps_its_total
     credit_passes_on_until_purchases_use_it
 );

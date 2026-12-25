@@ -1,6 +1,6 @@
 //! What both repositories and the refund use cases must do.
 
-use super::entry_cards_desk::{Carded, Desk};
+use super::entry_cards_desk::Desk;
 use super::entry_support::{sqlite_over, store};
 use super::refund_support::{Refunding, amount, key, posted, refund_contract, rule, seen, values};
 use super::support::{Outcome, ensure, run};
@@ -9,10 +9,10 @@ use muninn_core::event_store::StreamVersion;
 use muninn_core::money::{Currency, InstallmentRefund};
 use muninn_entries::adapters::sqlite::{SqliteCardCharges, SqliteExpenses};
 use muninn_entries::application::{
-    CardCharges, CardQuery, EntryRepository, ItemRepository, RefundKey, RefundRefusal,
-    RefundRepository,
+    CardCharges, CardQuery, EntryRepository, ItemRepository, RefundKey, RefundProfile,
+    RefundRefusal, RefundRepository,
 };
-use muninn_entries::domain::{ExpenseKind, PlaceKind, TagKind};
+use muninn_entries::domain::{EntryProfile, ExpenseKind, PlaceKind, RefundBalance, TagKind};
 use muninn_shared::store::read_models::Selection;
 
 async fn a_refund_is_kept_and_lowers_what_was_charged<R, P, T, F, C>(
@@ -164,22 +164,43 @@ type OnSqlite = Refunding<
 >;
 
 /// A purchase with one refund that counts and one voided, the former answered.
-async fn refunded_twice_voided_once(env: &OnSqlite, ana: Carded) -> Outcome<RefundKey> {
-    let purchase = env.bought(ana, "2026-03-01").await?;
-    let first = env.refund(&purchase, values(100, "2026-03-05")?).await?;
-    let gone = env.refund(&purchase, values(200, "2026-03-05")?).await?;
+async fn refunded_twice_voided_once(
+    env: &OnSqlite,
+    purchase: &EntryProfile<ExpenseKind>,
+) -> Outcome<RefundKey> {
+    let first = env.refund(purchase, values(100, "2026-03-05")?).await?;
+    let gone = env.refund(purchase, values(200, "2026-03-05")?).await?;
     env.refunds.void(seen(&gone)).await?;
     Ok(key(&first))
+}
+
+/// A refund and what its purchase answers of it.
+#[derive(PartialEq, Eq)]
+struct Answered {
+    refund: RefundProfile,
+    balance: Option<RefundBalance>,
+}
+
+async fn answered(
+    env: &OnSqlite,
+    key: RefundKey,
+    purchase: &EntryProfile<ExpenseKind>,
+) -> Outcome<Answered> {
+    Ok(Answered {
+        refund: env.refunds.get(key).await?,
+        balance: env.desk.world.entries.refund_balance(purchase).await?,
+    })
 }
 
 async fn kept_across_a_rebuild(store: muninn_shared::store::Store) -> Outcome<()> {
     let desk = Desk::new(sqlite_over(&store), SqliteCardCharges::new(store.clone()));
     let env = Refunding::new(desk, SqliteExpenses::new(store.clone()));
     let ana = env.desk.holder().await?;
-    let first = refunded_twice_voided_once(&env, ana).await?;
-    let before = env.refunds.get(first).await?;
+    let purchase = env.bought(ana, "2026-03-01").await?;
+    let first = refunded_twice_voided_once(&env, &purchase).await?;
+    let before = answered(&env, first, &purchase).await?;
     store.rebuild(&Selection::All).await?;
-    let kept = env.refunds.get(first).await? == before;
+    let kept = answered(&env, first, &purchase).await? == before;
     let summed = env.desk.spent_on(ana).await? == 900;
     ensure!(kept && summed, "the rebuild changed them")
 }

@@ -17,8 +17,7 @@ use super::super::wire::VersionBody;
 use super::extract::{Creation, Target, key};
 use super::refusal::Counterparty;
 use super::serve::{HttpEntry, amended, chosen, registered, shown, voided};
-use super::wire::{AmendIncomeBody, IncomeResource, RegisterIncomeBody};
-use crate::application::CardStatement;
+use super::wire::{AmendIncomeBody, CardFacts, IncomeResource, RegisterIncomeBody};
 use crate::domain::{EntryProfile, IncomeKind};
 
 impl HttpEntry for IncomeKind {
@@ -27,7 +26,7 @@ impl HttpEntry for IncomeKind {
         .archived_as(ErrorCode::SourceArchived);
     type Resource = IncomeResource;
 
-    fn resource(found: &EntryProfile<Self>, _: Option<CardStatement>) -> IncomeResource {
+    fn resource(found: &EntryProfile<Self>, _: CardFacts) -> IncomeResource {
         found.into()
     }
 }

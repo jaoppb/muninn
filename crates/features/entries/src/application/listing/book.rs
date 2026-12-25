@@ -5,7 +5,7 @@ use std::future::Future;
 
 use muninn_core::ids::UserId;
 
-use super::{EntryPage, EntryQuery, ListedEntry};
+use super::{EntryPage, EntryQuery, ListedEntry, PageRefunds, Purchases};
 use crate::application::entry::statement_of;
 use crate::application::{AccountStandings, CardStandings, CardStatement, EntryRefusal, PortError};
 use crate::domain::{AccountId, EntryDetails, EntryKind};
@@ -18,6 +18,12 @@ pub trait EntryListing: Send + Sync + 'static {
         &self,
         query: EntryQuery,
     ) -> impl Future<Output = Result<Vec<ListedEntry>, PortError>> + Send;
+
+    /// The refunds of the asker's purchases named, all of them read at once.
+    fn refunds(
+        &self,
+        purchases: Purchases,
+    ) -> impl Future<Output = Result<PageRefunds, PortError>> + Send;
 }
 
 /// Lists a person's entries.
@@ -48,6 +54,24 @@ impl<L: EntryListing, A: AccountStandings + CardStandings> EntryList<L, A> {
         let size = query.size();
         let found = self.listing.list(query).await?;
         Ok(EntryPage::from_found(size, found))
+    }
+
+    /// The refunds of the expenses on `page`, which is `owner`'s.
+    ///
+    /// # Errors
+    ///
+    /// When the listing cannot be read.
+    pub async fn refunds(
+        &self,
+        owner: UserId,
+        page: &EntryPage,
+    ) -> Result<PageRefunds, EntryRefusal> {
+        let expenses = page.items().iter().filter_map(|item| match item {
+            ListedEntry::Expense(found) => Some(found.key().entry_id()),
+            ListedEntry::Income(_) => None,
+        });
+        let purchases = Purchases::new(owner, expenses.collect());
+        Ok(self.listing.refunds(purchases).await?)
     }
 
     /// The statement a card entry of `owner` is on, `None` otherwise.

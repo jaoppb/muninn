@@ -10,6 +10,9 @@ use muninn_shared::config::Registration;
 use serde_json::{Value, json};
 
 #[cfg(test)]
+mod balances;
+#[cfg(test)]
+#[path = "../support/mod.rs"]
 pub mod support;
 
 use support::http::{Answer, Sent, send};
