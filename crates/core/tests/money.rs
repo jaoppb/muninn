@@ -119,6 +119,9 @@ fn funds_and_codes_with_no_minor_unit_are_accepted_and_not_offered() {
     for code in hidden.split_whitespace() {
         let currency: Result<Currency, _> = code.parse();
         assert!(currency.is_ok(), "{code}");
-        assert!(Currency::offered().all(|offered| offered.code() != code), "{code}");
+        assert!(
+            Currency::offered().all(|offered| offered.code() != code),
+            "{code}"
+        );
     }
 }
