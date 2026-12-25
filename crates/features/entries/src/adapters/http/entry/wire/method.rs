@@ -21,6 +21,8 @@ pub(super) enum PaymentMethodInput {
     Debit,
     Cash,
     Ted,
+    /// Incomes only.
+    Payroll,
     /// What was sent holds a field of another method.
     #[serde(skip)]
     Stray,
@@ -35,6 +37,7 @@ enum SentKind {
     Debit,
     Cash,
     Ted,
+    Payroll,
 }
 
 /// The fields of a method, read flat so that a stray one is refused.
@@ -59,6 +62,7 @@ impl From<SentMethod> for PaymentMethodInput {
             SentKind::Debit => Self::Debit,
             SentKind::Cash => Self::Cash,
             SentKind::Ted => Self::Ted,
+            SentKind::Payroll => Self::Payroll,
         }
     }
 }
@@ -77,6 +81,7 @@ pub(super) enum PaymentMethodBody {
     Debit,
     Cash,
     Ted,
+    Payroll,
 }
 
 /// The due date in `text`, or the refusal of `field`.
@@ -100,6 +105,7 @@ impl PaymentMethodInput {
             Self::Debit => PaymentMethod::Debit,
             Self::Cash => PaymentMethod::Cash,
             Self::Ted => PaymentMethod::Ted,
+            Self::Payroll => PaymentMethod::Payroll,
             Self::Stray => return Err(ErrorCode::FieldNotAccepted.naming(&due())),
         })
     }
@@ -125,6 +131,7 @@ impl From<PaymentMethod> for PaymentMethodBody {
             PaymentMethod::Debit => Self::Debit,
             PaymentMethod::Cash => Self::Cash,
             PaymentMethod::Ted => Self::Ted,
+            PaymentMethod::Payroll => Self::Payroll,
         }
     }
 }

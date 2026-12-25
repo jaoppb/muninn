@@ -3,10 +3,9 @@
 import { isLocale, type Locale } from "../i18n/locale.ts";
 import { isTheme, type Theme } from "../theme/theme.ts";
 
-// The method of the last saved entry of each kind.
+// The method of the last saved expense. An income remembers none.
 interface Methods {
   expense?: string;
-  income?: string;
 }
 
 interface Preferences {
@@ -33,9 +32,6 @@ function methodsOf(value: unknown): Methods {
   }
   if ("expense" in value && typeof value.expense === "string") {
     methods.expense = value.expense;
-  }
-  if ("income" in value && typeof value.income === "string") {
-    methods.income = value.income;
   }
   return methods;
 }

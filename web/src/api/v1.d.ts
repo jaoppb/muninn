@@ -1215,8 +1215,7 @@ export interface components {
             accountId: string;
             /** @description `YYYY-MM-DD`. */
             date: string;
-            /** @description How it was paid. */
-            method: components["schemas"]["PaymentMethodInput"];
+            method?: components["schemas"]["PaymentMethodInput"] | null;
             /** @description Up to 500 characters; absent for none. */
             note?: string | null;
             /** @description Who paid it. */
@@ -1881,7 +1880,7 @@ export interface components {
             id: string;
         };
         /** @description How an entry was paid. */
-        PaymentMethodBody: components["schemas"]["PaymentMethodBodyPix"] | components["schemas"]["PaymentMethodBodyBoleto"] | components["schemas"]["PaymentMethodBodyDebit"] | components["schemas"]["PaymentMethodBodyCash"] | components["schemas"]["PaymentMethodBodyTed"];
+        PaymentMethodBody: components["schemas"]["PaymentMethodBodyPix"] | components["schemas"]["PaymentMethodBodyBoleto"] | components["schemas"]["PaymentMethodBodyDebit"] | components["schemas"]["PaymentMethodBodyCash"] | components["schemas"]["PaymentMethodBodyTed"] | components["schemas"]["PaymentMethodBodyPayroll"];
         PaymentMethodBodyBoleto: {
             /** @description `YYYY-MM-DD`, `null` when not said. */
             dueDate: string | null;
@@ -1905,6 +1904,13 @@ export interface components {
              */
             type: "debit";
         };
+        PaymentMethodBodyPayroll: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "payroll";
+        };
         PaymentMethodBodyPix: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1920,7 +1926,7 @@ export interface components {
             type: "ted";
         };
         /** @description How an entry was paid, as sent. Only a boleto may hold a due date. */
-        PaymentMethodInput: components["schemas"]["PaymentMethodInputPix"] | components["schemas"]["PaymentMethodInputBoleto"] | components["schemas"]["PaymentMethodInputDebit"] | components["schemas"]["PaymentMethodInputCash"] | components["schemas"]["PaymentMethodInputTed"];
+        PaymentMethodInput: components["schemas"]["PaymentMethodInputPix"] | components["schemas"]["PaymentMethodInputBoleto"] | components["schemas"]["PaymentMethodInputDebit"] | components["schemas"]["PaymentMethodInputCash"] | components["schemas"]["PaymentMethodInputTed"] | components["schemas"]["PaymentMethodInputPayroll"];
         PaymentMethodInputBoleto: {
             /** @description `YYYY-MM-DD`; absent for none. */
             dueDate?: string | null;
@@ -1944,6 +1950,14 @@ export interface components {
              * @enum {string}
              */
             type: "debit";
+        };
+        /** @description Incomes only. */
+        PaymentMethodInputPayroll: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "payroll";
         };
         PaymentMethodInputPix: {
             /**
@@ -2100,8 +2114,7 @@ export interface components {
             date: string;
             /** @description A UUID v7 the client chose. */
             id: string;
-            /** @description How it was paid. */
-            method: components["schemas"]["PaymentMethodInput"];
+            method?: components["schemas"]["PaymentMethodInput"] | null;
             /** @description Up to 500 characters; absent for none. */
             note?: string | null;
             /** @description Who paid it. */
@@ -2757,7 +2770,7 @@ export interface operations {
                 /** @description `active` when absent. */
                 state?: "active" | "voided" | "all";
                 /** @description Paid by any of these; `none` for the entries that record no method. */
-                method?: ("pix" | "boleto" | "debit" | "cash" | "ted" | "none")[];
+                method?: ("pix" | "boleto" | "debit" | "cash" | "ted" | "payroll" | "none")[];
                 /** @description Found in the place or source name or in the note, ignoring case, accents and extra spaces. */
                 search?: string;
                 /** @description How many, from 1 to 100. 50 when absent. */
@@ -5413,7 +5426,7 @@ export interface operations {
                 /** @description `active` when absent. */
                 state?: "active" | "voided" | "all";
                 /** @description Paid by any of these; `none` for the entries that record no method. */
-                method?: ("pix" | "boleto" | "debit" | "cash" | "ted" | "none")[];
+                method?: ("pix" | "boleto" | "debit" | "cash" | "ted" | "payroll" | "none")[];
                 /** @description Found in the place or source name or in the note, ignoring case, accents and extra spaces. */
                 search?: string;
                 /** @description How many, from 1 to 100. 50 when absent. */

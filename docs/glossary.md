@@ -16,6 +16,7 @@ The words below are Muninn's domain language. Code, documentation, the API and b
 | Entry | Lançamento | An expense or an income |
 | Place | Local | Where an expense was made |
 | Source | Fonte | Who paid an income |
+| Payroll | Folha de pagamento | An income an employer pays through its payroll, as a salary. A payment method of incomes only |
 | Tag | Etiqueta | A free label on an entry |
 | Transfer | Transferência | Money moved between two accounts of the same person |
 | Early payment | Antecipação | A payment of the open statement, dated before its closing date. It lowers what is due and frees the limit, and is not an expense |

@@ -115,7 +115,7 @@ impl From<&EntryDetails<ExpenseKind>> for ExpenseV4 {
         Self {
             posting: details.posting().into(),
             description: details.description().into(),
-            method: details.description().method().map(MethodV2::from),
+            method: details.description().method().and_then(MethodV2::stored),
             unknown: Map::new(),
         }
     }

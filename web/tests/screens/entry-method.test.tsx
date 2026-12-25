@@ -43,6 +43,8 @@ async function fill(): Promise<void> {
   fireEvent.keyDown(place, { key: "Enter" });
 }
 
+const incomeOffer = ["Not informed", "Pix", "boleto", "Cash", "TED", "Payroll"];
+
 describe("the payment method of a new entry", () => {
   it("offers the methods of the kind, Pix first and preselected", async () => {
     await add();
@@ -57,7 +59,7 @@ describe("the payment method of a new entry", () => {
       "Credit card",
     ]);
     fireEvent.click(inDialog().getByRole("radio", { name: "Income" }));
-    expect(offered("Payment method")).toEqual(["Pix", "boleto", "Cash", "TED"]);
+    expect(offered("Payment method")).toEqual(incomeOffer);
   });
 
   it("remembers the method saved for that kind", async () => {
@@ -73,7 +75,7 @@ describe("the payment method of a new entry", () => {
     await ready();
     expect(method().value).toBe("debit");
     fireEvent.click(inDialog().getByRole("radio", { name: "Income" }));
-    expect(method().value).toBe("pix");
+    expect(method().value).toBe("none");
   });
 
   it("can be chosen with the keyboard", async () => {
@@ -179,6 +181,18 @@ describe("amending the payment method", () => {
 });
 
 describe("filtering by payment method", () => {
+  it("offers payroll", async () => {
+    const { sent } = show();
+    await screen.findByText("Padaria Central");
+
+    fireEvent.click(screen.getByRole("button", { name: "Method: All" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Payroll" }));
+
+    await waitFor(() =>
+      expect(queryOf(sent("GET /entries").at(-1)).getAll("method")).toEqual(["payroll"]),
+    );
+  });
+
   it("writes each to the address and sends it", async () => {
     const { sent } = show();
     await screen.findByText("Padaria Central");

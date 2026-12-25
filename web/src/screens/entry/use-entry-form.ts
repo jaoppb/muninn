@@ -106,7 +106,8 @@ function remembering(before: Preferences, { values, account, card, method }: Rea
   if (values.kind === "transfer") {
     return before;
   }
-  const methods = { ...before.methods, ...(method === undefined ? {} : { [values.kind]: method }) };
+  const spent = values.kind === "expense" && method !== undefined;
+  const methods = { ...before.methods, ...(spent ? { expense: method } : {}) };
   const paid = card === undefined ? { account: account?.id } : { card: card.id };
   return { ...before, ...(JSON.parse(JSON.stringify(paid)) as Preferences), methods };
 }

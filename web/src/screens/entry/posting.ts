@@ -24,9 +24,16 @@ function movementOf(ready: Ready) {
   };
 }
 
-function onAccount({ values, account, method }: Ready) {
-  const recorded = method === undefined || method === "credit_card" ? "pix" : method;
-  return { accountId: account?.id ?? "", method: methodInput(recorded, values.dueDate) };
+// A card is not paid from an account: the method is then none.
+function recordedOf({ values, method }: Ready) {
+  return method === undefined || method === "credit_card"
+    ? undefined
+    : methodInput(method, values.dueDate);
+}
+
+function onAccount(ready: Ready) {
+  const method = recordedOf(ready) ?? { type: "pix" as const };
+  return { accountId: ready.account?.id ?? "", method };
 }
 
 const onCard = ({ values }: Ready, { id }: Card) => ({
@@ -43,9 +50,14 @@ function entryBody(ready: Ready) {
   return { ...movementOf(ready), paidFrom: { type: "account" as const, ...onAccount(ready) } };
 }
 
-// An income names the account beside it.
+// An income names the account beside it, and its method only when the person says it.
 function incomeBody(ready: Ready) {
-  return { ...movementOf(ready), ...onAccount(ready) };
+  const method = recordedOf(ready);
+  return {
+    ...movementOf(ready),
+    accountId: ready.account?.id ?? "",
+    ...(method === undefined ? {} : { method }),
+  };
 }
 
 function transferBody(ready: Ready) {

@@ -21,7 +21,8 @@ interface Draft {
   installments: number;
   // Where a transfer goes.
   toId: string | undefined;
-  // The person's own choice; without one a new entry preselects the last one of its kind.
+  // The person's own choice; without one a new expense preselects the last one, and an income
+  // does not say.
   method: Method | undefined;
   // Of a boleto: `dueText` without a `dueDate` is text that is not a date.
   dueDate: string | undefined;
@@ -119,17 +120,18 @@ function among<One extends { id: string }>(
   return found ?? (items.length === 1 ? items[0] : undefined);
 }
 
-// Amending an entry that records no method leaves the choice to the person.
+// Nothing is guessed for an income. Amending an expense that records no method leaves the choice
+// to the person.
 function methodOf(draft: Draft, remembered: Remembered | undefined): Method | undefined {
   if (draft.kind === "transfer") {
     return;
   }
   const allowed = methodsFor(draft.kind);
   const own = allowed.find((method) => method === draft.method);
-  if (own !== undefined || remembered === undefined) {
+  if (own !== undefined || remembered === undefined || draft.kind === "income") {
     return own;
   }
-  const last = remembered.methods?.[draft.kind];
+  const last = remembered.methods?.expense;
   return allowed.find((method) => method === last) ?? "pix";
 }
 
@@ -154,7 +156,7 @@ function chosenOf(draft: Draft, payable: Payers, remembered: Remembered | undefi
 // What only an expense or an income can lack.
 function entryProblems(draft: Draft, { method }: Chosen): Problems {
   const found: Problems = {};
-  if (method === undefined) {
+  if (draft.kind === "expense" && method === undefined) {
     found.method = "entry.method_required";
   }
   if (method === "boleto" && draft.dueDate === undefined && draft.dueText !== "") {

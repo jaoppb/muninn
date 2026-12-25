@@ -44,6 +44,7 @@ pub(super) enum MethodParam {
     Debit,
     Cash,
     Ted,
+    Payroll,
     None,
 }
 
@@ -55,6 +56,7 @@ impl MethodParam {
             Self::Debit => Some(MethodKind::Debit),
             Self::Cash => Some(MethodKind::Cash),
             Self::Ted => Some(MethodKind::Ted),
+            Self::Payroll => Some(MethodKind::Payroll),
             Self::None => None,
         }
     }

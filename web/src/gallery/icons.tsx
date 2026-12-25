@@ -9,7 +9,7 @@ import { type ColorKey, colorKeys } from "../components/shared/color-catalogue.t
 import { brands } from "../components/shared/icon-catalogue.ts";
 
 const kinds = ["account", "card", "place", "source", "tag"] as const;
-const methods = ["pix", "boleto", "debit", "cash", "ted"] as const;
+const methods = ["pix", "boleto", "debit", "cash", "ted", "payroll"] as const;
 
 function Field({ name }: { name: string }): VNode {
   const [value, setValue] = useState<Picked>(undefined);
