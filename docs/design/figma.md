@@ -100,6 +100,8 @@ The item glyphs are Lucide 1.96.0 icons (ISC licence), named `Glyph/<key>` after
 
 For v0.2.0, `Payment icon` and `Payment option` gained the credit card method (Lucide `credit-card`), `Segmented toggle` a Transfer segment (`Show transfer`, off by default), and `Entry row` the Transfer rows (wide and narrow) and the narrow Carried row of a statement.
 
+For #214, every variant of `Sidebar` gained `add-space` below Add (`209:13434` to `209:13440`, 12px, `space/3`): with the 4px column gap on each side, Add and Month are 20px apart.
+
 ## States per screen
 
 States are drawn where they can happen.

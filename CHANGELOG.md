@@ -6,6 +6,10 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ## [Unreleased]
 
+### Fixed
+
+- In the web app, the sidebar's Add button stands apart from the navigation below it (#214, #218)
+
 ## [0.2.0-rc.1] - 2026-12-25
 
 ### Added
