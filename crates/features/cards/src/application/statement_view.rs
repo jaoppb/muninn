@@ -1,25 +1,37 @@
 //! A statement as it is answered: its dates, sums and lines.
 
-use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::{CalendarDate, Month};
 use muninn_core::event_store::StreamVersion;
 use muninn_core::money::Money;
 
-use super::{StatementPurchase, StatementRefund};
+use super::neighbouring::Placed;
+use super::{Neighbouring, StatementPurchase, StatementRefund};
 use crate::domain::{Balance, Payment, StatementStatus};
 
-/// When a statement closed or closes, and when it is due.
+/// When a statement closed or closes, when it is due and the month it is named by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StatementDates {
     closing: CalendarDate,
     due: CalendarDate,
+    month: Month,
 }
 
 impl StatementDates {
-    pub(super) const fn new(closing: CalendarDate, due: CalendarDate) -> Self {
-        Self { closing, due }
+    pub(super) const fn new(closing: CalendarDate, due: CalendarDate, month: Month) -> Self {
+        Self {
+            closing,
+            due,
+            month,
+        }
     }
 
-    /// The closing date, which names the statement.
+    /// The month the statement is named by.
+    #[must_use]
+    pub const fn month(&self) -> Month {
+        self.month
+    }
+
+    /// The closing date, which identifies the statement.
     #[must_use]
     pub const fn closing(&self) -> CalendarDate {
         self.closing
@@ -166,6 +178,7 @@ impl StatementLines {
 pub struct StatementView {
     summary: StatementSummary,
     lines: StatementLines,
+    neighbours: Neighbouring,
     version: StreamVersion,
 }
 
@@ -173,12 +186,13 @@ impl StatementView {
     pub(super) const fn new(
         summary: StatementSummary,
         lines: StatementLines,
-        version: StreamVersion,
+        placed: Placed,
     ) -> Self {
         Self {
             summary,
             lines,
-            version,
+            neighbours: placed.neighbours(),
+            version: placed.version(),
         }
     }
 
@@ -192,6 +206,12 @@ impl StatementView {
     #[must_use]
     pub const fn lines(&self) -> &StatementLines {
         &self.lines
+    }
+
+    /// The months around it.
+    #[must_use]
+    pub const fn neighbours(&self) -> Neighbouring {
+        self.neighbours
     }
 
     /// The version an action on it names.

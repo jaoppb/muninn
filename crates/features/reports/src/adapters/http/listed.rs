@@ -52,9 +52,11 @@ pub(super) struct MonthStatementName {
 
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthStatementDates {
-    /// `YYYY-MM-DD`, which names the statement.
+    /// `YYYY-MM-DD`, which identifies the statement.
     #[serde(rename = "closingDate")]
     closing: String,
+    /// `YYYY-MM`, the month the statement is called by.
+    month: String,
     /// `YYYY-MM-DD`, in the month asked.
     #[serde(rename = "dueDate")]
     due: String,
@@ -111,6 +113,7 @@ impl From<&Falling> for MonthStatement {
             },
             dates: MonthStatementDates {
                 closing: dates.closing().to_string(),
+                month: dates.month().to_string(),
                 due: dates.due().to_string(),
             },
             status: status(due.status()),

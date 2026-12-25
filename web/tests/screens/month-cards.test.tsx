@@ -22,6 +22,7 @@ const due = (name: string, dueDate: string, outstanding: number, status = "close
   ...look(name, name),
   cardId: name,
   closingDate: "2026-12-10",
+  month: "2026-12",
   dueDate,
   total: money(50_000),
   outstanding: money(outstanding),

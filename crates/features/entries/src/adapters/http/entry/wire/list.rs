@@ -1,12 +1,11 @@
 //! The JSON of a page of entries of both kinds.
 
-use muninn_core::calendar::CalendarDate;
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use super::{ExpenseResource, IncomeResource};
 use crate::adapters::http::entry::cursor;
-use crate::application::{EntryPage, ListedEntry};
+use crate::application::{CardStatement, EntryPage, ListedEntry};
 
 /// An expense or an income, as `kind` says.
 #[derive(Serialize, ToSchema)]
@@ -19,13 +18,13 @@ pub(in crate::adapters::http::entry) enum EntryResource {
 }
 
 impl EntryResource {
-    /// `listed`, on the statement closing on `closing` when a card paid it.
+    /// `listed`, on `statement` when a card paid it.
     pub(in crate::adapters::http::entry) fn new(
         listed: &ListedEntry,
-        closing: Option<CalendarDate>,
+        statement: Option<CardStatement>,
     ) -> Self {
         match listed {
-            ListedEntry::Expense(found) => Self::Expense(ExpenseResource::new(found, closing)),
+            ListedEntry::Expense(found) => Self::Expense(ExpenseResource::new(found, statement)),
             ListedEntry::Income(found) => Self::Income(found.into()),
         }
     }

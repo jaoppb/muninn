@@ -7,6 +7,8 @@ mod dated;
 mod error;
 mod ledger_ports;
 mod looks;
+mod named_statement;
+mod neighbouring;
 mod neighbours;
 mod page;
 mod ports;
@@ -22,6 +24,8 @@ pub use error::{AccountProblem, BankProblem, Busy, CardRefusal, PortError, Write
 pub use ledger_ports::{
     AccountPayments, LedgerChange, LedgerStream, Ledgers, PaidQuery, PayingAccounts, PayingStanding,
 };
+pub use named_statement::NamedStatement;
+pub use neighbouring::Neighbouring;
 pub use neighbours::Neighbours;
 pub use page::{Page, PageQuery, PageSize};
 pub use ports::{CardChange, Cards, Spending, SpendingQuery};

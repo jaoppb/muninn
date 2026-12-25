@@ -66,15 +66,24 @@ interface Days {
 interface Dates {
   closing: string;
   due: string;
+  // `YYYY-MM`, of the normal due day, as the server names it.
+  month: string;
+}
+
+// Due after the closing day in the month it closes in, else in the next one.
+function monthOfDue(closing: string, { closingDay, dueDay }: Days): string {
+  const month = monthOf(closing);
+  return dueDay > closingDay ? month : monthOf(addMonths(`${month}-01`, 1));
 }
 
 // The statements a purchase of `date` in `count` installments is on.
-function statementDates(date: string, { closingDay, dueDay }: Days, count: number): Dates[] {
+function statementDates(date: string, days: Days, count: number): Dates[] {
   const found: Dates[] = [];
   let closing = date;
   for (let index = 0; index < count; index += 1) {
-    closing = nextDay(closingDay, closing);
-    found.push({ closing, due: dueOf(closing, dueDay) });
+    closing = nextDay(days.closingDay, closing);
+    const due = dueOf(closing, days.dueDay);
+    found.push({ closing, due, month: monthOfDue(closing, days) });
   }
   return found;
 }

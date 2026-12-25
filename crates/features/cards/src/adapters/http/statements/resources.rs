@@ -7,38 +7,16 @@ use muninn_shared::http::{MoneyAmount, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use super::payment_lines::PaymentResource;
 use super::refund_lines::RefundLineResource;
+use super::standing::Status;
 use crate::application::{StatementDetail, StatementPage, StatementPurchase, StatementSummary};
-use crate::domain::{Payment, StatementStatus};
 
-/// Where a statement stands.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum Status {
-    /// Not closed yet.
-    Open,
-    /// Closed, with nothing paid.
-    Closed,
-    /// Closed, with something paid and something outstanding.
-    PartlyPaid,
-    /// Closed, with nothing outstanding.
-    Paid,
-}
-
-impl From<StatementStatus> for Status {
-    fn from(status: StatementStatus) -> Self {
-        match status {
-            StatementStatus::Open => Self::Open,
-            StatementStatus::Closed => Self::Closed,
-            StatementStatus::PartlyPaid => Self::PartlyPaid,
-            StatementStatus::Paid => Self::Paid,
-        }
-    }
-}
-
-/// The sums of a statement.
+/// The sums of a statement, and the month it is called by.
 #[derive(Serialize, ToSchema)]
 pub(super) struct Sums {
+    /// `YYYY-MM`: that of its normal due day, by the card's days when it was made.
+    month: String,
     /// The purchases and the carried line, less refunds and carried credit. Below zero when
     /// those exceed them: then nothing is paid and the next statement gets the difference.
     total: MoneyAmount,
@@ -51,7 +29,7 @@ pub(super) struct Sums {
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct StatementSummaryResource {
-    /// The closing date, which names the statement.
+    /// The closing date, which identifies the statement.
     closing_date: String,
     due_date: String,
     status: Status,
@@ -67,6 +45,7 @@ impl From<StatementSummary> for StatementSummaryResource {
             due_date: summary.dates().due().to_string(),
             status: summary.status().into(),
             sums: Sums {
+                month: summary.dates().month().to_string(),
                 total: balance.total().into(),
                 paid: balance.paid().into(),
                 outstanding: balance.outstanding().into(),
@@ -131,43 +110,7 @@ impl From<&StatementPurchase> for PurchaseResource {
     }
 }
 
-/// Which payment, and the account it left.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct PaymentName {
-    #[serde(rename = "id")]
-    payment_id: String,
-    account_id: String,
-}
-
-/// A payment of a statement.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct PaymentResource {
-    #[serde(flatten)]
-    named: PaymentName,
-    amount: MoneyAmount,
-    date: String,
-    /// The line it put on the next statement, `null` when it carried nothing.
-    carried: Option<MoneyAmount>,
-}
-
-impl From<&Payment> for PaymentResource {
-    fn from(payment: &Payment) -> Self {
-        let settlement = payment.settlement();
-        Self {
-            named: PaymentName {
-                payment_id: payment.payment_id().to_string(),
-                account_id: payment.funding().account().to_string(),
-            },
-            amount: settlement.amount().into(),
-            date: payment.funding().date().to_string(),
-            carried: settlement.carry().map(|carry| carry.line().into()),
-        }
-    }
-}
-
-/// What a statement receives from the one before.
+/// What a statement receives from the one before, and what the ones around it are called.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Received {
@@ -175,6 +118,10 @@ pub(super) struct Received {
     carried_credit: MoneyAmount,
     /// The line carried, zero without one.
     carried: MoneyAmount,
+    /// `YYYY-MM`, the month of the statement before, which these come from.
+    previous_month: String,
+    /// `YYYY-MM`, the month of the statement after, which a rest is carried to.
+    next_month: String,
 }
 
 /// What a statement is made of.
@@ -215,6 +162,8 @@ impl From<&StatementDetail> for StatementResource {
                 received: Received {
                     carried_credit: lines.carried_credit().into(),
                     carried: lines.carried().into(),
+                    previous_month: view.neighbours().previous().to_string(),
+                    next_month: view.neighbours().next().to_string(),
                 },
                 payments: lines.payments().iter().map(Into::into).collect(),
             },

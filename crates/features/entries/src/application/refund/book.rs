@@ -62,22 +62,18 @@ where
         ))
     }
 
-    /// The closing date of the statement the refund is on.
+    /// The statement the refund is on.
     ///
     /// # Errors
     ///
     /// When the card cannot be read.
-    pub async fn statement_closing(
-        &self,
-        found: &RefundProfile,
-    ) -> Result<CalendarDate, RefundRefusal> {
+    pub async fn statement(&self, found: &RefundProfile) -> Result<CardStatement, RefundRefusal> {
         let registration = found.refund().registration();
         let owner = found.purchase().owner();
         let posted = registration.details().posted();
         let asked = CardPurchase::new(owner, registration.card(), posted);
         let statement = self.cards.statement(asked).await?;
-        let statement = statement.ok_or_else(|| PortError::Failed("no such card".into()))?;
-        Ok(statement.closing())
+        Ok(statement.ok_or_else(|| PortError::Failed("no such card".into()))?)
     }
 
     /// A new refund of a card purchase of the person.

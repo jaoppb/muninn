@@ -1,6 +1,6 @@
 //! A statement as it falls due.
 
-use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::{CalendarDate, Month};
 use muninn_core::money::Money;
 
 /// Where a statement stands.
@@ -16,18 +16,29 @@ pub enum Status {
     Paid,
 }
 
-/// When a statement closes and is due.
+/// When a statement closes and is due, and the month it is named by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Dates {
     closing: CalendarDate,
     due: CalendarDate,
+    month: Month,
 }
 
 impl Dates {
-    /// Closing on `closing` and due on `due`.
+    /// Closing on `closing`, due on `due` and named by `month`.
     #[must_use]
-    pub const fn new(closing: CalendarDate, due: CalendarDate) -> Self {
-        Self { closing, due }
+    pub const fn new(closing: CalendarDate, due: CalendarDate, month: Month) -> Self {
+        Self {
+            closing,
+            due,
+            month,
+        }
+    }
+
+    /// The month it is named by.
+    #[must_use]
+    pub const fn month(&self) -> Month {
+        self.month
     }
 
     /// The closing date.

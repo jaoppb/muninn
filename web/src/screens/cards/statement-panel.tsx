@@ -11,7 +11,7 @@ import type { Card } from "./requests.ts";
 import { StatementDialogs } from "./statement-dialogs.tsx";
 import { Header, Switcher, Totals } from "./statement-header.tsx";
 import { Payments, Purchases } from "./statement-lines.tsx";
-import { monthBeside, monthName, statementMonth } from "./statement-names.ts";
+import { monthName } from "./statement-names.ts";
 import type { Asked, Payment } from "./statement-requests.ts";
 import { usePurchaseActions } from "./use-purchase-actions.ts";
 import { type Found, useStatements } from "./use-statements.ts";
@@ -95,7 +95,6 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
         onPay={owing ? (): void => setAsked("pay") : undefined}
         switcher={
           <Switcher
-            card={card}
             statements={statements}
             statement={statement}
             heading={heading}
@@ -105,12 +104,12 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
         totals={<Totals statement={statement} onChangeDue={() => setAsked("due")} />}
       />
       <Purchases found={found} card={card} actionsOf={purchases.actionsOf} />
-      <Payments found={found} card={card} onVoid={setVoided} />
+      <Payments found={found} onVoid={setVoided} />
       {voided === undefined ? null : (
         <VoidPaymentDialog
           seen={{ cardId: card.id, statement }}
           payment={voided}
-          next={monthName(monthBeside(statementMonth(statement.closingDate, card), 1), locale)}
+          next={monthName(statement.nextMonth, locale)}
           onClose={(): void => setVoided(undefined)}
           onVoided={(): void => {
             setVoided(undefined);

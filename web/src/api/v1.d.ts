@@ -1595,6 +1595,8 @@ export interface components {
             paidFrom: components["schemas"]["PaidFromBody"];
             /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
             statementClosingDate: string | null;
+            /** @description `YYYY-MM`, the month that statement is called by, `null` as its closing date is. */
+            statementMonth: string | null;
         };
         /**
          * @description A preset color.
@@ -1950,10 +1952,12 @@ export interface components {
             cardId: string;
         };
         MonthStatementDates: {
-            /** @description `YYYY-MM-DD`, which names the statement. */
+            /** @description `YYYY-MM-DD`, which identifies the statement. */
             closingDate: string;
             /** @description `YYYY-MM-DD`, in the month asked. */
             dueDate: string;
+            /** @description `YYYY-MM`, the month the statement is called by. */
+            month: string;
         };
         /** @description The current name, icon and color of the card, and when it was archived. */
         MonthStatementName: components["schemas"]["LookResource"] & {
@@ -2193,12 +2197,16 @@ export interface components {
             /** @description The expense. */
             id: string;
         };
-        /** @description What a statement receives from the one before. */
+        /** @description What a statement receives from the one before, and what the ones around it are called. */
         Received: {
             /** @description The line carried, zero without one. */
             carried: components["schemas"]["MoneyAmount"];
             /** @description The credit left over, zero without one. */
             carriedCredit: components["schemas"]["MoneyAmount"];
+            /** @description `YYYY-MM`, the month of the statement after, which a rest is carried to. */
+            nextMonth: string;
+            /** @description `YYYY-MM`, the month of the statement before, which these come from. */
+            previousMonth: string;
         };
         /** @description What it says. */
         RefundFields: {
@@ -2237,6 +2245,8 @@ export interface components {
              *     recorded when the former had closed by then.
              */
             statementClosingDate: string;
+            /** @description `YYYY-MM`, the month that statement is called by. */
+            statementMonth: string;
             /** Format: int64 */
             version: number;
             /** @description A voided refund counts nowhere. */
@@ -2414,7 +2424,7 @@ export interface components {
         };
         /** @description A statement of a card. */
         StatementSummaryResource: components["schemas"]["Sums"] & {
-            /** @description The closing date, which names the statement. */
+            /** @description The closing date, which identifies the statement. */
             closingDate: string;
             dueDate: string;
             status: components["schemas"]["Status"];
@@ -2424,8 +2434,10 @@ export interface components {
          * @enum {string}
          */
         Status: "open" | "closed" | "partly_paid" | "paid";
-        /** @description The sums of a statement. */
+        /** @description The sums of a statement, and the month it is called by. */
         Sums: {
+            /** @description `YYYY-MM`: that of its normal due day, by the card's days when it was made. */
+            month: string;
             /** @description What is left to pay or carry. */
             outstanding: components["schemas"]["MoneyAmount"];
             paid: components["schemas"]["MoneyAmount"];

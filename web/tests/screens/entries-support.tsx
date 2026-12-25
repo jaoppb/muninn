@@ -17,6 +17,7 @@ const expense = (id: string, more: Record<string, unknown> = {}) => ({
   date: "2026-12-22",
   paidFrom: { type: "account", accountId: "a" },
   statementClosingDate: null,
+  statementMonth: null,
   placeId: "p",
   note: null,
   tagIds: ["t"],

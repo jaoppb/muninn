@@ -3,12 +3,11 @@
 use std::fmt;
 use std::future::Future;
 
-use muninn_core::calendar::CalendarDate;
 use muninn_core::ids::UserId;
 
 use super::{EntryPage, EntryQuery, ListedEntry};
-use crate::application::entry::closing_date;
-use crate::application::{AccountStandings, CardStandings, EntryRefusal, PortError};
+use crate::application::entry::statement_of;
+use crate::application::{AccountStandings, CardStandings, CardStatement, EntryRefusal, PortError};
 use crate::domain::{AccountId, EntryDetails, EntryKind};
 
 /// The entries of both kinds, of every person.
@@ -51,17 +50,17 @@ impl<L: EntryListing, A: AccountStandings + CardStandings> EntryList<L, A> {
         Ok(EntryPage::from_found(size, found))
     }
 
-    /// The closing date of the statement a card entry of `owner` is on, `None` otherwise.
+    /// The statement a card entry of `owner` is on, `None` otherwise.
     ///
     /// # Errors
     ///
     /// When the cards cannot be read.
-    pub async fn statement_closing<K: EntryKind>(
+    pub async fn statement<K: EntryKind>(
         &self,
         owner: UserId,
         details: &EntryDetails<K>,
-    ) -> Result<Option<CalendarDate>, EntryRefusal> {
-        closing_date(&self.accounts, owner, details).await
+    ) -> Result<Option<CardStatement>, EntryRefusal> {
+        statement_of(&self.accounts, owner, details).await
     }
 
     /// One page of the entries on one of the person's accounts, archived or not.

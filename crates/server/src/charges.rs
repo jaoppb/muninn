@@ -142,7 +142,9 @@ impl CardStandings for BookStandings {
             Ok(found) => found,
             Err(refusal) => return absent(refusal),
         };
-        let statement = CardStatement::open(found.closing());
+        let month = found.month();
+        let found = found.statement();
+        let statement = CardStatement::open(found.closing(), month);
         Ok(Some(match found.state() {
             StatementState::Open => statement,
             StatementState::Closed => statement.closed(),

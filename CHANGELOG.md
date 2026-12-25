@@ -46,6 +46,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Fixed
 
+- A closed card statement keeps its month when the card's closing or due day changes. The card's statements, one statement and the month view's statements due answer `month` (`YYYY-MM`), one statement also `previousMonth` and `nextMonth`, and expenses and refunds `statementMonth`; the web app shows these instead of working them out from the card's current days. After a change of days a month may name two statements, or none. No read model rebuild is needed (#195, #200)
 - While an entry saves or its lists load, the tag field dims as a whole and each selected tag keeps a disabled remove button, so the chips no longer change width (#133, #135)
 
 ## [0.1.0] - 2026-12-23

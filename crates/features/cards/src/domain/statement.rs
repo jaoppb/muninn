@@ -1,7 +1,7 @@
-//! Which statement a purchase is on. A statement is named by its closing date and covers the
-//! closing date before it up to the day before its own.
+//! Which statement a purchase is on. A statement is identified by its closing date, covers the
+//! closing date before it up to the day before its own, and is called by a month.
 
-use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::{CalendarDate, Month};
 
 use super::{Cycle, DayOfMonth, next_business_day};
 
@@ -86,10 +86,28 @@ impl CycleHistory {
     /// banks settle on. A change of the days leaves the statements closed before it.
     #[must_use]
     pub fn due_after(&self, closing: CalendarDate) -> Option<CalendarDate> {
+        let cycle = self.applied_to(closing)?;
+        next_closing(cycle.due(), closing).map(next_business_day)
+    }
+
+    /// The month the statement closing on `closing` is named by: that of its due day, before a
+    /// weekend or a holiday moves it. With unchanged days each month names one statement; after a
+    /// change a month may name two, or none.
+    #[must_use]
+    pub fn month_of(&self, closing: CalendarDate) -> Option<Month> {
+        let cycle = self.applied_to(closing)?;
+        let closed = Month::containing(closing);
+        let within = cycle.due().get() > cycle.closing().get();
+        within.then_some(closed).or_else(|| closed.following())
+    }
+
+    /// The days the statement closing on `closing` was made with.
+    fn applied_to(&self, closing: CalendarDate) -> Option<Cycle> {
         let mut before = self.0.iter().rev();
         let applied = before.find(|change| change.set_on < closing);
-        let cycle = applied.or_else(|| self.0.first())?.cycle;
-        next_closing(cycle.due(), closing).map(next_business_day)
+        applied
+            .or_else(|| self.0.first())
+            .map(|change| change.cycle)
     }
 }
 

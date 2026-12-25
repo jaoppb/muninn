@@ -4,13 +4,13 @@ use muninn_shared::http::Failure;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use muninn_core::calendar::CalendarDate;
 use muninn_shared::http::ErrorCode;
 
 use super::{
     ChargeFields, ChargeInput, PaymentMethodBody, PaymentMethodInput, StandingFields, Unknown,
     annotated, id_of, method_of, note_of, tag_ids_of,
 };
+use crate::application::CardStatement;
 use crate::domain::{Description, EntryDetails, EntryProfile, ExpenseKind, PlaceId, Posting};
 
 /// What explains an expense, as sent.
@@ -84,11 +84,11 @@ pub(super) struct DescriptionFields {
 impl ExpenseResource {
     pub(in crate::adapters::http::entry) fn new(
         found: &EntryProfile<ExpenseKind>,
-        closing: Option<CalendarDate>,
+        statement: Option<CardStatement>,
     ) -> Self {
         let description = found.entry().details().description();
         Self {
-            posting: ChargeFields::new(found, closing),
+            posting: ChargeFields::new(found, statement),
             description: DescriptionFields {
                 place_id: description.counterparty().to_string(),
                 note: note_of(description),

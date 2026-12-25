@@ -3,7 +3,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use muninn_core::calendar::CalendarDate;
+use super::CalendarDate;
 
 /// The text is not `YYYY-MM`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -19,6 +19,12 @@ impl Month {
     #[must_use]
     pub fn containing(date: CalendarDate) -> Self {
         Self(CalendarDate::new(date.year(), date.month(), 1).unwrap_or(date))
+    }
+
+    /// The month after it, `None` past the calendar.
+    #[must_use]
+    pub fn following(self) -> Option<Self> {
+        self.last().add_days(1).map(Self::containing)
     }
 
     /// Its first day.

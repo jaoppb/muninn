@@ -2,7 +2,7 @@
 
 use std::future::Future;
 
-use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::{CalendarDate, Month};
 use muninn_core::ids::UserId;
 use muninn_core::money::{Currency, InstallmentRefund, Money};
 
@@ -51,6 +51,7 @@ impl CardPurchase {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CardStatement {
     closing: CalendarDate,
+    month: Month,
     state: CardStatementState,
 }
 
@@ -62,11 +63,12 @@ enum CardStatementState {
 }
 
 impl CardStatement {
-    /// The open statement closing on `closing`.
+    /// The open statement closing on `closing`, named by `month`.
     #[must_use]
-    pub const fn open(closing: CalendarDate) -> Self {
+    pub const fn open(closing: CalendarDate, month: Month) -> Self {
         Self {
             closing,
+            month,
             state: CardStatementState::Open,
         }
     }
@@ -82,6 +84,12 @@ impl CardStatement {
     #[must_use]
     pub const fn closing(self) -> CalendarDate {
         self.closing
+    }
+
+    /// The month it is named by.
+    #[must_use]
+    pub const fn month(self) -> Month {
+        self.month
     }
 
     /// Whether nothing that moves money changes on it.

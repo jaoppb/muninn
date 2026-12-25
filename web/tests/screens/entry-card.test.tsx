@@ -117,6 +117,7 @@ const onCard = (closing: string) =>
     method: null,
     paidFrom: { type: "credit_card", cardId: "c1", installments: 3, cancelledAfter: null },
     statementClosingDate: closing,
+    statementMonth: closing.slice(0, 7),
   });
 
 async function amend(closing: string) {

@@ -6,7 +6,6 @@ use axum::Json;
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{FromRef, FromRequestParts, Path, Query, State};
 use axum::http::request::Parts;
-use muninn_core::calendar::CalendarDate;
 use muninn_core::ids::UserId;
 use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
 use utoipa_axum::router::OpenApiRouter;
@@ -17,7 +16,7 @@ use super::super::refusal::{port, write};
 use super::super::wire::item_id;
 use super::asked::{Asked, KindParam, MethodParam, StateParam};
 use super::wire::{EntryList, EntryResource};
-use crate::application::{EntryPage, EntryQuery, EntryRefusal, ListedEntry};
+use crate::application::{CardStatement, EntryPage, EntryQuery, EntryRefusal, ListedEntry};
 use crate::domain::AccountId;
 
 type Sent = Result<Query<Asked>, QueryRejection>;
@@ -63,19 +62,17 @@ fn refusal(error: &EntryRefusal) -> Failure {
     }
 }
 
-/// The closing date of the statement a card expense is on.
-async fn closing_of(
+/// The statement a card expense is on.
+async fn statement_of(
     service: &EntryListService,
     owner: UserId,
     found: &ListedEntry,
-) -> Result<Option<CalendarDate>, Failure> {
+) -> Result<Option<CardStatement>, Failure> {
     let ListedEntry::Expense(expense) = found else {
         return Ok(None);
     };
-    let closing = service
-        .statement_closing(owner, expense.entry().details())
-        .await;
-    closing.map_err(|error| refusal(&error))
+    let statement = service.statement(owner, expense.entry().details()).await;
+    statement.map_err(|error| refusal(&error))
 }
 
 /// The page with the statement of each card expense.
@@ -86,8 +83,8 @@ async fn listed(
 ) -> Result<EntryList, Failure> {
     let mut items = Vec::new();
     for found in page.items() {
-        let closing = closing_of(service, owner, found).await?;
-        items.push(EntryResource::new(found, closing));
+        let statement = statement_of(service, owner, found).await?;
+        items.push(EntryResource::new(found, statement));
     }
     Ok(EntryList::new(items, page))
 }

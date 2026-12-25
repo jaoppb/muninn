@@ -42,7 +42,8 @@ async fn closing<R: Cards>(
     purchase: &str,
 ) -> Outcome<(String, StatementState)> {
     let found = cards.book.statement(card.key(), date(purchase)?).await?;
-    Ok((found.closing().to_string(), found.state()))
+    let statement = found.statement();
+    Ok((statement.closing().to_string(), statement.state()))
 }
 
 async fn the_limit_left_follows_what_was_spent<R: Cards>(cards: Timed<R>) -> Outcome<()> {

@@ -11016,7 +11016,8 @@
         "description": "What paid and the statement it is on.",
         "required": [
           "paidFrom",
-          "statementClosingDate"
+          "statementClosingDate",
+          "statementMonth"
         ],
         "properties": {
           "paidFrom": {
@@ -11028,6 +11029,13 @@
               "null"
             ],
             "description": "The closing date of the card statement it is on, `null` for one paid from an account."
+          },
+          "statementMonth": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`YYYY-MM`, the month that statement is called by, `null` as its closing date is."
           }
         }
       },
@@ -12464,16 +12472,21 @@
         "type": "object",
         "required": [
           "closingDate",
+          "month",
           "dueDate"
         ],
         "properties": {
           "closingDate": {
             "type": "string",
-            "description": "`YYYY-MM-DD`, which names the statement."
+            "description": "`YYYY-MM-DD`, which identifies the statement."
           },
           "dueDate": {
             "type": "string",
             "description": "`YYYY-MM-DD`, in the month asked."
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`, the month the statement is called by."
           }
         }
       },
@@ -13345,10 +13358,12 @@
       },
       "Received": {
         "type": "object",
-        "description": "What a statement receives from the one before.",
+        "description": "What a statement receives from the one before, and what the ones around it are called.",
         "required": [
           "carriedCredit",
-          "carried"
+          "carried",
+          "previousMonth",
+          "nextMonth"
         ],
         "properties": {
           "carried": {
@@ -13358,6 +13373,14 @@
           "carriedCredit": {
             "$ref": "#/components/schemas/MoneyAmount",
             "description": "The credit left over, zero without one."
+          },
+          "nextMonth": {
+            "type": "string",
+            "description": "`YYYY-MM`, the month of the statement after, which a rest is carried to."
+          },
+          "previousMonth": {
+            "type": "string",
+            "description": "`YYYY-MM`, the month of the statement before, which these come from."
           }
         }
       },
@@ -13474,6 +13497,7 @@
         "description": "Where it stands.",
         "required": [
           "statementClosingDate",
+          "statementMonth",
           "voided",
           "version"
         ],
@@ -13481,6 +13505,10 @@
           "statementClosingDate": {
             "type": "string",
             "description": "The closing date of the statement it is on: that of its date, or of the day it was\nrecorded when the former had closed by then."
+          },
+          "statementMonth": {
+            "type": "string",
+            "description": "`YYYY-MM`, the month that statement is called by."
           },
           "version": {
             "type": "integer",
@@ -14055,7 +14083,7 @@
             "properties": {
               "closingDate": {
                 "type": "string",
-                "description": "The closing date, which names the statement."
+                "description": "The closing date, which identifies the statement."
               },
               "dueDate": {
                 "type": "string"
@@ -14080,13 +14108,18 @@
       },
       "Sums": {
         "type": "object",
-        "description": "The sums of a statement.",
+        "description": "The sums of a statement, and the month it is called by.",
         "required": [
+          "month",
           "total",
           "paid",
           "outstanding"
         ],
         "properties": {
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`: that of its normal due day, by the card's days when it was made."
+          },
           "outstanding": {
             "$ref": "#/components/schemas/MoneyAmount",
             "description": "What is left to pay or carry."

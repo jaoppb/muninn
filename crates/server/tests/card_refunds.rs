@@ -132,6 +132,7 @@ fn a_refund_is_a_credit_that_frees_the_limit_and_corrects_the_month() {
     assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
     assert_eq!(made.body["installmentRefund"], "credit");
     assert_eq!(made.body["statementClosingDate"], "2026-02-10");
+    assert_eq!(made.body["statementMonth"], "2026-02");
     assert_eq!(her.available().unwrap(), json!(4_600));
     let found = after_refunding(&her).unwrap();
     assert_eq!(found, json!([-200, REFUND, 500, 400]));
