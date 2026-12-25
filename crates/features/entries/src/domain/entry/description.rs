@@ -39,7 +39,7 @@ impl<K: EntryKind> Description<K> {
         self
     }
 
-    /// The same paid by `method`, `None` for an entry from before methods were recorded.
+    /// The same paid by `method`, `None` for an entry that does not say how.
     ///
     /// # Errors
     ///

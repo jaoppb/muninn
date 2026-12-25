@@ -20,8 +20,8 @@ pub(super) struct IncomeDescriptionInput {
     note: Option<String>,
     /// Up to 20 tags; absent for none.
     tag_ids: Option<Vec<String>>,
-    /// How it was paid.
-    method: PaymentMethodInput,
+    /// How it was paid; absent or `null` when not said.
+    method: Option<PaymentMethodInput>,
 }
 
 /// A new income.
@@ -71,7 +71,7 @@ pub(super) struct IncomeDescriptionFields {
     #[schema(required = true)]
     note: Option<String>,
     tag_ids: Vec<String>,
-    /// `null` for an entry recorded before methods.
+    /// `null` for an income that does not say how it was paid.
     #[schema(required = true)]
     method: Option<PaymentMethodBody>,
 }
@@ -101,7 +101,10 @@ impl IncomeDescriptionInput {
             self.note.as_deref(),
             tag_ids,
         )?;
-        self.method.paying(description, "method")
+        match &self.method {
+            Some(method) => method.paying(description, "method"),
+            None => Ok(description),
+        }
     }
 }
 

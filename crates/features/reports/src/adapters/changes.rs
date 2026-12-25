@@ -47,7 +47,8 @@ const fn method(found: Option<PaymentMethod>) -> Method {
         Some(PaymentMethod::Debit) => Method::Debit,
         Some(PaymentMethod::Cash) => Method::Cash,
         Some(PaymentMethod::Ted) => Method::Ted,
-        None => Method::Unstated,
+        // Only an income takes payroll, and no block of a month reads how an income was paid.
+        Some(PaymentMethod::Payroll) | None => Method::Unstated,
     }
 }
 

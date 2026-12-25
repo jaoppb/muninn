@@ -166,7 +166,7 @@ impl<K: SqliteEntryKind> ReadModel for EntriesReadModel<K> {
     }
 
     fn revision(&self) -> u32 {
-        6
+        7
     }
 
     fn event_types(&self) -> &'static [&'static str] {

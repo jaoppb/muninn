@@ -12,6 +12,7 @@ pub(super) const fn column(method: MethodKind) -> &'static str {
         MethodKind::Debit => "debit",
         MethodKind::Cash => "cash",
         MethodKind::Ted => "ted",
+        MethodKind::Payroll => "payroll",
     }
 }
 
@@ -23,6 +24,7 @@ pub(super) fn read(name: &str, due_date: Option<&str>) -> Result<PaymentMethod, 
         "debit" => PaymentMethod::Debit,
         "cash" => PaymentMethod::Cash,
         "ted" => PaymentMethod::Ted,
+        "payroll" => PaymentMethod::Payroll,
         _ => return Err("unknown method".into()),
     })
 }

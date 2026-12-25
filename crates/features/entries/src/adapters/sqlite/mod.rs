@@ -46,6 +46,7 @@ pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
         Migration::new(10, include_str!("0010_item_archived_at.sql")),
         Migration::new(11, include_str!("0011_refunds.sql")),
         Migration::new(12, include_str!("0012_voided_at.sql")),
+        Migration::new(13, include_str!("0013_entry_payroll.sql")),
     ],
 );
 

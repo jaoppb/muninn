@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Banknote,
   Barcode,
+  BriefcaseBusiness,
   CreditCard,
   type LucideIcon,
   WalletCards,
@@ -17,6 +18,7 @@ const drawings: Readonly<Record<Exclude<Method, "pix" | "credit_card">, LucideIc
   debit: WalletCards,
   cash: Banknote,
   ted: ArrowLeftRight,
+  payroll: BriefcaseBusiness,
 };
 
 // 24px: the Pix symbol is not to be drawn smaller, and it keeps the file's own colour and shape.

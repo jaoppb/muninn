@@ -16,6 +16,7 @@ The words below are Muninn's domain language. Code, documentation, the API and b
 | Entry | Lançamento | An expense or an income |
 | Place | Local | Where an expense was made |
 | Source | Fonte | Who paid an income |
+| Payroll | Folha de pagamento | An income an employer pays through its payroll, as a salary. A payment method of incomes only |
 | Tag | Etiqueta | A free label on an entry |
 | Transfer | Transferência | Money moved between two accounts of the same person |
 | Early payment | Antecipação | A payment of the open statement, dated before its closing date. It lowers what is due and frees the limit, and is not an expense |
@@ -45,7 +46,6 @@ These are Brazilian financial instruments or documents. They keep this exact spe
 |------|------------|
 | boleto | A payment slip with a barcode and a due date |
 | Pix | The instant payment system of the Central Bank of Brazil |
-| Payroll (folha de pagamento) | How a salary arrives when an employer pays it through its payroll. Incomes only |
 | TED | A same-day bank transfer |
 | CPF | The individual taxpayer number |
 | CNPJ | The company taxpayer number |

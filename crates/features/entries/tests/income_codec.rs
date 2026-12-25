@@ -113,6 +113,43 @@ fn a_version_two_record_of_income_refuses_what_it_does_not_know() {
 }
 
 #[test]
+fn an_income_stored_by_version_two_without_a_method_still_decodes() {
+    let fixture = include_str!("fixtures/entries.IncomeRegistered.v2.json");
+    let unstated = fixture.replacen(r#""method":{"type":"ted"}"#, r#""method":null"#, 1);
+    let expected = EntryEvent::Registered(full().unwrap());
+    assert_eq!(
+        decoded_at(2, "entries.IncomeRegistered", unstated.as_bytes()),
+        Some(expected)
+    );
+}
+
+#[test]
+fn income_registered_and_amended_v3_decode() {
+    let registered = include_bytes!("fixtures/entries.IncomeRegistered.v3.json");
+    let amended = include_bytes!("fixtures/entries.IncomeAmended.v3.json");
+    let first = paid(&full().unwrap(), PaymentMethod::Payroll).unwrap();
+    let last = details(100, "2026-02-04").unwrap();
+    assert_eq!(
+        decoded_at(3, "entries.IncomeRegistered", registered),
+        Some(EntryEvent::Registered(first))
+    );
+    assert_eq!(
+        decoded_at(3, "entries.IncomeAmended", amended),
+        Some(EntryEvent::Amended(last))
+    );
+}
+
+#[test]
+fn a_version_two_record_of_income_does_not_know_payroll() {
+    let fixture = include_str!("fixtures/entries.IncomeRegistered.v2.json");
+    let payroll = fixture.replacen(r#""type":"ted""#, r#""type":"payroll""#, 1);
+    assert_eq!(
+        decoded_at(2, "entries.IncomeRegistered", payroll.as_bytes()),
+        None
+    );
+}
+
+#[test]
 fn a_stored_income_paid_by_debit_is_refused() {
     let fixture = include_str!("fixtures/entries.IncomeRegistered.v2.json");
     let debited = fixture.replacen(r#""type":"ted""#, r#""type":"debit""#, 1);

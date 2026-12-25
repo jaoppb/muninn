@@ -15,6 +15,8 @@ pub enum MethodKind {
     Cash,
     /// A same-day bank transfer.
     Ted,
+    /// The payroll of an employer.
+    Payroll,
 }
 
 /// How an entry was paid.
@@ -30,6 +32,8 @@ pub enum PaymentMethod {
     Cash,
     /// By TED.
     Ted,
+    /// Through the payroll of an employer.
+    Payroll,
 }
 
 impl PaymentMethod {
@@ -42,6 +46,7 @@ impl PaymentMethod {
             Self::Debit => MethodKind::Debit,
             Self::Cash => MethodKind::Cash,
             Self::Ted => MethodKind::Ted,
+            Self::Payroll => MethodKind::Payroll,
         }
     }
 
@@ -50,7 +55,7 @@ impl PaymentMethod {
     pub const fn due_date(self) -> Option<CalendarDate> {
         match self {
             Self::Boleto(due_date) => due_date,
-            Self::Pix | Self::Debit | Self::Cash | Self::Ted => None,
+            Self::Pix | Self::Debit | Self::Cash | Self::Ted | Self::Payroll => None,
         }
     }
 }
