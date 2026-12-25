@@ -117,7 +117,7 @@ Changing a rule means editing `arch-lint.toml` or `[architecture]` in a pull req
 - **Lints.** The policy in `Cargo.toml` (`[workspace.lints]`) and `clippy.toml` is strict: Clippy `all`, `pedantic`, `nursery` and `cargo` are denied, and `unsafe`, `unwrap`/`expect`/`panic`, indexing, `as` conversions, float and unchecked arithmetic, printing, `todo!` and `dbg!` are forbidden outside tests, as are missing docs and `unreachable_pub`. Every crate opts in with `[lints] workspace = true`.
 - **No `#[allow]`.** Do not suppress a lint or an architecture rule; fix the code.
 - **Small things.** Functions of at most 25 lines and 3 parameters; structs of at most 4 fields, no primitive fields in multi-field structs of `domain` and `application` (wrap them in value objects), no `pub` fields, no tuples in signatures; files of at most 250 lines.
-- **HTTP API.** Endpoints follow ADR 0011. Register each with `routes!`, never a bare `.route()`, so it is in the OpenAPI document, and commit the output of `just openapi` with the change.
+- **HTTP API.** Endpoints follow ADR 0017. Register each with `routes!`, never a bare `.route()`, so it is in the OpenAPI document, and commit the output of `just openapi` with the change.
 - **Errors.** One `thiserror` enum per layer boundary. `anyhow` is banned.
 - **Async.** `tokio`. Ports are traits with native `fn -> impl Future + Send`; `async-trait` is banned.
 - **Money.** Always the `Money` value object, never a bare integer and never a float.

@@ -39,10 +39,35 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Changed
 
+- **Breaking:** every change of the HTTP API has its own address instead of a verb path, and there are no aliases (ADR 0017). A change names the version it saw in `If-Match` only: the body field `version` is gone, a stale version answers 412 (was 409 `version_conflict`) and a missing one 428. No stored event changes and nothing has to be rebuilt. Paths below are under `/api/v1`; `…` is `/cards/{id}/statements/{closingDate}` (#150, #PR)
+
+  | Before | After |
+  |--------|-------|
+  | `POST /{accounts,banks,tags,places,sources}/{id}/rename` | `PUT /{accounts,banks,tags,places,sources}/{id}/name` |
+  | `POST /{accounts,banks,cards,tags,places,sources}/{id}/change-icon` | `PUT /{…}/{id}/icon` |
+  | `POST /{accounts,banks,cards,tags,places,sources}/{id}/change-color` | `PUT /{…}/{id}/color` |
+  | `POST /cards/{id}/change-installment-refund` | `PUT /cards/{id}/installment-refund` |
+  | `POST /cards/{id}/edit` | `PUT /cards/{id}/details` |
+  | `POST /accounts/{id}/correct-opening` | `PUT /accounts/{id}/opening` |
+  | `POST /{accounts,banks,cards,tags,places,sources}/{id}/archive` | `PUT /{…}/{id}/archived` |
+  | `POST /{banks,tags,places,sources}/{id}/unarchive` | `DELETE /{…}/{id}/archived` |
+  | `POST /{expenses,incomes,transfers,refunds}/{id}/amend` | `PUT /{…}/{id}` |
+  | `POST /{expenses,incomes,transfers,refunds}/{id}/void` | `PUT /{…}/{id}/voided` |
+  | `POST …/pay` (200) | `POST …/payments` (201, `Location` names the payment) |
+  | `POST …/void-payment` with `paymentId` in the body | `PUT …/payments/{paymentId}/voided` |
+  | `POST …/change-due-date` | `PUT …/due-date` |
+  | `POST /sessions/current/sign-out` | `DELETE /sessions/current` |
+
+  New: `GET …/payments/{paymentId}` answers one payment; an unknown or voided one is 404. The bullets below name the paths as they were when each change landed
+
 - **Breaking:** bank accounts, banks, credit cards, places, sources and tags answer `archivedAt`, the time they were archived (RFC 3339 in UTC with milliseconds) or `null`, in place of the `archived` boolean, nested answers and the month view included. The `?archived=` filters are unchanged. Nubank cards may also be Croma, Inter cards Prime or Win, and Bradesco cards Prime or Black. Upgrading needs `muninn read-models rebuild --all`. (#185, #188)
+
 - On narrow screens every dialog of the web app is a bottom sheet over the dimmed page, as tall as its content, with its actions across the bottom, and a notification over it shows at the top (#189, #190)
+
 - **Breaking:** a bank account is held at a saved bank instead of a typed institution: `POST /accounts` takes `bankId` and every account answers `bank` (`id`, `name`, `icon`, `archived`) instead of `institution`, with the error codes `unknown_bank` and `archived_bank`. An account from before keeps its institution as a bank, made the first time it is read, and a name longer than 50 characters is cut. In the web app the typed institution picks the bank of that name, or creates it (#155, #167)
+
 - The Entries filters fit on one line on a 1440 wide screen. The period shows the short month, and an unused account, tag or method filter reads "All" (#168, #174)
+
 - **Breaking:** the text search of `/entries`, `/transfers` and their `/accounts/{id}/` forms is called `search` instead of `q`, which is now refused. The entries page keeps it in its address as `?search=`, so an old link with `?q=` opens without its text (#141, #164)
 
 ### Fixed
