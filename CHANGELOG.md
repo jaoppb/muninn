@@ -39,6 +39,28 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Changed
 
+- **Breaking:** the shape of the request and answer bodies says what they mean (ADR 0018). Every union is tagged `type` and declared with a `discriminator` (entry lists said `kind`), related fields are objects, a record shown inside another has one shape, and a field of another variant is refused with the new code `field_not_accepted`, whose `params.field` is its path. Stored events do not change. Upgrading needs `muninn read-models rebuild --all` (#199)
+
+  | Where | Before | After |
+  |-------|--------|-------|
+  | Named records | `icon`, `color` | `look: {icon, color}` |
+  | Card, and card requests | `bank` (`bankId`), `product`, `lastFour` | `issuer: {bank (bankId), product, lastFour}` |
+  | Card, and card requests | `closingDay`, `dueDay` | `cycle: {closingDay, dueDay}` |
+  | Expense, account | `method` beside `paidFrom` | `paidFrom: {type: "account", accountId, method}` |
+  | Expense, card | `statementClosingDate`, `statementMonth`, `refunded`, `refundable`, `paidFrom.installments`, `paidFrom.cancelledAfter` | `paidFrom: {type: "credit_card", cardId, installments: {count, cancelledAfter}, statement: {closingDate, month}, refunds: {refunded, refundable}}` |
+  | Expense requests | `paidFrom.installments: 3` | `paidFrom.installments: {count: 3}` |
+  | Expense, income, transfer, refund | `voided: true` | `voidedAt`: the instant, `null` while it counts |
+  | Entry lists | `kind` | `type` |
+  | Refund | `statementClosingDate`, `statementMonth` | `statement: {closingDate, month}` |
+  | Statement | `closingDate` | `period: {firstDay, closingDate}`, `firstDay` being new |
+  | Statement | `total`, `paid`, `outstanding` | `amounts: {total, paid, outstanding}` |
+  | Statement | `carried`, `carriedCredit`, `previousMonth`, `nextMonth` | `carried: {line, credit}`, `neighbours: {previousMonth, nextMonth}` |
+  | Statement purchase | `refunded`, `refundable` | `refunds: {refunded, refundable}` |
+  | Month | `income`, `expenses`, `net`; `tags`, `untagged`, `tagsOverlap` | `totals: {income, expenses, net}`; `byTag: {tags, untagged, overlap}`, in `cardDue` and `leftAccounts` too |
+  | Month rows | the account's, card's or tag's fields beside the amounts | `{account, totals, balances: {start, end}}`, `{card, amount}`, `{tag, totals}` or `{tag, amount}` |
+  | Month statement due | `cardId`, `name`, `icon`, ... | `{card, period, dueDate, month, status, amounts}` |
+  | Month transfer | `from`, `to`, `amount` | `source`, `destination`, `value` |
+
 - **Breaking:** every change of the HTTP API has its own address instead of a verb path, and there are no aliases (ADR 0017). A change names the version it saw in `If-Match` only: the body field `version` is gone, a stale version answers 412 (was 409 `version_conflict`) and a missing one 428. No stored event changes and nothing has to be rebuilt. Paths below are under `/api/v1`; `…` is `/cards/{id}/statements/{closingDate}` (#150, #202)
 
   | Before | After |
