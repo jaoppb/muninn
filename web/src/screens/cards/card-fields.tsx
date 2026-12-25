@@ -105,7 +105,10 @@ function Limit({ state }: { state: CardForm }): VNode {
   const { t } = useI18n();
   const { values, errors, change, changeCurrency, editing, form } = state;
   const { currency, limit } = values;
-  const options = useMemo(() => currencies().map((code) => ({ value: code, label: code })), []);
+  const options = useMemo(
+    () => currencies(currency).map((code) => ({ value: code, label: code })),
+    [currency],
+  );
   return (
     <div class="grid grid-cols-2 items-start gap-3">
       <Select

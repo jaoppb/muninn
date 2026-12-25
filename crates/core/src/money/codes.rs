@@ -1,6 +1,8 @@
 //! The ISO 4217 alphabetic codes, sorted.
 //!
-//! A stored event names its currency forever: a code that ISO withdraws stays in this table.
+//! Checked against ISO 4217 list one published 2026-09-17.
+//! A stored event names its currency forever: a code that ISO withdraws stays in this table and
+//! joins [`UNOFFERED`].
 
 pub(super) const CODES: &[&str] = &[
     "AED", "AFN", "ALL", "AMD", "AOA", "ARS", "AUD", "AWG", "AZN", "BAM", "BBD", "BDT", "BHD",
@@ -17,4 +19,11 @@ pub(super) const CODES: &[&str] = &[
     "UGX", "USD", "USN", "UYI", "UYU", "UYW", "UZS", "VED", "VES", "VND", "VUV", "WST", "XAD",
     "XAF", "XAG", "XAU", "XBA", "XBB", "XBC", "XBD", "XCD", "XCG", "XDR", "XOF", "XPD", "XPF",
     "XPT", "XSU", "XTS", "XUA", "XXX", "YER", "ZAR", "ZMW", "ZWG",
+];
+
+/// The codes of [`CODES`] no one is offered: those with no minor unit (metals, testing, no
+/// currency) and the funds and units of account.
+pub(super) const UNOFFERED: &[&str] = &[
+    "BOV", "CHE", "CHW", "CLF", "COU", "MXV", "USN", "UYI", "UYW", "XAD", "XAG", "XAU", "XBA",
+    "XBB", "XBC", "XBD", "XDR", "XPD", "XPT", "XSU", "XTS", "XUA", "XXX",
 ];

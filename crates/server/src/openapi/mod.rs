@@ -11,6 +11,7 @@ mod walk;
 use muninn_accounts::adapters::http as accounts;
 use muninn_banks::adapters::http as banks;
 use muninn_cards::adapters::http as cards;
+use muninn_core::money::Currency;
 use muninn_entries::adapters::http as entries;
 use muninn_identity::adapters::http as identity;
 use muninn_reports::adapters::http as reports;
@@ -48,6 +49,14 @@ fn open_error_codes(openapi: &mut utoipa::openapi::OpenApi) {
     }
 }
 
+/// Lists the currencies a client offers in `x-offered-currencies`, which `just api-types` turns
+/// into the web app's list.
+fn offered_currencies(openapi: &mut utoipa::openapi::OpenApi) {
+    let codes: Vec<_> = Currency::offered().map(Currency::code).collect();
+    let extension = Extensions::builder().add("x-offered-currencies", codes);
+    openapi.extensions = Some(extension.build());
+}
+
 /// Every route of the API, relative to [`API_BASE`], still waiting for its state.
 #[must_use]
 pub fn api() -> OpenApiRouter<AppState> {
@@ -71,6 +80,7 @@ pub fn document() -> Result<String, serde_json::Error> {
     let mut openapi = api().into_openapi();
     shaped::shape(&mut openapi)?;
     open_error_codes(&mut openapi);
+    offered_currencies(&mut openapi);
     openapi.servers = Some(vec![Server::new(API_BASE)]);
     openapi.to_pretty_json()
 }

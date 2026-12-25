@@ -77,7 +77,10 @@ function Opening({ state }: { state: OpenForm }): VNode {
   const { t } = useI18n();
   const { values, errors, change, changeCurrency, form } = state;
   const { currency, minorUnits, date } = values;
-  const options = useMemo(() => currencies().map((code) => ({ value: code, label: code })), []);
+  const options = useMemo(
+    () => currencies(currency).map((code) => ({ value: code, label: code })),
+    [currency],
+  );
   return (
     <>
       <Select
