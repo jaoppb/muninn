@@ -22,7 +22,7 @@ function Sidebar({ current, hrefs, onAdd, children }: Props): VNode {
       <Button block={true} onClick={onAdd}>
         {t("nav.add")}
       </Button>
-      <nav aria-label={t("nav.label")} class="flex flex-col gap-1">
+      <nav aria-label={t("nav.label")} class="mt-4 flex flex-col gap-1">
         {sections.map(({ key, icon }) => (
           <a
             key={key}
