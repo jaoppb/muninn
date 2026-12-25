@@ -1207,7 +1207,6 @@ export interface components {
         AmendExpenseBody: {
             /** @description `YYYY-MM-DD`. */
             date: string;
-            method?: components["schemas"]["PaymentMethodInput"] | null;
             /** @description Up to 500 characters; absent for none. */
             note?: string | null;
             /** @description The bank account or credit card that paid. */
@@ -1447,39 +1446,42 @@ export interface components {
             /** @description The `cursor` of the next page, `null` on the last one. */
             next: string | null;
         };
-        /** @description An expense or an income, as `kind` says. */
-        EntryResource: {
+        /** @description An expense or an income, as `type` says. */
+        EntryResource: components["schemas"]["EntryResourceExpense"] | components["schemas"]["EntryResourceIncome"];
+        /** @description An expense. */
+        EntryResourceExpense: {
             /** @description `YYYY-MM-DD`. */
             date: string;
             id: string;
-            /** @enum {string} */
-            kind: "expense";
-            method: components["schemas"]["PaymentMethodBody"] | null;
             note: string | null;
             paidFrom: components["schemas"]["PaidFromBody"];
             placeId: string;
-            refundable: components["schemas"]["MoneyAmount"] | null;
-            refunded: components["schemas"]["MoneyAmount"] | null;
-            /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
-            statementClosingDate: string | null;
-            /** @description `YYYY-MM`, the month that statement is called by, `null` as its closing date is. */
-            statementMonth: string | null;
             tagIds: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "expense";
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
             voidedAt: components["schemas"]["Timestamp"] | null;
-        } | {
+        };
+        /** @description An income. */
+        EntryResourceIncome: {
             accountId: string;
             /** @description `YYYY-MM-DD`. */
             date: string;
             id: string;
-            /** @enum {string} */
-            kind: "income";
             method: components["schemas"]["PaymentMethodBody"] | null;
             note: string | null;
             sourceId: string;
             tagIds: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "income";
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
@@ -1495,22 +1497,15 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_date_outside_statement" | "carry_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four" | "unknown_expense" | "expense_voided" | "not_a_card_purchase" | "expense_refunded" | "refund_before_purchase" | "refund_exceeds_purchase" | "refund_voided";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "field_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_date_outside_statement" | "carry_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four" | "unknown_expense" | "expense_voided" | "not_a_card_purchase" | "expense_refunded" | "refund_before_purchase" | "refund_exceeds_purchase" | "refund_voided";
         /** @description An expense. */
         ExpenseResource: {
             /** @description `YYYY-MM-DD`. */
             date: string;
             id: string;
-            method: components["schemas"]["PaymentMethodBody"] | null;
             note: string | null;
             paidFrom: components["schemas"]["PaidFromBody"];
             placeId: string;
-            refundable: components["schemas"]["MoneyAmount"] | null;
-            refunded: components["schemas"]["MoneyAmount"] | null;
-            /** @description The closing date of the card statement it is on, `null` for one paid from an account. */
-            statementClosingDate: string | null;
-            /** @description `YYYY-MM`, the month that statement is called by, `null` as its closing date is. */
-            statementMonth: string | null;
             tagIds: string[];
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
@@ -1561,6 +1556,25 @@ export interface components {
              * @description The number the purchase was made in.
              */
             of: number;
+        };
+        /** @description How many installments a purchase was made in. */
+        InstallmentsBody: {
+            /**
+             * Format: int32
+             * @description The installments that stayed after the rest were cancelled, `null` without that. The
+             *     value is then what they add up to.
+             */
+            cancelledAfter: number | null;
+            /** Format: int32 */
+            count: number;
+        };
+        /** @description How many consecutive statements a purchase is split over, as sent. */
+        InstallmentsInput: {
+            /**
+             * Format: int32
+             * @description 1 to 24.
+             */
+            count: number;
         };
         /**
          * @description The person's language.
@@ -1802,6 +1816,7 @@ export interface components {
         PaidFromBody: components["schemas"]["PaidFromBodyAccount"] | components["schemas"]["PaidFromBodyCreditCard"];
         PaidFromBodyAccount: {
             accountId: string;
+            method: components["schemas"]["PaymentMethodBody"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1809,18 +1824,10 @@ export interface components {
             type: "account";
         };
         PaidFromBodyCreditCard: {
-            /**
-             * Format: int32
-             * @description The installments that stayed after the rest were cancelled, `null` without that. The
-             *     value is then what they add up to.
-             */
-            cancelledAfter: number | null;
             cardId: string;
-            /**
-             * Format: int32
-             * @description The number of installments the purchase was made in.
-             */
-            installments: number;
+            installments: components["schemas"]["InstallmentsBody"];
+            refunds: components["schemas"]["RefundBalanceResource"];
+            statement: components["schemas"]["StatementRef"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1832,6 +1839,8 @@ export interface components {
         /** @description A bank account, whose balance the expense lowers. */
         PaidFromInputAccount: {
             accountId: string;
+            /** @description How the account paid. */
+            method: components["schemas"]["PaymentMethodInput"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1841,11 +1850,8 @@ export interface components {
         /** @description A credit card, whose limit the expense uses. No balance changes. */
         PaidFromInputCreditCard: {
             cardId: string;
-            /**
-             * Format: int32
-             * @description How many consecutive statements the purchase is split over, 1 to 24; 1 when absent.
-             */
-            installments?: number;
+            /** @description 1 installment when absent. */
+            installments?: components["schemas"]["InstallmentsInput"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1984,6 +1990,13 @@ export interface components {
             refunded: components["schemas"]["MoneyAmount"];
             tagIds: string[];
         };
+        /** @description What was refunded of a card purchase, always of the whole purchase. */
+        RefundBalanceResource: {
+            /** @description What a refund of it would be accepted for now: its value less `refunded`, zero once voided. */
+            refundable: components["schemas"]["MoneyAmount"];
+            /** @description The sum of its refunds that count. */
+            refunded: components["schemas"]["MoneyAmount"];
+        };
         /** @description What a refund of a purchase puts on a statement. */
         RefundLineResource: {
             /** @description The whole refund. */
@@ -2005,12 +2018,10 @@ export interface components {
             installmentRefund: components["schemas"]["InstallmentRefundKey"];
             note: string | null;
             /**
-             * @description The closing date of the statement it is on: that of its date, or of the day it was
-             *     recorded when the former had closed by then.
+             * @description The statement it is on: that of its date, or of the day it was recorded when the former
+             *     had closed by then.
              */
-            statementClosingDate: string;
-            /** @description `YYYY-MM`, the month that statement is called by. */
-            statementMonth: string;
+            statement: components["schemas"]["StatementRef"];
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
@@ -2063,7 +2074,6 @@ export interface components {
             date: string;
             /** @description A UUID v7 the client chose. */
             id: string;
-            method?: components["schemas"]["PaymentMethodInput"] | null;
             /** @description Up to 500 characters; absent for none. */
             note?: string | null;
             /** @description The bank account or credit card that paid. */
@@ -2193,6 +2203,13 @@ export interface components {
             items: components["schemas"]["StatementSummaryResource"][];
             /** @description The `cursor` of the next page, `null` on the last one. */
             next: string | null;
+        };
+        /** @description A statement of a card, by what identifies it and what it is called. */
+        StatementRef: {
+            /** @description The closing date, which identifies it. */
+            closingDate: string;
+            /** @description `YYYY-MM`, the month it is called by. */
+            month: string;
         };
         /** @description One statement in full. */
         StatementResource: {

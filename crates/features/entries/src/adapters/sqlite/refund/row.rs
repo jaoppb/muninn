@@ -44,11 +44,18 @@ fn details(row: &Row<'_>) -> rusqlite::Result<RefundDetails> {
     Ok(details.posted_on(parsed(row, 5)?))
 }
 
+/// Which refund was voided, and when.
+#[derive(Clone, Copy)]
+struct Voiding {
+    refund: RefundId,
+    since: Instant,
+}
+
 /// A row: its purchase, the events that give its refund and the version of the stream.
 struct Stored {
     expense: EntryId,
     events: Vec<RefundEvent>,
-    voided: Option<(RefundId, Instant)>,
+    voided: Option<Voiding>,
     version: StreamVersion,
 }
 
@@ -64,7 +71,7 @@ fn stored(row: &Row<'_>) -> rusqlite::Result<Stored> {
     Ok(Stored {
         expense: EntryId::from(parsed::<Uuid>(row, 10)?),
         events,
-        voided: since.map(|since| (refund, since)),
+        voided: since.map(|since| Voiding { refund, since }),
         version: StreamVersion::new(version),
     })
 }
@@ -97,8 +104,8 @@ pub(in crate::adapters::sqlite) fn of_purchase(
     let found = selected(connection, "expense_id", &row)?;
     let version = found.first().map(|stored| stored.version);
     let mut voided = VoidTimes::default();
-    for (refund, since) in found.iter().filter_map(|stored| stored.voided) {
-        voided.record(refund, since);
+    for voiding in found.iter().filter_map(|stored| stored.voided) {
+        voided.record(voiding.refund, voiding.since);
     }
     let events: Vec<_> = found.into_iter().flat_map(|stored| stored.events).collect();
     Ok(RefundStream::new(folded(&events)?, version).voided_at(voided))

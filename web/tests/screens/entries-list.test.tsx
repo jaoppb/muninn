@@ -74,9 +74,12 @@ describe("the entries list", () => {
 
 describe("an expense charged on a card", () => {
   const carded = expense("1", {
-    paidFrom: { type: "credit_card", cardId: "c" },
-    statementClosingDate: "2027-01-10",
-    statementMonth: "2027-01",
+    paidFrom: {
+      type: "credit_card",
+      cardId: "c",
+      installments: { count: 1, cancelledAfter: null },
+      statement: { closingDate: "2027-01-10", month: "2027-01" },
+    },
   });
 
   it("is named as such and can be amended and voided", async () => {
@@ -179,7 +182,10 @@ describe("the pages and rows of the entries", () => {
   });
 
   it("offers no action on a voided entry", async () => {
-    show({ "GET /entries": listed([income("2", { voidedAt: "2026-12-20T12:00:00.000Z" })]) }, "/entries?state=all");
+    show(
+      { "GET /entries": listed([income("2", { voidedAt: "2026-12-20T12:00:00.000Z" })]) },
+      "/entries?state=all",
+    );
 
     await screen.findByText("Voided");
 

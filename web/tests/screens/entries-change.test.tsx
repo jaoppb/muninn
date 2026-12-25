@@ -48,11 +48,10 @@ describe("amending an entry", () => {
     expect(await sentBody(sent("PUT /expenses/1"))).toEqual({
       value: { minorUnits: 100, currency: "BRL" },
       date: "2026-12-22",
-      paidFrom: { type: "account", accountId: "a" },
+      paidFrom: { type: "account", accountId: "a", method: { type: "pix" } },
       placeId: "p",
       tagIds: ["t"],
       note: "bread",
-      method: { type: "pix" },
     });
     expect(screen.getByText("Entry amended")).toBeTruthy();
     expect(await screen.findByText("− R$1.00")).toBeTruthy();
@@ -118,7 +117,9 @@ describe("voiding an entry", () => {
   it("asks first, sends the version seen and says so", async () => {
     const { sent, container } = show({
       "GET /entries": [listed([income("2")]), listed([])],
-      "PUT /incomes/2/voided": answer(income("2", { voidedAt: "2026-12-20T12:00:00.000Z", version: 3 })),
+      "PUT /incomes/2/voided": answer(
+        income("2", { voidedAt: "2026-12-20T12:00:00.000Z", version: 3 }),
+      ),
     });
 
     await choose("Empresa Ltda", "Void");

@@ -121,7 +121,8 @@ fn world() -> Outcome<(Server, ManualClock)> {
 /// 1.00 on the card in `count` installments.
 fn split(count: u64, date: &str) -> Value {
     json!({"id": EXPENSE, "value": {"minorUnits": 100}, "date": date,
-        "paidFrom": {"type": "credit_card", "cardId": CARD, "installments": count},
+        "paidFrom": {"type": "credit_card", "cardId": CARD,
+            "installments": {"count": count}},
         "placeId": PLACE, "tagIds": [TAG]})
 }
 
@@ -137,8 +138,8 @@ fn each_statement_shows_its_installment() {
     let her = signed(&server, HER).unwrap();
     let made = bought(&her).unwrap();
     assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
-    assert_eq!(made.body["paidFrom"]["installments"], 3);
-    assert_eq!(made.body["paidFrom"]["cancelledAfter"], Value::Null);
+    let installments = json!({"count": 3, "cancelledAfter": null});
+    assert_eq!(made.body["paidFrom"]["installments"], installments);
     assert_eq!(her.available().unwrap(), json!(4_900));
     let first = her.line("2026-02-10").unwrap();
     assert_eq!(first["installment"], json!({"number": 1, "of": 3}));
@@ -174,7 +175,7 @@ fn a_void_after_a_closing_keeps_the_billed_installments() {
     assert_eq!(left.status, StatusCode::OK, "{:?}", left.body);
     assert_eq!(left.body["voidedAt"], Value::Null);
     assert_eq!(left.body["value"]["minorUnits"], 34);
-    assert_eq!(left.body["paidFrom"]["cancelledAfter"], 1);
+    assert_eq!(left.body["paidFrom"]["installments"]["cancelledAfter"], 1);
     assert_eq!(her.available().unwrap(), json!(4_966));
     assert_eq!(her.month("2026-02").unwrap()["expenses"]["minorUnits"], 34);
     let again = her.change((&void, 2), Value::Null).unwrap();
@@ -197,10 +198,10 @@ fn installments_are_from_one_to_twenty_four_and_never_zero() {
     let status = StatusCode::UNPROCESSABLE_ENTITY;
     refused(&answer, status, "invalid_amount");
     let mut account = on_card(100, "2026-02-09");
-    account["paidFrom"] = json!({"type": "account", "accountId": ACCOUNT, "installments": 2});
-    account["method"] = json!({"type": "pix"});
+    account["paidFrom"] = json!({"type": "account", "accountId": ACCOUNT,
+        "method": {"type": "pix"}, "installments": {"count": 2}});
     let answer = her.post("/expenses", account).unwrap();
-    refused(&answer, StatusCode::BAD_REQUEST, "invalid_request");
+    refused(&answer, StatusCode::BAD_REQUEST, "field_not_accepted");
 }
 
 #[test]

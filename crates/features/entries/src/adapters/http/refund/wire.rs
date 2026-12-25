@@ -8,6 +8,7 @@ use muninn_shared::http::{
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use super::super::statement_ref::StatementRef;
 use super::super::wire::item_id;
 use crate::application::{CardStatement, RefundDraft, RefundProfile, RefundValues};
 use crate::domain::{Amount, Note, RefundId};
@@ -121,11 +122,9 @@ pub(super) struct RefundFields {
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct RefundStanding {
-    /// The closing date of the statement it is on: that of its date, or of the day it was
-    /// recorded when the former had closed by then.
-    statement_closing_date: String,
-    /// `YYYY-MM`, the month that statement is called by.
-    statement_month: String,
+    /// The statement it is on: that of its date, or of the day it was recorded when the former
+    /// had closed by then.
+    statement: StatementRef,
     /// When it was voided, `null` while it counts. A voided refund counts nowhere.
     #[schema(required = true)]
     voided_at: Option<Timestamp>,
@@ -165,8 +164,7 @@ impl RefundResource {
             },
             fields: fields(found),
             standing: RefundStanding {
-                statement_closing_date: statement.closing().to_string(),
-                statement_month: statement.month().to_string(),
+                statement: statement.into(),
                 voided_at: found.voided_at().map(Timestamp::from),
                 version: found.version().get().get(),
             },

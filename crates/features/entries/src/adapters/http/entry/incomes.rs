@@ -25,8 +25,8 @@ impl HttpEntry for IncomeKind {
         .archived_as(ErrorCode::SourceArchived);
     type Resource = IncomeResource;
 
-    fn resource(found: &EntryProfile<Self>, _: CardFacts) -> IncomeResource {
-        found.into()
+    fn resource(found: &EntryProfile<Self>, _: CardFacts) -> Result<IncomeResource, Failure> {
+        Ok(found.into())
     }
 }
 

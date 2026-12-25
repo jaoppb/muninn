@@ -97,9 +97,12 @@ describe("an expense on a card", () => {
 
     await closed();
     const body = await sentBody(sent("POST /expenses"));
-    expect(body.paidFrom).toEqual({ type: "credit_card", cardId: "c1", installments: 3 });
+    expect(body.paidFrom).toEqual({
+      type: "credit_card",
+      cardId: "c1",
+      installments: { count: 3 },
+    });
     expect(body.value).toEqual({ minorUnits: 100_000, currency: "BRL" });
-    expect(body.method ?? null).toBeNull();
   });
 });
 
@@ -114,10 +117,12 @@ describe("an expense with no card to pay it", () => {
 
 const onCard = (closing: string) =>
   expense("1", {
-    method: null,
-    paidFrom: { type: "credit_card", cardId: "c1", installments: 3, cancelledAfter: null },
-    statementClosingDate: closing,
-    statementMonth: closing.slice(0, 7),
+    paidFrom: {
+      type: "credit_card",
+      cardId: "c1",
+      installments: { count: 3, cancelledAfter: null },
+      statement: { closingDate: closing, month: closing.slice(0, 7) },
+    },
   });
 
 async function amend(closing: string) {
@@ -142,7 +147,11 @@ describe("amending a purchase", () => {
 
     await closed();
     const body = await sentBody(sent("PUT /expenses/1"));
-    expect(body.paidFrom).toEqual({ type: "credit_card", cardId: "c1", installments: 3 });
+    expect(body.paidFrom).toEqual({
+      type: "credit_card",
+      cardId: "c1",
+      installments: { count: 3 },
+    });
   });
 
   it("locks what is billed once a statement of it has closed", async () => {

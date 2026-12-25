@@ -32,16 +32,15 @@ function onAccount({ values, account, method }: Ready) {
 const onCard = ({ values }: Ready, { id }: Card) => ({
   type: "credit_card" as const,
   cardId: id,
-  installments: values.installments,
+  installments: { count: values.installments },
 });
 
 // An expense names what paid it: a card, which records no method, or an account.
 function entryBody(ready: Ready) {
   if (ready.card !== undefined) {
-    return { ...movementOf(ready), paidFrom: onCard(ready, ready.card), method: null };
+    return { ...movementOf(ready), paidFrom: onCard(ready, ready.card) };
   }
-  const { accountId, method } = onAccount(ready);
-  return { ...movementOf(ready), paidFrom: { type: "account" as const, accountId }, method };
+  return { ...movementOf(ready), paidFrom: { type: "account" as const, ...onAccount(ready) } };
 }
 
 // An income names the account beside it.

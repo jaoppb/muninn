@@ -15,7 +15,7 @@ const counts = Array.from({ length: most }, (_, index) => index + 1);
 
 // What the limit has left once the purchase, or its new amount, is on the card.
 function leftOf({ amending }: EntryForm, card: Card, value: number): Money {
-  const paid = amending?.kind === "expense" ? amending.paidFrom : undefined;
+  const paid = amending?.type === "expense" ? amending.paidFrom : undefined;
   const counted =
     paid?.type === "credit_card" && paid.cardId === card.id ? (amending?.value.minorUnits ?? 0) : 0;
   const { minorUnits, currency } = card.availableLimit;

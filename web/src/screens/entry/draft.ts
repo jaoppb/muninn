@@ -7,7 +7,7 @@ import type { Card } from "../cards/requests.ts";
 import { accountIdOf, type Item } from "../entries/requests.ts";
 import { type Method, methodsFor } from "./method.ts";
 
-type Kind = Item["kind"];
+type Kind = Item["type"];
 
 interface Draft {
   kind: Kind;
@@ -190,29 +190,40 @@ function problemsOf(draft: Draft, chosen: Chosen): Problems {
   return found;
 }
 
+// How one that exists was paid; a card purchase records no method.
+function paymentOf(entry: Exclude<Item, { type: "transfer" }>) {
+  if (entry.type === "income") {
+    return { method: entry.method };
+  }
+  const { paidFrom } = entry;
+  return paidFrom.type === "account"
+    ? { method: paidFrom.method }
+    : {
+        method: null,
+        card: { cardId: paidFrom.cardId, installments: paidFrom.installments.count },
+      };
+}
+
 // What only an expense or an income has, as one that exists fills it.
 function detailsOf(entry: Item) {
-  if (entry.kind === "transfer") {
+  if (entry.type === "transfer") {
     return { toId: entry.destinationAccountId };
   }
-  const { method } = entry;
-  const paid = entry.kind === "expense" ? entry.paidFrom : undefined;
+  const { method, card } = paymentOf(entry);
   const onCard =
-    paid?.type === "credit_card"
-      ? { method: "credit_card" as const, cardId: paid.cardId, installments: paid.installments }
-      : { method: method?.type };
+    card === undefined ? { method: method?.type } : { method: "credit_card" as const, ...card };
   return {
     ...onCard,
     dueDate: method?.type === "boleto" ? (method.dueDate ?? undefined) : undefined,
-    placeId: entry.kind === "expense" ? entry.placeId : undefined,
-    sourceId: entry.kind === "income" ? entry.sourceId : undefined,
+    placeId: entry.type === "expense" ? entry.placeId : undefined,
+    sourceId: entry.type === "income" ? entry.sourceId : undefined,
   };
 }
 
 // The form as an entry that exists fills it.
 function draftOf(entry: Item): Draft {
   return {
-    ...blank(entry.kind),
+    ...blank(entry.type),
     minorUnits: entry.value.minorUnits,
     date: entry.date,
     accountId: accountIdOf(entry),

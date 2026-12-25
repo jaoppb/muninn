@@ -10,6 +10,7 @@ mod installment_refund;
 mod look;
 mod money;
 mod precondition;
+mod refund_balance;
 mod timestamp;
 
 pub use actor::Actor;
@@ -22,4 +23,5 @@ pub use installment_refund::InstallmentRefundKey;
 pub use look::LookResource;
 pub use money::{MoneyAmount, MoneyInput};
 pub use precondition::{Precondition, etag};
+pub use refund_balance::RefundBalanceResource;
 pub use timestamp::Timestamp;

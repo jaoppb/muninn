@@ -146,9 +146,9 @@ fn voiding_restores_the_balance_and_keeps_the_income() {
     her.post("/incomes", income(2_500, "2026-02-02")).unwrap();
     let void = format!("PUT /incomes/{INCOME}/voided");
     let voided = her.change((&void, 1), Value::Null).unwrap();
-    let at = voided.body["voidedAt"].clone();
-    assert!(at.is_string(), "{}", voided.body);
-    let kept = with(resource(2_500, "2026-02-02", 2), "voidedAt", at);
+    let since = voided.body["voidedAt"].clone();
+    assert!(since.is_string(), "{}", voided.body);
+    let kept = with(resource(2_500, "2026-02-02", 2), "voidedAt", since);
     assert_eq!(voided.body, kept);
     assert_eq!(balance_and_read(&her).unwrap(), [json!(10_000), kept]);
     let twice = her.change((&void, 2), Value::Null).unwrap();
@@ -205,7 +205,8 @@ fn a_registration_that_cannot_be_is_refused() {
 /// An expense under the id of the income.
 fn expense_with_the_same_id(minor_units: i64) -> Value {
     json!({"id": INCOME, "value": {"minorUnits": minor_units}, "date": "2026-02-02",
-        "paidFrom": {"type": "account", "accountId": ACCOUNT}, "placeId": PLACE, "method": {"type": "debit"}})
+        "paidFrom": {"type": "account", "accountId": ACCOUNT, "method": {"type": "debit"}},
+        "placeId": PLACE})
 }
 
 #[test]

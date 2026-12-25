@@ -18,13 +18,13 @@ function rowOf(entry: Entry, names: Names, onCard: string): Row {
   const itemIn = (list: readonly Named[], id: string): Named | undefined =>
     list.find((item) => item.id === id);
   const who =
-    entry.kind === "expense"
+    entry.type === "expense"
       ? itemIn(names.places, entry.placeId)
       : itemIn(names.sources, entry.sourceId);
   const accountId = accountIdOf(entry);
   const account = names.accounts.find((held) => held.id === accountId);
   return {
-    kind: entry.kind,
+    kind: entry.type,
     date: entry.date,
     name: who?.name ?? "",
     icon: who?.icon,
@@ -81,7 +81,7 @@ function Rows({ items, transfers, names, choices }: Props): VNode {
       <TableHeader transfers={transfers} />
       <ul>
         {items.map((entry) =>
-          entry.kind === "transfer" ? (
+          entry.type === "transfer" ? (
             <TransferRow
               key={`transfer:${entry.id}`}
               transfer={transferRowOf(entry, names)}
@@ -89,7 +89,7 @@ function Rows({ items, transfers, names, choices }: Props): VNode {
             />
           ) : (
             <EntryRow
-              key={`${entry.kind}:${entry.id}`}
+              key={`${entry.type}:${entry.id}`}
               entry={rowOf(entry, names, t("entries.credit_card"))}
               actions={actionsOf(entry, choices, t)}
             />

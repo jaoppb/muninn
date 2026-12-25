@@ -29,7 +29,7 @@ function Dialogs({ dialogs, onChanged, onVoidedElsewhere }: Props): VNode | null
         onOutdated={onChanged}
         onVoided={(): void =>
           changed(
-            open.entry.kind === "transfer" ? "transfers.voided_toast" : "entries.voided_toast",
+            open.entry.type === "transfer" ? "transfers.voided_toast" : "entries.voided_toast",
           )
         }
       />
@@ -43,7 +43,7 @@ function Dialogs({ dialogs, onChanged, onVoidedElsewhere }: Props): VNode | null
         entry: open.entry,
         onAmended: () =>
           changed(
-            open.entry.kind === "transfer" ? "transfers.amended_toast" : "entries.amended_toast",
+            open.entry.type === "transfer" ? "transfers.amended_toast" : "entries.amended_toast",
           ),
         onOutdated: onChanged,
         onVoided: () => {

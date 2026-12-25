@@ -83,8 +83,8 @@ impl Signed<'_> {
         self.post("/tags", json!({"id": TAG, "name": "Casa"}))?;
         self.post("/tags", json!({"id": OTHER_TAG, "name": "Lazer"}))?;
         let expense = json!({"id": EXPENSE, "value": {"minorUnits": 100}, "date": "2026-02-01",
-            "paidFrom": {"type": "account", "accountId": ACCOUNT}, "placeId": PLACE, "tagIds": [TAG], "note": "Pão",
-            "method": {"type": "cash"}});
+            "paidFrom": {"type": "account", "accountId": ACCOUNT, "method": {"type": "cash"}},
+            "placeId": PLACE, "tagIds": [TAG], "note": "Pão"});
         self.post("/expenses", expense)?;
         let income = json!({"id": INCOME, "value": {"minorUnits": 200}, "date": "2026-02-02",
             "accountId": ACCOUNT, "sourceId": SOURCE, "tagIds": [OTHER_TAG],
@@ -110,9 +110,9 @@ fn the_list_answers_each_kind_with_its_own_fields() {
     ana.recorded().unwrap();
     let body = ana.get("/entries").unwrap().body;
     assert_eq!(body["next"], Value::Null);
-    assert_eq!(body["items"][0]["kind"], "income");
+    assert_eq!(body["items"][0]["type"], "income");
     assert_eq!(body["items"][0]["sourceId"], SOURCE);
-    assert_eq!(body["items"][1]["kind"], "expense");
+    assert_eq!(body["items"][1]["type"], "expense");
     assert_eq!(body["items"][1]["placeId"], PLACE);
     assert_eq!(body["items"][1]["value"]["minorUnits"], 100);
     assert_eq!(body["items"][1]["voidedAt"], Value::Null);

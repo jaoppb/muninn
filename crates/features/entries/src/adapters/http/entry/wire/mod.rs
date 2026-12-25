@@ -5,6 +5,8 @@ mod expense;
 mod income;
 mod list;
 mod method;
+mod paid_body;
+mod paid_from;
 
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
@@ -115,6 +117,13 @@ impl Unknown {
     fn refuse(&self) -> Result<(), Failure> {
         let first = self.0.keys().next();
         first.map_or(Ok(()), |name| Err(ErrorCode::InvalidRequest.naming(name)))
+    }
+
+    /// The same for the fields of the object `parent`.
+    fn refuse_in(&self, parent: &str) -> Result<(), Failure> {
+        let first = self.0.keys().next();
+        let refused = |name| ErrorCode::InvalidRequest.naming(&format!("{parent}.{name}"));
+        first.map_or(Ok(()), |name| Err(refused(name)))
     }
 }
 

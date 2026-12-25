@@ -11,6 +11,7 @@ mod refusals;
 #[cfg(test)]
 #[path = "../support/mod.rs"]
 pub mod support;
+mod variants;
 
 use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, PASSWORD, Person, Server, server};
@@ -88,10 +89,15 @@ impl Signed<'_> {
     }
 }
 
+/// The account that pays, by boleto.
+fn paid() -> Value {
+    json!({"type": "account", "accountId": ACCOUNT,
+        "method": {"type": "boleto", "dueDate": "2026-02-10"}})
+}
+
 fn expense(minor_units: i64, date: &str) -> Value {
     json!({"id": EXPENSE, "value": {"minorUnits": minor_units}, "date": date,
-        "paidFrom": {"type": "account", "accountId": ACCOUNT}, "placeId": PLACE, "tagIds": [TAG, TAG], "note": " pão ",
-        "method": {"type": "boleto", "dueDate": "2026-02-10"}})
+        "paidFrom": paid(), "placeId": PLACE, "tagIds": [TAG, TAG], "note": " pão "})
 }
 
 /// `value` with `field` replaced.
@@ -113,9 +119,8 @@ fn amendment(minor_units: i64) -> Value {
 
 fn resource(minor_units: i64, date: &str, version: u64) -> Value {
     json!({"id": EXPENSE, "value": {"minorUnits": minor_units, "currency": "BRL"}, "date": date,
-        "paidFrom": {"type": "account", "accountId": ACCOUNT}, "statementClosingDate": null, "statementMonth": null, "refunded": null, "refundable": null,
+        "paidFrom": paid(),
         "placeId": PLACE, "tagIds": [TAG], "note": "pão",
-        "method": {"type": "boleto", "dueDate": "2026-02-10"},
         "voidedAt": null, "version": version})
 }
 
@@ -151,9 +156,9 @@ fn voiding_restores_the_balance_and_keeps_the_expense() {
     her.post("/expenses", expense(2_500, "2026-02-02")).unwrap();
     let void = format!("PUT /expenses/{EXPENSE}/voided");
     let voided = her.change((&void, 1), Value::Null).unwrap();
-    let at = voided.body["voidedAt"].clone();
-    assert!(at.is_string(), "{}", voided.body);
-    let kept = with(resource(2_500, "2026-02-02", 2), "voidedAt", at);
+    let since = voided.body["voidedAt"].clone();
+    assert!(since.is_string(), "{}", voided.body);
+    let kept = with(resource(2_500, "2026-02-02", 2), "voidedAt", since);
     assert_eq!(voided.body, kept);
     assert_eq!(balance_and_read(&her).unwrap(), [json!(10_000), kept]);
 }

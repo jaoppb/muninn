@@ -14,7 +14,7 @@ function usePurchaseActions() {
   const dialogs = useDialogs();
   // The row holds an installment: the dialog needs the whole entry, as it is now.
   const ask = async (kind: "amend" | "void", id: string, name: string): Promise<void> => {
-    const found = await readEntry(api, { kind: "expense", id } as Parameters<typeof readEntry>[1]);
+    const found = await readEntry(api, { type: "expense", id });
     if (found.ok) {
       dialogs.setOpen({ kind, entry: found.data, name });
     } else {

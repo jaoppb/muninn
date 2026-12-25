@@ -128,3 +128,6 @@ pub mod frozen;
 
 /// Requests header by header.
 pub mod raw;
+
+/// The rebuild command.
+pub mod rebuild;

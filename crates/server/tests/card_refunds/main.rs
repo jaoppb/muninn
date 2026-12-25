@@ -86,7 +86,8 @@ impl Signed<'_> {
         self.post("/places", json!({"id": PLACE, "name": "Loja"}))?;
         self.post("/tags", json!({"id": TAG, "name": "Roupas"}))?;
         let expense = json!({"id": EXPENSE, "value": {"minorUnits": 900}, "date": "2026-02-04",
-            "paidFrom": {"type": "credit_card", "cardId": CARD, "installments": 3},
+            "paidFrom": {"type": "credit_card", "cardId": CARD,
+                "installments": {"count": 3}},
             "placeId": PLACE, "tagIds": [TAG]});
         self.post("/expenses", expense)?;
         Ok(())
@@ -145,8 +146,8 @@ fn a_refund_is_a_credit_that_frees_the_limit_and_corrects_the_month() {
     let made = her.post("/refunds", refund(500, None)).unwrap();
     assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
     assert_eq!(made.body["installmentRefund"], "credit");
-    assert_eq!(made.body["statementClosingDate"], "2026-02-10");
-    assert_eq!(made.body["statementMonth"], "2026-02");
+    let statement = json!({"closingDate": "2026-02-10", "month": "2026-02"});
+    assert_eq!(made.body["statement"], statement);
     assert_eq!(her.available().unwrap(), json!(4_600));
     let found = after_refunding(&her).unwrap();
     assert_eq!(found, json!([-200, REFUND, 500, 400]));

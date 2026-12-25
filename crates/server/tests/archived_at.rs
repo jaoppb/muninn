@@ -13,7 +13,8 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send, send_if_match};
-use support::server::{HER, PASSWORD, Server, rebuild, server_in, server_timed};
+use support::rebuild::rebuild;
+use support::server::{HER, PASSWORD, Server, server_in, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 

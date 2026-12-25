@@ -101,7 +101,7 @@ impl IncomeDescriptionInput {
             self.note.as_deref(),
             tag_ids,
         )?;
-        self.method.paying(description)
+        self.method.paying(description, "method")
     }
 }
 

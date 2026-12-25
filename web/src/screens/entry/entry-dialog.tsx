@@ -187,7 +187,7 @@ function titleOf(amend: Amending | undefined) {
   if (amend === undefined) {
     return "entry.title";
   }
-  return amend.entry.kind === "transfer" ? "transfers.amend_title" : "entries.amend_title";
+  return amend.entry.type === "transfer" ? "transfers.amend_title" : "entries.amend_title";
 }
 
 // Over the form, outside it: its own form must not be nested.

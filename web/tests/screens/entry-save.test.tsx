@@ -60,11 +60,10 @@ describe("adding an expense", () => {
       id: expect.stringMatching(uuidSeven),
       value: { minorUnits: 18_240, currency: "BRL" },
       date: today(),
-      paidFrom: { type: "account", accountId: "a" },
+      paidFrom: { type: "account", accountId: "a", method: { type: "pix" } },
       placeId: "p",
       tagIds: ["t"],
       note: "bread",
-      method: { type: "pix" },
     });
     expect(screen.getByText("Expense saved")).toBeTruthy();
     expect(document.activeElement).toBe(button);

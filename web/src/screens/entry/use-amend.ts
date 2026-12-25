@@ -26,13 +26,13 @@ interface State {
 // Amending replaces every value.
 function useSendChange() {
   const api = useApi();
-  return ({ id, kind, version }: Item, ready: Ready): Promise<Outcome<unknown>> => {
+  return ({ id, type, version }: Item, ready: Ready): Promise<Outcome<unknown>> => {
     const seen = { id, version };
-    if (kind === "transfer") {
+    if (type === "transfer") {
       return amendTransfer(api, seen, transferBody(ready));
     }
     const { placeId = "", sourceId = "" } = ready.values;
-    return kind === "expense"
+    return type === "expense"
       ? amendExpense(api, seen, { ...entryBody(ready), placeId })
       : amendIncome(api, seen, { ...incomeBody(ready), sourceId });
   };
@@ -61,7 +61,7 @@ function useAmend(
     }
     seen.current = latest.data;
     state.draft.change(() => draftOf(latest.data));
-    state.problems.warn(t(entry.kind === "transfer" ? "transfers.changed" : "entries.changed"));
+    state.problems.warn(t(entry.type === "transfer" ? "transfers.changed" : "entries.changed"));
   };
   return async () => {
     const entry = seen.current;

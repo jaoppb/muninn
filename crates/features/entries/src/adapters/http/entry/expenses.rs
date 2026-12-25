@@ -21,11 +21,12 @@ use crate::domain::{EntryProfile, ExpenseKind};
 
 impl HttpEntry for ExpenseKind {
     const COLLECTION: &'static str = "expenses";
-    const COUNTERPARTY: Counterparty =
-        Counterparty::new("placeId", ErrorCode::UnknownPlace).archived_as(ErrorCode::PlaceArchived);
+    const COUNTERPARTY: Counterparty = Counterparty::new("placeId", ErrorCode::UnknownPlace)
+        .archived_as(ErrorCode::PlaceArchived)
+        .account_in("paidFrom.accountId");
     type Resource = ExpenseResource;
 
-    fn resource(found: &EntryProfile<Self>, card: CardFacts) -> ExpenseResource {
+    fn resource(found: &EntryProfile<Self>, card: CardFacts) -> Result<ExpenseResource, Failure> {
         ExpenseResource::new(found, card)
     }
 }

@@ -129,8 +129,11 @@ fn world() -> Outcome<(Server, ManualClock)> {
 const FEBRUARY: [&str; 2] = ["2026-02-10", "2026-02"];
 
 fn statement_of(entry: &Value) -> [String; 2] {
-    let text = |name: &str| entry[name].as_str().unwrap_or_default().to_owned();
-    [text("statementClosingDate"), text("statementMonth")]
+    let text = |name: &str| {
+        let found = entry.pointer(&format!("/paidFrom/statement/{name}"));
+        found.and_then(Value::as_str).unwrap_or_default().to_owned()
+    };
+    [text("closingDate"), text("month")]
 }
 
 #[test]
@@ -142,7 +145,7 @@ fn a_card_expense_uses_the_limit_and_the_month_but_no_balance() {
     assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
     assert_eq!(statement_of(&made.body), FEBRUARY);
     assert_eq!(made.body["paidFrom"]["cardId"], CARD);
-    assert_eq!(made.body["method"], Value::Null);
+    assert_eq!(made.body["paidFrom"].get("method"), None);
     assert_eq!(her.available().unwrap(), json!(-1_000));
     assert_eq!(her.balance().unwrap(), json!(10_000));
     assert_eq!(her.month_expenses().unwrap(), json!(6_000));
@@ -197,17 +200,15 @@ fn what_pays_is_one_thing_and_a_card_takes_no_method() {
     let her = signed(&server, HER).unwrap();
     her.furnished().unwrap();
     let mut both = on_card(100, "2026-02-01");
-    both["method"] = json!({"type": "pix"});
+    both["paidFrom"]["method"] = json!({"type": "pix"});
     let answer = her.post("/expenses", both).unwrap();
-    refused(
-        &answer,
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "method_not_accepted",
-    );
+    refused(&answer, StatusCode::BAD_REQUEST, "field_not_accepted");
+    assert_eq!(answer.body["params"]["field"], "paidFrom.method");
     let mut mixed = on_card(100, "2026-02-01");
     mixed["paidFrom"]["accountId"] = json!(ACCOUNT);
     let answer = her.post("/expenses", mixed).unwrap();
-    refused(&answer, StatusCode::BAD_REQUEST, "invalid_request");
+    refused(&answer, StatusCode::BAD_REQUEST, "field_not_accepted");
+    assert_eq!(answer.body["params"]["field"], "paidFrom.accountId");
     let mut bare = on_card(100, "2026-02-01");
     bare["paidFrom"] = json!({"type": "account", "accountId": ACCOUNT});
     let answer = her.post("/expenses", bare).unwrap();

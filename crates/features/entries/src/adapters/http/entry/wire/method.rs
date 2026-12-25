@@ -9,7 +9,7 @@ use crate::domain::{Description, EntryKind, PaymentMethod};
 
 /// How an entry was paid, as sent. Only a boleto may hold a due date.
 #[derive(Deserialize, ToSchema)]
-#[serde(tag = "type", rename_all = "snake_case", try_from = "SentMethod")]
+#[serde(tag = "type", rename_all = "snake_case", from = "SentMethod")]
 pub(super) enum PaymentMethodInput {
     Pix,
     Boleto {
@@ -21,6 +21,9 @@ pub(super) enum PaymentMethodInput {
     Debit,
     Cash,
     Ted,
+    /// What was sent holds a field of another method.
+    #[serde(skip)]
+    Stray,
 }
 
 /// Which method, as sent.
@@ -44,22 +47,19 @@ pub(super) struct SentMethod {
     due_date: Option<String>,
 }
 
-impl TryFrom<SentMethod> for PaymentMethodInput {
-    type Error = &'static str;
-
-    fn try_from(sent: SentMethod) -> Result<Self, Self::Error> {
+impl From<SentMethod> for PaymentMethodInput {
+    fn from(sent: SentMethod) -> Self {
         let stray = sent.due_date.is_some() && !matches!(sent.kind, SentKind::Boleto);
-        let due_date = sent.due_date;
-        let method = match sent.kind {
+        match sent.kind {
+            _ if stray => Self::Stray,
             SentKind::Pix => Self::Pix,
-            SentKind::Boleto => Self::Boleto { due_date },
+            SentKind::Boleto => Self::Boleto {
+                due_date: sent.due_date,
+            },
             SentKind::Debit => Self::Debit,
             SentKind::Cash => Self::Cash,
             SentKind::Ted => Self::Ted,
-        };
-        (!stray)
-            .then_some(method)
-            .ok_or("only a boleto has a due date")
+        }
     }
 }
 
@@ -79,30 +79,39 @@ pub(super) enum PaymentMethodBody {
     Ted,
 }
 
-/// The due date in `text`, or the refusal of `dueDate`.
-fn date_of(text: Option<&str>) -> Result<Option<CalendarDate>, Failure> {
+/// The due date in `text`, or the refusal of `field`.
+fn date_of(text: Option<&str>, field: &str) -> Result<Option<CalendarDate>, Failure> {
     let parsed = text.map(str::parse).transpose();
-    parsed.map_err(|_| ErrorCode::InvalidRequest.naming("dueDate"))
+    parsed.map_err(|_| ErrorCode::InvalidRequest.naming(field))
+}
+
+/// A boleto due on the date in `text`, refused as `field`.
+fn boleto(text: Option<&str>, field: &str) -> Result<PaymentMethod, Failure> {
+    date_of(text, field).map(PaymentMethod::Boleto)
 }
 
 impl PaymentMethodInput {
-    fn method(&self) -> Result<PaymentMethod, Failure> {
+    /// The method, whose fields are named below `path` in a refusal.
+    fn method(&self, path: &str) -> Result<PaymentMethod, Failure> {
+        let due = || format!("{path}.dueDate");
         Ok(match self {
             Self::Pix => PaymentMethod::Pix,
-            Self::Boleto { due_date } => PaymentMethod::Boleto(date_of(due_date.as_deref())?),
+            Self::Boleto { due_date } => return boleto(due_date.as_deref(), &due()),
             Self::Debit => PaymentMethod::Debit,
             Self::Cash => PaymentMethod::Cash,
             Self::Ted => PaymentMethod::Ted,
+            Self::Stray => return Err(ErrorCode::FieldNotAccepted.naming(&due())),
         })
     }
 
-    /// `description` paid this way.
+    /// `description` paid this way, sent as `path`.
     pub(super) fn paying<K: EntryKind>(
         &self,
         description: Description<K>,
+        path: &str,
     ) -> Result<Description<K>, Failure> {
-        let paid = description.paid_with(Some(self.method()?));
-        paid.map_err(|_| ErrorCode::MethodNotAccepted.naming("method"))
+        let paid = description.paid_with(Some(self.method(path)?));
+        paid.map_err(|_| ErrorCode::MethodNotAccepted.naming(path))
     }
 }
 

@@ -9689,17 +9689,6 @@
             "type": "string",
             "description": "`YYYY-MM-DD`."
           },
-          "method": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/PaymentMethodInput",
-                "description": "How an account paid. Required for one, refused for a card."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "note": {
             "type": [
               "string",
@@ -10630,207 +10619,168 @@
       "EntryResource": {
         "oneOf": [
           {
-            "type": "object",
-            "description": "An expense.",
-            "required": [
-              "paidFrom",
-              "statementClosingDate",
-              "statementMonth",
-              "id",
-              "value",
-              "date",
-              "placeId",
-              "note",
-              "tagIds",
-              "method",
-              "voidedAt",
-              "version",
-              "refunded",
-              "refundable",
-              "kind"
-            ],
-            "properties": {
-              "date": {
-                "type": "string",
-                "description": "`YYYY-MM-DD`."
-              },
-              "id": {
-                "type": "string"
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "expense"
-                ]
-              },
-              "method": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/PaymentMethodBody",
-                    "description": "`null` for an entry recorded before methods."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "note": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "paidFrom": {
-                "$ref": "#/components/schemas/PaidFromBody"
-              },
-              "placeId": {
-                "type": "string"
-              },
-              "refundable": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/MoneyAmount",
-                    "description": "What a refund of it would be accepted for now: `value` less `refunded`, zero once voided,\n`null` for one paid from an account."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "refunded": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/MoneyAmount",
-                    "description": "The sum of its refunds that count, `null` for one paid from an account."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "statementClosingDate": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "The closing date of the card statement it is on, `null` for one paid from an account."
-              },
-              "statementMonth": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "`YYYY-MM`, the month that statement is called by, `null` as its closing date is."
-              },
-              "tagIds": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "value": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              },
-              "version": {
-                "type": "integer",
-                "format": "int64",
-                "minimum": 0
-              },
-              "voidedAt": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/Timestamp",
-                    "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/EntryResourceExpense"
           },
           {
-            "type": "object",
-            "description": "An income.",
-            "required": [
-              "id",
-              "value",
-              "date",
-              "accountId",
-              "sourceId",
-              "note",
-              "tagIds",
-              "method",
-              "voidedAt",
-              "version",
-              "kind"
-            ],
-            "properties": {
-              "accountId": {
-                "type": "string"
-              },
-              "date": {
-                "type": "string",
-                "description": "`YYYY-MM-DD`."
-              },
-              "id": {
-                "type": "string"
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "income"
-                ]
-              },
-              "method": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/PaymentMethodBody",
-                    "description": "`null` for an entry recorded before methods."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "note": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "sourceId": {
-                "type": "string"
-              },
-              "tagIds": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "value": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              },
-              "version": {
-                "type": "integer",
-                "format": "int64",
-                "minimum": 0
-              },
-              "voidedAt": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/Timestamp",
-                    "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/EntryResourceIncome"
           }
         ],
-        "description": "An expense or an income, as `kind` says."
+        "description": "An expense or an income, as `type` says.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "expense": "#/components/schemas/EntryResourceExpense",
+            "income": "#/components/schemas/EntryResourceIncome"
+          }
+        }
+      },
+      "EntryResourceExpense": {
+        "type": "object",
+        "description": "An expense.",
+        "required": [
+          "id",
+          "value",
+          "date",
+          "paidFrom",
+          "placeId",
+          "note",
+          "tagIds",
+          "voidedAt",
+          "version",
+          "type"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paidFrom": {
+            "$ref": "#/components/schemas/PaidFromBody"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense"
+            ]
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "EntryResourceIncome": {
+        "type": "object",
+        "description": "An income.",
+        "required": [
+          "id",
+          "value",
+          "date",
+          "accountId",
+          "sourceId",
+          "note",
+          "tagIds",
+          "method",
+          "voidedAt",
+          "version",
+          "type"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethodBody",
+                "description": "`null` for an entry recorded before methods."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "income"
+            ]
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "ErrorBody": {
         "type": "object",
@@ -10910,6 +10860,7 @@
           "invalid_note",
           "too_many_tags",
           "method_not_accepted",
+          "field_not_accepted",
           "same_account",
           "transfer_voided",
           "unknown_icon",
@@ -10941,20 +10892,15 @@
         "type": "object",
         "description": "An expense.",
         "required": [
-          "paidFrom",
-          "statementClosingDate",
-          "statementMonth",
           "id",
           "value",
           "date",
+          "paidFrom",
           "placeId",
           "note",
           "tagIds",
-          "method",
           "voidedAt",
-          "version",
-          "refunded",
-          "refundable"
+          "version"
         ],
         "properties": {
           "date": {
@@ -10963,17 +10909,6 @@
           },
           "id": {
             "type": "string"
-          },
-          "method": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/PaymentMethodBody",
-                "description": "`null` for an entry recorded before methods."
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "note": {
             "type": [
@@ -10986,42 +10921,6 @@
           },
           "placeId": {
             "type": "string"
-          },
-          "refundable": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/MoneyAmount",
-                "description": "What a refund of it would be accepted for now: `value` less `refunded`, zero once voided,\n`null` for one paid from an account."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "refunded": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/MoneyAmount",
-                "description": "The sum of its refunds that count, `null` for one paid from an account."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "statementClosingDate": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The closing date of the card statement it is on, `null` for one paid from an account."
-          },
-          "statementMonth": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "`YYYY-MM`, the month that statement is called by, `null` as its closing date is."
           },
           "tagIds": {
             "type": "array",
@@ -11259,6 +11158,47 @@
             "minimum": 0
           }
         }
+      },
+      "InstallmentsBody": {
+        "type": "object",
+        "description": "How many installments a purchase was made in.",
+        "required": [
+          "count",
+          "cancelledAfter"
+        ],
+        "properties": {
+          "cancelledAfter": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The installments that stayed after the rest were cancelled, `null` without that. The\nvalue is then what they add up to.",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "InstallmentsInput": {
+        "type": "object",
+        "description": "How many consecutive statements a purchase is split over, as sent.",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 24.",
+            "maximum": 24,
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
       },
       "LocaleTag": {
         "type": "string",
@@ -12221,11 +12161,23 @@
         "type": "object",
         "required": [
           "accountId",
+          "method",
           "type"
         ],
         "properties": {
           "accountId": {
             "type": "string"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethodBody",
+                "description": "`null` for an expense recorded before methods."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -12240,27 +12192,22 @@
         "required": [
           "cardId",
           "installments",
-          "cancelledAfter",
+          "statement",
+          "refunds",
           "type"
         ],
         "properties": {
-          "cancelledAfter": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32",
-            "description": "The installments that stayed after the rest were cancelled, `null` without that. The\nvalue is then what they add up to.",
-            "minimum": 0
-          },
           "cardId": {
             "type": "string"
           },
           "installments": {
-            "type": "integer",
-            "format": "int32",
-            "description": "The number of installments the purchase was made in.",
-            "minimum": 0
+            "$ref": "#/components/schemas/InstallmentsBody"
+          },
+          "refunds": {
+            "$ref": "#/components/schemas/RefundBalanceResource"
+          },
+          "statement": {
+            "$ref": "#/components/schemas/StatementRef"
           },
           "type": {
             "type": "string",
@@ -12293,11 +12240,16 @@
         "description": "A bank account, whose balance the expense lowers.",
         "required": [
           "accountId",
+          "method",
           "type"
         ],
         "properties": {
           "accountId": {
             "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethodInput",
+            "description": "How the account paid."
           },
           "type": {
             "type": "string",
@@ -12319,11 +12271,8 @@
             "type": "string"
           },
           "installments": {
-            "type": "integer",
-            "format": "int32",
-            "description": "How many consecutive statements the purchase is split over, 1 to 24; 1 when absent.",
-            "maximum": 24,
-            "minimum": 1
+            "$ref": "#/components/schemas/InstallmentsInput",
+            "description": "1 installment when absent."
           },
           "type": {
             "type": "string",
@@ -12756,6 +12705,24 @@
           }
         }
       },
+      "RefundBalanceResource": {
+        "type": "object",
+        "description": "What was refunded of a card purchase, always of the whole purchase.",
+        "required": [
+          "refunded",
+          "refundable"
+        ],
+        "properties": {
+          "refundable": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "What a refund of it would be accepted for now: its value less `refunded`, zero once voided."
+          },
+          "refunded": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The sum of its refunds that count."
+          }
+        }
+      },
       "RefundLineResource": {
         "type": "object",
         "description": "What a refund of a purchase puts on a statement.",
@@ -12798,8 +12765,7 @@
           "date",
           "installmentRefund",
           "note",
-          "statementClosingDate",
-          "statementMonth",
+          "statement",
           "voidedAt",
           "version"
         ],
@@ -12826,13 +12792,9 @@
               "null"
             ]
           },
-          "statementClosingDate": {
-            "type": "string",
-            "description": "The closing date of the statement it is on: that of its date, or of the day it was\nrecorded when the former had closed by then."
-          },
-          "statementMonth": {
-            "type": "string",
-            "description": "`YYYY-MM`, the month that statement is called by."
+          "statement": {
+            "$ref": "#/components/schemas/StatementRef",
+            "description": "The statement it is on: that of its date, or of the day it was recorded when the former\nhad closed by then."
           },
           "value": {
             "$ref": "#/components/schemas/MoneyAmount"
@@ -12995,17 +12957,6 @@
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
-          },
-          "method": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/PaymentMethodInput",
-                "description": "How an account paid. Required for one, refused for a card."
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "note": {
             "type": [
@@ -13415,6 +13366,24 @@
               "null"
             ],
             "description": "The `cursor` of the next page, `null` on the last one."
+          }
+        }
+      },
+      "StatementRef": {
+        "type": "object",
+        "description": "A statement of a card, by what identifies it and what it is called.",
+        "required": [
+          "closingDate",
+          "month"
+        ],
+        "properties": {
+          "closingDate": {
+            "type": "string",
+            "description": "The closing date, which identifies it."
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`, the month it is called by."
           }
         }
       },

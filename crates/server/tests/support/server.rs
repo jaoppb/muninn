@@ -1,8 +1,7 @@
 //! A wired server on its own database, and the people who use it.
 
 use std::error::Error;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::Router;
@@ -245,17 +244,4 @@ pub fn refused(answer: &Answer, status: StatusCode, code: &str) {
 #[must_use]
 pub fn ana() -> Value {
     json!({"id": ANA_ID, "email": ANA, "locale": "pt-BR", "version": 1})
-}
-
-/// Runs `muninn read-models rebuild --all` on the database in `directory`.
-pub fn rebuild(directory: &Path) -> Outcome<()> {
-    let done = Command::new(env!("CARGO_BIN_EXE_muninn"))
-        .args(["read-models", "rebuild", "--all"])
-        .env_clear()
-        .env("MUNINN_DATABASE_PATH", directory.join("muninn.db"))
-        .env("MUNINN_MASTER_KEY_FILE", directory.join("master.key"))
-        .env("MUNINN_PUBLIC_URL", "http://localhost")
-        .output()?;
-    let success = done.status.success();
-    Ok(success.then_some(()).ok_or_else(|| format!("{done:?}"))?)
 }

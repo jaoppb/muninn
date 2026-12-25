@@ -52,7 +52,7 @@ function useVoid({ entry, onVoided, onOutdated }: Props) {
       seen.current = latest.data;
     }
     const voided = latest.ok && latest.data.voidedAt !== null;
-    setAlert(t(voided ? refusals[entry.kind].voided : refusals[entry.kind].changed));
+    setAlert(t(voided ? refusals[entry.type].voided : refusals[entry.type].changed));
     return false;
   });
   return { alert, form };
@@ -63,10 +63,10 @@ function VoidDialog(props: Props): VNode {
   const { locale, t } = useI18n();
   const { alert, form } = useVoid(props);
   const question = (): string => {
-    if (entry.kind === "transfer") {
+    if (entry.type === "transfer") {
       return t("transfers.void_body", { amount: formatMoney(entry.value, locale) });
     }
-    if (entry.kind === "income") {
+    if (entry.type === "income") {
       return t("entries.void_income", { name });
     }
     const onCard = entry.paidFrom.type === "credit_card";
@@ -74,7 +74,7 @@ function VoidDialog(props: Props): VNode {
   };
   return (
     <Dialog
-      title={t(entry.kind === "transfer" ? "transfers.void_title" : "entries.void_title")}
+      title={t(entry.type === "transfer" ? "transfers.void_title" : "entries.void_title")}
       onClose={onClose}
     >
       {alert === undefined ? null : <Alert kind="error" message={alert} />}

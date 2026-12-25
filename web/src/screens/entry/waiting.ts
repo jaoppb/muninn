@@ -8,8 +8,8 @@ function waiting({ form, amending, lists }: EntryForm): boolean {
 
 // Once a statement of a purchase has closed, what is billed no longer changes.
 function billed({ amending }: EntryForm): boolean {
-  const closing = amending?.kind === "expense" ? amending.statementClosingDate : null;
-  return closing !== null && closing !== undefined && closing <= today();
+  const paid = amending?.type === "expense" ? amending.paidFrom : undefined;
+  return paid?.type === "credit_card" && paid.statement.closingDate <= today();
 }
 
 // The amount, the date, the method and the card of a purchase.

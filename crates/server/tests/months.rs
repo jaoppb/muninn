@@ -139,9 +139,8 @@ fn expense((entry, account): (&str, &str), (minor_units, date): (i64, &str)) -> 
     let currency = if account == DOLLARS { "USD" } else { "BRL" };
     let value = json!({"minorUnits": minor_units, "currency": currency});
     json!({"id": entry, "value": value, "date": date,
-        "paidFrom": {"type": "account", "accountId": account},
-        "placeId": PLACE, "tagIds": [TAG],
-        "method": {"type": "pix"}})
+        "paidFrom": {"type": "account", "accountId": account, "method": {"type": "pix"}},
+        "placeId": PLACE, "tagIds": [TAG]})
 }
 
 fn brl(minor_units: i64) -> Value {

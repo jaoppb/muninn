@@ -10,25 +10,29 @@ const main = account("a", "Conta corrente");
 const old = account("z", "Antiga", { archivedAt: "2026-03-10T12:30:05.007Z" });
 const travel = { ...named("v", "viagem"), archivedAt: "2026-03-10T12:30:05.007Z" };
 
+// What an account paid, and how.
+const fromAccount = (method: unknown = { type: "pix" }) => ({
+  type: "account",
+  accountId: "a",
+  method,
+});
+
 const expense = (id: string, more: Record<string, unknown> = {}) => ({
-  kind: "expense",
+  type: "expense",
   id,
   value: { minorUnits: 18_240, currency: "BRL" },
   date: "2026-12-22",
-  paidFrom: { type: "account", accountId: "a" },
-  statementClosingDate: null,
-  statementMonth: null,
+  paidFrom: fromAccount(),
   placeId: "p",
   note: null,
   tagIds: ["t"],
-  method: { type: "pix" },
   voidedAt: null,
   version: 1,
   ...more,
 });
 
 const income = (id: string, more: Record<string, unknown> = {}) => ({
-  kind: "income",
+  type: "income",
   id,
   value: { minorUnits: 850_000, currency: "BRL" },
   date: "2026-12-20",
@@ -66,4 +70,4 @@ async function choose(row: string, action: string): Promise<void> {
   fireEvent.click(screen.getByRole("menuitem", { name: action }));
 }
 
-export { books, choose, expense, income, listed, main, old, queryOf, show, travel };
+export { books, choose, expense, fromAccount, income, listed, main, old, queryOf, show, travel };

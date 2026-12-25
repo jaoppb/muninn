@@ -93,11 +93,11 @@ function choicesOf(
   const named = (list: Names["places"], id: string): string =>
     list.find((item) => item.id === id)?.name ?? "";
   const nameOf = (entry: Item): string => {
-    if (entry.kind === "transfer") {
+    if (entry.type === "transfer") {
       const from = named(names.accounts, entry.sourceAccountId);
       return t("transfers.name", { from, to: named(names.accounts, entry.destinationAccountId) });
     }
-    return entry.kind === "expense"
+    return entry.type === "expense"
       ? named(names.places, entry.placeId)
       : named(names.sources, entry.sourceId);
   };
