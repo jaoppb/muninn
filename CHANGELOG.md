@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
+- More card products for the known banks: C6 Bank Black and Graphene, Santander Free, XP Legacy and One, BTG Pactual Ultrablue, Caixa Infinite and Ícone, Banco do Brasil Altus and Itaú Platinum. Caixa and BTG Pactual no longer offer the same list (#208)
 - In the web app, early payment (antecipação): pay the open statement in full or in part with "Pay early", see what was paid early, what is left or what went over, and be warned when voiding a payment takes back a credit already passed to the next statement (#187, #205)
 - In the web app, card refunds (estorno): refund a card purchase wholly or in part from its statement, the Entries list or the amend dialog, amend and void the refund while its statement is open, see the refunds and a carried credit on the statement and what was refunded on each purchase, and set a card's default for refunds of installment purchases (#186, #204)
 - A card purchase answers how much of it was refunded: `refunded` and `refundable` (`value` less `refunded`, zero once voided) on every answer of a card expense, the entries lists included, and on the purchase lines of a statement, always of the whole purchase. An expense paid from an account answers both as `null`. No read model rebuild is needed (#198, #201)
