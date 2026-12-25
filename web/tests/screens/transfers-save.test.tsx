@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { today } from "../../src/i18n/date.ts";
 import { violations } from "../components/support.tsx";
 import { choose, listed } from "./entries-support.tsx";
-import { answer, refusal, status } from "./support.tsx";
+import { answer, refusal } from "./support.tsx";
 import {
   dollars,
   inDialog,
@@ -127,7 +127,7 @@ describe("amending a transfer", () => {
   it("is prefilled and replaces every value", async () => {
     const { sent } = show({
       "GET /transfers": listed([transfer("1", { note: "rent", tagIds: ["t"] })]),
-      "POST /transfers/1/amend": answer({}),
+      "PUT /transfers/1": answer({}),
     });
     await choose(row, "Amend");
     await screen.findByRole("dialog", { name: "Amend transfer" });
@@ -138,8 +138,8 @@ describe("amending a transfer", () => {
     press("Save");
 
     await closed();
-    expect(await sentBody(sent("POST /transfers/1/amend"))).toEqual({
-      version: 1,
+    expect(sent("PUT /transfers/1")[0]?.headers.get("If-Match")).toBe('"1"');
+    expect(await sentBody(sent("PUT /transfers/1"))).toEqual({
       sourceAccountId: "a",
       destinationAccountId: "b",
       value: { minorUnits: 100, currency: "BRL" },
@@ -152,7 +152,7 @@ describe("amending a transfer", () => {
 
   it("reads the transfer again when it changed elsewhere", async () => {
     show({
-      "POST /transfers/1/amend": refusal(status.conflict, "version_conflict"),
+      "PUT /transfers/1": refusal(412, "precondition_failed"),
       "GET /transfers/1": answer(transfer("1", { note: "newer", version: 2 })),
     });
     await choose(row, "Amend");

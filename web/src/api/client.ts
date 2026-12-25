@@ -50,6 +50,11 @@ interface ApiOptions {
 
 const unsafeMethods: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+/** The header that names the version of a record a change saw (ADR 0017). */
+function ifMatch(version: number): { "If-Match": string } {
+  return { "If-Match": `"${version}"` };
+}
+
 function isTextRecord(value: unknown): value is Record<string, string> {
   return (
     typeof value === "object" &&
@@ -135,4 +140,4 @@ function createApi({ origin = location.origin, fetch }: ApiOptions = {}): Api {
 }
 
 export type { Api, ApiOptions, ErrorCode, Failure, Outcome, Schemas };
-export { createApi };
+export { createApi, ifMatch };

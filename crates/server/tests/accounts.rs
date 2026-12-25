@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -55,8 +55,16 @@ impl Signed<'_> {
         self.ask("POST /accounts".to_owned(), body)
     }
 
-    fn act(&self, path: &str, body: Value) -> Outcome<Answer> {
-        self.ask(format!("POST /accounts/{path}"), body)
+    /// Changes `method_path`, such as `PUT {id}/name`, seen at `version`.
+    fn act(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let (method, path) = asked.0.split_once(' ').ok_or("no method")?;
+        let sent = Sent {
+            line: format!("{method} /accounts/{path}").leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
     }
 }
 
@@ -108,11 +116,12 @@ fn header<'answer>(answer: &'answer Answer, name: &str) -> Option<&'answer str> 
 }
 
 fn renamed_corrected_and_archived(ana: &Signed<'_>) -> Outcome<[Value; 3]> {
-    let body = json!({"name": "Nova", "version": 1});
-    let renamed = ana.act(&format!("{FIRST}/rename"), body)?;
-    let body = json!({"opening": opened(&brl(900)), "version": 2});
-    let corrected = ana.act(&format!("{FIRST}/correct-opening"), body)?;
-    let archived = ana.act(&format!("{FIRST}/archive"), json!({"version": 3}))?;
+    let name = format!("PUT {FIRST}/name");
+    let renamed = ana.act((&name, 1), json!({"name": "Nova"}))?;
+    let opening = format!("PUT {FIRST}/opening");
+    let corrected = ana.act((&opening, 2), json!({"opening": opened(&brl(900))}))?;
+    let archive = format!("PUT {FIRST}/archived");
+    let archived = ana.act((&archive, 3), Value::Null)?;
     Ok([renamed.body, corrected.body, archived.body])
 }
 
@@ -143,8 +152,8 @@ fn the_list_is_paged_newest_first_and_keeps_archived_accounts() {
     let ana = signed(&server, HER).unwrap();
     ana.open(opening(FIRST)).unwrap();
     ana.open(opening(SECOND)).unwrap();
-    ana.act(&format!("{FIRST}/archive"), json!({"version": 1}))
-        .unwrap();
+    let archive = format!("PUT {FIRST}/archived");
+    ana.act((&archive, 1), Value::Null).unwrap();
     let first = ana.get("?limit=1").unwrap();
     assert_eq!(first.body["items"][0]["id"], SECOND);
     assert_eq!(first.body["next"], SECOND);
@@ -189,20 +198,20 @@ fn unreadable_openings(ana: &Signed<'_>) -> Outcome<Refusals> {
 
 /// Actions refused while the account is open, then once it is archived.
 fn refused_actions(ana: &Signed<'_>) -> Outcome<Refusals> {
-    let correct = format!("{FIRST}/correct-opening");
-    let archive = format!("{FIRST}/archive");
+    let correct = format!("PUT {FIRST}/opening");
+    let archive = format!("PUT {FIRST}/archived");
     let dollars = json!({"minorUnits": 1, "currency": "USD"});
-    let body = json!({"opening": opened(&dollars), "version": 1});
-    let mismatch = ana.act(&correct, body)?;
-    let stale = ana.act(&archive, json!({"version": 9}))?;
-    let unversioned = ana.act(&archive, json!({}))?;
-    ana.act(&archive, json!({"version": 1}))?;
-    let rename = json!({"name": "x", "version": 2});
-    let renamed = ana.act(&format!("{FIRST}/rename"), rename)?;
-    let again = ana.act(&archive, json!({"version": 2}))?;
+    let body = json!({"opening": opened(&dollars)});
+    let mismatch = ana.act((&correct, 1), body)?;
+    let stale = ana.act((&archive, 9), Value::Null)?;
+    let unversioned = ana.ask(format!("PUT /accounts/{FIRST}/archived"), Value::Null)?;
+    ana.act((&archive, 1), Value::Null)?;
+    let name = format!("PUT {FIRST}/name");
+    let renamed = ana.act((&name, 2), json!({"name": "x"}))?;
+    let again = ana.act((&archive, 2), Value::Null)?;
     Ok(vec![
         (mismatch, 422, "currency_mismatch"),
-        (stale, 409, "version_conflict"),
+        (stale, 412, "precondition_failed"),
         (unversioned, 428, "precondition_required"),
         (renamed, 422, "account_archived"),
         (again, 422, "account_archived"),
@@ -241,8 +250,8 @@ fn another_person_cannot_see_or_change_an_account() {
     ana.open(opening(FIRST)).unwrap();
     let read = bia.get(&format!("/{FIRST}")).unwrap();
     refused(&read, StatusCode::NOT_FOUND, "not_found");
-    let body = json!({"version": 1});
-    let archived = bia.act(&format!("{FIRST}/archive"), body).unwrap();
+    let archive = format!("PUT {FIRST}/archived");
+    let archived = bia.act((&archive, 1), Value::Null).unwrap();
     refused(&archived, StatusCode::NOT_FOUND, "not_found");
     assert_eq!(bia.get("").unwrap().body["items"], json!([]));
     let kept = ana.get(&format!("/{FIRST}")).unwrap();

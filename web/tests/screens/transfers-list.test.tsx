@@ -119,20 +119,20 @@ describe("the states of the transfers tab", () => {
 
 describe("voiding a transfer", () => {
   it("asks first, sends the version seen and says so", async () => {
-    const { sent } = show({ "POST /transfers/1/void": answer({}) });
+    const { sent } = show({ "PUT /transfers/1/voided": answer({}) });
     await choose(row, "Void");
 
     expect(inDialog().getByText(question)).toBeTruthy();
     fireEvent.click(inDialog().getByRole("button", { name: "Void" }));
 
     await closed();
-    expect(await sent("POST /transfers/1/void")[0]?.json()).toEqual({ version: 1 });
+    expect(sent("PUT /transfers/1/voided")[0]?.headers.get("If-Match")).toBe('"1"');
     expect(screen.getByText("Transfer voided")).toBeTruthy();
   });
 
   it("says when it was already voided elsewhere", async () => {
     show({
-      "POST /transfers/1/void": refusal(status.conflict, "transfer_voided"),
+      "PUT /transfers/1/voided": refusal(status.conflict, "transfer_voided"),
       "GET /transfers/1": answer(transfer("1", { voided: true })),
     });
     await choose(row, "Void");

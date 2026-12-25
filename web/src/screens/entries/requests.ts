@@ -1,5 +1,5 @@
 // The calls of the entries list (ADR 0011). Voiding and amending send the version that was seen.
-import type { Api, Outcome, Schemas } from "../../api/client.ts";
+import { type Api, ifMatch, type Outcome, type Schemas } from "../../api/client.ts";
 import type { Filters } from "./filters.ts";
 import { queryOf } from "./filters.ts";
 
@@ -66,10 +66,13 @@ async function readEntry(api: Api, { kind, id }: Item): Promise<Outcome<Item>> {
 const voidPaths = {
   expense: "/expenses/{id}/void",
   income: "/incomes/{id}/void",
-  transfer: "/transfers/{id}/void",
 } as const;
 
 function voidEntry(api: Api, { kind, id, version }: Item): Promise<Outcome<unknown>> {
+  if (kind === "transfer") {
+    const params = { path: { id }, header: ifMatch(version) };
+    return api.send<unknown>((http) => http.PUT("/transfers/{id}/voided", { params }));
+  }
   const request = { params: { path: { id } }, body: { version } };
   return api.send<unknown>((http) => http.POST(voidPaths[kind], request));
 }

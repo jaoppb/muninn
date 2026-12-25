@@ -28,7 +28,7 @@ function useSendChange() {
   const api = useApi();
   return ({ id, kind, version }: Item, ready: Ready): Promise<Outcome<unknown>> => {
     if (kind === "transfer") {
-      return amendTransfer(api, id, { ...transferBody(ready), version });
+      return amendTransfer(api, { id, version }, transferBody(ready));
     }
     const { placeId = "", sourceId = "" } = ready.values;
     return kind === "expense"

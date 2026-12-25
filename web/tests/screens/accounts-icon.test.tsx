@@ -12,7 +12,7 @@ import {
 } from "./accounts-support.tsx";
 import { answer, refusal } from "./support.tsx";
 
-const iconKey = "POST /accounts/a/change-icon";
+const iconKey = "PUT /accounts/a/icon";
 const iconField = /^Icon:/u;
 
 beforeEach(() => {
@@ -24,8 +24,13 @@ async function choose(name: string, action: string): Promise<void> {
   fireEvent.click(screen.getByRole("menuitem", { name: action }));
 }
 
+// A body with the version its request stated.
+async function stated(request: Request): Promise<Record<string, unknown>> {
+  return { ...(await request.json()), seen: request.headers.get("If-Match") };
+}
+
 describe("the icon of an existing account", () => {
-  const renameKey = "POST /accounts/a/rename";
+  const renameKey = "PUT /accounts/a/name";
   const same = (more: Record<string, unknown> = {}) => account("a", "Conta corrente", more);
 
   async function saved(before: Record<string, unknown>, act: () => void = () => undefined) {
@@ -38,25 +43,25 @@ describe("the icon of an existing account", () => {
     act();
     press("Save");
     await screen.findByText("Account renamed");
-    return Promise.all(found.sent(iconKey).map((request) => request.json()));
+    return Promise.all(found.sent(iconKey).map(stated));
   }
 
   it("is changed with the version the rename answered", async () => {
     const bodies = await saved({ icon: "brand-nubank" }, () => pickIcon("Wallet"));
 
-    expect(bodies).toEqual([{ icon: "wallet", version: 2 }]);
+    expect(bodies).toEqual([{ icon: "wallet", seen: '"2"' }]);
   });
 
   it("is cleared by Default", async () => {
     const bodies = await saved({ icon: "wallet" }, () => pickIcon("Default"));
 
-    expect(bodies).toEqual([{ icon: null, version: 2 }]);
+    expect(bodies).toEqual([{ icon: null, seen: '"2"' }]);
   });
 
   it("is the brand of the bank when it had none, and saving stores it", async () => {
     const bodies = await saved({}, () => expect(shownIcon()).toBe("brand-nubank"));
 
-    expect(bodies).toEqual([{ icon: "brand-nubank", version: 2 }]);
+    expect(bodies).toEqual([{ icon: "brand-nubank", seen: '"2"' }]);
   });
 
   it("is kept when already chosen, without another request", async () => {
@@ -80,14 +85,14 @@ describe("the icon of an existing account", () => {
     press("Save");
 
     await screen.findByText("Account renamed");
-    expect(await sent(iconKey)[1]?.json()).toEqual({ icon: null, version: 2 });
-    expect(await sent(renameKey)[1]?.json()).toEqual({ name: "Principal", version: 2 });
+    expect(await sent(iconKey)[1]?.json()).toEqual({ icon: null });
+    expect(await sent(renameKey)[1]?.json()).toEqual({ name: "Principal" });
   });
 });
 
 describe("the color of an existing account", () => {
-  const renameKey = "POST /accounts/a/rename";
-  const colorKey = "POST /accounts/a/change-color";
+  const renameKey = "PUT /accounts/a/name";
+  const colorKey = "PUT /accounts/a/color";
 
   it("is changed with the version the rename answered", async () => {
     const before = account("a", "Conta corrente", { icon: "wallet" });
@@ -105,7 +110,8 @@ describe("the color of an existing account", () => {
     press("Save");
 
     await screen.findByText("Account renamed");
-    expect(await sent(colorKey)[0]?.json()).toEqual({ color: "teal", version: 2 });
+    expect(await sent(colorKey)[0]?.json()).toEqual({ color: "teal" });
+    expect(sent(colorKey)[0]?.headers.get("If-Match")).toBe('"2"');
     expect(sent(iconKey)).toHaveLength(0);
   });
 });

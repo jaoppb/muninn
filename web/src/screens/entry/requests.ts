@@ -1,5 +1,5 @@
-// The calls of the Add entry dialog (ADR 0011).
-import type { Api, Outcome, Schemas } from "../../api/client.ts";
+// The calls of the Add entry dialog (ADR 0017).
+import { type Api, ifMatch, type Outcome, type Schemas } from "../../api/client.ts";
 import type { Named } from "../../components/shared/use-combobox.ts";
 
 type Catalog = "places" | "sources" | "tags";
@@ -53,8 +53,15 @@ function registerIncome(api: Api, body: NewIncome): Promise<Outcome<unknown>> {
   return api.send((http) => http.POST("/incomes", { body }));
 }
 
-function amendTransfer(api: Api, id: string, body: TransferChange): Promise<Outcome<unknown>> {
-  return api.send((http) => http.POST("/transfers/{id}/amend", { params: { path: { id } }, body }));
+// The record to amend and the version of it that was seen.
+interface Seen {
+  readonly id: string;
+  readonly version: number;
+}
+
+function amendTransfer(api: Api, seen: Seen, body: TransferChange): Promise<Outcome<unknown>> {
+  const params = { path: { id: seen.id }, header: ifMatch(seen.version) };
+  return api.send((http) => http.PUT("/transfers/{id}", { params, body }));
 }
 
 function registerTransfer(api: Api, body: NewTransfer): Promise<Outcome<unknown>> {

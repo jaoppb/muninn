@@ -39,7 +39,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/accounts/{id}/archive": {
+    "/accounts/{id}/archived": {
         parameters: {
             query?: never;
             header?: never;
@@ -47,16 +47,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Close an account to new entries, for good. */
-        post: operations["archive_account"];
+        put: operations["archive_account"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/accounts/{id}/change-color": {
+    "/accounts/{id}/color": {
         parameters: {
             query?: never;
             header?: never;
@@ -64,43 +64,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Give an account another color, or none. */
-        post: operations["change_account_color"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/{id}/change-icon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Give an account another icon, or none. */
-        post: operations["change_account_icon"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/{id}/correct-opening": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Replace a mistyped opening balance or date. */
-        post: operations["correct_account_opening"];
+        put: operations["change_account_color"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -124,7 +90,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/accounts/{id}/rename": {
+    "/accounts/{id}/icon": {
         parameters: {
             query?: never;
             header?: never;
@@ -132,9 +98,43 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Give an account another icon, or none. */
+        put: operations["change_account_icon"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         /** Rename an account. */
-        post: operations["rename_account"];
+        put: operations["rename_account"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{id}/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a mistyped opening balance or date. */
+        put: operations["correct_account_opening"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1223,7 +1223,8 @@ export interface paths {
         };
         /** One transfer, voided or not. */
         get: operations["get_transfer"];
-        put?: never;
+        /** Replace the values of a transfer. The same values again record nothing. */
+        put: operations["amend_transfer"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1231,7 +1232,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/transfers/{id}/amend": {
+    "/transfers/{id}/voided": {
         parameters: {
             query?: never;
             header?: never;
@@ -1239,26 +1240,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /** Replace the values of a transfer. The same values again record nothing. */
-        post: operations["amend_transfer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/transfers/{id}/void": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
         /** Void a transfer: both balances are restored and it takes no change. There is no way back. */
-        post: operations["void_transfer"];
+        put: operations["void_transfer"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1325,14 +1309,6 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
-        /** @description The version an action on an account saw. */
-        AccountVersionBody: {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
         /** @description The new values of an expense. They replace all the old ones. */
         AmendExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"] & {
             /**
@@ -1358,13 +1334,7 @@ export interface components {
             version?: number | null;
         };
         /** @description The new values of a transfer. They replace all the old ones. */
-        AmendTransferBody: components["schemas"]["MovementInput"] & components["schemas"]["AnnotationInput"] & {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
+        AmendTransferBody: components["schemas"]["MovementInput"] & components["schemas"]["AnnotationInput"];
         /** @description What explains it, as answered. */
         AnnotationFields: {
             note: string | null;
@@ -1471,20 +1441,10 @@ export interface components {
         /** @description The color to tint an account with, `null` for none. The field has to be there. */
         ChangeAccountColorBody: {
             color: components["schemas"]["Color"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The icon to draw an account with, `null` for none. The field has to be there. */
         ChangeAccountIconBody: {
             icon: components["schemas"]["Icon"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The color to tint a bank with, `null` for none. The field has to be there. */
         ChangeBankColorBody: {
@@ -1573,11 +1533,6 @@ export interface components {
         CorrectOpeningBody: {
             /** @description The opening it should have had. */
             opening: components["schemas"]["OpeningBalance"];
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description A new bank of the person's own. */
         CreateBankBody: {
@@ -2305,11 +2260,6 @@ export interface components {
         RenameAccountBody: {
             /** @description 1 to 100 characters. */
             name: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description Another name for a bank. */
         RenameBankBody: {
@@ -2450,14 +2400,6 @@ export interface components {
         /** @description A transfer. */
         TransferResource: components["schemas"]["MovementFields"] & components["schemas"]["AnnotationFields"] & components["schemas"]["StandingFields"] & {
             id: string;
-        };
-        /** @description The version an action on a transfer saw. */
-        TransferVersionBody: {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description A user. */
         UserResource: {
@@ -2704,9 +2646,9 @@ export interface operations {
     archive_account: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The account */
@@ -2714,11 +2656,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AccountVersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The account as it is now */
             200: {
@@ -2758,15 +2696,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2833,9 +2762,9 @@ export interface operations {
     change_account_color: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The account */
@@ -2894,15 +2823,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
             /** @description `precondition_failed` */
             412: {
                 headers: {
@@ -2931,264 +2851,6 @@ export interface operations {
                 };
             };
             /** @description `unknown_color` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    change_account_icon: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The account */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangeAccountIconBody"];
-            };
-        };
-        responses: {
-            /** @description The account as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unknown_icon` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    correct_account_opening: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The account */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CorrectOpeningBody"];
-            };
-        };
-        responses: {
-            /** @description The account as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `account_archived`, `unknown_currency` or `currency_mismatch` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3295,12 +2957,132 @@ export interface operations {
             };
         };
     };
+    change_account_icon: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The account */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeAccountIconBody"];
+            };
+        };
+        responses: {
+            /** @description The account as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_icon` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     rename_account: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The account */
@@ -3359,8 +3141,119 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` */
-            409: {
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `invalid_name` or `account_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    correct_account_opening: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The account */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectOpeningBody"];
+            };
+        };
+        responses: {
+            /** @description The account as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3395,7 +3288,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_name` or `account_archived` */
+            /** @description `account_archived`, `unknown_currency` or `currency_mismatch` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -9998,9 +9891,9 @@ export interface operations {
     amend_transfer: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The transfer */
@@ -10059,7 +9952,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `transfer_voided` */
+            /** @description `transfer_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10127,9 +10020,9 @@ export interface operations {
     void_transfer: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The transfer */
@@ -10137,11 +10030,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TransferVersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The voided transfer */
             200: {
@@ -10188,7 +10077,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `transfer_voided` */
+            /** @description `transfer_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;
