@@ -128,7 +128,10 @@ describe("creating from a picker", () => {
 
     await createClosed();
     expect(picker("Place").value).toBe("Feira");
-    expect(await sentBody(sent("POST /places")[0])).toMatchObject({ name: "Feira", icon: null });
+    expect(await sentBody(sent("POST /places")[0])).toMatchObject({
+      name: "Feira",
+      look: { icon: null },
+    });
   });
 
   it("returns with the new tag among the chosen ones", async () => {
@@ -183,7 +186,9 @@ describe("the icon of a new item", () => {
     confirm();
 
     await createClosed();
-    expect(await sentBody(sent("POST /places")[0])).toMatchObject({ icon: "brand-netflix" });
+    expect(await sentBody(sent("POST /places")[0])).toMatchObject({
+      look: { icon: "brand-netflix" },
+    });
   });
 });
 

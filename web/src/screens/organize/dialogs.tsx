@@ -22,7 +22,7 @@ function Creating({ collection, overlay, changes, id }: Props & { id: string }):
       kind={collection.kind}
       submit={{ label: t("item.create"), busy: t("item.creating") }}
       onClose={overlay.close}
-      onSubmit={(name, icon, color) => changes.create({ id, name, icon, color })}
+      onSubmit={(name, icon, color) => changes.create({ id, name, look: { icon, color } })}
     />
   );
 }

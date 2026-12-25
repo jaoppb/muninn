@@ -8,12 +8,8 @@ type Catalog = "places" | "sources" | "tags";
 
 type Item = Schemas["TagResource"];
 
-interface NewItem {
-  readonly id: string;
-  readonly name: string;
-  readonly icon: IconKey | null;
-  readonly color: ColorKey | null;
-}
+// The bodies of the three creations are alike.
+type NewItem = Schemas["CreateTagBody"];
 
 // What a picker shows before anything is typed.
 const newestShown = 20;

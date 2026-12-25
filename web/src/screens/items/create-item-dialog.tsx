@@ -35,7 +35,7 @@ function useCreation({ catalog, id, onCreated }: Props) {
     icon: IconKey | null,
     color: ColorKey | null,
   ): Promise<Refusal | undefined> => {
-    const made = await createItem(api, catalog, { id, name: name.trim(), icon, color });
+    const made = await createItem(api, catalog, { id, name: name.trim(), look: { icon, color } });
     if (made.ok) {
       onCreated(made.data);
       return;

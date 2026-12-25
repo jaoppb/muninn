@@ -8,12 +8,8 @@ import type { Done } from "../use-toasts.ts";
 // Tags, places and sources are answered alike.
 type Item = Schemas["TagResource"];
 
-interface NewItem {
-  readonly id: string;
-  readonly name: string;
-  readonly icon: IconKey | null;
-  readonly color: ColorKey | null;
-}
+// The bodies of the three creations are alike.
+type NewItem = Schemas["CreateTagBody"];
 
 // A message without parameters, of a collection's own.
 type Word = Extract<

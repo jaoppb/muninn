@@ -52,7 +52,7 @@ describe("creating a tag", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(names("Tags")).toEqual(["Bar", "Casa"]);
     const id = expect.stringMatching(versionSeven);
-    expect(await sent(createKey)[0]?.json()).toEqual({ id, name: "Bar", ...plain });
+    expect(await sent(createKey)[0]?.json()).toEqual({ id, name: "Bar", look: plain });
   });
 
   it("asks for a name before asking the server", async () => {

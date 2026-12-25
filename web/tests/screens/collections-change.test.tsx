@@ -29,7 +29,7 @@ describe.each(kinds)("changing a $one", (kind) => {
     await screen.findByText(new RegExp(`^${one} created$`, "iu"));
     expect(names(many)).toEqual(["Bar"]);
     const body = await sent(`POST ${api}`)[0]?.json();
-    expect(body).toEqual({ id: expect.any(String), name: "Bar", ...plain });
+    expect(body).toEqual({ id: expect.any(String), name: "Bar", look: plain });
   });
 
   it("renames one with the version seen", async () => {
