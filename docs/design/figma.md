@@ -126,6 +126,7 @@ States are drawn where they can happen.
 | Statement | pay, pay part, pay error, change due date |
 | Statement payments | list, carried, row menu, void confirm, void with a carry, void submitting, void refused, voided toast |
 | Refunds | statement with refunds, closed statement, credit statement, purchase and refund row menus, refund dialog (installments, one payment, loading, load failed, submitting, field errors, server error), amend, void (confirm, submitting, server error), recorded toast, refunded purchase amend and void, card default field, Entries row menu |
+| Early payment | open statement with Pay early, paid in part, recorded toast, paid in full, paid over what is owed (open, closed); dialog, submitting, date out of range; void with a credit passed on, void with the next statement paid |
 | Tags (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast, user menu; new tag, rename and change icon dialogs |
 | Places and Sources (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast; new, rename and change icon dialogs |
 | Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error, one card selected, nothing due, no card yet |
@@ -499,6 +500,31 @@ The default for installment refunds in the card dialogs.
 | edit card | `198:26817` | `198:26996` |
 | edit card, submitting | `198:27118` | `198:27300` |
 | edit card, server error | `198:27425` | `198:27607` |
+
+#### Early payment on a statement frames (section `202:29349`)
+
+Paying the open statement before it closes (#187). An open statement with nothing left has no Pay early button. The payment row menu and the voided toast are those of the statement payments frames.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| open, pay early | `202:29351` | `202:29685` |
+| paid early in part | `202:29995` | `202:30322` |
+| early payment toast | `202:32521` | `202:32576` |
+| paid early in full | `202:30631` | `202:30955` |
+| open, paid over what is owed | `202:31261` | `202:31585` |
+| closed, paid over what is owed | `202:31891` | `202:32215` |
+
+#### Early payment dialogs frames (section `202:29350`)
+
+An amount or server error is the pay error frame; a void that passed no credit on, and a void being sent, are the statement payments frames.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| pay early | `202:32628` | `202:32721` |
+| pay early, submitting | `202:32895` | `202:33009` |
+| pay early, date out of range | `202:33206` | `202:33298` |
+| void, credit passed on | `202:33481` | `202:33545` |
+| void, next statement paid | `202:33701` | `202:33764` |
 
 ### Organize (page `145:8`)
 
