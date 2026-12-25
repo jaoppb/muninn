@@ -3,9 +3,8 @@
 import type { ComponentChildren, VNode } from "preact";
 import { useId, useLayoutEffect, useRef } from "preact/hooks";
 import { sheet } from "../shared/classes.ts";
-import type { Placement } from "../shared/place.ts";
 import { useNarrow } from "../shared/use-narrow.ts";
-import { usePopover } from "../shared/use-popover.ts";
+import { type Popover, usePopover } from "../shared/use-popover.ts";
 import { DialogHeader } from "./dialog.tsx";
 
 interface Props {
@@ -14,7 +13,7 @@ interface Props {
   // Gives the focus back to the button.
   onClose: () => void;
   // The box from 768px up: how it looks, where it goes and whether it is a dialog.
-  box: Placement & { class: string; dialog?: boolean };
+  box: Pick<Popover, "align" | "fit" | "match" | "cap"> & { class: string; dialog?: boolean };
   children: ComponentChildren;
 }
 
@@ -72,7 +71,7 @@ function Sheet({ title, onClose, children }: Omit<Props, "box">): VNode {
 
 function Floating({ title, onClose, box, children }: Props): VNode {
   const floating = useRef<HTMLDivElement>(null);
-  usePopover(floating, { open: true, align: box.align, fit: box.fit, onHidden: onClose });
+  usePopover(floating, { ...box, open: true, onHidden: onClose });
   return (
     <div
       ref={floating}

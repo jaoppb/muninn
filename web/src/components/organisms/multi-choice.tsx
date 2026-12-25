@@ -4,6 +4,7 @@ import { Checkbox } from "../atoms/checkbox.tsx";
 import { Icon } from "../atoms/icon.tsx";
 import { FieldShell } from "../molecules/field-shell.tsx";
 import { control, popup } from "../shared/classes.ts";
+import { listPlacement } from "../shared/place.ts";
 import { useDisclosure } from "../shared/use-dismiss.ts";
 import type { Option } from "../types.ts";
 import { Popup } from "./popup.tsx";
@@ -48,8 +49,7 @@ function Choices({ label, options, selected, onChange }: Omit<Props, "summary">)
 
 const box = {
   class: `${popup} w-(--popup-width) border-border-control`,
-  align: "start",
-  fit: "shrink",
+  ...listPlacement,
 } as const;
 
 // Reads like a select, and opens a list of checkboxes: any of those checked.

@@ -133,6 +133,28 @@ describe("a popup from 768px up", () => {
   });
 });
 
+describe("a list from 768px up", () => {
+  it("gives the multiple choice the width of its field and a list's height", () => {
+    show(
+      <MultiChoice
+        label="Account"
+        options={options}
+        selected={[]}
+        summary={{ none: "All", several: String }}
+        onChange={nothing}
+      />,
+    );
+    const root = screen.getByRole("button", { name: "Account: All" }).parentElement as HTMLElement;
+    vi.spyOn(root, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 100, 220, 40));
+
+    press("Account: All");
+
+    const style = screen.getByRole("group").closest<HTMLElement>("[popover]")?.style;
+    expect(style?.getPropertyValue("--popup-width")).toBe("220px");
+    expect(style?.getPropertyValue("--popup-max")).toBe("240px");
+  });
+});
+
 describe("a popup on a narrow screen", () => {
   beforeEach(narrow);
 
