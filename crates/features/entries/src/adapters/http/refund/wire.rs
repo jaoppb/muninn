@@ -131,23 +131,15 @@ fn voided<S: Serializer>(state: impl Borrow<EntryState>, serializer: S) -> Resul
     serializer.serialize_bool(*state.borrow() == EntryState::Voided)
 }
 
-/// The statement it is on: that of its date, or of the day it was recorded when the former had
-/// closed by then.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct RefundStatement {
-    /// Its closing date.
-    statement_closing_date: String,
-    /// `YYYY-MM`, the month it is called by.
-    statement_month: String,
-}
-
 /// Where it stands.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct RefundStanding {
-    #[serde(flatten)]
-    statement: RefundStatement,
+    /// The closing date of the statement it is on: that of its date, or of the day it was
+    /// recorded when the former had closed by then.
+    statement_closing_date: String,
+    /// `YYYY-MM`, the month that statement is called by.
+    statement_month: String,
     /// A voided refund counts nowhere.
     #[serde(rename = "voided", serialize_with = "voided")]
     #[schema(value_type = bool)]
@@ -188,10 +180,8 @@ impl RefundResource {
             },
             fields: fields(found),
             standing: RefundStanding {
-                statement: RefundStatement {
-                    statement_closing_date: statement.closing().to_string(),
-                    statement_month: statement.month().to_string(),
-                },
+                statement_closing_date: statement.closing().to_string(),
+                statement_month: statement.month().to_string(),
                 state: found.refund().state(),
                 version: found.version().get().get(),
             },

@@ -1349,13 +1349,6 @@ export interface components {
              */
             version?: number | null;
         };
-        /** @description What an action on a statement starts from. */
-        ActingOn: {
-            /** @description The account to suggest for paying: the one that paid this card most. */
-            suggestedAccountId: string | null;
-            /** Format: int64 */
-            version: number;
-        };
         /** @description The new values of an expense. They replace all the old ones. */
         AmendExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"] & {
             /**
@@ -2021,13 +2014,6 @@ export interface components {
             /** @description Above zero, in the currency of both accounts. */
             value: components["schemas"]["MoneyInput"];
         };
-        /** @description The months of the statements around one, `YYYY-MM`. */
-        NeighbourMonths: {
-            /** @description That of the statement a rest is carried to. */
-            nextMonth: string;
-            /** @description That of the statement whose carried line and credit come into this one. */
-            previousMonth: string;
-        };
         /** @description A new bank account. */
         OpenAccountBody: {
             /** @description The id of one of the person's active banks. */
@@ -2211,12 +2197,16 @@ export interface components {
             /** @description The expense. */
             id: string;
         };
-        /** @description What a statement receives from the one before. */
+        /** @description What a statement receives from the one before, and what the ones around it are called. */
         Received: {
             /** @description The line carried, zero without one. */
             carried: components["schemas"]["MoneyAmount"];
             /** @description The credit left over, zero without one. */
             carriedCredit: components["schemas"]["MoneyAmount"];
+            /** @description `YYYY-MM`, the month of the statement after, which a rest is carried to. */
+            nextMonth: string;
+            /** @description `YYYY-MM`, the month of the statement before, which these come from. */
+            previousMonth: string;
         };
         /** @description What it says. */
         RefundFields: {
@@ -2249,21 +2239,18 @@ export interface components {
         /** @description A refund of a card purchase. */
         RefundResource: components["schemas"]["RefundIdentity"] & components["schemas"]["RefundFields"] & components["schemas"]["RefundStanding"];
         /** @description Where it stands. */
-        RefundStanding: components["schemas"]["RefundStatement"] & {
+        RefundStanding: {
+            /**
+             * @description The closing date of the statement it is on: that of its date, or of the day it was
+             *     recorded when the former had closed by then.
+             */
+            statementClosingDate: string;
+            /** @description `YYYY-MM`, the month that statement is called by. */
+            statementMonth: string;
             /** Format: int64 */
             version: number;
             /** @description A voided refund counts nowhere. */
             voided: boolean;
-        };
-        /**
-         * @description The statement it is on: that of its date, or of the day it was recorded when the former had
-         *     closed by then.
-         */
-        RefundStatement: {
-            /** @description Its closing date. */
-            statementClosingDate: string;
-            /** @description `YYYY-MM`, the month it is called by. */
-            statementMonth: string;
         };
         /** @description The version an action on a refund saw. */
         RefundVersionBody: {
@@ -2428,21 +2415,18 @@ export interface components {
             /** @description The `cursor` of the next page, `null` on the last one. */
             next: string | null;
         };
-        /** @description Which statement, what it is called and when it is due. */
-        StatementName: {
+        /** @description One statement in full. */
+        StatementResource: components["schemas"]["StatementSummaryResource"] & components["schemas"]["Lines"] & {
+            /** @description The account to suggest for paying: the one that paid this card most. */
+            suggestedAccountId: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description A statement of a card. */
+        StatementSummaryResource: components["schemas"]["Sums"] & {
             /** @description The closing date, which identifies the statement. */
             closingDate: string;
             dueDate: string;
-            /**
-             * @description `YYYY-MM`, the month it is called by: that of its normal due day, by the card's days when
-             *     it was made.
-             */
-            month: string;
-        };
-        /** @description One statement in full. */
-        StatementResource: components["schemas"]["StatementSummaryResource"] & components["schemas"]["Lines"] & components["schemas"]["NeighbourMonths"] & components["schemas"]["ActingOn"];
-        /** @description A statement of a card. */
-        StatementSummaryResource: components["schemas"]["StatementName"] & components["schemas"]["Sums"] & {
             status: components["schemas"]["Status"];
         };
         /**
@@ -2450,8 +2434,10 @@ export interface components {
          * @enum {string}
          */
         Status: "open" | "closed" | "partly_paid" | "paid";
-        /** @description The sums of a statement. */
+        /** @description The sums of a statement, and the month it is called by. */
         Sums: {
+            /** @description `YYYY-MM`: that of its normal due day, by the card's days when it was made. */
+            month: string;
             /** @description What is left to pay or carry. */
             outstanding: components["schemas"]["MoneyAmount"];
             paid: components["schemas"]["MoneyAmount"];

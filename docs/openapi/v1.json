@@ -10182,28 +10182,6 @@
         },
         "additionalProperties": false
       },
-      "ActingOn": {
-        "type": "object",
-        "description": "What an action on a statement starts from.",
-        "required": [
-          "suggestedAccountId",
-          "version"
-        ],
-        "properties": {
-          "suggestedAccountId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The account to suggest for paying: the one that paid this card most."
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          }
-        }
-      },
       "AmendExpenseBody": {
         "allOf": [
           {
@@ -12710,24 +12688,6 @@
           }
         }
       },
-      "NeighbourMonths": {
-        "type": "object",
-        "description": "The months of the statements around one, `YYYY-MM`.",
-        "required": [
-          "previousMonth",
-          "nextMonth"
-        ],
-        "properties": {
-          "nextMonth": {
-            "type": "string",
-            "description": "That of the statement a rest is carried to."
-          },
-          "previousMonth": {
-            "type": "string",
-            "description": "That of the statement whose carried line and credit come into this one."
-          }
-        }
-      },
       "OpenAccountBody": {
         "type": "object",
         "description": "A new bank account.",
@@ -13398,10 +13358,12 @@
       },
       "Received": {
         "type": "object",
-        "description": "What a statement receives from the one before.",
+        "description": "What a statement receives from the one before, and what the ones around it are called.",
         "required": [
           "carriedCredit",
-          "carried"
+          "carried",
+          "previousMonth",
+          "nextMonth"
         ],
         "properties": {
           "carried": {
@@ -13411,6 +13373,14 @@
           "carriedCredit": {
             "$ref": "#/components/schemas/MoneyAmount",
             "description": "The credit left over, zero without one."
+          },
+          "nextMonth": {
+            "type": "string",
+            "description": "`YYYY-MM`, the month of the statement after, which a rest is carried to."
+          },
+          "previousMonth": {
+            "type": "string",
+            "description": "`YYYY-MM`, the month of the statement before, which these come from."
           }
         }
       },
@@ -13523,46 +13493,31 @@
         "description": "A refund of a card purchase."
       },
       "RefundStanding": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/RefundStatement"
-          },
-          {
-            "type": "object",
-            "required": [
-              "voided",
-              "version"
-            ],
-            "properties": {
-              "version": {
-                "type": "integer",
-                "format": "int64",
-                "minimum": 0
-              },
-              "voided": {
-                "type": "boolean",
-                "description": "A voided refund counts nowhere."
-              }
-            }
-          }
-        ],
-        "description": "Where it stands."
-      },
-      "RefundStatement": {
         "type": "object",
-        "description": "The statement it is on: that of its date, or of the day it was recorded when the former had\nclosed by then.",
+        "description": "Where it stands.",
         "required": [
           "statementClosingDate",
-          "statementMonth"
+          "statementMonth",
+          "voided",
+          "version"
         ],
         "properties": {
           "statementClosingDate": {
             "type": "string",
-            "description": "Its closing date."
+            "description": "The closing date of the statement it is on: that of its date, or of the day it was\nrecorded when the former had closed by then."
           },
           "statementMonth": {
             "type": "string",
-            "description": "`YYYY-MM`, the month it is called by."
+            "description": "`YYYY-MM`, the month that statement is called by."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "voided": {
+            "type": "boolean",
+            "description": "A voided refund counts nowhere."
           }
         }
       },
@@ -14081,28 +14036,6 @@
           }
         }
       },
-      "StatementName": {
-        "type": "object",
-        "description": "Which statement, what it is called and when it is due.",
-        "required": [
-          "closingDate",
-          "month",
-          "dueDate"
-        ],
-        "properties": {
-          "closingDate": {
-            "type": "string",
-            "description": "The closing date, which identifies the statement."
-          },
-          "dueDate": {
-            "type": "string"
-          },
-          "month": {
-            "type": "string",
-            "description": "`YYYY-MM`, the month it is called by: that of its normal due day, by the card's days when\nit was made."
-          }
-        }
-      },
       "StatementResource": {
         "allOf": [
           {
@@ -14112,10 +14045,25 @@
             "$ref": "#/components/schemas/Lines"
           },
           {
-            "$ref": "#/components/schemas/NeighbourMonths"
-          },
-          {
-            "$ref": "#/components/schemas/ActingOn"
+            "type": "object",
+            "required": [
+              "suggestedAccountId",
+              "version"
+            ],
+            "properties": {
+              "suggestedAccountId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The account to suggest for paying: the one that paid this card most."
+              },
+              "version": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              }
+            }
           }
         ],
         "description": "One statement in full."
@@ -14123,17 +14071,23 @@
       "StatementSummaryResource": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/StatementName"
-          },
-          {
             "$ref": "#/components/schemas/Sums"
           },
           {
             "type": "object",
             "required": [
+              "closingDate",
+              "dueDate",
               "status"
             ],
             "properties": {
+              "closingDate": {
+                "type": "string",
+                "description": "The closing date, which identifies the statement."
+              },
+              "dueDate": {
+                "type": "string"
+              },
               "status": {
                 "$ref": "#/components/schemas/Status"
               }
@@ -14154,13 +14108,18 @@
       },
       "Sums": {
         "type": "object",
-        "description": "The sums of a statement.",
+        "description": "The sums of a statement, and the month it is called by.",
         "required": [
+          "month",
           "total",
           "paid",
           "outstanding"
         ],
         "properties": {
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`: that of its normal due day, by the card's days when it was made."
+          },
           "outstanding": {
             "$ref": "#/components/schemas/MoneyAmount",
             "description": "What is left to pay or carry."

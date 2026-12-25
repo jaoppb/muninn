@@ -12,9 +12,11 @@ use super::refund_lines::RefundLineResource;
 use super::standing::Status;
 use crate::application::{StatementDetail, StatementPage, StatementPurchase, StatementSummary};
 
-/// The sums of a statement.
+/// The sums of a statement, and the month it is called by.
 #[derive(Serialize, ToSchema)]
 pub(super) struct Sums {
+    /// `YYYY-MM`: that of its normal due day, by the card's days when it was made.
+    month: String,
     /// The purchases and the carried line, less refunds and carried credit. Below zero when
     /// those exceed them: then nothing is paid and the next statement gets the difference.
     total: MoneyAmount,
@@ -23,24 +25,13 @@ pub(super) struct Sums {
     outstanding: MoneyAmount,
 }
 
-/// Which statement, what it is called and when it is due.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct StatementName {
-    /// The closing date, which identifies the statement.
-    closing_date: String,
-    /// `YYYY-MM`, the month it is called by: that of its normal due day, by the card's days when
-    /// it was made.
-    month: String,
-    due_date: String,
-}
-
 /// A statement of a card.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct StatementSummaryResource {
-    #[serde(flatten)]
-    named: StatementName,
+    /// The closing date, which identifies the statement.
+    closing_date: String,
+    due_date: String,
     status: Status,
     #[serde(flatten)]
     sums: Sums,
@@ -50,13 +41,11 @@ impl From<StatementSummary> for StatementSummaryResource {
     fn from(summary: StatementSummary) -> Self {
         let balance = summary.balance();
         Self {
-            named: StatementName {
-                closing_date: summary.dates().closing().to_string(),
-                month: summary.dates().month().to_string(),
-                due_date: summary.dates().due().to_string(),
-            },
+            closing_date: summary.dates().closing().to_string(),
+            due_date: summary.dates().due().to_string(),
             status: summary.status().into(),
             sums: Sums {
+                month: summary.dates().month().to_string(),
                 total: balance.total().into(),
                 paid: balance.paid().into(),
                 outstanding: balance.outstanding().into(),
@@ -121,7 +110,7 @@ impl From<&StatementPurchase> for PurchaseResource {
     }
 }
 
-/// What a statement receives from the one before.
+/// What a statement receives from the one before, and what the ones around it are called.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Received {
@@ -129,6 +118,10 @@ pub(super) struct Received {
     carried_credit: MoneyAmount,
     /// The line carried, zero without one.
     carried: MoneyAmount,
+    /// `YYYY-MM`, the month of the statement before, which these come from.
+    previous_month: String,
+    /// `YYYY-MM`, the month of the statement after, which a rest is carried to.
+    next_month: String,
 }
 
 /// What a statement is made of.
@@ -151,26 +144,6 @@ pub(super) struct StatementResource {
     summary: StatementSummaryResource,
     #[serde(flatten)]
     lines: Lines,
-    #[serde(flatten)]
-    neighbours: NeighbourMonths,
-    #[serde(flatten)]
-    acting: ActingOn,
-}
-
-/// The months of the statements around one, `YYYY-MM`.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct NeighbourMonths {
-    /// That of the statement whose carried line and credit come into this one.
-    previous_month: String,
-    /// That of the statement a rest is carried to.
-    next_month: String,
-}
-
-/// What an action on a statement starts from.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct ActingOn {
     /// The account to suggest for paying: the one that paid this card most.
     #[schema(required = true)]
     suggested_account_id: Option<String>,
@@ -189,17 +162,13 @@ impl From<&StatementDetail> for StatementResource {
                 received: Received {
                     carried_credit: lines.carried_credit().into(),
                     carried: lines.carried().into(),
+                    previous_month: view.neighbours().previous().to_string(),
+                    next_month: view.neighbours().next().to_string(),
                 },
                 payments: lines.payments().iter().map(Into::into).collect(),
             },
-            neighbours: NeighbourMonths {
-                previous_month: view.neighbours().previous().to_string(),
-                next_month: view.neighbours().next().to_string(),
-            },
-            acting: ActingOn {
-                suggested_account_id: detail.suggested().map(|account| account.to_string()),
-                version: view.version().get().get(),
-            },
+            suggested_account_id: detail.suggested().map(|account| account.to_string()),
+            version: view.version().get().get(),
         }
     }
 }
