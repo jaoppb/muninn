@@ -9,6 +9,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 ### Fixed
 
 - In the web app, the sidebar's Add button stands apart from the navigation below it (#214, #218)
+- In the web app, menus, the calendar and lists lie over the page or dialog instead of being cut off by it or making it grow and scroll, and on narrow screens the calendar, row menu, select and multiple choice open as bottom sheets (#212, #221)
 
 ## [0.2.0-rc.1] - 2026-12-25
 
