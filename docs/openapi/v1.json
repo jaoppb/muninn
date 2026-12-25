@@ -2511,8 +2511,8 @@
         }
       }
     },
-    "/cards/{id}/archive": {
-      "post": {
+    "/cards/{id}/archived": {
+      "put": {
         "summary": "Close a card to changes, for good.",
         "operationId": "archive_card",
         "parameters": [
@@ -2529,25 +2529,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CardVersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The card as it is now",
@@ -2591,16 +2578,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2672,8 +2649,8 @@
         }
       }
     },
-    "/cards/{id}/change-color": {
-      "post": {
+    "/cards/{id}/color": {
+      "put": {
         "summary": "Give a card another color, or none.",
         "operationId": "change_card_color",
         "parameters": [
@@ -2690,12 +2667,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -2752,16 +2726,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2833,10 +2797,10 @@
         }
       }
     },
-    "/cards/{id}/change-icon": {
-      "post": {
-        "summary": "Give a card another icon, or none.",
-        "operationId": "change_card_icon",
+    "/cards/{id}/details": {
+      "put": {
+        "summary": "Replace every editable value of a card.",
+        "operationId": "edit_card",
         "parameters": [
           {
             "name": "id",
@@ -2851,12 +2815,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -2864,7 +2825,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ChangeCardIconBody"
+                "$ref": "#/components/schemas/EditCardBody"
               }
             }
           },
@@ -2921,8 +2882,146 @@
               }
             }
           },
-          "409": {
-            "description": "`version_conflict`",
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch`, `card_archived`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/icon": {
+      "put": {
+        "summary": "Give a card another icon, or none.",
+        "operationId": "change_card_icon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCardIconBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The card as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2994,8 +3093,8 @@
         }
       }
     },
-    "/cards/{id}/change-installment-refund": {
-      "post": {
+    "/cards/{id}/installment-refund": {
+      "put": {
         "summary": "Set what refunds of the card's installment purchases do by default. Refunds already\nregistered keep the rule they were registered with.",
         "operationId": "change_card_installment_refund",
         "parameters": [
@@ -3012,12 +3111,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -3082,16 +3178,6 @@
               }
             }
           },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
           "412": {
             "description": "`precondition_failed`",
             "content": {
@@ -3124,167 +3210,6 @@
           },
           "422": {
             "description": "`card_archived`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "428": {
-            "description": "`precondition_required`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`unavailable`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/cards/{id}/edit": {
-      "post": {
-        "summary": "Replace every editable value of a card.",
-        "operationId": "edit_card",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The card",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "description": "The version seen, quoted",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EditCardBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The card as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CardResource"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`invalid_request`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthenticated`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`origin_refused` or `invalid_csrf_token`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "`precondition_failed`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "`payload_too_large`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_media_type`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch`, `card_archived`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3473,8 +3398,8 @@
         }
       }
     },
-    "/cards/{id}/statements/{closing}/change-due-date": {
-      "post": {
+    "/cards/{id}/statements/{closing}/due-date": {
+      "put": {
         "summary": "Set when one statement is due.",
         "operationId": "change_statement_due_date",
         "parameters": [
@@ -3500,12 +3425,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -3562,16 +3484,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3643,7 +3555,7 @@
         }
       }
     },
-    "/cards/{id}/statements/{closing}/pay": {
+    "/cards/{id}/statements/{closing}/payments": {
       "post": {
         "summary": "Pay a closed statement, or the open one, from a bank account, in full or in part.",
         "operationId": "pay_statement",
@@ -3670,12 +3582,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -3690,8 +3599,8 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "The statement as it is now",
+          "201": {
+            "description": "The statement with the new payment, which `Location` names",
             "content": {
               "application/json": {
                 "schema": {
@@ -3741,7 +3650,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `already_exists`",
+            "description": "`already_exists`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3813,8 +3722,85 @@
         }
       }
     },
-    "/cards/{id}/statements/{closing}/void-payment": {
-      "post": {
+    "/cards/{id}/statements/{closing}/payments/{paymentId}": {
+      "get": {
+        "summary": "One payment of a statement, as the statement lists it. A voided one is not found.",
+        "operationId": "get_payment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closing",
+            "in": "path",
+            "description": "The closing date, `YYYY-MM-DD`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "description": "The payment",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payment, with the statement's `ETag`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/statements/{closing}/payments/{paymentId}/voided": {
+      "put": {
         "summary": "Undo a payment, for good.",
         "operationId": "void_statement_payment",
         "parameters": [
@@ -3837,28 +3823,24 @@
             }
           },
           {
+            "name": "paymentId",
+            "in": "path",
+            "description": "The payment",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VoidPaymentBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The statement as it is now",
@@ -3911,7 +3893,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict`, `payment_voided` or `next_statement_paid`",
+            "description": "`payment_voided` or `next_statement_paid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -10465,22 +10447,6 @@
           }
         }
       },
-      "CardVersionBody": {
-        "type": "object",
-        "description": "The version an action on a card saw.",
-        "properties": {
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
       "ChangeAccountColorBody": {
         "type": "object",
         "description": "The color to tint an account with, `null` for none. The field has to be there.",
@@ -10582,15 +10548,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10612,15 +10569,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10635,15 +10583,6 @@
           "installmentRefund": {
             "$ref": "#/components/schemas/InstallmentRefundKey",
             "description": "The rule."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -11086,15 +11025,6 @@
           "dueDate": {
             "type": "string",
             "description": "`YYYY-MM-DD`, not before the closing date. Used as sent."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -11106,20 +11036,6 @@
           },
           {
             "$ref": "#/components/schemas/EditTerms"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "version": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "The version the request saw, unless sent as `If-Match`.",
-                "minimum": 0
-              }
-            }
           }
         ],
         "description": "Every editable value of a card."
@@ -12660,20 +12576,6 @@
           },
           {
             "$ref": "#/components/schemas/PaidInput"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "version": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "The version the request saw, unless sent as `If-Match`.",
-                "minimum": 0
-              }
-            }
           }
         ],
         "description": "A payment of a statement."
@@ -14108,28 +14010,6 @@
         "type": "object",
         "description": "The version an action saw.",
         "properties": {
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
-      "VoidPaymentBody": {
-        "type": "object",
-        "description": "Which payment to void.",
-        "required": [
-          "paymentId"
-        ],
-        "properties": {
-          "paymentId": {
-            "type": "string"
-          },
           "version": {
             "type": [
               "integer",

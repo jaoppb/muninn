@@ -74,15 +74,17 @@ impl Signed<'_> {
         self.ask("POST /cards".to_owned(), body)
     }
 
-    fn act(&self, path: &str, body: Value) -> Outcome<Answer> {
-        self.ask(format!("POST /cards/{path}"), body)
+    /// Changes `asked.0`, such as `PUT {id}/details`, seen at the version `asked.1`.
+    fn act(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let (method, path) = asked.0.split_once(' ').ok_or("no method")?;
+        self.seen((format!("{method} /cards/{path}"), asked.1), body)
     }
 
     /// `act` stating the version in `If-Match`.
     fn matching(&self, asked: (&str, &str), body: &Value) -> Outcome<(StatusCode, Value)> {
         let (path, tag) = asked;
         let request = Raw {
-            line: (Method::POST, format!("/api/v1/cards/{path}").leak()),
+            line: (Method::PUT, format!("/api/v1/cards/{path}").leak()),
             headers: vec![
                 ("content-type", "application/json".to_owned()),
                 ("origin", ORIGIN.to_owned()),
@@ -113,7 +115,7 @@ fn registration(card_id: &str) -> Value {
     })
 }
 
-fn edited_values(version: u64) -> Value {
+fn edited_values() -> Value {
     json!({
         "name": "Black",
         "bankId": HER_ITAU,
@@ -122,7 +124,6 @@ fn edited_values(version: u64) -> Value {
         "limit": brl(900_000),
         "closingDay": 31,
         "dueDay": 7,
-        "version": version,
     })
 }
 
@@ -182,10 +183,10 @@ fn header<'answer>(answer: &'answer Answer, name: &str) -> Option<&'answer str> 
 
 /// Edits the first card twice with the same values, then archives it by `If-Match`.
 fn edited_twice_and_archived(ana: &Signed<'_>) -> Outcome<[Value; 3]> {
-    let edit = format!("{FIRST}/edit");
-    let edited = ana.act(&edit, edited_values(1))?;
-    let same = ana.act(&edit, edited_values(2))?;
-    let asked = format!("{FIRST}/archive");
+    let edit = format!("PUT {FIRST}/details");
+    let edited = ana.act((&edit, 1), edited_values())?;
+    let same = ana.act((&edit, 2), edited_values())?;
+    let asked = format!("{FIRST}/archived");
     let (_, archived) = ana.matching((&asked, "\"2\""), &json!({}))?;
     Ok([edited.body, same.body, archived])
 }
@@ -213,8 +214,8 @@ fn the_list_is_paged_newest_first_and_keeps_archived_cards() {
     let ana = signed(&server, HER).unwrap();
     ana.register_card(registration(FIRST)).unwrap();
     ana.register_card(registration(SECOND)).unwrap();
-    ana.act(&format!("{FIRST}/archive"), json!({"version": 1}))
-        .unwrap();
+    let archive = format!("PUT {FIRST}/archived");
+    ana.act((&archive, 1), Value::Null).unwrap();
     let first = ana.get("?limit=1").unwrap();
     assert_eq!(first.body["items"][0]["id"], SECOND);
     assert_eq!(first.body["next"], SECOND);
@@ -231,10 +232,11 @@ fn another_person_cannot_see_or_change_a_card() {
     ana.register_card(registration(FIRST)).unwrap();
     let read = bia.get(&format!("/{FIRST}")).unwrap();
     refused(&read, StatusCode::NOT_FOUND, "not_found");
-    let edit = bia.act(&format!("{FIRST}/edit"), edited_values(1)).unwrap();
+    let details = format!("PUT {FIRST}/details");
+    let edit = bia.act((&details, 1), edited_values()).unwrap();
     refused(&edit, StatusCode::NOT_FOUND, "not_found");
-    let body = json!({"version": 1});
-    let archived = bia.act(&format!("{FIRST}/archive"), body).unwrap();
+    let archive = format!("PUT {FIRST}/archived");
+    let archived = bia.act((&archive, 1), Value::Null).unwrap();
     refused(&archived, StatusCode::NOT_FOUND, "not_found");
     assert_eq!(bia.get("").unwrap().body["items"], json!([]));
     let theirs = bia.register_card(registration(SECOND)).unwrap();

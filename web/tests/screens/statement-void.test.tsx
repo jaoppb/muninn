@@ -5,7 +5,7 @@ import { reais } from "./cards-support.tsx";
 import { detail, inDialog, november, press, stated, statementKey } from "./statements-support.tsx";
 import { answer, refusal, status } from "./support.tsx";
 
-const voidKey = "POST /cards/c1/statements/2026-11-21/void-payment";
+const voidKey = "PUT /cards/c1/statements/2026-11-21/payments/y/voided";
 const plain =
   "Void this payment of R$500.00? The statement owes it again and the account balance is restored. This cannot be undone.";
 const carrying =
@@ -47,7 +47,7 @@ describe("voiding a statement payment", () => {
 
     await closed();
     expect(await screen.findByText("Payment voided")).toBeTruthy();
-    expect(await sent(voidKey)[0]?.json()).toEqual({ paymentId: "y", version: 3 });
+    expect(sent(voidKey)[0]?.headers.get("If-Match")).toBe('"3"');
   });
 
   it("says what leaves the next statement when something was carried", async () => {

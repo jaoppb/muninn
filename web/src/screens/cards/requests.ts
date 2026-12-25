@@ -1,11 +1,11 @@
-// The calls of the Cards page (ADR 0011).
-import type { Api, Outcome, Schemas } from "../../api/client.ts";
+// The calls of the Cards page (ADR 0017).
+import { type Api, ifMatch, type Outcome, type Schemas } from "../../api/client.ts";
 import type { Bank } from "../accounts/requests.ts";
 import { everyPage } from "../organize/every-page.ts";
 
 type Card = Schemas["CardResource"];
 type NewCard = Schemas["RegisterCardBody"];
-type CardTerms = Omit<Schemas["EditCardBody"], "version">;
+type CardTerms = Schemas["EditCardBody"];
 
 // Every card, archived ones included, newest first.
 function listCards(api: Api): Promise<Outcome<Card[]>> {
@@ -21,26 +21,23 @@ function registerCard(api: Api, body: NewCard): Promise<Outcome<Card>> {
   return api.send((http) => http.POST("/cards", { body }));
 }
 
-const pathOf = ({ id }: Card) => ({ params: { path: { id } } });
+// A change to one card, at the version that was seen.
+const seen = ({ id, version }: Card) => ({ path: { id }, header: ifMatch(version) });
 
-function editCard(api: Api, card: Card, terms: CardTerms): Promise<Outcome<Card>> {
-  const body = { ...terms, version: card.version };
-  return api.send((http) => http.POST("/cards/{id}/edit", { ...pathOf(card), body }));
+function editCard(api: Api, card: Card, body: CardTerms): Promise<Outcome<Card>> {
+  return api.send((http) => http.PUT("/cards/{id}/details", { params: seen(card), body }));
 }
 
 function changeCardIcon(api: Api, card: Card, icon: Card["icon"]): Promise<Outcome<Card>> {
-  const body = { icon, version: card.version };
-  return api.send((http) => http.POST("/cards/{id}/change-icon", { ...pathOf(card), body }));
+  return api.send((http) => http.PUT("/cards/{id}/icon", { params: seen(card), body: { icon } }));
 }
 
 function changeCardColor(api: Api, card: Card, color: Card["color"]): Promise<Outcome<Card>> {
-  const body = { color, version: card.version };
-  return api.send((http) => http.POST("/cards/{id}/change-color", { ...pathOf(card), body }));
+  return api.send((http) => http.PUT("/cards/{id}/color", { params: seen(card), body: { color } }));
 }
 
 function archiveCard(api: Api, card: Card): Promise<Outcome<Card>> {
-  const body = { version: card.version };
-  return api.send((http) => http.POST("/cards/{id}/archive", { ...pathOf(card), body }));
+  return api.send((http) => http.PUT("/cards/{id}/archived", { params: seen(card) }));
 }
 
 export {

@@ -97,13 +97,13 @@ fn voiding_an_early_payment_after_the_next_statement_was_paid_reopens_it() {
     later["date"] = json!("2026-02-12");
     close(&clock);
     her.post("/expenses", later).unwrap();
-    let mut second = payment(SECOND, 5_000, "2026-02-12");
-    second["version"] = json!(2);
-    let paid = her.pay(NEXT, second);
-    assert_eq!(paid.unwrap().status, StatusCode::OK);
-    let body = json!({"paymentId": FIRST, "version": 3});
-    let path = format!("{}/void-payment", statement_path(OPEN));
-    assert_eq!(her.post(&path, body).unwrap().status, StatusCode::OK);
+    let second = payment(SECOND, 5_000, "2026-02-12");
+    let paid = her.pay((NEXT, 2), second);
+    assert_eq!(paid.unwrap().status, StatusCode::CREATED);
+    let payment_path = format!("{}/payments/{FIRST}", statement_path(OPEN));
+    let line = format!("PUT {payment_path}/voided");
+    let voided = her.change((&line, 3), Value::Null).unwrap();
+    assert_eq!(voided.status, StatusCode::OK);
     let reopened = json!([15_000, 5_000, 10_000, 0, "open"]);
     assert_eq!(her.sums(NEXT).unwrap(), reopened);
 }

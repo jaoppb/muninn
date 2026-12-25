@@ -15,7 +15,7 @@ mod balances;
 #[path = "../support/mod.rs"]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -60,6 +60,17 @@ impl Signed<'_> {
 
     fn get(&self, path: &str) -> Outcome<Value> {
         Ok(self.send(format!("GET {path}"), Value::Null)?.body)
+    }
+
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
     }
 
     fn post(&self, path: &str, body: Value) -> Outcome<Answer> {
@@ -153,9 +164,9 @@ fn a_card_default_rule_cancels_installments_and_a_void_restores_them() {
     let (server, _) = world().unwrap();
     let her = signed(&server, HER).unwrap();
     her.bought().unwrap();
-    let rule = json!({"installmentRefund": "cancel_last", "version": 1});
-    let path = format!("/cards/{CARD}/change-installment-refund");
-    let changed = her.post(&path, rule).unwrap();
+    let rule = json!({"installmentRefund": "cancel_last"});
+    let line = format!("PUT /cards/{CARD}/installment-refund");
+    let changed = her.change((&line, 1), rule).unwrap();
     assert_eq!(changed.body["installmentRefund"], "cancel_last");
     let made = her.post("/refunds", refund(400, None)).unwrap();
     assert_eq!(made.body["installmentRefund"], "cancel_last");

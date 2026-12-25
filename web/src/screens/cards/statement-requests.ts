@@ -1,10 +1,10 @@
-// The calls about the statements of a card (ADR 0011).
-import type { Api, Outcome, Schemas } from "../../api/client.ts";
+// The calls about the statements of a card (ADR 0017).
+import { type Api, ifMatch, type Outcome, type Schemas } from "../../api/client.ts";
 import { everyPage } from "../organize/every-page.ts";
 
 type Summary = Schemas["StatementSummaryResource"];
 type Statement = Schemas["StatementResource"];
-type NewPayment = Omit<Schemas["PayStatementBody"], "version">;
+type NewPayment = Schemas["PayStatementBody"];
 type Payment = Schemas["PaymentResource"];
 
 type Purchase = Statement["purchases"][number];
@@ -29,28 +29,29 @@ function readStatement(api: Api, id: string, closing: string): Promise<Outcome<S
   return api.send((http) => http.GET("/cards/{id}/statements/{closing}", { params }));
 }
 
+// A change to a statement, at the version that was seen.
 const at = ({ cardId, statement }: Seen) => ({
-  params: { path: { id: cardId, closing: statement.closingDate } },
+  path: { id: cardId, closing: statement.closingDate },
+  header: ifMatch(statement.version),
 });
 
-function payStatement(api: Api, seen: Seen, payment: NewPayment): Promise<Outcome<Statement>> {
-  const body = { ...payment, version: seen.statement.version };
+function payStatement(api: Api, seen: Seen, body: NewPayment): Promise<Outcome<Statement>> {
   return api.send((http) =>
-    http.POST("/cards/{id}/statements/{closing}/pay", { ...at(seen), body }),
+    http.POST("/cards/{id}/statements/{closing}/payments", { params: at(seen), body }),
   );
 }
 
 function voidPayment(api: Api, seen: Seen, paymentId: string): Promise<Outcome<Statement>> {
-  const body = { paymentId, version: seen.statement.version };
+  const { path, header } = at(seen);
+  const params = { path: { ...path, paymentId }, header };
   return api.send((http) =>
-    http.POST("/cards/{id}/statements/{closing}/void-payment", { ...at(seen), body }),
+    http.PUT("/cards/{id}/statements/{closing}/payments/{paymentId}/voided", { params }),
   );
 }
 
 function changeDueDate(api: Api, seen: Seen, dueDate: string): Promise<Outcome<Statement>> {
-  const body = { dueDate, version: seen.statement.version };
   return api.send((http) =>
-    http.POST("/cards/{id}/statements/{closing}/change-due-date", { ...at(seen), body }),
+    http.PUT("/cards/{id}/statements/{closing}/due-date", { params: at(seen), body: { dueDate } }),
   );
 }
 

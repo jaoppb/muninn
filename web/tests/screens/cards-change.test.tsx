@@ -112,9 +112,9 @@ describe("changing a card", () => {
     const edited = card("c1", "Roxinho", { version: 2 });
     const drawn = card("c1", "Roxinho", { version: 3, icon: "brand-nubank" });
     const { sent } = visit({
-      "POST /cards/c1/edit": answer(edited),
+      "PUT /cards/c1/details": answer(edited),
       // A card at a brand's bank is suggested its drawing, as an account is.
-      "POST /cards/c1/change-icon": answer(drawn),
+      "PUT /cards/c1/icon": answer(drawn),
     });
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     await screen.findByRole("dialog", { name: "Edit card" });
@@ -126,7 +126,8 @@ describe("changing a card", () => {
 
     await closed();
     await screen.findByText("Card saved");
-    expect(await body(sent("POST /cards/c1/edit"))).toEqual({
+    expect(sent("PUT /cards/c1/details")[0]?.headers.get("If-Match")).toBe('"1"');
+    expect(await body(sent("PUT /cards/c1/details"))).toEqual({
       name: "Roxinho",
       bankId: "n1",
       product: "ultravioleta",
@@ -134,7 +135,6 @@ describe("changing a card", () => {
       limit: ana.limit,
       closingDay: 23,
       dueDay: 30,
-      version: 1,
     });
   });
 
@@ -142,7 +142,7 @@ describe("changing a card", () => {
     const gone = card("c1", "Nubank da Ana", { archivedAt: "2026-12-24T10:00:00.000Z" });
     const { sent } = visit({
       "GET /cards": [page([ana]), page([gone])],
-      "POST /cards/c1/archive": answer(gone),
+      "PUT /cards/c1/archived": answer(gone),
     });
     fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
     await screen.findByRole("dialog", { name: "Archive card" });
@@ -151,11 +151,11 @@ describe("changing a card", () => {
 
     await closed();
     await screen.findByText("Card archived");
-    expect(await body(sent("POST /cards/c1/archive"))).toEqual({ version: 1 });
+    expect(sent("PUT /cards/c1/archived")[0]?.headers.get("If-Match")).toBe('"1"');
   });
 
   it("says when the card changed somewhere else", async () => {
-    visit({ "POST /cards/c1/archive": refusal(status.conflict, "version_conflict") });
+    visit({ "PUT /cards/c1/archived": refusal(412, "precondition_failed") });
     fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
     await screen.findByRole("dialog", { name: "Archive card" });
 

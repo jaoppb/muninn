@@ -1,4 +1,4 @@
-//! The HTTP adapter: `/cards` (ADR 0011).
+//! The HTTP adapter: `/cards` (ADR 0017).
 
 mod actions;
 mod cards;
