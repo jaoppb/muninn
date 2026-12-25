@@ -7,34 +7,10 @@ use muninn_shared::http::{MoneyAmount, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use super::payment_lines::PaymentResource;
 use super::refund_lines::RefundLineResource;
+use super::standing::Status;
 use crate::application::{StatementDetail, StatementPage, StatementPurchase, StatementSummary};
-use crate::domain::{Payment, StatementStatus};
-
-/// Where a statement stands.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum Status {
-    /// Not closed yet.
-    Open,
-    /// Closed, with nothing paid.
-    Closed,
-    /// Closed, with something paid and something outstanding.
-    PartlyPaid,
-    /// Closed, with nothing outstanding.
-    Paid,
-}
-
-impl From<StatementStatus> for Status {
-    fn from(status: StatementStatus) -> Self {
-        match status {
-            StatementStatus::Open => Self::Open,
-            StatementStatus::Closed => Self::Closed,
-            StatementStatus::PartlyPaid => Self::PartlyPaid,
-            StatementStatus::Paid => Self::Paid,
-        }
-    }
-}
 
 /// The sums of a statement.
 #[derive(Serialize, ToSchema)]
@@ -141,42 +117,6 @@ impl From<&StatementPurchase> for PurchaseResource {
                 note: detail.note().map(|note| note.as_str().to_owned()),
                 tag_ids: detail.tags().iter().map(ToString::to_string).collect(),
             },
-        }
-    }
-}
-
-/// Which payment, and the account it left.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct PaymentName {
-    #[serde(rename = "id")]
-    payment_id: String,
-    account_id: String,
-}
-
-/// A payment of a statement.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct PaymentResource {
-    #[serde(flatten)]
-    named: PaymentName,
-    amount: MoneyAmount,
-    date: String,
-    /// The line it put on the next statement, `null` when it carried nothing.
-    carried: Option<MoneyAmount>,
-}
-
-impl From<&Payment> for PaymentResource {
-    fn from(payment: &Payment) -> Self {
-        let settlement = payment.settlement();
-        Self {
-            named: PaymentName {
-                payment_id: payment.payment_id().to_string(),
-                account_id: payment.funding().account().to_string(),
-            },
-            amount: settlement.amount().into(),
-            date: payment.funding().date().to_string(),
-            carried: settlement.carry().map(|carry| carry.line().into()),
         }
     }
 }

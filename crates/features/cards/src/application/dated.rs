@@ -5,8 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use muninn_core::calendar::{CalendarDate, Month};
 use muninn_core::money::Money;
 
+use super::neighbouring::Placed;
 use super::sheet::{Sheet, failed};
-use super::statement_view::{Bills, Placed, Received};
+use super::statement_view::{Bills, Received};
 use super::{
     CardRefusal, Neighbouring, PortError, StatementDates, StatementLines, StatementSummary,
     StatementView,
