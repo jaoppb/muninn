@@ -39,7 +39,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Changed
 
-- **Breaking:** the shape of the request and answer bodies says what they mean (ADR 0018). Every union is tagged `type` and declared with a `discriminator` (entry lists said `kind`), related fields are objects, a record shown inside another has one shape, and a field of another variant is refused with the new code `field_not_accepted`, whose `params.field` is its path. Other errors about a field that moved name its new path too, such as `paidFrom.cardId`, `issuer.bankId`, `cycle.dueDay` and `look.icon`. Stored events do not change. Upgrading needs `muninn read-models rebuild --all` (#199)
+- **Breaking:** the shape of the request and answer bodies says what they mean (ADR 0018). Every union is tagged `type` and declared with a `discriminator` (entry lists said `kind`), related fields are objects, a record shown inside another has one shape, and a field of another variant is refused with the new code `field_not_accepted`, whose `params.field` is its path. Other errors about a field that moved name its new path too, such as `paidFrom.cardId`, `issuer.bankId`, `cycle.dueDay` and `look.icon`. Stored events do not change. Upgrading needs `muninn read-models rebuild --all` (#199, #203)
 
   | Where | Before | After |
   |-------|--------|-------|
