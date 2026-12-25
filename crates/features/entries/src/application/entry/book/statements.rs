@@ -5,11 +5,13 @@ use muninn_core::ids::UserId;
 use muninn_core::money::InstallmentCount;
 
 use super::EntryBook;
-use crate::application::ItemRepository;
 use crate::application::entry::{
     AccountStandings, CardPurchase, CardStandings, CardStatement, EntryRefusal, EntryRepository,
 };
-use crate::domain::{Entry, EntryDetails, EntryEvent, EntryKey, EntryKind, TagKind};
+use crate::application::{ItemRepository, RefundStream};
+use crate::domain::{
+    Entry, EntryDetails, EntryEvent, EntryKey, EntryKind, EntryProfile, RefundBalance, TagKind,
+};
 
 /// What an amendment turns an entry into.
 pub(super) struct Restated<'entry, K: EntryKind> {
@@ -128,6 +130,23 @@ where
         details: &EntryDetails<R::Kind>,
     ) -> Result<Option<CardStatement>, EntryRefusal> {
         statement_of(self.references.payers(), owner, details).await
+    }
+
+    /// What was refunded of a card purchase and what is left, `None` for any other entry.
+    ///
+    /// # Errors
+    ///
+    /// When the refunds cannot be read.
+    pub async fn refund_balance(
+        &self,
+        found: &EntryProfile<R::Kind>,
+    ) -> Result<Option<RefundBalance>, EntryRefusal> {
+        let card = found.entry().details().posting().paid_from().card();
+        let stream = match card {
+            Some(_) => self.entries.refunds(found.key()).await?,
+            None => RefundStream::default(),
+        };
+        Ok(RefundBalance::for_entry(found.entry(), stream.refunds()))
     }
 
     /// Refuses to change the amount, date or card of a purchase on a closed statement, and to

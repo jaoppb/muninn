@@ -14,9 +14,10 @@ use serde_json::{Map, Value};
 use utoipa::ToSchema;
 
 use super::super::wire::item_id;
+use crate::application::CardStatement;
 use crate::domain::{
-    AccountId, Amount, Description, EntryKind, EntryProfile, EntryState, Note, Posting, TagId,
-    TagSet,
+    AccountId, Amount, Description, EntryKind, EntryProfile, EntryState, Note, Posting,
+    RefundBalance, TagId, TagSet,
 };
 
 use charge::{ChargeFields, ChargeInput};
@@ -24,6 +25,22 @@ pub(super) use expense::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody}
 pub(super) use income::{AmendIncomeBody, IncomeResource, RegisterIncomeBody};
 pub(super) use list::{EntryList, EntryResource};
 use method::{PaymentMethodBody, PaymentMethodInput};
+
+/// What an answer about a card entry reads from the card and from its refunds.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct CardFacts {
+    statement: Option<CardStatement>,
+    balance: Option<RefundBalance>,
+}
+
+impl CardFacts {
+    pub(super) const fn new(
+        statement: Option<CardStatement>,
+        balance: Option<RefundBalance>,
+    ) -> Self {
+        Self { statement, balance }
+    }
+}
 
 /// What moves the balance, as sent.
 #[derive(Deserialize, ToSchema)]

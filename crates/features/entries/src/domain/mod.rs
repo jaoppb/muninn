@@ -30,6 +30,6 @@ pub use muninn_core::text::{InvalidNote, Note, SearchKey};
 pub use name::{InvalidName, Name, NameKey};
 pub use profile::{ItemKey, ItemProfile};
 pub use refund::{
-    Refund, RefundDetails, RefundError, RefundEvent, RefundId, RefundTerms, Refunded, Refunds,
-    Registration,
+    Refund, RefundBalance, RefundDetails, RefundError, RefundEvent, RefundId, RefundTerms,
+    Refunded, Refunds, Registration,
 };

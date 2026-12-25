@@ -17,8 +17,7 @@ use super::super::wire::VersionBody;
 use super::extract::{Creation, Target, key};
 use super::refusal::Counterparty;
 use super::serve::{HttpEntry, amended, chosen, registered, shown, voided};
-use super::wire::{AmendExpenseBody, ExpenseResource, RegisterExpenseBody};
-use crate::application::CardStatement;
+use super::wire::{AmendExpenseBody, CardFacts, ExpenseResource, RegisterExpenseBody};
 use crate::domain::{EntryProfile, ExpenseKind};
 
 impl HttpEntry for ExpenseKind {
@@ -27,8 +26,8 @@ impl HttpEntry for ExpenseKind {
         Counterparty::new("placeId", ErrorCode::UnknownPlace).archived_as(ErrorCode::PlaceArchived);
     type Resource = ExpenseResource;
 
-    fn resource(found: &EntryProfile<Self>, statement: Option<CardStatement>) -> ExpenseResource {
-        ExpenseResource::new(found, statement)
+    fn resource(found: &EntryProfile<Self>, card: CardFacts) -> ExpenseResource {
+        ExpenseResource::new(found, card)
     }
 }
 

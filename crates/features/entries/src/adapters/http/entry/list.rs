@@ -15,9 +15,11 @@ use super::super::EntryListService;
 use super::super::refusal::{port, write};
 use super::super::wire::item_id;
 use super::asked::{Asked, KindParam, MethodParam, StateParam};
-use super::wire::{EntryList, EntryResource};
-use crate::application::{CardStatement, EntryPage, EntryQuery, EntryRefusal, ListedEntry};
-use crate::domain::AccountId;
+use super::wire::{CardFacts, EntryList, EntryResource};
+use crate::application::{
+    CardStatement, EntryPage, EntryQuery, EntryRefusal, ListedEntry, PageRefunds,
+};
+use crate::domain::{AccountId, RefundBalance};
 
 type Sent = Result<Query<Asked>, QueryRejection>;
 
@@ -75,16 +77,27 @@ async fn statement_of(
     statement.map_err(|error| refusal(&error))
 }
 
-/// The page with the statement of each card expense.
+/// What was refunded of `found`, when it is a card expense.
+fn balance_of(refunds: &PageRefunds, found: &ListedEntry) -> Option<RefundBalance> {
+    match found {
+        ListedEntry::Expense(expense) => refunds.balance(expense),
+        ListedEntry::Income(_) => None,
+    }
+}
+
+/// The page with the statement and the refunds of each card expense.
 async fn listed(
     service: &EntryListService,
     owner: UserId,
     page: &EntryPage,
 ) -> Result<EntryList, Failure> {
+    let refunds = service.refunds(owner, page).await;
+    let refunds = refunds.map_err(|error| refusal(&error))?;
     let mut items = Vec::new();
     for found in page.items() {
         let statement = statement_of(service, owner, found).await?;
-        items.push(EntryResource::new(found, statement));
+        let card = CardFacts::new(statement, balance_of(&refunds, found));
+        items.push(EntryResource::new(found, card));
     }
     Ok(EntryList::new(items, page))
 }

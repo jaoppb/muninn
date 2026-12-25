@@ -1734,7 +1734,7 @@ export interface components {
         /** @description The machine-readable reason of a failed request. */
         ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_date_outside_statement" | "carry_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four" | "unknown_expense" | "expense_voided" | "not_a_card_purchase" | "expense_refunded" | "refund_before_purchase" | "refund_exceeds_purchase" | "refund_voided";
         /** @description An expense. */
-        ExpenseResource: components["schemas"]["ChargeFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"];
+        ExpenseResource: components["schemas"]["ChargeFields"] & components["schemas"]["DescriptionFields"] & components["schemas"]["StandingFields"] & components["schemas"]["RefundBalanceFields"];
         /** @description The answer of a passing health check. */
         Health: {
             status: string;
@@ -2189,13 +2189,20 @@ export interface components {
             tagIds: string[];
         };
         /** @description The installment of a purchase that is on a statement. */
-        PurchaseResource: components["schemas"]["PurchaseAbout"] & {
-            /** @description What this installment adds to the statement. */
-            amount: components["schemas"]["MoneyAmount"];
+        PurchaseResource: components["schemas"]["PurchaseSums"] & components["schemas"]["PurchaseAbout"] & {
             /** @description The day of the purchase. */
             date: string;
             /** @description The expense. */
             id: string;
+        };
+        /** @description What a purchase line adds up to. */
+        PurchaseSums: {
+            /** @description What this installment adds to the statement. */
+            amount: components["schemas"]["MoneyAmount"];
+            /** @description What a refund of the whole purchase would be accepted for now. */
+            refundable: components["schemas"]["MoneyAmount"];
+            /** @description The sum of the refunds of the whole purchase that count. */
+            refunded: components["schemas"]["MoneyAmount"];
         };
         /** @description What a statement receives from the one before, and what the ones around it are called. */
         Received: {
@@ -2207,6 +2214,11 @@ export interface components {
             nextMonth: string;
             /** @description `YYYY-MM`, the month of the statement before, which these come from. */
             previousMonth: string;
+        };
+        /** @description What was refunded of a card purchase. */
+        RefundBalanceFields: {
+            refundable: components["schemas"]["MoneyAmount"] | null;
+            refunded: components["schemas"]["MoneyAmount"] | null;
         };
         /** @description What it says. */
         RefundFields: {

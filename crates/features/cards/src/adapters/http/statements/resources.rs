@@ -73,10 +73,21 @@ pub(super) struct PurchaseResource {
     expense_id: String,
     /// The day of the purchase.
     date: String,
-    /// What this installment adds to the statement.
-    amount: MoneyAmount,
+    #[serde(flatten)]
+    sums: PurchaseSums,
     #[serde(flatten)]
     detail: PurchaseAbout,
+}
+
+/// What a purchase line adds up to.
+#[derive(Serialize, ToSchema)]
+pub(super) struct PurchaseSums {
+    /// What this installment adds to the statement.
+    amount: MoneyAmount,
+    /// The sum of the refunds of the whole purchase that count.
+    refunded: MoneyAmount,
+    /// What a refund of the whole purchase would be accepted for now.
+    refundable: MoneyAmount,
 }
 
 /// Where a purchase was made and what was said about it.
@@ -96,7 +107,11 @@ impl From<&StatementPurchase> for PurchaseResource {
         Self {
             expense_id: purchase.expense_id().to_string(),
             date: purchase.date().to_string(),
-            amount: installment.amount().into(),
+            sums: PurchaseSums {
+                amount: installment.amount().into(),
+                refunded: purchase.refunded().into(),
+                refundable: purchase.refundable().into(),
+            },
             detail: PurchaseAbout {
                 installment: InstallmentResource {
                     number: installment.number().get(),

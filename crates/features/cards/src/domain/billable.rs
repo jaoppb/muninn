@@ -133,6 +133,26 @@ impl Billable {
         self.plan
     }
 
+    /// What its refunds add up to, in its currency.
+    #[must_use]
+    pub fn sum_refunded(&self) -> Money {
+        let amounts = self
+            .refunds
+            .0
+            .iter()
+            .map(|found| found.amount().minor_units());
+        let sum = amounts.fold(0_i64, i64::saturating_add);
+        Money::new(sum, self.amount.currency())
+    }
+
+    /// What is billed for it less its refunds.
+    #[must_use]
+    pub fn refundable(&self) -> Money {
+        let left = self.amount.minor_units();
+        let left = left.saturating_sub(self.sum_refunded().minor_units());
+        Money::new(left, self.amount.currency())
+    }
+
     /// Its installments, each on the statement after the one before, the first on the statement
     /// of its date, less what refunds took off the ones not closed when each was posted.
     ///

@@ -3,9 +3,9 @@
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use super::{ExpenseResource, IncomeResource};
+use super::{CardFacts, ExpenseResource, IncomeResource};
 use crate::adapters::http::entry::cursor;
-use crate::application::{CardStatement, EntryPage, ListedEntry};
+use crate::application::{EntryPage, ListedEntry};
 
 /// An expense or an income, as `kind` says.
 #[derive(Serialize, ToSchema)]
@@ -18,13 +18,10 @@ pub(in crate::adapters::http::entry) enum EntryResource {
 }
 
 impl EntryResource {
-    /// `listed`, on `statement` when a card paid it.
-    pub(in crate::adapters::http::entry) fn new(
-        listed: &ListedEntry,
-        statement: Option<CardStatement>,
-    ) -> Self {
+    /// `listed`, with its `card` facts when a card paid it.
+    pub(in crate::adapters::http::entry) fn new(listed: &ListedEntry, card: CardFacts) -> Self {
         match listed {
-            ListedEntry::Expense(found) => Self::Expense(ExpenseResource::new(found, statement)),
+            ListedEntry::Expense(found) => Self::Expense(ExpenseResource::new(found, card)),
             ListedEntry::Income(found) => Self::Income(found.into()),
         }
     }

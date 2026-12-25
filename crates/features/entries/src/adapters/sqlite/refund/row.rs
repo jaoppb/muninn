@@ -8,7 +8,7 @@ use muninn_core::ids::UserId;
 use muninn_core::money::{InstallmentRefund, Money};
 use rusqlite::{Connection, Row, params};
 
-use crate::application::{CardQuery, RefundStream};
+use crate::application::{CardQuery, Purchases, RefundStream};
 use crate::domain::{
     Amount, CardId, EntryId, EntryKey, Note, Refund, RefundDetails, RefundEvent, RefundId,
     RefundTerms, Refunds, Registration,
@@ -114,6 +114,38 @@ pub(in crate::adapters::sqlite) fn of_card(
             .extend(counting);
     }
     Ok(by_purchase)
+}
+
+/// The rows of the refunds of some purchases of one person, in one query.
+fn selected_of(connection: &Connection, purchases: &Purchases) -> rusqlite::Result<Vec<Stored>> {
+    let asked = purchases.ids().iter();
+    let asked = asked.map(|purchase| serde_json::Value::from(purchase.to_string()));
+    let query = format!(
+        "{SELECT} WHERE owner_id = ?1 AND expense_id IN (SELECT value FROM json_each(?2))
+         ORDER BY refund_id"
+    );
+    let row = params![
+        purchases.owner().to_string(),
+        serde_json::Value::from(asked.collect::<Vec<_>>()).to_string(),
+    ];
+    let mut statement = connection.prepare(&query)?;
+    let found = statement.query_map(row, stored)?;
+    found.collect()
+}
+
+/// The refunds of some purchases of one person, by purchase.
+pub(in crate::adapters::sqlite) fn of_purchases(
+    connection: &Connection,
+    purchases: &Purchases,
+) -> rusqlite::Result<HashMap<EntryId, Refunds>> {
+    let mut events: HashMap<EntryId, Vec<RefundEvent>> = HashMap::new();
+    for row in selected_of(connection, purchases)? {
+        events.entry(row.expense).or_default().extend(row.events);
+    }
+    let every = events.into_iter();
+    every
+        .map(|(purchase, events)| Ok((purchase, folded(&events)?)))
+        .collect()
 }
 
 /// The purchase the refund is of, and whose it is.

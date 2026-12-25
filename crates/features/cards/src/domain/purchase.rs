@@ -103,6 +103,18 @@ impl Purchase {
         self.charge.plan()
     }
 
+    /// What its refunds add up to.
+    #[must_use]
+    pub fn refunded(&self) -> Money {
+        self.charge.sum_refunded()
+    }
+
+    /// What a refund of it would be accepted for.
+    #[must_use]
+    pub fn refundable(&self) -> Money {
+        self.charge.refundable()
+    }
+
     /// Its installments less its refunds, and what those credit.
     ///
     /// # Errors

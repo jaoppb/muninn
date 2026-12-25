@@ -1,17 +1,18 @@
 //! The JSON of requests and responses about expenses.
 
-use muninn_shared::http::Failure;
+use muninn_shared::http::{Failure, MoneyAmount};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use muninn_shared::http::ErrorCode;
 
 use super::{
-    ChargeFields, ChargeInput, PaymentMethodBody, PaymentMethodInput, StandingFields, Unknown,
-    annotated, id_of, method_of, note_of, tag_ids_of,
+    CardFacts, ChargeFields, ChargeInput, PaymentMethodBody, PaymentMethodInput, StandingFields,
+    Unknown, annotated, id_of, method_of, note_of, tag_ids_of,
 };
-use crate::application::CardStatement;
-use crate::domain::{Description, EntryDetails, EntryProfile, ExpenseKind, PlaceId, Posting};
+use crate::domain::{
+    Description, EntryDetails, EntryProfile, ExpenseKind, PlaceId, Posting, RefundBalance,
+};
 
 /// What explains an expense, as sent.
 #[derive(Deserialize, ToSchema)]
@@ -66,6 +67,29 @@ pub(in crate::adapters::http::entry) struct ExpenseResource {
     description: DescriptionFields,
     #[serde(flatten)]
     standing: StandingFields,
+    #[serde(flatten)]
+    refunds: RefundBalanceFields,
+}
+
+/// What was refunded of a card purchase.
+#[derive(Serialize, ToSchema)]
+struct RefundBalanceFields {
+    /// The sum of its refunds that count, `null` for one paid from an account.
+    #[schema(required = true)]
+    refunded: Option<MoneyAmount>,
+    /// What a refund of it would be accepted for now: `value` less `refunded`, zero once voided,
+    /// `null` for one paid from an account.
+    #[schema(required = true)]
+    refundable: Option<MoneyAmount>,
+}
+
+impl From<Option<RefundBalance>> for RefundBalanceFields {
+    fn from(balance: Option<RefundBalance>) -> Self {
+        Self {
+            refunded: balance.map(|found| found.refunded().into()),
+            refundable: balance.map(|found| found.refundable().into()),
+        }
+    }
 }
 
 /// What explains it.
@@ -84,11 +108,11 @@ pub(super) struct DescriptionFields {
 impl ExpenseResource {
     pub(in crate::adapters::http::entry) fn new(
         found: &EntryProfile<ExpenseKind>,
-        statement: Option<CardStatement>,
+        card: CardFacts,
     ) -> Self {
         let description = found.entry().details().description();
         Self {
-            posting: ChargeFields::new(found, statement),
+            posting: ChargeFields::new(found, card.statement),
             description: DescriptionFields {
                 place_id: description.counterparty().to_string(),
                 note: note_of(description),
@@ -96,6 +120,7 @@ impl ExpenseResource {
                 method: method_of(description),
             },
             standing: found.into(),
+            refunds: card.balance.into(),
         }
     }
 }

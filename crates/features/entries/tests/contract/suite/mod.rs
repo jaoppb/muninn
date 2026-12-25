@@ -25,6 +25,7 @@ mod interest;
 mod isolation;
 mod kinds;
 mod lists;
+mod refund_balances;
 mod refund_isolation;
 mod refund_refusals;
 mod refund_support;
