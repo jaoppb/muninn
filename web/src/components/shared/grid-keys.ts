@@ -1,7 +1,17 @@
 // The arrow keys over options laid out in rows that need not be full, as groups of a grid are.
-const columns = 7;
+interface Layout<Item> {
+  readonly groups: readonly (readonly Item[])[];
+  // How many options a full row holds, which only the rendered grid knows.
+  readonly columns: number;
+}
 
-function rowsOf<Item>(groups: readonly (readonly Item[])[]): readonly (readonly Item[])[] {
+// The columns CSS laid out: the computed template lists one track each. 1 while nothing is laid out.
+function columnsOf(grid: Element | null): number {
+  const tracks = grid === null ? "" : getComputedStyle(grid).gridTemplateColumns;
+  return tracks.split(" ").filter((track) => track.endsWith("px")).length || 1;
+}
+
+function rowsOf<Item>({ groups, columns }: Layout<Item>): readonly (readonly Item[])[] {
   return groups.flatMap((group) =>
     Array.from({ length: Math.ceil(group.length / columns) }, (_, row) =>
       group.slice(row * columns, (row + 1) * columns),
@@ -23,12 +33,8 @@ function horizontal<Item>(rows: readonly (readonly Item[])[], from: Item, by: nu
 }
 
 // Where an arrow key leads, or `undefined` for any other key.
-function stepFrom<Item>(
-  groups: readonly (readonly Item[])[],
-  from: Item,
-  key: string,
-): Item | undefined {
-  const rows = rowsOf(groups);
+function stepFrom<Item>(layout: Layout<Item>, from: Item, key: string): Item | undefined {
+  const rows = rowsOf(layout);
   const moves = new Map<string, () => Item>([
     ["ArrowLeft", () => horizontal(rows, from, -1)],
     ["ArrowRight", () => horizontal(rows, from, 1)],
@@ -38,4 +44,4 @@ function stepFrom<Item>(
   return moves.get(key)?.();
 }
 
-export { stepFrom };
+export { columnsOf, stepFrom };
