@@ -13,6 +13,13 @@ describe("the face of a card", () => {
     expect(designOf("itau", "click").face).toBe("itau");
   });
 
+  it("falls back for the newest products, which have no drawing", () => {
+    expect(designOf("itau", "platinum").face).toBe("itau");
+    expect(designOf("banco-do-brasil", "altus").face).toBe("ourocard");
+    expect(designOf("caixa", "icone").face).toBe("neutral");
+    expect(designOf("c6", "graphene").face).toBe("neutral");
+  });
+
   it("is neutral for a bank outside the catalogue or without drawings", () => {
     expect(designOf(null, undefined).face).toBe("neutral");
     expect(designOf("santander", "sx").face).toBe("neutral");

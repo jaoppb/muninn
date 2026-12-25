@@ -42,19 +42,39 @@ fn products(name: &str) -> Vec<&'static str> {
 /// What each known bank offers; the others offer nothing.
 const OFFERED: [(&str, &[&str]); 11] = [
     ("Nubank", &["Gold", "Platinum", "Ultravioleta", "Croma"]),
-    ("Itaú", &["Click", "Uniclass", "Personnalité", "The One"]),
+    (
+        "Itaú",
+        &["Click", "Uniclass", "Personnalité", "The One", "Platinum"],
+    ),
     ("Inter", &["Gold", "Platinum", "Black", "Prime", "Win"]),
-    ("Banco do Brasil", &["Gold", "Platinum", "Infinite"]),
+    (
+        "Banco do Brasil",
+        &["Gold", "Platinum", "Infinite", "Altus"],
+    ),
     (
         "Bradesco",
         &["Neo", "Like", "Signature", "Aeternum", "Prime", "Black"],
     ),
-    ("C6 Bank", &["Standard", "Platinum", "Carbon"]),
-    ("Santander", &["SX", "Elite", "Unique", "Unlimited"]),
-    ("Caixa", &["Gold", "Platinum", "Black"]),
-    ("BTG Pactual", &["Gold", "Platinum", "Black"]),
-    ("XP", &["Infinite"]),
+    (
+        "C6 Bank",
+        &["Standard", "Platinum", "Carbon", "Black", "Graphene"],
+    ),
+    ("Santander", &["SX", "Elite", "Unique", "Unlimited", "Free"]),
+    ("Caixa", &["Gold", "Platinum", "Black", "Infinite", "Ícone"]),
+    ("BTG Pactual", &["Gold", "Platinum", "Black", "Ultrablue"]),
+    ("XP", &["Infinite", "Legacy", "One"]),
     ("Wise", &[]),
+];
+
+/// The newest keys of each bank that got some, in the order they are offered.
+const ADDED_KEYS: [(&str, &[&str]); 7] = [
+    ("itau", &["the-one", "platinum"]),
+    ("c6", &["black", "graphene"]),
+    ("santander", &["unlimited", "free"]),
+    ("xp", &["legacy", "one"]),
+    ("btg-pactual", &["black", "ultrablue"]),
+    ("caixa", &["infinite", "icone"]),
+    ("banco-do-brasil", &["infinite", "altus"]),
 ];
 
 #[test]
@@ -84,6 +104,16 @@ fn every_known_bank_has_the_brand_icon_of_its_key() {
 fn each_known_bank_offers_its_closed_list_of_card_products() {
     for (bank, offered) in OFFERED {
         assert_eq!(products(bank), offered, "{bank}");
+    }
+}
+
+/// A product key is stored on cards for good, so it is spelled out here.
+#[test]
+fn a_card_product_keeps_its_key() {
+    for (bank, keys) in ADDED_KEYS {
+        let known = KnownBank::find(bank).unwrap();
+        let offered: Vec<_> = known.products().iter().map(CardProduct::key).collect();
+        assert!(offered.ends_with(keys), "{bank}: {offered:?}");
     }
 }
 
