@@ -45,16 +45,6 @@ pub(super) struct RegisterRefundBody {
 pub(super) struct AmendRefundBody {
     #[serde(flatten)]
     pub(super) values: ValuesInput,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
-}
-
-/// The version an action on a refund saw.
-#[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RefundVersionBody {
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 impl ValuesInput {

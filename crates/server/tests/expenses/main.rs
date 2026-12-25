@@ -7,10 +7,13 @@ use muninn_shared::config::Registration;
 use serde_json::{Value, json};
 
 #[cfg(test)]
+mod refusals;
+#[cfg(test)]
+#[path = "../support/mod.rs"]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
-use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server};
+use support::http::{Answer, Sent, send, send_if_match};
+use support::server::{HER, HER_INTER, PASSWORD, Person, Server, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -39,6 +42,17 @@ fn signed(server: &Server, person: Person) -> Outcome<Signed<'_>> {
 }
 
 impl Signed<'_> {
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn send(&self, line: String, body: Value) -> Outcome<Answer> {
         let sent = Sent {
             line: line.leak(),
@@ -88,13 +102,13 @@ fn with(mut value: Value, field: &str, replacement: Value) -> Value {
     value
 }
 
-/// The body of an amendment to `minor_units`, seeing `version`.
-fn amendment(minor_units: i64, version: u64) -> Value {
+/// The body of an amendment to `minor_units`.
+fn amendment(minor_units: i64) -> Value {
     let mut body = expense(minor_units, "2026-02-03");
     if let Some(object) = body.as_object_mut() {
         object.remove("id");
     }
-    with(body, "version", json!(version))
+    body
 }
 
 fn resource(minor_units: i64, date: &str, version: u64) -> Value {
@@ -115,11 +129,11 @@ fn the_balance_follows_register_and_amend() {
     assert_eq!(made.status, StatusCode::CREATED);
     assert_eq!(made.body, resource(2_500, "2026-02-02", 1));
     assert_eq!(her.balance().unwrap(), json!(7_500));
-    let amend = format!("/expenses/{EXPENSE}/amend");
-    let amended = her.post(&amend, amendment(4_000, 1)).unwrap();
+    let amend = format!("PUT /expenses/{EXPENSE}");
+    let amended = her.change((&amend, 1), amendment(4_000)).unwrap();
     assert_eq!(amended.body, resource(4_000, "2026-02-03", 2));
     assert_eq!(her.balance().unwrap(), json!(6_000));
-    let same = her.post(&amend, amendment(4_000, 2)).unwrap();
+    let same = her.change((&amend, 2), amendment(4_000)).unwrap();
     assert_eq!(same.body, resource(4_000, "2026-02-03", 2));
 }
 
@@ -135,8 +149,8 @@ fn voiding_restores_the_balance_and_keeps_the_expense() {
     let her = signed(&server, HER).unwrap();
     her.furnished().unwrap();
     her.post("/expenses", expense(2_500, "2026-02-02")).unwrap();
-    let void = format!("/expenses/{EXPENSE}/void");
-    let voided = her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /expenses/{EXPENSE}/voided");
+    let voided = her.change((&void, 1), Value::Null).unwrap();
     let kept = with(resource(2_500, "2026-02-02", 2), "voided", json!(true));
     assert_eq!(voided.body, kept);
     assert_eq!(balance_and_read(&her).unwrap(), [json!(10_000), kept]);
@@ -150,101 +164,4 @@ fn an_expense_before_the_opening_date_does_not_count() {
     let made = her.post("/expenses", expense(100, "2026-01-31")).unwrap();
     assert_eq!(made.status, StatusCode::CREATED);
     assert_eq!(her.balance().unwrap(), json!(10_000));
-}
-
-/// The status and code of each refused registration.
-fn refusals(her: &Signed<'_>) -> Outcome<Vec<(StatusCode, Value)>> {
-    let good = with(expense(1, "2026-02-02"), "id", json!(OTHER));
-    let bad = [
-        ("value", json!({"minorUnits": 0})),
-        ("value", json!({"minorUnits": 1, "currency": "USD"})),
-        ("value", json!({"minorUnits": 1, "currency": "XXY"})),
-        ("date", json!("2026-02-30")),
-        ("note", json!("x".repeat(501))),
-        ("paidFrom", json!({"type": "account", "accountId": OTHER})),
-        ("placeId", json!(OTHER)),
-        ("tagIds", json!([OTHER])),
-        ("method", Value::Null),
-        ("method", json!({"type": "pix", "dueDate": "2026-02-10"})),
-        ("method", json!({"type": "boleto", "dueDate": "2026-02-30"})),
-    ];
-    let answers = bad.map(|(field, value)| her.post("/expenses", with(good.clone(), field, value)));
-    answers
-        .into_iter()
-        .map(|answer| {
-            let answer = answer?;
-            let code = answer.body.get("code").cloned().unwrap_or_default();
-            Ok((answer.status, code))
-        })
-        .collect()
-}
-
-#[test]
-fn a_registration_that_cannot_be_is_refused() {
-    let server = server(Registration::Open).unwrap();
-    let her = signed(&server, HER).unwrap();
-    her.furnished().unwrap();
-    let unprocessable = |code: &str| (StatusCode::UNPROCESSABLE_ENTITY, json!(code));
-    let expected = [
-        unprocessable("invalid_amount"),
-        unprocessable("currency_mismatch"),
-        unprocessable("unknown_currency"),
-        (StatusCode::BAD_REQUEST, json!("invalid_request")),
-        unprocessable("invalid_note"),
-        unprocessable("unknown_account"),
-        unprocessable("unknown_place"),
-        unprocessable("unknown_tag"),
-        (StatusCode::BAD_REQUEST, json!("invalid_request")),
-        (StatusCode::BAD_REQUEST, json!("invalid_request")),
-        (StatusCode::BAD_REQUEST, json!("invalid_request")),
-    ];
-    assert_eq!(refusals(&her).unwrap(), expected);
-    let extra = with(expense(1, "2026-02-02"), "colour", json!("red"));
-    let extra = her.post("/expenses", extra).unwrap();
-    refused(&extra, StatusCode::BAD_REQUEST, "invalid_request");
-    assert_eq!(her.balance().unwrap(), json!(10_000));
-}
-
-#[test]
-fn an_action_states_a_version_that_still_holds() {
-    let server = server(Registration::Open).unwrap();
-    let her = signed(&server, HER).unwrap();
-    her.furnished().unwrap();
-    her.post("/expenses", expense(1, "2026-02-02")).unwrap();
-    let again = her.post("/expenses", expense(1, "2026-02-02")).unwrap();
-    refused(&again, StatusCode::CONFLICT, "already_exists");
-    let void = format!("/expenses/{EXPENSE}/void");
-    let unstated = her.post(&void, json!({})).unwrap();
-    refused(
-        &unstated,
-        StatusCode::PRECONDITION_REQUIRED,
-        "precondition_required",
-    );
-    let stale = her.post(&void, json!({"version": 9})).unwrap();
-    refused(&stale, StatusCode::CONFLICT, "version_conflict");
-    her.post(&void, json!({"version": 1})).unwrap();
-    let twice = her.post(&void, json!({"version": 2})).unwrap();
-    refused(&twice, StatusCode::CONFLICT, "entry_voided");
-}
-
-#[test]
-fn another_persons_expense_is_not_found() {
-    let server = server(Registration::Open).unwrap();
-    let her = signed(&server, HER).unwrap();
-    her.furnished().unwrap();
-    her.post("/expenses", expense(1, "2026-02-02")).unwrap();
-    let him = signed(&server, HIM).unwrap();
-    let path = format!("/expenses/{EXPENSE}");
-    let read = him.get(&path).unwrap();
-    refused(&read, StatusCode::NOT_FOUND, "not_found");
-    let amended = him.post(&format!("{path}/amend"), amendment(2, 1)).unwrap();
-    refused(&amended, StatusCode::NOT_FOUND, "not_found");
-    let voided = him
-        .post(&format!("{path}/void"), json!({"version": 1}))
-        .unwrap();
-    refused(&voided, StatusCode::NOT_FOUND, "not_found");
-    let spent = with(expense(1, "2026-02-02"), "id", json!(OTHER));
-    let spent = him.post("/expenses", spent).unwrap();
-    refused(&spent, StatusCode::UNPROCESSABLE_ENTITY, "unknown_account");
-    assert_eq!(her.balance().unwrap(), json!(9_999));
 }

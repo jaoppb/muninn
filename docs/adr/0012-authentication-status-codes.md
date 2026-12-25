@@ -1,6 +1,6 @@
 # 0012. Authentication status codes
 
-- Status: Accepted
+- Status: Accepted; the sign-out path is superseded by [0017](0017-every-change-has-its-own-address.md)
 - Date: 2026-12-22
 
 ## Context

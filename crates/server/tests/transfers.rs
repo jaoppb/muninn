@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -55,6 +55,17 @@ impl Signed<'_> {
 
     fn get(&self, path: &str) -> Outcome<Value> {
         Ok(self.send(format!("GET {path}"), Value::Null)?.body)
+    }
+
+    /// Puts `body` at `path`, seen at `version`.
+    fn put(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: format!("PUT {}", asked.0).leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
     }
 
     fn post(&self, path: &str, body: Value) -> Outcome<Answer> {
@@ -168,10 +179,8 @@ fn transfers_are_listed_by_account_tag_note_and_day() {
 fn an_amendment_moves_the_balances() {
     let server = moved(Registration::Closed).unwrap();
     let her = session(&server, HER).unwrap();
-    let mut changed = moving(SECOND, 500);
-    changed["version"] = json!(1);
-    let path = format!("/transfers/{MOVE}/amend");
-    let amended = her.post(&path, changed).unwrap();
+    let path = format!("/transfers/{MOVE}");
+    let amended = her.put((&path, 1), moving(SECOND, 500)).unwrap();
     assert_eq!(amended.status, StatusCode::OK, "{amended:?}");
     assert_eq!(her.balance(SECOND).unwrap(), 10_500);
 }
@@ -180,11 +189,11 @@ fn an_amendment_moves_the_balances() {
 fn a_voided_transfer_moves_nothing_and_takes_no_change() {
     let server = moved(Registration::Closed).unwrap();
     let her = session(&server, HER).unwrap();
-    let path = format!("/transfers/{MOVE}/void");
-    let voided = her.post(&path, json!({"version": 1})).unwrap();
+    let path = format!("/transfers/{MOVE}/voided");
+    let voided = her.put((&path, 1), Value::Null).unwrap();
     assert_eq!(voided.body.get("voided"), Some(&json!(true)));
     assert_eq!(her.balance(FIRST).unwrap(), 10_000);
-    let again = her.post(&path, json!({"version": 2})).unwrap();
+    let again = her.put((&path, 2), Value::Null).unwrap();
     let refused = (again.status, code(&again));
     assert_eq!(refused, (StatusCode::CONFLICT, "transfer_voided"));
     let listed = her.get("/transfers?state=voided").unwrap();
@@ -226,7 +235,7 @@ fn another_person_cannot_read_or_change_a_transfer() {
     let found = him.send(format!("GET {path}"), Value::Null).unwrap();
     assert_eq!(found.status, StatusCode::NOT_FOUND);
     let voided = him
-        .post(&format!("{path}/void"), json!({"version": 1}))
+        .put((&format!("{path}/voided"), 1), Value::Null)
         .unwrap();
     assert_eq!(voided.status, StatusCode::NOT_FOUND);
     let listed = him

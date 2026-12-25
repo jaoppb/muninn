@@ -1,4 +1,4 @@
-//! The HTTP adapter: `/banks` (ADR 0011).
+//! The HTTP adapter: `/banks` (ADR 0017).
 
 mod actions;
 mod banks;
@@ -31,8 +31,7 @@ where
         .routes(routes!(banks::get))
         .routes(routes!(actions::rename))
         .merge(looks())
-        .routes(routes!(states::archive))
-        .routes(routes!(states::unarchive))
+        .routes(routes!(states::archive, states::unarchive))
 }
 
 /// The changes of icon and color.

@@ -1,4 +1,4 @@
-// One message per API error code (ADR 0011), in the source language.
+// One message per API error code (ADR 0017), in the source language.
 const errorsEn = {
   "error.unknown": "Something went wrong.",
   "error.not_found": "This could not be found.",

@@ -72,16 +72,16 @@ impl Seen {
     }
 }
 
-/// The entry an action is on, and the headers that may state the version it saw.
+/// The entry an action is on, and the headers that state the version it saw.
 pub(super) struct Target {
     request: EntryRequest,
     headers: HeaderMap,
 }
 
 impl Target {
-    /// The change the action makes, to the version the body field or `If-Match` states.
-    pub(super) fn seen(&self, body: Option<u64>) -> Result<Seen, Failure> {
-        let precondition = Precondition::stated(body, &self.headers)?;
+    /// The change the action makes, to the version `If-Match` states.
+    pub(super) fn seen(&self) -> Result<Seen, Failure> {
+        let precondition = Precondition::required(&self.headers)?;
         let edit = EntryEdit::new(self.request, precondition.version());
         Ok(Seen { edit, precondition })
     }

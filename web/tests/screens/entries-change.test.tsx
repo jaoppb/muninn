@@ -30,7 +30,7 @@ describe("amending an entry", () => {
     const after = expense("1", { value: { minorUnits: 100, currency: "BRL" }, version: 2 });
     const { sent, container } = show({
       "GET /entries": [listed([expense("1", { note: "bread" })]), listed([after])],
-      "POST /expenses/1/amend": answer(after),
+      "PUT /expenses/1": answer(after),
     });
 
     const form = await amend();
@@ -44,8 +44,8 @@ describe("amending an entry", () => {
     fireEvent.click(form.getByRole("button", { name: "Save" }));
 
     await closed();
-    expect(await sentBody(sent("POST /expenses/1/amend"))).toEqual({
-      version: 1,
+    expect(sent("PUT /expenses/1").at(-1)?.headers.get("If-Match")).toBe('"1"');
+    expect(await sentBody(sent("PUT /expenses/1"))).toEqual({
       value: { minorUnits: 100, currency: "BRL" },
       date: "2026-12-22",
       paidFrom: { type: "account", accountId: "a" },
@@ -62,7 +62,7 @@ describe("amending an entry", () => {
     const kept = income("2", { accountId: old.id, tagIds: ["v"], method: { type: "ted" } });
     const { sent } = show({
       "GET /entries": listed([kept]),
-      "POST /incomes/2/amend": answer(kept),
+      "PUT /incomes/2": answer(kept),
     });
 
     const form = await amend("Empresa Ltda");
@@ -70,8 +70,8 @@ describe("amending an entry", () => {
     fireEvent.click(form.getByRole("button", { name: "Save" }));
 
     await closed();
-    expect(await sentBody(sent("POST /incomes/2/amend"))).toMatchObject({
-      version: 2,
+    expect(sent("PUT /incomes/2").at(-1)?.headers.get("If-Match")).toBe('"2"');
+    expect(await sentBody(sent("PUT /incomes/2"))).toMatchObject({
       accountId: "z",
       sourceId: "s",
       tagIds: ["v"],
@@ -84,7 +84,7 @@ describe("amending an entry changed elsewhere", () => {
   it("shows the latest values when it changed elsewhere, and saves from those", async () => {
     const latest = expense("1", { value: { minorUnits: 500, currency: "BRL" }, version: 3 });
     const { sent } = show({
-      "POST /expenses/1/amend": [refusal(status.conflict, "version_conflict"), answer(latest)],
+      "PUT /expenses/1": [refusal(412, "precondition_failed"), answer(latest)],
       "GET /expenses/1": answer(latest),
     });
 
@@ -97,12 +97,12 @@ describe("amending an entry changed elsewhere", () => {
     expect(form.getByLabelText<HTMLInputElement>("Amount").value).toBe("5.00");
     fireEvent.click(form.getByRole("button", { name: "Save" }));
     await closed();
-    expect(await sentBody(sent("POST /expenses/1/amend"))).toMatchObject({ version: 3 });
+    expect(sent("PUT /expenses/1").at(-1)?.headers.get("If-Match")).toBe('"3"');
   });
 
   it("closes and says so when it was voided elsewhere", async () => {
     show({
-      "POST /expenses/1/amend": refusal(status.conflict, "entry_voided"),
+      "PUT /expenses/1": refusal(status.conflict, "entry_voided"),
       "GET /expenses/1": answer(expense("1", { voided: true, version: 2 })),
     });
 
@@ -118,18 +118,18 @@ describe("voiding an entry", () => {
   it("asks first, sends the version seen and says so", async () => {
     const { sent, container } = show({
       "GET /entries": [listed([income("2")]), listed([])],
-      "POST /incomes/2/void": answer(income("2", { voided: true, version: 3 })),
+      "PUT /incomes/2/voided": answer(income("2", { voided: true, version: 3 })),
     });
 
     await choose("Empresa Ltda", "Void");
     const asked = dialog("Void entry");
     expect(asked.getByText(voidQuestion)).toBeTruthy();
     expect(await violations(container)).toEqual([]);
-    expect(sent("POST /incomes/2/void")).toHaveLength(0);
+    expect(sent("PUT /incomes/2/voided")).toHaveLength(0);
     fireEvent.click(asked.getByRole("button", { name: "Void" }));
 
     await closed();
-    expect(await sentBody(sent("POST /incomes/2/void"))).toEqual({ version: 2 });
+    expect(sent("PUT /incomes/2/voided").at(-1)?.headers.get("If-Match")).toBe('"2"');
     expect(screen.getByText("Entry voided")).toBeTruthy();
     // The row is gone: the focus is not lost with it.
     await screen.findByRole("heading", { name: "No entries yet" });
@@ -145,7 +145,7 @@ describe("voiding an entry", () => {
     fireEvent.click(dialog("Void entry").getByRole("button", { name: "Cancel" }));
 
     await closed();
-    expect(sent("POST /expenses/1/void")).toHaveLength(0);
+    expect(sent("PUT /expenses/1/voided")).toHaveLength(0);
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Actions for Padaria Central");
   });
 });
@@ -154,7 +154,7 @@ describe("voiding an entry changed elsewhere", () => {
   it("says when it changed elsewhere, then voids what is there now", async () => {
     const latest = expense("1", { version: 4 });
     const { sent } = show({
-      "POST /expenses/1/void": [refusal(status.conflict, "version_conflict"), answer(latest)],
+      "PUT /expenses/1/voided": [refusal(412, "precondition_failed"), answer(latest)],
       "GET /expenses/1": answer(latest),
     });
 
@@ -167,6 +167,6 @@ describe("voiding an entry changed elsewhere", () => {
     fireEvent.click(asked.getByRole("button", { name: "Void" }));
 
     await closed();
-    expect(await sentBody(sent("POST /expenses/1/void"))).toEqual({ version: 4 });
+    expect(sent("PUT /expenses/1/voided").at(-1)?.headers.get("If-Match")).toBe('"4"');
   });
 });

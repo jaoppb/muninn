@@ -42,7 +42,7 @@ pub(super) fn about(
         .ok_or_else(|| ErrorCode::NotFound.into())
 }
 
-/// The bank an action is on, and the headers that may state the version it saw.
+/// The bank an action is on, and the headers that state the version it saw.
 pub(super) struct Target {
     request: Request,
     headers: HeaderMap,
@@ -53,9 +53,9 @@ impl Target {
         self.request
     }
 
-    /// The version the action saw, from the body field or `If-Match`.
-    pub(super) fn seen(&self, body: Option<u64>) -> Result<Precondition, Failure> {
-        Precondition::stated(body, &self.headers)
+    /// The version the action saw, from `If-Match`.
+    pub(super) fn seen(&self) -> Result<Precondition, Failure> {
+        Precondition::required(&self.headers)
     }
 }
 

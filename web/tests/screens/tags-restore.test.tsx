@@ -4,7 +4,7 @@ import { answer, open, refusal, signedIn } from "./support.tsx";
 import { createKey, dialog, listKey, page, press, tag, type, visit } from "./tags-support.tsx";
 
 const conflict = 409;
-const restoreKey = "POST /tags/w/unarchive";
+const restoreKey = "DELETE /tags/w/archived";
 const works = tag("w", "Reforma", { archivedAt: "2026-03-10T12:30:05.007Z", version: 2 });
 
 async function createTaken(name: string) {
@@ -29,7 +29,7 @@ describe("creating a tag whose name an archived one holds", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText("Tag unarchived")).toBeTruthy();
-    expect(await sent(restoreKey)[0]?.clone().json()).toEqual({ version: 2 });
+    expect(sent(restoreKey)[0]?.headers.get("If-Match")).toBe('"2"');
   });
 
   it("drops the offer once the name is changed", async () => {
@@ -51,7 +51,7 @@ describe.each([
       ...signedIn(),
       [`GET /${path}`]: [page([]), page([works])],
       [`POST /${path}`]: refusal(conflict, "name_taken"),
-      [`POST /${path}/w/unarchive`]: answer({ ...works, archivedAt: null, version: 3 }),
+      [`DELETE /${path}/w/archived`]: answer({ ...works, archivedAt: null, version: 3 }),
     });
     const [button] = await screen.findAllByRole("button", { name: title });
     fireEvent.click(button as HTMLElement);
@@ -63,6 +63,6 @@ describe.each([
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText(done)).toBeTruthy();
-    expect(sent(`POST /${path}/w/unarchive`)).toHaveLength(1);
+    expect(sent(`DELETE /${path}/w/archived`)).toHaveLength(1);
   });
 });

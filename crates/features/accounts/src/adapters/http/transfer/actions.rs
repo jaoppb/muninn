@@ -1,4 +1,4 @@
-//! `POST /transfers/{id}/{amend,void}`.
+//! `PUT /transfers/{id}` and `PUT /transfers/{id}/voided`.
 
 use std::sync::Arc;
 
@@ -13,16 +13,16 @@ use super::answers::{TransferResource, answer};
 use super::extract::Target;
 use super::handlers::read;
 use super::refusal::refused;
-use super::wire::{AmendTransferBody, TransferVersionBody};
+use super::wire::AmendTransferBody;
 
 /// Replace the values of a transfer. The same values again record nothing.
 #[utoipa::path(
-    post,
-    path = "/transfers/{id}/amend",
+    put,
+    path = "/transfers/{id}",
     operation_id = "amend_transfer",
     params(
         ("id" = String, Path, description = "The transfer"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = AmendTransferBody,
     responses(
@@ -31,7 +31,7 @@ use super::wire::{AmendTransferBody, TransferVersionBody};
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict` or `transfer_voided`", body = ErrorBody),
+        (status = 409, description = "`transfer_voided`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -46,7 +46,7 @@ pub(super) async fn amend(
     body: Result<Json<AmendTransferBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let found = service.amend(seen.edit(), body.details()?).await;
     let found = found.map_err(|error| refused(&error, seen.precondition()))?;
     Ok(answer(&found))
@@ -54,21 +54,20 @@ pub(super) async fn amend(
 
 /// Void a transfer: both balances are restored and it takes no change. There is no way back.
 #[utoipa::path(
-    post,
-    path = "/transfers/{id}/void",
+    put,
+    path = "/transfers/{id}/voided",
     operation_id = "void_transfer",
     params(
         ("id" = String, Path, description = "The transfer"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
-    request_body = TransferVersionBody,
     responses(
         (status = 200, description = "The voided transfer", body = TransferResource),
         (status = 400, description = "`invalid_request`", body = ErrorBody),
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict` or `transfer_voided`", body = ErrorBody),
+        (status = 409, description = "`transfer_voided`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -79,9 +78,8 @@ pub(super) async fn amend(
 pub(super) async fn void(
     State(service): State<Arc<TransferService>>,
     target: Target,
-    body: Result<Json<TransferVersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let seen = target.seen(read(body)?.version)?;
+    let seen = target.seen()?;
     let found = service.void(seen.edit()).await;
     let found = found.map_err(|error| refused(&error, seen.precondition()))?;
     Ok(answer(&found))

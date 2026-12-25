@@ -15,7 +15,7 @@ mod balances;
 #[path = "../support/mod.rs"]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -60,6 +60,17 @@ impl Signed<'_> {
 
     fn get(&self, path: &str) -> Outcome<Value> {
         Ok(self.send(format!("GET {path}"), Value::Null)?.body)
+    }
+
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
     }
 
     fn post(&self, path: &str, body: Value) -> Outcome<Answer> {
@@ -153,15 +164,15 @@ fn a_card_default_rule_cancels_installments_and_a_void_restores_them() {
     let (server, _) = world().unwrap();
     let her = signed(&server, HER).unwrap();
     her.bought().unwrap();
-    let rule = json!({"installmentRefund": "cancel_last", "version": 1});
-    let path = format!("/cards/{CARD}/change-installment-refund");
-    let changed = her.post(&path, rule).unwrap();
+    let rule = json!({"installmentRefund": "cancel_last"});
+    let line = format!("PUT /cards/{CARD}/installment-refund");
+    let changed = her.change((&line, 1), rule).unwrap();
     assert_eq!(changed.body["installmentRefund"], "cancel_last");
     let made = her.post("/refunds", refund(400, None)).unwrap();
     assert_eq!(made.body["installmentRefund"], "cancel_last");
     assert_eq!(later_totals(&her).unwrap(), [json!(200), json!(0)]);
-    let void = format!("/refunds/{REFUND}/void");
-    let voided = her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /refunds/{REFUND}/voided");
+    let voided = her.change((&void, 1), Value::Null).unwrap();
     assert_eq!(voided.status, StatusCode::OK, "{:?}", voided.body);
     assert_eq!(later_totals(&her).unwrap(), [json!(300), json!(300)]);
 }
@@ -175,13 +186,13 @@ fn a_refund_and_its_purchase_keep_each_other_whole() {
     let status = StatusCode::UNPROCESSABLE_ENTITY;
     refused(&over, status, "refund_exceeds_purchase");
     her.post("/refunds", refund(100, None)).unwrap();
-    let void = format!("/expenses/{EXPENSE}/void");
-    let held = her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /expenses/{EXPENSE}/voided");
+    let held = her.change((&void, 1), Value::Null).unwrap();
     refused(&held, status, "expense_refunded");
     clock.set(Instant::from_unix_millis(NOW + 5 * 86_400_000));
-    let amend = json!({"value": {"minorUnits": 200}, "date": "2026-02-05", "version": 1});
-    let path = format!("/refunds/{REFUND}/amend");
-    let closed = her.post(&path, amend).unwrap();
+    let amend = json!({"value": {"minorUnits": 200}, "date": "2026-02-05"});
+    let path = format!("PUT /refunds/{REFUND}");
+    let closed = her.change((&path, 1), amend).unwrap();
     refused(&closed, status, "statement_closed");
 }
 

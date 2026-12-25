@@ -93,11 +93,11 @@ Events are the source of truth for every aggregate (ADR 0002). [`event-store.md`
 
 ## HTTP API
 
-ADR [0011](adr/0011-http-api-conventions.md) is the full set of conventions every slice follows.
+ADR [0017](adr/0017-every-change-has-its-own-address.md) is the full set of conventions every slice follows.
 
 - `axum`, with handlers in each slice's `adapters/http`. `crates/server` mounts them under `/api/v1`.
-- Reads and creation are REST resources at flat URLs; each change is an action, `POST /{collection}/{id}/{verb}`. A creation sends its own UUID v7 `id`.
-- An action names the `version` it saw, in the body or as `If-Match`. Lists answer `{items, next}` and page by cursor.
+- Reads and creation are REST resources at flat URLs; every change has its own address, such as `PUT /tags/{id}/name` or `PUT /expenses/{id}/voided`. A creation sends its own UUID v7 `id`.
+- A change names the `version` it saw in `If-Match`. Lists answer `{items, next}` and page by cursor.
 - JSON is camelCase. Money is `{minorUnits, currency}`, dates are `YYYY-MM-DD`, instants RFC 3339 UTC.
 - Errors are a stable machine-readable `code` plus parameters, never translated text. The client translates.
 - 401 means no live session or wrong credentials, 403 a request the server's policy refuses (ADR [0012](adr/0012-authentication-status-codes.md)).

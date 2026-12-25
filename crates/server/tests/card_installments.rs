@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -45,6 +45,17 @@ fn signed(server: &Server, person: Person) -> Outcome<Signed<'_>> {
 }
 
 impl Signed<'_> {
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn send(&self, line: String, body: Value) -> Outcome<Answer> {
         let sent = Sent {
             line: line.leak(),
@@ -158,15 +169,15 @@ fn a_void_after_a_closing_keeps_the_billed_installments() {
     her.furnished().unwrap();
     her.post("/expenses", split(3, "2026-02-09")).unwrap();
     clock.set(Instant::from_unix_millis(NOW + 5 * 86_400_000));
-    let void = format!("/expenses/{EXPENSE}/void");
-    let left = her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /expenses/{EXPENSE}/voided");
+    let left = her.change((&void, 1), Value::Null).unwrap();
     assert_eq!(left.status, StatusCode::OK, "{:?}", left.body);
     assert_eq!(left.body["voided"], false);
     assert_eq!(left.body["value"]["minorUnits"], 34);
     assert_eq!(left.body["paidFrom"]["cancelledAfter"], 1);
     assert_eq!(her.available().unwrap(), json!(4_966));
     assert_eq!(her.month("2026-02").unwrap()["expenses"]["minorUnits"], 34);
-    let again = her.post(&void, json!({"version": 2})).unwrap();
+    let again = her.change((&void, 2), Value::Null).unwrap();
     let status = StatusCode::UNPROCESSABLE_ENTITY;
     refused(&again, status, "statement_closed");
 }
@@ -203,7 +214,7 @@ fn another_person_sees_no_installment_and_nothing_due() {
     let statement = format!("GET /cards/{CARD}/statements/2026-02-10");
     let answer = him.send(statement, Value::Null).unwrap();
     refused(&answer, StatusCode::NOT_FOUND, "not_found");
-    let void = format!("/expenses/{EXPENSE}/void");
-    let answer = him.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /expenses/{EXPENSE}/voided");
+    let answer = him.change((&void, 1), Value::Null).unwrap();
     refused(&answer, StatusCode::NOT_FOUND, "not_found");
 }

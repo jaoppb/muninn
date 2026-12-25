@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, PASSWORD, Server, refused, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -24,6 +24,17 @@ struct Signed<'server> {
 }
 
 impl Signed<'_> {
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn send(&self, line: String, body: Value) -> Outcome<Answer> {
         let sent = Sent {
             line: line.leak(),
@@ -39,8 +50,9 @@ impl Signed<'_> {
         self.send(format!("POST /{collection}"), body)
     }
 
-    fn change(&self, collection: &str, body: Value) -> Outcome<Answer> {
-        self.send(format!("POST /{collection}/{FIRST}/change-icon"), body)
+    fn redraw(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let line = format!("PUT /{}/{FIRST}/icon", asked.0);
+        self.change((&line, asked.1), body)
     }
 }
 
@@ -70,11 +82,11 @@ fn an_item_is_created_with_its_icon_changes_it_and_clears_it() {
         let created = her.create(collection, &json!("brand-nubank")).unwrap();
         assert_eq!(created.status, StatusCode::CREATED, "{collection}");
         assert_eq!(created.body, resource(1, &json!("brand-nubank")));
-        let body = json!({"icon": "gift", "version": 1});
-        let changed = her.change(collection, body).unwrap();
+        let body = json!({"icon": "gift"});
+        let changed = her.redraw((collection, 1), body).unwrap();
         assert_eq!(changed.body, resource(2, &json!("gift")));
         assert_eq!(changed.headers["etag"], "\"2\"");
-        let cleared = her.change(collection, json!({"icon": null, "version": 2}));
+        let cleared = her.redraw((collection, 2), json!({"icon": null}));
         assert_eq!(cleared.unwrap().body, resource(3, &Value::Null));
     }
 }
@@ -93,7 +105,7 @@ fn the_same_icon_answers_the_item_without_a_new_version() {
     let server = server(Registration::Closed).unwrap();
     let her = signed(&server).unwrap();
     her.create("tags", &json!("gift")).unwrap();
-    let same = her.change("tags", json!({"icon": "gift", "version": 1}));
+    let same = her.redraw(("tags", 1), json!({"icon": "gift"}));
     let same = same.unwrap();
     assert_eq!(same.status, StatusCode::OK);
     assert_eq!(same.body, resource(1, &json!("gift")));
@@ -108,9 +120,9 @@ fn a_key_outside_the_catalogue_is_refused() {
         refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
         assert_eq!(answer.body["params"]["field"], "icon");
         her.create(collection, &Value::Null).unwrap();
-        let body = json!({"icon": "", "version": 1});
+        let body = json!({"icon": ""});
         refused(
-            &her.change(collection, body).unwrap(),
+            &her.redraw((collection, 1), body).unwrap(),
             StatusCode::UNPROCESSABLE_ENTITY,
             "unknown_icon",
         );
@@ -122,14 +134,19 @@ fn a_change_of_icon_must_state_the_icon_and_the_version() {
     let server = server(Registration::Closed).unwrap();
     let her = signed(&server).unwrap();
     her.create("tags", &json!("gift")).unwrap();
-    let silent = her.change("tags", json!({"version": 1})).unwrap();
+    let silent = her.redraw(("tags", 1), json!({})).unwrap();
     refused(&silent, StatusCode::BAD_REQUEST, "invalid_request");
-    let unversioned = her.change("tags", json!({"icon": null})).unwrap();
+    let line = format!("PUT /tags/{FIRST}/icon");
+    let unversioned = her.send(line, json!({"icon": null})).unwrap();
     refused(
         &unversioned,
         StatusCode::PRECONDITION_REQUIRED,
         "precondition_required",
     );
-    let stale = her.change("tags", json!({"icon": null, "version": 7}));
-    refused(&stale.unwrap(), StatusCode::CONFLICT, "version_conflict");
+    let stale = her.redraw(("tags", 7), json!({"icon": null})).unwrap();
+    refused(
+        &stale,
+        StatusCode::PRECONDITION_FAILED,
+        "precondition_failed",
+    );
 }

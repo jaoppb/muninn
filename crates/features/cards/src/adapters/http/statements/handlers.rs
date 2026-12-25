@@ -1,15 +1,17 @@
-//! `GET /cards/{id}/statements` and `GET /cards/{id}/statements/{closingDate}`.
+//! `GET /cards/{id}/statements`, `GET .../{closingDate}` and `GET .../payments/{paymentId}`.
 
 use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::rejection::{PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
-use axum::response::IntoResponse;
-use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
+use axum::http::header;
+use axum::response::{AppendHeaders, IntoResponse};
+use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure, etag};
 
 use super::StatementService;
-use super::extract::{Listed, StatementPath};
+use super::extract::{Listed, NamedPayment, StatementPath};
+use super::payment_lines::PaymentResource;
 use super::refusal::refusal;
 use super::resources::{StatementList, StatementResource, answer};
 use super::wire::ListStatements;
@@ -67,4 +69,34 @@ pub(super) async fn get(
     let found = service.get(card, named.closing()).await;
     let found = found.map_err(|error| refusal(&error))?;
     Ok(answer(&found))
+}
+
+/// One payment of a statement, as the statement lists it. A voided one is not found.
+#[utoipa::path(
+    get,
+    path = "/cards/{id}/statements/{closing}/payments/{paymentId}",
+    operation_id = "get_payment",
+    params(
+        ("id" = String, Path, description = "The card"),
+        ("closing" = String, Path, description = "The closing date, `YYYY-MM-DD`"),
+        ("paymentId" = String, Path, description = "The payment"),
+    ),
+    responses(
+        (status = 200, description = "The payment, with the statement's `ETag`", body = PaymentResource),
+        (status = 401, description = "`unauthenticated`", body = ErrorBody),
+        (status = 404, description = "`not_found`", body = ErrorBody),
+        (status = 503, description = "`unavailable`", body = ErrorBody),
+    )
+)]
+pub(super) async fn get_payment(
+    State(service): State<Arc<StatementService>>,
+    named: NamedPayment,
+) -> Result<impl IntoResponse, Failure> {
+    let found = service.get(named.card(), named.closing()).await;
+    let found = found.map_err(|error| refusal(&error))?;
+    let mut payments = found.view().lines().payments().iter();
+    let payment = payments.find(|payment| payment.payment_id() == named.payment_id());
+    let payment = payment.ok_or(ErrorCode::NotFound)?;
+    let headers = AppendHeaders([(header::ETAG, etag(found.view().version()))]);
+    Ok((headers, Json(PaymentResource::from(payment))))
 }

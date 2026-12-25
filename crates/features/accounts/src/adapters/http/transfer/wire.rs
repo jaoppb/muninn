@@ -59,19 +59,9 @@ pub(super) struct AmendTransferBody {
     movement: MovementInput,
     #[serde(flatten)]
     annotation: AnnotationInput,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
     #[serde(flatten)]
     #[schema(ignore)]
     unknown: Unknown,
-}
-
-/// The version an action on a transfer saw.
-#[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub(super) struct TransferVersionBody {
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The id in `text`, which must be a UUID v7.

@@ -1,5 +1,5 @@
 //! The HTTP API as served and as documented: one router yields both, so a route registered with
-//! `routes!` cannot be missing from the document. `just openapi` commits it (ADR 0011).
+//! `routes!` cannot be missing from the document. `just openapi` commits it (ADR 0017).
 
 use muninn_accounts::adapters::http as accounts;
 use muninn_banks::adapters::http as banks;

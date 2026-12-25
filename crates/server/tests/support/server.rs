@@ -169,14 +169,14 @@ impl Server {
         Ok(token.unwrap_or_default().to_owned())
     }
 
-    /// Sends a request holding a cookie, with the session's CSRF token when it is a `POST`.
+    /// Sends a request holding a cookie, with the session's CSRF token unless it is a `GET`.
     ///
     /// # Errors
     ///
     /// When the server cannot be built or asked.
     pub fn with_cookie(&self, line: &'static str, cookie: &str) -> Outcome<Answer> {
         let mut sent = holding(line, cookie);
-        let token = line.starts_with("POST").then(|| self.csrf(cookie));
+        let token = (!line.starts_with("GET")).then(|| self.csrf(cookie));
         sent.csrf = token.transpose()?.unwrap_or_default();
         send(&self.app, sent)
     }

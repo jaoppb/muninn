@@ -24,7 +24,7 @@ pub const PUBLIC: &[(Method, &str)] = &[
 ];
 
 const REGISTRATION: &str = "/users";
-const SIGN_OUT: &str = "/sessions/current/sign-out";
+const SESSION: &str = "/sessions/current";
 const CSRF_HEADER: &str = "x-csrf-token";
 
 /// What the gate checks against.
@@ -147,10 +147,12 @@ async fn admit(gate: &Gate, request: &mut Request) -> Result<(), Failure> {
 }
 
 /// A refused sign-out still makes the browser drop a session that is no longer live.
-fn refusal(route: Option<&str>, failure: Failure) -> Response {
+fn refusal(request: &Request, failure: Failure) -> Response {
+    let route = relative(request.extensions().get::<MatchedPath>());
+    let signing_out = request.method() == Method::DELETE && route == Some(SESSION);
     let mut response = failure.into_response();
     let dead = response.status() == axum::http::StatusCode::UNAUTHORIZED;
-    if let Some(cookie) = clearing_cookie().filter(|_| dead && route == Some(SIGN_OUT)) {
+    if let Some(cookie) = clearing_cookie().filter(|_| dead && signing_out) {
         response.headers_mut().insert(header::SET_COOKIE, cookie);
     }
     response
@@ -159,9 +161,8 @@ fn refusal(route: Option<&str>, failure: Failure) -> Response {
 /// The middleware every matched route runs behind.
 pub(super) async fn check(State(gate): State<Gate>, mut request: Request, next: Next) -> Response {
     let admitted = admit(&gate, &mut request).await;
-    let route = relative(request.extensions().get::<MatchedPath>());
     match admitted {
         Ok(()) => next.run(request).await,
-        Err(failure) => refusal(route, failure),
+        Err(failure) => refusal(&request, failure),
     }
 }

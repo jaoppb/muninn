@@ -1,4 +1,4 @@
-//! One page of a list, A to Z (ADR 0011).
+//! One page of a list, A to Z (ADR 0017).
 
 use std::num::NonZeroU32;
 

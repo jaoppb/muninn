@@ -77,7 +77,7 @@ fn logged_session() -> Outcome<(Server, String, String)> {
     let (server, cookie) = with_ana()?;
     server.sign_in(ANA, "not her password")?;
     server.with_cookie("GET /sessions/current", &cookie)?;
-    server.with_cookie("POST /sessions/current/sign-out", &cookie)?;
+    server.with_cookie("DELETE /sessions/current", &cookie)?;
     drop(guard);
     let logged = log.text()?;
     Ok((server, cookie, logged))

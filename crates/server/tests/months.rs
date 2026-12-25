@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server, server_in};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -49,6 +49,17 @@ fn signed(server: &Server, person: Person) -> Outcome<Signed<'_>> {
 }
 
 impl Signed<'_> {
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn send(&self, line: String, body: Value) -> Outcome<Answer> {
         let sent = Sent {
             line: line.leak(),
@@ -182,8 +193,8 @@ fn month_balances_are_the_account_balances() {
     let server = server(Registration::Open).unwrap();
     let her = signed(&server, HER).unwrap();
     assert_agrees(agreement(&her).unwrap());
-    let void = format!("/expenses/{SECOND}/void");
-    her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /expenses/{SECOND}/voided");
+    her.change((&void, 1), Value::Null).unwrap();
     let ends = her.each("2026-03", "end").unwrap();
     assert_eq!(ends, her.balances().unwrap());
     assert_eq!(her.each("2026-02", "end").unwrap()[0], brl(12_000));

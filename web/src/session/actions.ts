@@ -81,7 +81,7 @@ async function register(api: Api, state: State, body: NewUser): Promise<Register
 }
 
 function postSignOut(api: Api) {
-  return api.send((http) => http.POST("/sessions/current/sign-out"));
+  return api.send((http) => http.DELETE("/sessions/current"));
 }
 
 async function signOut(api: Api, state: State): Promise<boolean> {

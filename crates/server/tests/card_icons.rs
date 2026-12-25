@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, PASSWORD, Server, refused, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -46,8 +46,19 @@ impl Signed<'_> {
         self.send("POST /cards".to_owned(), body)
     }
 
-    fn change(&self, body: Value) -> Outcome<Answer> {
-        self.send(format!("POST /cards/{CARD}/change-icon"), body)
+    /// Puts `body` at `path` under the card, seen at `version`.
+    fn put(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: format!("PUT /cards/{CARD}/{}", asked.0).leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
+    fn change(&self, version: u64, body: Value) -> Outcome<Answer> {
+        self.put(("icon", version), body)
     }
 
     fn read_icon(&self) -> Outcome<Value> {
@@ -70,7 +81,7 @@ fn signed(server: &Server) -> Outcome<Signed<'_>> {
 
 /// The version, icon and read icon after asking for `icon` at `version`.
 fn changed(her: &Signed<'_>, icon: &Value, version: u64) -> Outcome<[Value; 3]> {
-    let answer = her.change(json!({"icon": icon, "version": version}))?;
+    let answer = her.change(version, json!({"icon": icon}))?;
     let field = |name: &str| answer.body.get(name).cloned().unwrap_or_default();
     Ok([field("version"), field("icon"), her.read_icon()?])
 }
@@ -97,9 +108,8 @@ fn a_card_registered_without_an_icon_answers_null_and_an_archived_one_changes_it
     let her = signed(&server).unwrap();
     let registered = her.register(&Value::Null).unwrap();
     assert_eq!(registered.body.get("icon"), Some(&Value::Null));
-    let archive = format!("POST /cards/{CARD}/archive");
-    her.send(archive, json!({"version": 1})).unwrap();
-    let changed = her.change(json!({"icon": "vault", "version": 2}));
+    her.put(("archived", 1), Value::Null).unwrap();
+    let changed = her.change(2, json!({"icon": "vault"}));
     assert_eq!(changed.unwrap().body.get("icon"), Some(&json!("vault")));
 }
 
@@ -111,9 +121,9 @@ fn an_unknown_key_or_a_missing_field_is_refused() {
     refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
     assert_eq!(answer.body.pointer("/params/field"), Some(&json!("icon")));
     her.register(&Value::Null).unwrap();
-    let answer = her.change(json!({"icon": "", "version": 1})).unwrap();
+    let answer = her.change(1, json!({"icon": ""})).unwrap();
     refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
-    let silent = her.change(json!({"version": 1})).unwrap();
+    let silent = her.change(1, json!({})).unwrap();
     refused(&silent, StatusCode::BAD_REQUEST, "invalid_request");
 }
 
@@ -129,9 +139,8 @@ fn an_edit_does_not_take_an_icon() {
         "closingDay": 3,
         "dueDay": 10,
         "icon": "star",
-        "version": 1,
     });
-    let answer = her.send(format!("POST /cards/{CARD}/edit"), body).unwrap();
+    let answer = her.put(("details", 1), body).unwrap();
     refused(&answer, StatusCode::BAD_REQUEST, "invalid_request");
 }
 

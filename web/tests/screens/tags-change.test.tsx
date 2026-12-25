@@ -119,7 +119,7 @@ describe("the name dialogs", () => {
 });
 
 describe("renaming a tag", () => {
-  const key = "POST /tags/h/rename";
+  const key = "PUT /tags/h/name";
 
   it("sends the name and the version seen, then says so", async () => {
     const renamed = tag("h", "Lar", { version: 2 });
@@ -132,14 +132,15 @@ describe("renaming a tag", () => {
 
     await screen.findByText("Tag renamed");
     expect(names("Tags")).toEqual(["Lar"]);
-    expect(await sent(key)[0]?.json()).toEqual({ name: "Lar", version: 1 });
+    expect(await sent(key)[0]?.json()).toEqual({ name: "Lar" });
+    expect(sent(key)[0]?.headers.get("If-Match")).toBe('"1"');
   });
 
   it("reads the list again when the tag changed elsewhere, so a repeat works", async () => {
     const elsewhere = tag("h", "Outra", { version: 4 });
     const { sent } = visit({
       [listKey]: [page([home]), page([elsewhere])],
-      [key]: [refusal(status.conflict, "version_conflict"), answer(elsewhere)],
+      [key]: [refusal(412, "precondition_failed"), answer(elsewhere)],
     });
 
     await choose("Casa", "Rename");
@@ -149,12 +150,13 @@ describe("renaming a tag", () => {
     press("Save");
 
     await screen.findByText("Tag renamed");
-    expect(await sent(key)[1]?.json()).toEqual({ name: "Lar", version: 4 });
+    expect(await sent(key)[1]?.json()).toEqual({ name: "Lar" });
+    expect(sent(key)[1]?.headers.get("If-Match")).toBe('"4"');
   });
 });
 
 describe("changing a tag's icon", () => {
-  const key = "POST /tags/g/change-icon";
+  const key = "PUT /tags/g/icon";
 
   it("sends the icon picked and the version seen", async () => {
     const changed = { ...groceries, icon: "heart", version: 2 };
@@ -166,7 +168,8 @@ describe("changing a tag's icon", () => {
     press("Save");
 
     await screen.findByText("Icon changed");
-    expect(await sent(key)[0]?.json()).toEqual({ icon: "heart", version: 1 });
+    expect(await sent(key)[0]?.json()).toEqual({ icon: "heart" });
+    expect(sent(key)[0]?.headers.get("If-Match")).toBe('"1"');
   });
 
   it("sends null for Default", async () => {
@@ -178,7 +181,8 @@ describe("changing a tag's icon", () => {
     press("Save");
 
     await screen.findByText("Icon changed");
-    expect(await sent(key)[0]?.json()).toEqual({ icon: null, version: 1 });
+    expect(await sent(key)[0]?.json()).toEqual({ icon: null });
+    expect(sent(key)[0]?.headers.get("If-Match")).toBe('"1"');
   });
 
   it("preselects the brand a tag without an icon is named after", async () => {
@@ -186,15 +190,16 @@ describe("changing a tag's icon", () => {
     const changed = { ...bare, icon: "brand-spotify", version: 2 };
     const { sent } = visit({
       [listKey]: page([bare]),
-      "POST /tags/s/change-icon": answer(changed),
+      "PUT /tags/s/icon": answer(changed),
     });
 
     await choose("Spotify", "Change icon");
     press("Save");
 
     await screen.findByText("Icon changed");
-    const body = await sent("POST /tags/s/change-icon")[0]?.json();
-    expect(body).toEqual({ icon: "brand-spotify", version: 1 });
+    const body = await sent("PUT /tags/s/icon")[0]?.json();
+    expect(body).toEqual({ icon: "brand-spotify" });
+    expect(sent("PUT /tags/s/icon")[0]?.headers.get("If-Match")).toBe('"1"');
   });
 
   it("says why when the server refuses it", async () => {
@@ -213,7 +218,7 @@ describe("archiving and unarchiving a tag", () => {
     const archived = { ...home, archivedAt: "2026-03-10T12:30:05.007Z", version: 2 };
     const { sent } = visit({
       [listKey]: page([home, groceries]),
-      "POST /tags/h/archive": answer(archived),
+      "PUT /tags/h/archived": answer(archived),
     });
 
     await choose("Casa", "Archive");
@@ -221,7 +226,7 @@ describe("archiving and unarchiving a tag", () => {
     await screen.findByText("Tag archived");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(names("Archived")).toEqual(["Casa"]);
-    expect(await sent("POST /tags/h/archive")[0]?.json()).toEqual({ version: 1 });
+    expect(sent("PUT /tags/h/archived")[0]?.headers.get("If-Match")).toBe('"1"');
     await focusedHeading();
   });
 
@@ -229,14 +234,14 @@ describe("archiving and unarchiving a tag", () => {
     const restored = { ...works, archivedAt: null, version: 3 };
     const { sent } = visit({
       [listKey]: page([works]),
-      "POST /tags/w/unarchive": answer(restored),
+      "DELETE /tags/w/archived": answer(restored),
     });
 
     await choose("Reforma", "Unarchive");
 
     await screen.findByText("Tag unarchived");
     expect(names("Tags")).toEqual(["Reforma"]);
-    expect(await sent("POST /tags/w/unarchive")[0]?.json()).toEqual({ version: 2 });
+    expect(sent("DELETE /tags/w/archived")[0]?.headers.get("If-Match")).toBe('"2"');
   });
 
   it("offers an archived tag rename, change icon and unarchive", async () => {
@@ -252,7 +257,7 @@ describe("archiving and unarchiving a tag", () => {
     const archived = { ...home, archivedAt: "2026-03-10T12:30:05.007Z", version: 2 };
     visit({
       [listKey]: [page([home]), page([archived])],
-      "POST /tags/h/archive": refusal(status.conflict, "version_conflict"),
+      "PUT /tags/h/archived": refusal(412, "precondition_failed"),
     });
 
     await choose("Casa", "Archive");

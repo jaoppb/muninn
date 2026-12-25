@@ -16,8 +16,8 @@ use utoipa_axum::routes;
 use super::SourceService;
 use super::extract::{Caller, Target};
 use super::handlers::item_handlers;
-use super::serve::{self, Kinded, NewItem, Renaming, answer, read};
-use super::wire::{ChangeColorBody, ChangeIconBody, Listing, VersionBody, item_wire};
+use super::serve::{self, Kinded, NewItem, answer, read};
+use super::wire::{ChangeColorBody, ChangeIconBody, Listing, item_wire};
 use crate::application::Page;
 use crate::domain::{ItemProfile, SourceKind};
 
@@ -34,8 +34,8 @@ item_wire!(
 item_handlers!(
     service: SourceService,
     wire: CreateSourceBody, RenameSourceBody, SourceResource, SourceList, ListSources,
-    paths: "/sources", "/sources/{id}", "/sources/{id}/rename", "/sources/{id}/archive",
-        "/sources/{id}/unarchive", "/sources/{id}/change-icon", "/sources/{id}/change-color",
+    paths: "/sources", "/sources/{id}", "/sources/{id}/name", "/sources/{id}/archived",
+        "/sources/{id}/icon", "/sources/{id}/color",
     operations: "list_sources", "create_source", "get_source", "rename_source",
         "archive_source", "unarchive_source", "change_source_icon", "change_source_color",
     docs: "The person's sources, newest first.", "Create a source.", "One source.",

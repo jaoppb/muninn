@@ -116,7 +116,7 @@ function useCardForm(settings: Settings) {
       return true;
     }
     refuse(failure);
-    if (failure.kind === "api" && failure.code === "version_conflict") {
+    if (failure.kind === "api" && failure.code === "precondition_failed") {
       settings.onStale();
     }
     return false;

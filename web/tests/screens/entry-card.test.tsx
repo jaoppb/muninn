@@ -124,7 +124,7 @@ async function amend(closing: string) {
   const app = show({
     "GET /cards": page([ana]),
     "GET /entries": listed([onCard(closing)]),
-    "POST /expenses/1/amend": answer({}),
+    "PUT /expenses/1": answer({}),
   });
   await choose("Padaria Central", "Amend");
   await screen.findByRole("dialog", { name: "Amend entry" });
@@ -141,7 +141,7 @@ describe("amending a purchase", () => {
     press("Save");
 
     await closed();
-    const body = await sentBody(sent("POST /expenses/1/amend"));
+    const body = await sentBody(sent("PUT /expenses/1"));
     expect(body.paidFrom).toEqual({ type: "credit_card", cardId: "c1", installments: 3 });
   });
 

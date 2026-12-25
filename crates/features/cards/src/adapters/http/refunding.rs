@@ -1,4 +1,4 @@
-//! `POST /cards/{id}/change-installment-refund`.
+//! `PUT /cards/{id}/installment-refund`.
 
 use std::sync::Arc;
 
@@ -29,12 +29,12 @@ where
 /// Set what refunds of the card's installment purchases do by default. Refunds already
 /// registered keep the rule they were registered with.
 #[utoipa::path(
-    post,
-    path = "/cards/{id}/change-installment-refund",
+    put,
+    path = "/cards/{id}/installment-refund",
     operation_id = "change_card_installment_refund",
     params(
         ("id" = String, Path, description = "The card"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = ChangeCardInstallmentRefundBody,
     responses(
@@ -43,7 +43,6 @@ where
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -59,7 +58,7 @@ pub(super) async fn change_installment_refund(
 ) -> Result<impl IntoResponse, Failure> {
     let body = body.map_err(|_| Failure::from(ErrorCode::InvalidRequest));
     let Json(body) = body?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let rule = body.installment_refund.into();
     let found = service.change_installment_refund(edit, rule).await;

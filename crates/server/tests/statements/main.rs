@@ -14,10 +14,12 @@ mod actions;
 #[cfg(test)]
 mod months;
 #[cfg(test)]
+mod payments;
+#[cfg(test)]
 #[path = "../support/mod.rs"]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, PASSWORD, Person, Server, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -77,6 +79,17 @@ impl Signed<'_> {
         self.send(format!("GET {path}"), Value::Null)
     }
 
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn post(&self, path: &str, body: Value) -> Outcome<Answer> {
         self.send(format!("POST {path}"), body)
     }
@@ -97,8 +110,10 @@ impl Signed<'_> {
         Ok(())
     }
 
-    fn pay(&self, closing: &str, body: Value) -> Outcome<Answer> {
-        self.post(&format!("{}/pay", statement_path(closing)), body)
+    /// Pays the statement closing on `asked.0`, seen at the version `asked.1`.
+    fn pay(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let line = format!("POST {}/payments", statement_path(asked.0));
+        self.change((&line, asked.1), body)
     }
 
     fn value(&self, path: &str, pointer: &str) -> Outcome<Value> {
@@ -106,10 +121,10 @@ impl Signed<'_> {
     }
 }
 
-fn payment(amount: i64, carry: Option<i64>, version: u64) -> Value {
+fn payment(amount: i64, carry: Option<i64>) -> Value {
     let money = |minor_units: i64| json!({"minorUnits": minor_units, "currency": "BRL"});
     json!({"id": PAYMENT, "accountId": ACCOUNT, "amount": money(amount), "date": "2026-02-12",
-        "carry": carry.map(money), "version": version})
+        "carry": carry.map(money)})
 }
 
 /// A server on 2026-02-12, when February's statement is closed.
@@ -205,8 +220,8 @@ fn money_of(her: &Signed<'_>) -> Outcome<[Value; 4]> {
 fn a_payment_answers_the_paid_statement() {
     let server = february_closed().unwrap();
     let her = signed_again(&server).unwrap();
-    let paid = her.pay("2026-02-10", payment(9_800, None, 1)).unwrap();
-    assert_eq!(paid.status, StatusCode::OK, "{:?}", paid.body);
+    let paid = her.pay(("2026-02-10", 1), payment(9_800, None)).unwrap();
+    assert_eq!(paid.status, StatusCode::CREATED, "{:?}", paid.body);
     let paths = [
         "/status",
         "/payments/0/accountId",
@@ -222,7 +237,7 @@ fn paying_lowers_the_balance_and_frees_the_limit_but_is_no_expense() {
     let server = february_closed().unwrap();
     let her = signed_again(&server).unwrap();
     let [_, _, spent, _] = money_of(&her).unwrap();
-    her.pay("2026-02-10", payment(9_800, None, 1)).unwrap();
+    her.pay(("2026-02-10", 1), payment(9_800, None)).unwrap();
     let expected = [json!(500_000), json!(90_200), spent, json!(90_200)];
     assert_eq!(money_of(&her).unwrap(), expected);
 }

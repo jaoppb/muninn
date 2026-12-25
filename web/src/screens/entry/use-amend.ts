@@ -27,13 +27,14 @@ interface State {
 function useSendChange() {
   const api = useApi();
   return ({ id, kind, version }: Item, ready: Ready): Promise<Outcome<unknown>> => {
+    const seen = { id, version };
     if (kind === "transfer") {
-      return amendTransfer(api, id, { ...transferBody(ready), version });
+      return amendTransfer(api, seen, transferBody(ready));
     }
     const { placeId = "", sourceId = "" } = ready.values;
     return kind === "expense"
-      ? amendExpense(api, id, { ...entryBody(ready), placeId, version })
-      : amendIncome(api, id, { ...incomeBody(ready), sourceId, version });
+      ? amendExpense(api, seen, { ...entryBody(ready), placeId })
+      : amendIncome(api, seen, { ...incomeBody(ready), sourceId });
   };
 }
 

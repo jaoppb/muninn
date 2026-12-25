@@ -1,4 +1,4 @@
-//! `POST /accounts/{id}/{rename,correct-opening,change-icon,change-color,archive}`.
+//! `PUT /accounts/{id}/{name,opening,icon,color,archived}`.
 
 use std::sync::Arc;
 
@@ -12,8 +12,8 @@ use super::AccountService;
 use super::extract::Target;
 use super::refusal::refused;
 use super::wire::{
-    AccountResource, AccountVersionBody, ChangeAccountColorBody, ChangeAccountIconBody,
-    CorrectOpeningBody, RenameAccountBody, answer, name,
+    AccountResource, ChangeAccountColorBody, ChangeAccountIconBody, CorrectOpeningBody,
+    RenameAccountBody, answer, name,
 };
 use crate::application::Edit;
 
@@ -24,12 +24,12 @@ fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {
 
 /// Rename an account.
 #[utoipa::path(
-    post,
-    path = "/accounts/{id}/rename",
+    put,
+    path = "/accounts/{id}/name",
     operation_id = "rename_account",
     params(
         ("id" = String, Path, description = "The account"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = RenameAccountBody,
     responses(
@@ -38,7 +38,6 @@ fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -53,7 +52,7 @@ pub(super) async fn rename(
     body: Result<Json<RenameAccountBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.rename(edit, name(&body.name)?).await;
     Ok(answer(&found.map_err(|error| refused(&error, seen))?))
@@ -61,12 +60,12 @@ pub(super) async fn rename(
 
 /// Replace a mistyped opening balance or date.
 #[utoipa::path(
-    post,
-    path = "/accounts/{id}/correct-opening",
+    put,
+    path = "/accounts/{id}/opening",
     operation_id = "correct_account_opening",
     params(
         ("id" = String, Path, description = "The account"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = CorrectOpeningBody,
     responses(
@@ -75,7 +74,6 @@ pub(super) async fn rename(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -90,7 +88,7 @@ pub(super) async fn correct_opening(
     body: Result<Json<CorrectOpeningBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.correct_opening(edit, body.opening()?).await;
     Ok(answer(&found.map_err(|error| refused(&error, seen))?))
@@ -98,12 +96,12 @@ pub(super) async fn correct_opening(
 
 /// Give an account another icon, or none.
 #[utoipa::path(
-    post,
-    path = "/accounts/{id}/change-icon",
+    put,
+    path = "/accounts/{id}/icon",
     operation_id = "change_account_icon",
     params(
         ("id" = String, Path, description = "The account"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = ChangeAccountIconBody,
     responses(
@@ -112,7 +110,6 @@ pub(super) async fn correct_opening(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -127,7 +124,7 @@ pub(super) async fn change_icon(
     body: Result<Json<ChangeAccountIconBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.change_icon(edit, icon(body.icon.as_deref())?).await;
     Ok(answer(&found.map_err(|error| refused(&error, seen))?))
@@ -135,12 +132,12 @@ pub(super) async fn change_icon(
 
 /// Give an account another color, or none.
 #[utoipa::path(
-    post,
-    path = "/accounts/{id}/change-color",
+    put,
+    path = "/accounts/{id}/color",
     operation_id = "change_account_color",
     params(
         ("id" = String, Path, description = "The account"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = ChangeAccountColorBody,
     responses(
@@ -149,7 +146,6 @@ pub(super) async fn change_icon(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -164,7 +160,7 @@ pub(super) async fn change_color(
     body: Result<Json<ChangeAccountColorBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service
         .change_color(edit, color(body.color.as_deref())?)
@@ -174,21 +170,19 @@ pub(super) async fn change_color(
 
 /// Close an account to new entries, for good.
 #[utoipa::path(
-    post,
-    path = "/accounts/{id}/archive",
+    put,
+    path = "/accounts/{id}/archived",
     operation_id = "archive_account",
     params(
         ("id" = String, Path, description = "The account"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
-    request_body = AccountVersionBody,
     responses(
         (status = 200, description = "The account as it is now", body = AccountResource),
         (status = 400, description = "`invalid_request`", body = ErrorBody),
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -200,10 +194,8 @@ pub(super) async fn change_color(
 pub(super) async fn archive(
     State(service): State<Arc<AccountService>>,
     target: Target,
-    body: Result<Json<AccountVersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.archive(edit).await;
     Ok(answer(&found.map_err(|error| refused(&error, seen))?))

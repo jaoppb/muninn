@@ -1,4 +1,5 @@
 // The places as a managed collection.
+import { seenParams } from "../../api/client.ts";
 import { organizePaths } from "../../session/destination.ts";
 import type { Calls, Collection, Words } from "./collection.ts";
 import { everyPage } from "./every-page.ts";
@@ -7,29 +8,18 @@ const calls: Calls = {
   list: (api) =>
     everyPage((query) => api.send((http) => http.GET("/places", { params: { query } }))),
   create: (api, body) => api.send((http) => http.POST("/places", { body })),
-  rename: (api, { id, version }, name) =>
+  rename: (api, item, name) =>
+    api.send((http) => http.PUT("/places/{id}/name", { params: seenParams(item), body: { name } })),
+  changeIcon: (api, item, icon) =>
+    api.send((http) => http.PUT("/places/{id}/icon", { params: seenParams(item), body: { icon } })),
+  changeColor: (api, item, color) =>
     api.send((http) =>
-      http.POST("/places/{id}/rename", { params: { path: { id } }, body: { name, version } }),
+      http.PUT("/places/{id}/color", { params: seenParams(item), body: { color } }),
     ),
-  changeIcon: (api, { id, version }, icon) =>
-    api.send((http) =>
-      http.POST("/places/{id}/change-icon", { params: { path: { id } }, body: { icon, version } }),
-    ),
-  changeColor: (api, { id, version }, color) =>
-    api.send((http) =>
-      http.POST("/places/{id}/change-color", {
-        params: { path: { id } },
-        body: { color, version },
-      }),
-    ),
-  archive: (api, { id, version }) =>
-    api.send((http) =>
-      http.POST("/places/{id}/archive", { params: { path: { id } }, body: { version } }),
-    ),
-  unarchive: (api, { id, version }) =>
-    api.send((http) =>
-      http.POST("/places/{id}/unarchive", { params: { path: { id } }, body: { version } }),
-    ),
+  archive: (api, item) =>
+    api.send((http) => http.PUT("/places/{id}/archived", { params: seenParams(item) })),
+  unarchive: (api, item) =>
+    api.send((http) => http.DELETE("/places/{id}/archived", { params: seenParams(item) })),
 };
 
 const words: Words = {

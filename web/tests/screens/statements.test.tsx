@@ -161,9 +161,9 @@ describe("paying a statement", () => {
     expect(await body(sent(payKey))).toMatchObject({
       accountId: "a",
       amount: reais(98_000),
-      version: 3,
     });
     expect(await body(sent(payKey))).not.toHaveProperty("carry");
+    expect(sent(payKey)[0]?.headers.get("If-Match")).toBe('"3"');
   });
 
   it("asks what to carry when only part is paid", async () => {
@@ -193,7 +193,7 @@ describe("paying a statement", () => {
   });
 
   it("says why the server refused", async () => {
-    await paying({ [payKey]: refusal(status.conflict, "version_conflict") });
+    await paying({ [payKey]: refusal(412, "precondition_failed") });
 
     press("Pay");
 
@@ -254,6 +254,7 @@ describe("the due date of one statement", () => {
 
     await closed();
     expect(await screen.findByText("Due date saved")).toBeTruthy();
-    expect(await body(sent(dueKey))).toEqual({ dueDate: "2026-11-30", version: 3 });
+    expect(await body(sent(dueKey))).toEqual({ dueDate: "2026-11-30" });
+    expect(sent(dueKey)[0]?.headers.get("If-Match")).toBe('"3"');
   });
 });

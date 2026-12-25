@@ -1,5 +1,11 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { createApi, type ErrorCode, type Outcome, type Schemas } from "../src/api/client.ts";
+import {
+  createApi,
+  type ErrorCode,
+  ifMatch,
+  type Outcome,
+  type Schemas,
+} from "../src/api/client.ts";
 
 const origin = "https://muninn.test";
 const status = {
@@ -46,13 +52,13 @@ describe("an answered request", () => {
     const { api, requests } = answering(session);
 
     await api.send((http) =>
-      http.POST("/accounts/{id}/archive", {
-        params: { path: { id: "7" } },
-        body: { version: 1 },
+      http.PUT("/accounts/{id}/archived", {
+        params: { path: { id: "7" }, header: ifMatch(1) },
       }),
     );
 
-    expect(requests[0]?.url).toBe(`${origin}/api/v1/accounts/7/archive`);
+    expect(requests[0]?.url).toBe(`${origin}/api/v1/accounts/7/archived`);
+    expect(requests[0]?.headers.get("If-Match")).toBe('"1"');
   });
 
   it("turns an API error into its status, code and parameters", async () => {
@@ -113,7 +119,7 @@ describe("the CSRF token", () => {
     const { api, requests } = answering(session);
     api.setCsrfToken("token");
 
-    await api.send((http) => http.POST("/sessions/current/sign-out"));
+    await api.send((http) => http.DELETE("/sessions/current"));
 
     expect(requests[0]?.headers.get("X-CSRF-Token")).toBe("token");
     expect(requests[0]?.headers.get("Content-Type")).toBe("application/json");

@@ -1,6 +1,6 @@
 # 0011. HTTP API conventions
 
-- Status: Accepted
+- Status: Superseded by [0017](0017-every-change-has-its-own-address.md)
 - Date: 2026-12-22
 
 ## Context

@@ -1,4 +1,4 @@
-// UUID v7 (RFC 9562): the id the client chooses for what it creates (ADR 0011).
+// UUID v7 (RFC 9562): the id the client chooses for what it creates (ADR 0017).
 const hexByte = 2;
 const hexRadix = 16;
 const timeDigits = 12;

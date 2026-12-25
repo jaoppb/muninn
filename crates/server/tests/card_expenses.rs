@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -45,6 +45,17 @@ fn signed(server: &Server, person: Person) -> Outcome<Signed<'_>> {
 }
 
 impl Signed<'_> {
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn send(&self, line: String, body: Value) -> Outcome<Answer> {
         let sent = Sent {
             line: line.leak(),
@@ -101,10 +112,9 @@ fn on_card(minor_units: i64, date: &str) -> Value {
         "paidFrom": {"type": "credit_card", "cardId": CARD}, "placeId": PLACE, "tagIds": [TAG]})
 }
 
-fn amendment(mut body: Value, version: u64) -> Value {
+fn amendment(mut body: Value) -> Value {
     if let Some(object) = body.as_object_mut() {
         object.remove("id");
-        object.insert("version".to_owned(), json!(version));
     }
     body
 }
@@ -160,24 +170,24 @@ fn a_closed_statement_keeps_its_money_and_lets_the_rest_change() {
     her.furnished().unwrap();
     her.post("/expenses", on_card(100, "2026-02-09")).unwrap();
     clock.set(Instant::from_unix_millis(NOW + 5 * 86_400_000));
-    let amend = format!("/expenses/{EXPENSE}/amend");
-    let more = amendment(on_card(200, "2026-02-09"), 1);
-    let refusal = her.post(&amend, more).unwrap();
+    let amend = format!("PUT /expenses/{EXPENSE}");
+    let more = amendment(on_card(200, "2026-02-09"));
+    let refusal = her.change((&amend, 1), more).unwrap();
     refused(
         &refusal,
         StatusCode::UNPROCESSABLE_ENTITY,
         "statement_closed",
     );
-    let void = format!("/expenses/{EXPENSE}/void");
-    let refusal = her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /expenses/{EXPENSE}/voided");
+    let refusal = her.change((&void, 1), Value::Null).unwrap();
     refused(
         &refusal,
         StatusCode::UNPROCESSABLE_ENTITY,
         "statement_closed",
     );
-    let mut noted = amendment(on_card(100, "2026-02-09"), 1);
+    let mut noted = amendment(on_card(100, "2026-02-09"));
     noted["note"] = json!("Pão");
-    let kept = her.post(&amend, noted).unwrap();
+    let kept = her.change((&amend, 1), noted).unwrap();
     assert_eq!(kept.status, StatusCode::OK, "{:?}", kept.body);
 }
 

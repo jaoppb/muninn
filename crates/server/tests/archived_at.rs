@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, PASSWORD, Server, server_in, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -49,6 +49,17 @@ struct Signed<'server> {
 }
 
 impl Signed<'_> {
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn send(&self, line: String, body: Value) -> Outcome<Answer> {
         let sent = Sent {
             line: line.leak(),
@@ -115,12 +126,15 @@ fn furnish(her: &Signed<'_>) -> Outcome<()> {
     Ok(())
 }
 
-/// Posts `action` to every record, which is at `version`.
+/// Sends `action` to the archived state of every record, which is at its version.
 fn act(her: &Signed<'_>, records: &[(&str, &str)], action: (&str, u64)) -> Outcome<Vec<Value>> {
-    let (action, version) = action;
+    let (method, version) = action;
     let answers = records.iter().map(|(collection, record)| {
-        let path = format!("/{collection}/{record}/{action}");
-        her.post(&path, json!({"version": version}))
+        let line = format!("{method} /{collection}/{record}/archived");
+        let answer = her.change((&line, version), Value::Null)?;
+        let accepted = answer.status.is_success();
+        let refused = || format!("{line}: {answer:?}").into();
+        accepted.then(|| answer.body.clone()).ok_or_else(refused)
     });
     answers.collect()
 }
@@ -181,7 +195,7 @@ fn every_kind_answers_when_it_was_archived_and_a_rebuild_keeps_it() {
     furnish(&her).unwrap();
     assert_eq!(dates(&her.records().unwrap()), vec![Value::Null; 6]);
     clock.set(Instant::from_unix_millis(ARCHIVED));
-    let archived = act(&her, &RECORDS, ("archive", 1)).unwrap();
+    let archived = act(&her, &RECORDS, ("PUT", 1)).unwrap();
     assert_eq!(dates(&archived), vec![json!(WRITTEN); 6]);
     let records = her.records().unwrap();
     assert_eq!(records[0]["bank"]["archivedAt"], WRITTEN);
@@ -200,8 +214,8 @@ fn unarchiving_clears_the_date_and_a_rebuild_keeps_it_cleared() {
     furnish(&her).unwrap();
     // Accounts and cards are archived for good.
     let back = RECORDS.get(2..).unwrap();
-    act(&her, back, ("archive", 1)).unwrap();
-    let restored = act(&her, back, ("unarchive", 2)).unwrap();
+    act(&her, back, ("PUT", 1)).unwrap();
+    let restored = act(&her, back, ("DELETE", 2)).unwrap();
     assert_eq!(dates(&restored), vec![Value::Null; 4]);
     let records = her.records().unwrap();
     assert_eq!(dates(&records), vec![Value::Null; 6]);

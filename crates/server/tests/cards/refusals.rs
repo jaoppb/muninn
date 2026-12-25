@@ -1,10 +1,11 @@
 //! Every refusal of `/cards` answers a stable code and names the field at fault.
 
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
 use muninn_shared::config::Registration;
 use serde_json::{Value, json};
 
-use super::support::http::Answer;
+use super::support::http::{Answer, ORIGIN};
+use super::support::raw::{self, Raw};
 use super::support::server::{HER, WHEN, frozen, refused};
 use super::{FIRST, HER_INTER, Outcome, SECOND, Signed, edited_values, registration, signed, with};
 
@@ -14,6 +15,31 @@ type Refusals = Vec<(Answer, u16, &'static str, &'static str)>;
 /// A registration of a second card with `field` replaced.
 fn registration_with(field: &str, value: Value) -> Value {
     with(registration(SECOND), field, value)
+}
+
+impl Signed<'_> {
+    /// `act` stating the version in `If-Match`.
+    pub(crate) fn matching(
+        &self,
+        asked: (&str, &str),
+        body: &Value,
+    ) -> Outcome<(StatusCode, Value)> {
+        let (path, tag) = asked;
+        let request = Raw {
+            line: (Method::PUT, format!("/api/v1/cards/{path}").leak()),
+            headers: vec![
+                ("content-type", "application/json".to_owned()),
+                ("origin", ORIGIN.to_owned()),
+                ("cookie", self.cookie.clone()),
+                ("x-csrf-token", self.csrf.clone()),
+                ("if-match", tag.to_owned()),
+            ],
+            body: body.to_string(),
+            peer: "127.0.0.1:1000",
+        };
+        let answer = raw::answer(&self.server.app, request)?;
+        Ok((answer.status, answer.body))
+    }
 }
 
 fn refused_values(ana: &Signed<'_>) -> Outcome<Refusals> {
@@ -84,20 +110,20 @@ fn refused_registrations(ana: &Signed<'_>) -> Outcome<Refusals> {
 }
 
 fn refused_actions(ana: &Signed<'_>) -> Outcome<Refusals> {
-    let edit = format!("{FIRST}/edit");
-    let archive = format!("{FIRST}/archive");
+    let edit = format!("PUT {FIRST}/details");
+    let archive = format!("PUT {FIRST}/archived");
     let dollars = json!({"minorUnits": 1, "currency": "USD"});
-    let mismatch = ana.act(&edit, with(edited_values(1), "limit", dollars))?;
-    let late = ana.act(&edit, with(edited_values(1), "dueDay", json!(32)))?;
-    let stale = ana.act(&archive, json!({"version": 9}))?;
-    let unversioned = ana.act(&archive, json!({}))?;
-    ana.act(&archive, json!({"version": 1}))?;
-    let closed = ana.act(&edit, edited_values(2))?;
-    let again = ana.act(&archive, json!({"version": 2}))?;
+    let mismatch = ana.act((&edit, 1), with(edited_values(), "limit", dollars))?;
+    let late = ana.act((&edit, 1), with(edited_values(), "dueDay", json!(32)))?;
+    let stale = ana.act((&archive, 9), Value::Null)?;
+    let unversioned = ana.ask(format!("PUT /cards/{FIRST}/archived"), Value::Null)?;
+    ana.act((&archive, 1), Value::Null)?;
+    let closed = ana.act((&edit, 2), edited_values())?;
+    let again = ana.act((&archive, 2), Value::Null)?;
     Ok(vec![
         (mismatch, 422, "currency_mismatch", "limit"),
         (late, 422, "invalid_day", "dueDay"),
-        (stale, 409, "version_conflict", ""),
+        (stale, 412, "precondition_failed", ""),
         (unversioned, 428, "precondition_required", ""),
         (closed, 422, "card_archived", ""),
         (again, 422, "card_archived", ""),
@@ -127,25 +153,25 @@ fn an_archived_bank_is_kept_by_its_card_and_taken_by_no_other() {
     let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.register_card(registration(FIRST)).unwrap();
-    let archive = format!("POST /banks/{HER_INTER}/archive");
-    ana.ask(archive, json!({"version": 1})).unwrap();
+    let archive = format!("PUT /banks/{HER_INTER}/archived");
+    ana.seen((archive, 1), Value::Null).unwrap();
     let new = ana.register_card(registration(SECOND)).unwrap();
     refused(&new, StatusCode::UNPROCESSABLE_ENTITY, "archived_bank");
-    let kept = with(edited_values(1), "bankId", json!(HER_INTER));
+    let kept = with(edited_values(), "bankId", json!(HER_INTER));
     let kept = with(kept, "product", json!("black"));
-    let edited = ana.act(&format!("{FIRST}/edit"), kept).unwrap();
+    let details = format!("PUT {FIRST}/details");
+    let edited = ana.act((&details, 1), kept).unwrap();
     assert_eq!(edited.status, StatusCode::OK, "{}", edited.body);
     assert_eq!(edited.body["bank"]["archivedAt"], WHEN);
 }
 
 #[test]
-fn if_match_must_agree_with_the_body_and_be_current() {
+fn if_match_must_be_one_quoted_version_and_current() {
     let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.register_card(registration(FIRST)).unwrap();
-    let archive = format!("{FIRST}/archive");
-    let both = json!({"version": 1});
-    let (status, body) = ana.matching((&archive, "\"2\""), &both).unwrap();
+    let archive = format!("{FIRST}/archived");
+    let (status, body) = ana.matching((&archive, "1"), &json!({})).unwrap();
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     let (status, body) = ana.matching((&archive, "\"9\""), &json!({})).unwrap();
     assert_eq!(status, StatusCode::PRECONDITION_FAILED, "{body}");

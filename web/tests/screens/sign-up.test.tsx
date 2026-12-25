@@ -55,7 +55,7 @@ describe("setting up a new server", () => {
 
   it("does not ask for setup again after the first person signs out", async () => {
     const routes = accepted("setup");
-    routes["POST /sessions/current/sign-out"] = answer(session);
+    routes["DELETE /sessions/current"] = answer(session);
     open("/sign-up", routes);
     await screen.findByLabelText("Setup token");
     fill("Setup token", "the-token");

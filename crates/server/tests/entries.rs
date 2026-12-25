@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -41,6 +41,17 @@ fn signed(server: &Server, person: Person) -> Outcome<Signed<'_>> {
 }
 
 impl Signed<'_> {
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn send(&self, line: String, body: Value) -> Outcome<Answer> {
         let sent = Sent {
             line: line.leak(),
@@ -208,11 +219,8 @@ fn an_account_lists_its_entries_to_its_owner_only() {
     }
     let refused = ana.get(&format!("{nested}?accountId={ACCOUNT}")).unwrap();
     assert_eq!(refused.status, StatusCode::BAD_REQUEST);
-    ana.post(
-        &format!("/accounts/{ACCOUNT}/archive"),
-        json!({"version": 1}),
-    )
-    .unwrap();
+    let archive = format!("PUT /accounts/{ACCOUNT}/archived");
+    ana.change((&archive, 1), Value::Null).unwrap();
     assert_eq!(ana.listed(&nested).unwrap(), [INCOME, EXPENSE]);
 }
 

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
 import { account, dialog, listKey, main, page, press, type, visit } from "./accounts-support.tsx";
-import { answer, refusal, status } from "./support.tsx";
+import { answer, refusal } from "./support.tsx";
 
 const invalid = 422;
 const branded = { ...main, icon: "brand-nubank" };
@@ -17,7 +17,7 @@ async function choose(name: string, action: string, label = `Actions for ${name}
 }
 
 describe("renaming an account", () => {
-  const key = "POST /accounts/a/rename";
+  const key = "PUT /accounts/a/name";
 
   it("sends the name and the version seen, then says so", async () => {
     const renamed = account("a", "Principal", { version: 2, icon: "brand-nubank" });
@@ -31,7 +31,8 @@ describe("renaming an account", () => {
     await screen.findByText("Account renamed");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Principal");
-    expect(await sent(key)[0]?.json()).toEqual({ name: "Principal", version: 1 });
+    expect(await sent(key)[0]?.json()).toEqual({ name: "Principal" });
+    expect(sent(key)[0]?.headers.get("If-Match")).toBe('"1"');
   });
 
   it("asks for a name before asking the server", async () => {
@@ -49,7 +50,7 @@ describe("renaming an account", () => {
     const elsewhere = account("a", "Outra", { version: 4, icon: "brand-nubank" });
     const { sent } = visit({
       [listKey]: [page([branded]), page([elsewhere])],
-      [key]: [refusal(status.conflict, "version_conflict"), answer(elsewhere)],
+      [key]: [refusal(412, "precondition_failed"), answer(elsewhere)],
     });
 
     await choose("Conta corrente", "Rename");
@@ -60,12 +61,12 @@ describe("renaming an account", () => {
     press("Save");
 
     await screen.findByText("Account renamed");
-    expect(await sent(key)[1]?.json()).toEqual({ name: "Principal", version: 4 });
+    expect(sent(key)[1]?.headers.get("If-Match")).toBe('"4"');
   });
 });
 
 describe("archiving an account", () => {
-  const key = "POST /accounts/a/archive";
+  const key = "PUT /accounts/a/archived";
 
   it("asks first, moves the card and keeps the focus on the page", async () => {
     const archived = account("a", "Conta corrente", {
@@ -82,7 +83,8 @@ describe("archiving an account", () => {
     await screen.findByText("Account archived");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "Archived" })).toBeTruthy();
-    expect(await sent(key)[0]?.json()).toEqual({ version: 1 });
+    expect(sent(key)[0]?.headers.get("If-Match")).toBe('"1"');
+    expect(await sent(key)[0]?.text()).toBe("");
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 })),
     );

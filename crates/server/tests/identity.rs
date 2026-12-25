@@ -34,7 +34,7 @@ fn assert_registered(answer: &Answer) {
 
 /// What signing out answers, and then asking who is signed in.
 fn signed_out(server: &Server, cookie: &str) -> Outcome<(Answer, Answer)> {
-    let out = server.with_cookie("POST /sessions/current/sign-out", cookie)?;
+    let out = server.with_cookie("DELETE /sessions/current", cookie)?;
     let after = server.with_cookie("GET /sessions/current", cookie)?;
     Ok((out, after))
 }

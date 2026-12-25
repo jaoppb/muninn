@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send_if_match};
 use support::server::{HER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -38,13 +38,18 @@ fn signed(server: &Server, person: Person) -> Outcome<Signed<'_>> {
 impl Signed<'_> {
     /// Sends `line`, which may be built by the test.
     fn ask(&self, line: String, body: Value) -> Outcome<Answer> {
+        self.seen((line, None), body)
+    }
+
+    fn seen(&self, asked: (String, Option<u64>), body: Value) -> Outcome<Answer> {
+        let (line, version) = asked;
         let sent = Sent {
             line: line.leak(),
             body,
             cookie: self.cookie.clone(),
             csrf: self.csrf.clone(),
         };
-        send(&self.server.app, sent)
+        send_if_match(&self.server.app, sent, version)
     }
 
     fn get(&self, path: &str) -> Outcome<Answer> {
@@ -55,8 +60,11 @@ impl Signed<'_> {
         self.ask("POST /banks".to_owned(), body)
     }
 
-    fn act(&self, path: &str, body: Value) -> Outcome<Answer> {
-        self.ask(format!("POST /banks/{path}"), body)
+    /// Changes `method_path`, such as `PUT {id}/name`, seen at `version`.
+    fn act(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let (method_path, version) = asked;
+        let (method, path) = method_path.split_once(' ').ok_or("no method")?;
+        self.seen((format!("{method} /banks/{path}"), Some(version)), body)
     }
 
     /// The bank called `name` in the whole list.
@@ -127,16 +135,16 @@ fn a_bank_is_renamed_redrawn_archived_and_brought_back() {
     let ana = signed(&server, HER).unwrap();
     let nubank = ana.named("Nubank").unwrap();
     let bank = nubank["id"].as_str().unwrap();
-    let body = json!({"name": "Roxo", "version": 1});
-    let renamed = ana.act(&format!("{bank}/rename"), body).unwrap();
+    let body = json!({"name": "Roxo"});
+    let renamed = ana.act((&format!("PUT {bank}/name"), 1), body).unwrap();
     assert_eq!(renamed.body["name"], "Roxo", "{}", renamed.body);
     assert_eq!(renamed.body["known"], "nubank");
-    let body = json!({"icon": null, "version": 2});
-    let drawn = ana.act(&format!("{bank}/change-icon"), body).unwrap();
+    let body = json!({"icon": null});
+    let drawn = ana.act((&format!("PUT {bank}/icon"), 2), body).unwrap();
     assert_eq!(drawn.body["icon"], Value::Null, "{}", drawn.body);
-    let archived = ana.act(&format!("{bank}/archive"), json!({"version": 3}));
+    let archived = ana.act((&format!("PUT {bank}/archived"), 3), Value::Null);
     assert_eq!(archived.unwrap().body["archivedAt"], WHEN);
-    let restored = ana.act(&format!("{bank}/unarchive"), json!({"version": 4}));
+    let restored = ana.act((&format!("DELETE {bank}/archived"), 4), Value::Null);
     assert_eq!(restored.unwrap().body["archivedAt"], Value::Null);
     assert_eq!(ana.get(&format!("/{bank}")).unwrap().body["version"], 5);
     assert_eq!(
@@ -175,19 +183,49 @@ fn a_refused_action_answers_a_stable_code() {
     let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.create(json!({"id": MINE, "name": "Mine"})).unwrap();
-    let act = |action: &str, version: u64| {
-        let path = format!("{MINE}/{action}");
-        ana.act(&path, json!({"version": version})).unwrap()
+    let act = |method: &str, version: u64| {
+        let path = format!("{method} {MINE}/archived");
+        ana.act((&path, version), Value::Null).unwrap()
     };
     let unprocessable = StatusCode::UNPROCESSABLE_ENTITY;
-    refused(&act("unarchive", 1), unprocessable, "bank_not_archived");
-    act("archive", 1);
-    refused(&act("archive", 2), unprocessable, "bank_already_archived");
-    refused(
-        &act("unarchive", 1),
-        StatusCode::CONFLICT,
-        "version_conflict",
-    );
+    refused(&act("DELETE", 1), unprocessable, "bank_not_archived");
+    act("PUT", 1);
+    refused(&act("PUT", 2), unprocessable, "bank_already_archived");
+    let stale = StatusCode::PRECONDITION_FAILED;
+    refused(&act("DELETE", 1), stale, "precondition_failed");
+}
+
+#[test]
+fn a_change_states_its_version_in_if_match_only() {
+    let server = frozen(Registration::Closed).unwrap();
+    let ana = signed(&server, HER).unwrap();
+    ana.create(json!({"id": MINE, "name": "Mine"})).unwrap();
+    let path = format!("PUT /banks/{MINE}/name");
+    let unstated = ana.ask(path.clone(), json!({"name": "Other"})).unwrap();
+    let required = StatusCode::PRECONDITION_REQUIRED;
+    refused(&unstated, required, "precondition_required");
+    let body = json!({"name": "Other", "version": 1});
+    let in_body = ana.seen((path, Some(1)), body).unwrap();
+    refused(&in_body, StatusCode::BAD_REQUEST, "invalid_request");
+}
+
+#[test]
+fn the_verb_paths_no_longer_answer() {
+    let server = frozen(Registration::Closed).unwrap();
+    let ana = signed(&server, HER).unwrap();
+    ana.create(json!({"id": MINE, "name": "Mine"})).unwrap();
+    for verb in [
+        "rename",
+        "change-icon",
+        "change-color",
+        "archive",
+        "unarchive",
+    ] {
+        let line = format!("POST /banks/{MINE}/{verb}");
+        let gone = ana.seen((line, Some(1)), json!({})).unwrap();
+        refused(&gone, StatusCode::NOT_FOUND, "not_found");
+    }
+    assert_eq!(ana.get(&format!("/{MINE}")).unwrap().body["version"], 1);
 }
 
 #[test]
@@ -200,8 +238,8 @@ fn another_persons_bank_answers_as_a_missing_one() {
     for bank in [MINE, known["id"].as_str().unwrap()] {
         let read = bia.get(&format!("/{bank}")).unwrap();
         refused(&read, StatusCode::NOT_FOUND, "not_found");
-        let body = json!({"name": "Taken over", "version": 1});
-        let renamed = bia.act(&format!("{bank}/rename"), body).unwrap();
+        let body = json!({"name": "Taken over"});
+        let renamed = bia.act((&format!("PUT {bank}/name"), 1), body).unwrap();
         refused(&renamed, StatusCode::NOT_FOUND, "not_found");
     }
     assert!(bia.named("Mine").is_err());

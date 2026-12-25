@@ -48,7 +48,7 @@ pub const ORIGIN: &str = "http://localhost";
 /// A request with a JSON body, or none for `Value::Null`.
 #[derive(Debug)]
 pub struct Sent {
-    /// `GET /path` or `POST /path`, under `/api/v1`.
+    /// `METHOD /path`, under `/api/v1`.
     pub line: &'static str,
     /// The body.
     pub body: Value,
@@ -64,6 +64,30 @@ pub struct Sent {
 ///
 /// When the request cannot be built or the answer is not JSON.
 pub fn send(app: &Router, sent: Sent) -> Result<Answer, Box<dyn Error>> {
+    send_if_match(app, sent, None)
+}
+
+/// [`send`], naming in `If-Match` the version that was seen.
+///
+/// # Errors
+///
+/// As [`send`].
+pub fn send_if_match(
+    app: &Router,
+    sent: Sent,
+    seen: Option<u64>,
+) -> Result<Answer, Box<dyn Error>> {
+    let request = request(sent, seen)?;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    runtime.block_on(async {
+        let response = app.clone().oneshot(request).await?;
+        Answer::read(response).await
+    })
+}
+
+fn request(sent: Sent, seen: Option<u64>) -> Result<Request<Body>, Box<dyn Error>> {
     let (method, path) = sent.line.split_once(' ').ok_or("no method")?;
     let mut request = Request::builder()
         .method(method)
@@ -73,6 +97,9 @@ pub fn send(app: &Router, sent: Sent) -> Result<Answer, Box<dyn Error>> {
     if !sent.csrf.is_empty() {
         request = request.header("x-csrf-token", sent.csrf);
     }
+    if let Some(version) = seen {
+        request = request.header(header::IF_MATCH, format!("\"{version}\""));
+    }
     if !sent.cookie.is_empty() {
         request = request.header(header::COOKIE, sent.cookie);
     }
@@ -81,12 +108,5 @@ pub fn send(app: &Router, sent: Sent) -> Result<Answer, Box<dyn Error>> {
         Value::String(raw) => Body::from(raw),
         other => Body::from(other.to_string()),
     };
-    let request = request.body(body)?;
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?;
-    runtime.block_on(async {
-        let response = app.clone().oneshot(request).await?;
-        Answer::read(response).await
-    })
+    Ok(request.body(body)?)
 }

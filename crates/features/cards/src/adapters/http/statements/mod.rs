@@ -1,4 +1,4 @@
-//! `/cards/{id}/statements` (ADR 0011).
+//! `/cards/{id}/statements` (ADR 0017).
 
 mod actions;
 mod extract;
@@ -34,6 +34,7 @@ where
         .routes(routes!(handlers::list))
         .routes(routes!(handlers::get))
         .routes(routes!(actions::pay))
+        .routes(routes!(handlers::get_payment))
         .routes(routes!(actions::void_payment))
         .routes(routes!(actions::change_due_date))
 }

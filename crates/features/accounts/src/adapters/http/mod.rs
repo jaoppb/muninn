@@ -1,4 +1,4 @@
-//! The HTTP adapter: `/accounts` and `/transfers` (ADR 0011).
+//! The HTTP adapter: `/accounts` and `/transfers` (ADR 0017).
 
 mod accounts;
 mod actions;

@@ -46,8 +46,6 @@ pub(in crate::adapters::http::entry) struct AmendIncomeBody {
     posting: PostingInput,
     #[serde(flatten)]
     description: IncomeDescriptionInput,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(in crate::adapters::http::entry) version: Option<u64>,
     #[serde(flatten)]
     #[schema(ignore)]
     unknown: Unknown,

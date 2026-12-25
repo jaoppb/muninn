@@ -1,4 +1,4 @@
-//! `/transfers` and `/accounts/{id}/transfers` (ADR 0011).
+//! `/transfers` and `/accounts/{id}/transfers` (ADR 0017).
 
 mod actions;
 mod answers;
@@ -30,8 +30,7 @@ where
 {
     OpenApiRouter::new()
         .routes(routes!(list::list, handlers::register))
-        .routes(routes!(handlers::get))
-        .routes(routes!(actions::amend))
+        .routes(routes!(handlers::get, actions::amend))
         .routes(routes!(actions::void))
         .routes(routes!(list::list_of_account))
 }

@@ -1,4 +1,4 @@
-//! The HTTP adapter: `/users`, `/sessions` and `/registration` (ADR 0011, 0012 and 0015).
+//! The HTTP adapter: `/users`, `/sessions` and `/registration` (ADR 0017, 0012 and 0015).
 
 mod cookie;
 mod guard;
@@ -33,6 +33,5 @@ where
         .routes(routes!(registration::status))
         .routes(routes!(users::register))
         .routes(routes!(sessions::sign_in))
-        .routes(routes!(sessions::current))
-        .routes(routes!(sessions::sign_out))
+        .routes(routes!(sessions::current, sessions::sign_out))
 }

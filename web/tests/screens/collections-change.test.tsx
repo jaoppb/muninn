@@ -33,7 +33,7 @@ describe.each(kinds)("changing a $one", (kind) => {
   });
 
   it("renames one with the version seen", async () => {
-    const key = `POST ${api}/h/rename`;
+    const key = `PUT ${api}/h/name`;
     const { sent } = visit({
       [listKey]: page([home]),
       [key]: answer(tag("h", "Lar", { version: 2 })),
@@ -45,11 +45,12 @@ describe.each(kinds)("changing a $one", (kind) => {
     press("Save");
 
     await screen.findByText(new RegExp(`^${one} renamed$`, "iu"));
-    expect(await sent(key)[0]?.json()).toEqual({ name: "Lar", version: 1 });
+    expect(await sent(key)[0]?.json()).toEqual({ name: "Lar" });
+    expect(sent(key)[0]?.headers.get("If-Match")).toBe('"1"');
   });
 
   it("changes its icon", async () => {
-    const key = `POST ${api}/h/change-icon`;
+    const key = `PUT ${api}/h/icon`;
     const { sent } = visit({
       [listKey]: page([home]),
       [key]: answer(tag("h", "Casa", { icon: "heart", version: 2 })),
@@ -60,7 +61,8 @@ describe.each(kinds)("changing a $one", (kind) => {
     press("Save");
 
     await screen.findByText("Icon changed");
-    expect(await sent(key)[0]?.json()).toEqual({ icon: "heart", version: 1 });
+    expect(await sent(key)[0]?.json()).toEqual({ icon: "heart" });
+    expect(sent(key)[0]?.headers.get("If-Match")).toBe('"1"');
   });
 });
 
@@ -70,7 +72,7 @@ describe.each(kinds)("archiving a $one", (kind) => {
   const visit = visitor(kind);
 
   it("archives at once", async () => {
-    const key = `POST ${api}/h/archive`;
+    const key = `PUT ${api}/h/archived`;
     const { sent } = visit({
       [listKey]: page([home]),
       [key]: answer(tag("h", "Casa", { archivedAt: "2026-03-10T12:30:05.007Z", version: 2 })),
@@ -80,11 +82,11 @@ describe.each(kinds)("archiving a $one", (kind) => {
 
     await screen.findByText(new RegExp(`^${one} archived$`, "iu"));
     expect(names("Archived")).toEqual(["Casa"]);
-    expect(await sent(key)[0]?.json()).toEqual({ version: 1 });
+    expect(sent(key)[0]?.headers.get("If-Match")).toBe('"1"');
   });
 
   it("unarchives at once", async () => {
-    const key = `POST ${api}/w/unarchive`;
+    const key = `DELETE ${api}/w/archived`;
     const { sent } = visit({
       [listKey]: page([works]),
       [key]: answer(tag("w", "Reforma", { version: 3 })),
@@ -94,10 +96,10 @@ describe.each(kinds)("archiving a $one", (kind) => {
 
     await screen.findByText(new RegExp(`^${one} unarchived$`, "iu"));
     expect(names(many)).toEqual(["Reforma"]);
-    expect(await sent(key)[0]?.json()).toEqual({ version: 2 });
+    expect(sent(key)[0]?.headers.get("If-Match")).toBe('"2"');
   });
 
-  it.each([`${one}_already_archived`, "version_conflict"])(
+  it.each([`${one}_already_archived`, "precondition_failed"])(
     "reads the list again when the server answers %s",
     async (code) => {
       const { sent } = visit({
@@ -105,7 +107,10 @@ describe.each(kinds)("archiving a $one", (kind) => {
           page([home]),
           page([tag("h", "Casa", { archivedAt: "2026-03-10T12:30:05.007Z", version: 2 })]),
         ],
-        [`POST ${api}/h/archive`]: refusal(status.conflict, code),
+        [`PUT ${api}/h/archived`]: refusal(
+          code === "precondition_failed" ? 412 : status.conflict,
+          code,
+        ),
       });
 
       await choose("Casa", "Archive");

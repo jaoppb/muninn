@@ -57,18 +57,6 @@ impl NewItem {
     }
 }
 
-/// The new name of an item, and the version the body states.
-pub(super) struct Renaming {
-    name: String,
-    version: Option<u64>,
-}
-
-impl Renaming {
-    pub(super) const fn new(name: String, version: Option<u64>) -> Self {
-        Self { name, version }
-    }
-}
-
 /// An item as the answer to a request for it, with its `ETag`.
 pub(super) fn answer<'item, K, R>(item: &'item ItemProfile<K>) -> impl IntoResponse + use<K, R>
 where
@@ -120,11 +108,11 @@ pub(super) async fn get<K: HttpKind>(
 pub(super) async fn rename<K: HttpKind>(
     service: &Book<K>,
     target: Target<K>,
-    body: Renaming,
+    wanted: &str,
 ) -> Result<ItemProfile<K>, Failure> {
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = ItemEdit::new(target.request(), seen.version());
-    let item = service.rename(edit, name(&body.name)?).await;
+    let item = service.rename(edit, name(wanted)?).await;
     item.map_err(|error| refused::<K>(&error, seen))
 }
 
@@ -133,7 +121,7 @@ pub(super) async fn change_icon<K: HttpKind>(
     target: Target<K>,
     body: ChangeIconBody,
 ) -> Result<ItemProfile<K>, Failure> {
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = ItemEdit::new(target.request(), seen.version());
     let item = service.change_icon(edit, icon(body.icon.as_deref())?).await;
     item.map_err(|error| refused::<K>(&error, seen))
@@ -144,7 +132,7 @@ pub(super) async fn change_color<K: HttpKind>(
     target: Target<K>,
     body: ChangeColorBody,
 ) -> Result<ItemProfile<K>, Failure> {
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = ItemEdit::new(target.request(), seen.version());
     let item = service
         .change_color(edit, color(body.color.as_deref())?)
@@ -155,9 +143,8 @@ pub(super) async fn change_color<K: HttpKind>(
 pub(super) async fn archive<K: HttpKind>(
     service: &Book<K>,
     target: Target<K>,
-    version: Option<u64>,
 ) -> Result<ItemProfile<K>, Failure> {
-    let seen = target.seen(version)?;
+    let seen = target.seen()?;
     let edit = ItemEdit::new(target.request(), seen.version());
     let item = service.archive(edit).await;
     item.map_err(|error| refused::<K>(&error, seen))
@@ -166,9 +153,8 @@ pub(super) async fn archive<K: HttpKind>(
 pub(super) async fn unarchive<K: HttpKind>(
     service: &Book<K>,
     target: Target<K>,
-    version: Option<u64>,
 ) -> Result<ItemProfile<K>, Failure> {
-    let seen = target.seen(version)?;
+    let seen = target.seen()?;
     let edit = ItemEdit::new(target.request(), seen.version());
     let item = service.unarchive(edit).await;
     item.map_err(|error| refused::<K>(&error, seen))

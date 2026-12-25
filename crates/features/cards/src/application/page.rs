@@ -1,4 +1,4 @@
-//! One page of a list, newest first (ADR 0011).
+//! One page of a list, newest first (ADR 0017).
 
 use std::num::NonZeroU32;
 

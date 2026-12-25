@@ -15,7 +15,7 @@ pub mod support;
 #[cfg(test)]
 mod surplus;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -60,7 +60,7 @@ fn statement_path(closing: &str) -> String {
 
 /// A payment made by someone who saw no event on the card's statements yet.
 fn payment(payment_id: &str, amount: i64, date: &str) -> Value {
-    json!({"id": payment_id, "accountId": ACCOUNT, "date": date, "version": 1,
+    json!({"id": payment_id, "accountId": ACCOUNT, "date": date,
         "amount": {"minorUnits": amount, "currency": "BRL"}})
 }
 
@@ -78,6 +78,17 @@ impl Signed<'_> {
             csrf: self.csrf.clone(),
         };
         send(&self.server.app, sent)
+    }
+
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
     }
 
     fn post(&self, path: &str, body: Value) -> Outcome<Answer> {
@@ -103,8 +114,10 @@ impl Signed<'_> {
         Ok(())
     }
 
-    fn pay(&self, closing: &str, body: Value) -> Outcome<Answer> {
-        self.post(&format!("{}/pay", statement_path(closing)), body)
+    /// Pays the statement closing on `asked.0`, seen at the version `asked.1`.
+    fn pay(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let line = format!("POST {}/payments", statement_path(asked.0));
+        self.change((&line, asked.1), body)
     }
 
     /// The total, paid, outstanding, carried credit and status of a statement.
@@ -150,8 +163,8 @@ fn close(clock: &ManualClock) {
 fn prepaid(server: &Server) -> Outcome<Signed<'_>> {
     let her = signed(server, HER)?;
     her.furnished()?;
-    let paid = her.pay(OPEN, payment(FIRST, 10_000, "2026-02-05"))?;
-    let done = paid.status == StatusCode::OK;
+    let paid = her.pay((OPEN, 1), payment(FIRST, 10_000, "2026-02-05"))?;
+    let done = paid.status == StatusCode::CREATED;
     done.then_some(()).ok_or_else(|| format!("{paid:?}"))?;
     Ok(her)
 }
@@ -162,8 +175,8 @@ fn an_early_payment_frees_the_limit_and_lowers_what_is_due_but_is_no_expense() {
     let her = signed(&server, HER).unwrap();
     her.furnished().unwrap();
     assert_eq!(her.money().unwrap(), json!([490_000, 100_000, 10_000]));
-    let paid = her.pay(OPEN, payment(FIRST, 3_000, "2026-02-05"));
-    assert_eq!(paid.unwrap().status, StatusCode::OK);
+    let paid = her.pay((OPEN, 1), payment(FIRST, 3_000, "2026-02-05"));
+    assert_eq!(paid.unwrap().status, StatusCode::CREATED);
     assert_eq!(her.money().unwrap(), json!([493_000, 97_000, 10_000]));
     let open = json!([10_000, 3_000, 7_000, 0, "open"]);
     assert_eq!(her.sums(OPEN).unwrap(), open);
@@ -192,9 +205,9 @@ fn an_early_payment_is_recorded_after_closing_with_its_earlier_date() {
     let her = signed(&server, HER).unwrap();
     her.furnished().unwrap();
     close(&clock);
-    let paid = her.pay(OPEN, payment(FIRST, 10_000, "2026-02-03"));
+    let paid = her.pay((OPEN, 1), payment(FIRST, 10_000, "2026-02-03"));
     let paid = paid.unwrap();
-    assert_eq!(paid.status, StatusCode::OK, "{:?}", paid.body);
+    assert_eq!(paid.status, StatusCode::CREATED, "{:?}", paid.body);
     assert_eq!(paid.body["payments"][0]["date"], "2026-02-03");
     assert_eq!(paid.body["status"], "paid");
 }
@@ -205,7 +218,7 @@ fn an_early_payment_outside_the_rules_names_what_is_wrong() {
     let her = signed(&server, HER).unwrap();
     her.furnished().unwrap();
     let unprocessable = StatusCode::UNPROCESSABLE_ENTITY;
-    let tomorrow = her.pay(OPEN, payment(FIRST, 100, "2026-02-06"));
+    let tomorrow = her.pay((OPEN, 1), payment(FIRST, 100, "2026-02-06"));
     refused(
         &tomorrow.unwrap(),
         unprocessable,
@@ -213,9 +226,9 @@ fn an_early_payment_outside_the_rules_names_what_is_wrong() {
     );
     let mut carried = payment(FIRST, 100, "2026-02-05");
     carried["carry"] = json!({"minorUnits": 9_900, "currency": "BRL"});
-    let carried = her.pay(OPEN, carried).unwrap();
+    let carried = her.pay((OPEN, 1), carried).unwrap();
     refused(&carried, unprocessable, "carry_before_closing");
-    let later = her.pay(NEXT, payment(FIRST, 100, "2026-02-05"));
+    let later = her.pay((NEXT, 1), payment(FIRST, 100, "2026-02-05"));
     refused(&later.unwrap(), unprocessable, "statement_open");
 }
 
@@ -224,11 +237,11 @@ fn another_person_pays_no_open_statement_and_voids_no_early_payment() {
     let World { server, .. } = world().unwrap();
     let her = prepaid(&server).unwrap();
     let him = signed(&server, HIM).unwrap();
-    let paid = him.pay(OPEN, payment(SECOND, 100, "2026-02-05"));
+    let paid = him.pay((OPEN, 1), payment(SECOND, 100, "2026-02-05"));
     refused(&paid.unwrap(), StatusCode::NOT_FOUND, "not_found");
-    let body = json!({"paymentId": FIRST, "version": 2});
-    let path = format!("{}/void-payment", statement_path(OPEN));
-    let voided = him.post(&path, body).unwrap();
+    let payment_path = format!("{}/payments/{FIRST}", statement_path(OPEN));
+    let line = format!("PUT {payment_path}/voided");
+    let voided = him.change((&line, 2), Value::Null).unwrap();
     refused(&voided, StatusCode::NOT_FOUND, "not_found");
     let kept = json!([10_000, 10_000, 0, 0, "open"]);
     assert_eq!(her.sums(OPEN).unwrap(), kept);

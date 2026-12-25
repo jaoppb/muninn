@@ -20,7 +20,7 @@ use support::server::{ANA, PASSWORD, Server, server, with_ana};
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
 const SIGN_IN: &str = "/api/v1/sessions";
-const SIGN_OUT: &str = "/api/v1/sessions/current/sign-out";
+const SIGN_OUT: &str = "/api/v1/sessions/current";
 const JSON: (&str, &str) = ("content-type", "application/json");
 const FROM_APP: (&str, &str) = ("origin", ORIGIN);
 
@@ -105,7 +105,7 @@ fn session() -> Outcome<(Server, String, String)> {
 
 fn sign_out(cookie: &str, csrf: &str) -> Raw {
     let headers = [FROM_APP, JSON, ("cookie", cookie), ("x-csrf-token", csrf)];
-    raw(Method::POST, SIGN_OUT, &headers)
+    raw(Method::DELETE, SIGN_OUT, &headers)
 }
 
 #[test]

@@ -56,8 +56,8 @@ const december = summary("2999-12-21", "2999-12-28", { status: "open", total: 0 
 
 const statementsKey = "GET /cards/c1/statements";
 const statementKey = (closing: string) => `GET /cards/c1/statements/${closing}`;
-const payKey = "POST /cards/c1/statements/2026-11-21/pay";
-const dueKey = "POST /cards/c1/statements/2026-11-21/change-due-date";
+const payKey = "POST /cards/c1/statements/2026-11-21/payments";
+const dueKey = "PUT /cards/c1/statements/2026-11-21/due-date";
 
 const stated = (routes: Routes = {}, path = "/cards") =>
   visit(

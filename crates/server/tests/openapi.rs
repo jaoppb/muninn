@@ -1,4 +1,4 @@
-//! The `OpenAPI` document generated from the routes (ADR 0011).
+//! The `OpenAPI` document generated from the routes (ADR 0017).
 
 use std::error::Error;
 
@@ -33,80 +33,72 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
 }
 
 /// Every path of the API, relative to the base the `servers` entry states.
-const PATHS: [&str; 74] = [
+const PATHS: [&str; 66] = [
     "/accounts",
     "/accounts/{id}",
-    "/accounts/{id}/archive",
-    "/accounts/{id}/change-color",
-    "/accounts/{id}/change-icon",
-    "/accounts/{id}/correct-opening",
+    "/accounts/{id}/archived",
+    "/accounts/{id}/color",
     "/accounts/{id}/entries",
-    "/accounts/{id}/rename",
+    "/accounts/{id}/icon",
+    "/accounts/{id}/name",
+    "/accounts/{id}/opening",
     "/accounts/{id}/transfers",
     "/banks",
     "/banks/{id}",
-    "/banks/{id}/archive",
-    "/banks/{id}/change-color",
-    "/banks/{id}/change-icon",
-    "/banks/{id}/rename",
-    "/banks/{id}/unarchive",
+    "/banks/{id}/archived",
+    "/banks/{id}/color",
+    "/banks/{id}/icon",
+    "/banks/{id}/name",
     "/cards",
     "/cards/{id}",
-    "/cards/{id}/archive",
-    "/cards/{id}/change-color",
-    "/cards/{id}/change-icon",
-    "/cards/{id}/change-installment-refund",
-    "/cards/{id}/edit",
+    "/cards/{id}/archived",
+    "/cards/{id}/color",
+    "/cards/{id}/details",
+    "/cards/{id}/icon",
+    "/cards/{id}/installment-refund",
     "/cards/{id}/statements",
     "/cards/{id}/statements/{closing}",
-    "/cards/{id}/statements/{closing}/change-due-date",
-    "/cards/{id}/statements/{closing}/pay",
-    "/cards/{id}/statements/{closing}/void-payment",
+    "/cards/{id}/statements/{closing}/due-date",
+    "/cards/{id}/statements/{closing}/payments",
+    "/cards/{id}/statements/{closing}/payments/{paymentId}",
+    "/cards/{id}/statements/{closing}/payments/{paymentId}/voided",
     "/entries",
     "/expenses",
     "/expenses/{id}",
-    "/expenses/{id}/amend",
-    "/expenses/{id}/void",
+    "/expenses/{id}/voided",
     "/health/live",
     "/health/ready",
     "/incomes",
     "/incomes/{id}",
-    "/incomes/{id}/amend",
-    "/incomes/{id}/void",
+    "/incomes/{id}/voided",
     "/months/{month}",
     "/places",
     "/places/{id}",
-    "/places/{id}/archive",
-    "/places/{id}/change-color",
-    "/places/{id}/change-icon",
-    "/places/{id}/rename",
-    "/places/{id}/unarchive",
+    "/places/{id}/archived",
+    "/places/{id}/color",
+    "/places/{id}/icon",
+    "/places/{id}/name",
     "/refunds",
     "/refunds/{id}",
-    "/refunds/{id}/amend",
-    "/refunds/{id}/void",
+    "/refunds/{id}/voided",
     "/registration",
     "/sessions",
     "/sessions/current",
-    "/sessions/current/sign-out",
     "/sources",
     "/sources/{id}",
-    "/sources/{id}/archive",
-    "/sources/{id}/change-color",
-    "/sources/{id}/change-icon",
-    "/sources/{id}/rename",
-    "/sources/{id}/unarchive",
+    "/sources/{id}/archived",
+    "/sources/{id}/color",
+    "/sources/{id}/icon",
+    "/sources/{id}/name",
     "/tags",
     "/tags/{id}",
-    "/tags/{id}/archive",
-    "/tags/{id}/change-color",
-    "/tags/{id}/change-icon",
-    "/tags/{id}/rename",
-    "/tags/{id}/unarchive",
+    "/tags/{id}/archived",
+    "/tags/{id}/color",
+    "/tags/{id}/icon",
+    "/tags/{id}/name",
     "/transfers",
     "/transfers/{id}",
-    "/transfers/{id}/amend",
-    "/transfers/{id}/void",
+    "/transfers/{id}/voided",
     "/users",
 ];
 
@@ -120,6 +112,50 @@ fn the_document_lists_every_route_the_server_answers() {
     for path in listed.iter().filter(|path| path.contains("/health/")) {
         let served = format!("{API_BASE}{path}");
         assert_eq!(status_of(&served).unwrap(), StatusCode::OK, "{served}");
+    }
+}
+
+/// Each operation with its method and path.
+fn operations(document: &Value) -> Vec<(&str, &str, &Value)> {
+    let paths = document["paths"].as_object().into_iter().flatten();
+    let each = paths.flat_map(|(path, item)| {
+        let item = item.as_object().into_iter().flatten();
+        item.map(move |(method, operation)| (method.as_str(), path.as_str(), operation))
+    });
+    each.collect()
+}
+
+fn requires_if_match(operation: &Value) -> bool {
+    let parameters = operation["parameters"].as_array().into_iter().flatten();
+    let mut found = parameters.filter(|parameter| parameter["name"] == "If-Match");
+    found.any(|parameter| parameter["required"] == true)
+}
+
+/// A `PUT`, a `DELETE` of anything but the session, and paying a statement change a record.
+fn changes_a_record(method: &str, path: &str) -> bool {
+    let paying = method == "post" && path.ends_with("/payments");
+    let replacing = method == "put" || method == "delete";
+    paying || (replacing && path != "/sessions/current")
+}
+
+#[test]
+fn every_change_to_a_record_requires_the_version_in_if_match() {
+    let document = generated().unwrap();
+    for (method, path, operation) in operations(&document) {
+        let required = changes_a_record(method, path);
+        assert_eq!(requires_if_match(operation), required, "{method} {path}");
+        let refused = operation["responses"].get("428").is_some();
+        assert_eq!(refused, required, "{method} {path}");
+    }
+}
+
+#[test]
+fn no_request_body_states_a_version() {
+    let document = generated().unwrap();
+    let schemas = document["components"]["schemas"].as_object().unwrap();
+    let bodies = schemas.iter().filter(|(name, _)| name.ends_with("Body"));
+    for (name, schema) in bodies.filter(|(name, _)| *name != "ErrorBody") {
+        assert!(!schema.to_string().contains("\"version\""), "{name}");
     }
 }
 

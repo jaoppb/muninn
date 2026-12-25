@@ -39,7 +39,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/accounts/{id}/archive": {
+    "/accounts/{id}/archived": {
         parameters: {
             query?: never;
             header?: never;
@@ -47,16 +47,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Close an account to new entries, for good. */
-        post: operations["archive_account"];
+        put: operations["archive_account"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/accounts/{id}/change-color": {
+    "/accounts/{id}/color": {
         parameters: {
             query?: never;
             header?: never;
@@ -64,43 +64,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Give an account another color, or none. */
-        post: operations["change_account_color"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/{id}/change-icon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Give an account another icon, or none. */
-        post: operations["change_account_icon"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/{id}/correct-opening": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Replace a mistyped opening balance or date. */
-        post: operations["correct_account_opening"];
+        put: operations["change_account_color"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -124,7 +90,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/accounts/{id}/rename": {
+    "/accounts/{id}/icon": {
         parameters: {
             query?: never;
             header?: never;
@@ -132,9 +98,43 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Give an account another icon, or none. */
+        put: operations["change_account_icon"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         /** Rename an account. */
-        post: operations["rename_account"];
+        put: operations["rename_account"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{id}/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a mistyped opening balance or date. */
+        put: operations["correct_account_opening"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -193,7 +193,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/banks/{id}/archive": {
+    "/banks/{id}/archived": {
         parameters: {
             query?: never;
             header?: never;
@@ -201,77 +201,61 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Stop offering a bank for new accounts and cards. */
-        post: operations["archive_bank"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/banks/{id}/change-color": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another color for a bank, or none. */
-        post: operations["change_bank_color"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/banks/{id}/change-icon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another icon for a bank, or none. */
-        post: operations["change_bank_icon"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/banks/{id}/rename": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rename a bank, everywhere it is used. */
-        post: operations["rename_bank"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/banks/{id}/unarchive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
+        put: operations["archive_bank"];
+        post?: never;
         /** Offer an archived bank again. */
-        post: operations["unarchive_bank"];
+        delete: operations["unarchive_bank"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banks/{id}/color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another color for a bank, or none. */
+        put: operations["change_bank_color"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banks/{id}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another icon for a bank, or none. */
+        put: operations["change_bank_icon"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banks/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a bank, everywhere it is used. */
+        put: operations["rename_bank"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -313,7 +297,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/cards/{id}/archive": {
+    "/cards/{id}/archived": {
         parameters: {
             query?: never;
             header?: never;
@@ -321,16 +305,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Close a card to changes, for good. */
-        post: operations["archive_card"];
+        put: operations["archive_card"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/cards/{id}/change-color": {
+    "/cards/{id}/color": {
         parameters: {
             query?: never;
             header?: never;
@@ -338,16 +322,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Give a card another color, or none. */
-        post: operations["change_card_color"];
+        put: operations["change_card_color"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/cards/{id}/change-icon": {
+    "/cards/{id}/details": {
         parameters: {
             query?: never;
             header?: never;
@@ -355,16 +339,33 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Replace every editable value of a card. */
+        put: operations["edit_card"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{id}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         /** Give a card another icon, or none. */
-        post: operations["change_card_icon"];
+        put: operations["change_card_icon"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/cards/{id}/change-installment-refund": {
+    "/cards/{id}/installment-refund": {
         parameters: {
             query?: never;
             header?: never;
@@ -372,29 +373,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /**
          * Set what refunds of the card's installment purchases do by default. Refunds already
          *     registered keep the rule they were registered with.
          */
-        post: operations["change_card_installment_refund"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/cards/{id}/edit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Replace every editable value of a card. */
-        post: operations["edit_card"];
+        put: operations["change_card_installment_refund"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -438,7 +422,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/cards/{id}/statements/{closing}/change-due-date": {
+    "/cards/{id}/statements/{closing}/due-date": {
         parameters: {
             query?: never;
             header?: never;
@@ -446,16 +430,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Set when one statement is due. */
-        post: operations["change_statement_due_date"];
+        put: operations["change_statement_due_date"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/cards/{id}/statements/{closing}/pay": {
+    "/cards/{id}/statements/{closing}/payments": {
         parameters: {
             query?: never;
             header?: never;
@@ -472,7 +456,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/cards/{id}/statements/{closing}/void-payment": {
+    "/cards/{id}/statements/{closing}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One payment of a statement, as the statement lists it. A voided one is not found. */
+        get: operations["get_payment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{id}/statements/{closing}/payments/{paymentId}/voided": {
         parameters: {
             query?: never;
             header?: never;
@@ -480,9 +481,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Undo a payment, for good. */
-        post: operations["void_statement_payment"];
+        put: operations["void_statement_payment"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -536,7 +537,11 @@ export interface paths {
         };
         /** One expense, voided or not. */
         get: operations["get_expense"];
-        put?: never;
+        /**
+         * Replace the values of an expense. The same values again record nothing. Archived records the
+         *     expense already uses may stay.
+         */
+        put: operations["amend_expense"];
         post?: never;
         delete?: never;
         options?: never;
@@ -544,7 +549,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/expenses/{id}/amend": {
+    "/expenses/{id}/voided": {
         parameters: {
             query?: never;
             header?: never;
@@ -552,33 +557,13 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /**
-         * Replace the values of an expense. The same values again record nothing. Archived records the
-         *     expense already uses may stay.
-         */
-        post: operations["amend_expense"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/expenses/{id}/void": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
         /**
          * Void an expense: the balance or limit is restored and the expense takes no change. There is
          *     no way back. A card purchase keeps the installments on closed statements and loses the others;
          *     one wholly on closed statements cannot be voided.
          */
-        post: operations["void_expense"];
+        put: operations["void_expense"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -645,7 +630,11 @@ export interface paths {
         };
         /** One income, voided or not. */
         get: operations["get_income"];
-        put?: never;
+        /**
+         * Replace the values of an income. The same values again record nothing. Archived records the
+         *     income already uses may stay.
+         */
+        put: operations["amend_income"];
         post?: never;
         delete?: never;
         options?: never;
@@ -653,7 +642,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/incomes/{id}/amend": {
+    "/incomes/{id}/voided": {
         parameters: {
             query?: never;
             header?: never;
@@ -661,29 +650,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /**
-         * Replace the values of an income. The same values again record nothing. Archived records the
-         *     income already uses may stay.
-         */
-        post: operations["amend_income"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/incomes/{id}/void": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
         /** Void an income: the balance is restored and the income takes no change. There is no way back. */
-        post: operations["void_income"];
+        put: operations["void_income"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -742,7 +711,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/places/{id}/archive": {
+    "/places/{id}/archived": {
         parameters: {
             query?: never;
             header?: never;
@@ -750,77 +719,61 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Stop offering a place for new expenses. It stays on old ones. */
-        post: operations["archive_place"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/places/{id}/change-color": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another color for a place, or none. */
-        post: operations["change_place_color"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/places/{id}/change-icon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another icon for a place, or none. */
-        post: operations["change_place_icon"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/places/{id}/rename": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rename a place, everywhere it is used. */
-        post: operations["rename_place"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/places/{id}/unarchive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
+        put: operations["archive_place"];
+        post?: never;
         /** Offer an archived place again. */
-        post: operations["unarchive_place"];
+        delete: operations["unarchive_place"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/places/{id}/color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another color for a place, or none. */
+        put: operations["change_place_color"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/places/{id}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another icon for a place, or none. */
+        put: operations["change_place_icon"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/places/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a place, everywhere it is used. */
+        put: operations["rename_place"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -856,7 +809,11 @@ export interface paths {
         };
         /** One refund, voided or not. */
         get: operations["get_refund"];
-        put?: never;
+        /**
+         * Replace the values of a refund whose statement is open. The same values again record nothing.
+         *     The version is shared by every refund of the purchase.
+         */
+        put: operations["amend_refund"];
         post?: never;
         delete?: never;
         options?: never;
@@ -864,7 +821,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/refunds/{id}/amend": {
+    "/refunds/{id}/voided": {
         parameters: {
             query?: never;
             header?: never;
@@ -872,32 +829,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /**
-         * Replace the values of a refund whose statement is open. The same values again record nothing.
-         *     The version is shared by every refund of the purchase.
-         */
-        post: operations["amend_refund"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/refunds/{id}/void": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
         /**
          * Void a refund whose statement is open: the statement and the limit are as before it. There is
          *     no way back.
          */
-        post: operations["void_refund"];
+        put: operations["void_refund"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -949,24 +886,8 @@ export interface paths {
         get: operations["current"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sessions/current/sign-out": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
         /** Sign out: the session is deleted on the server and the cookie cleared. */
-        post: operations["sign_out"];
-        delete?: never;
+        delete: operations["sign_out"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1007,7 +928,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/sources/{id}/archive": {
+    "/sources/{id}/archived": {
         parameters: {
             query?: never;
             header?: never;
@@ -1015,77 +936,61 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Stop offering a source for new incomes. It stays on old ones. */
-        post: operations["archive_source"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sources/{id}/change-color": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another color for a source, or none. */
-        post: operations["change_source_color"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sources/{id}/change-icon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another icon for a source, or none. */
-        post: operations["change_source_icon"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sources/{id}/rename": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rename a source, everywhere it is used. */
-        post: operations["rename_source"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sources/{id}/unarchive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
+        put: operations["archive_source"];
+        post?: never;
         /** Offer an archived source again. */
-        post: operations["unarchive_source"];
+        delete: operations["unarchive_source"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sources/{id}/color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another color for a source, or none. */
+        put: operations["change_source_color"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sources/{id}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another icon for a source, or none. */
+        put: operations["change_source_icon"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sources/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a source, everywhere it is used. */
+        put: operations["rename_source"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1127,7 +1032,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/tags/{id}/archive": {
+    "/tags/{id}/archived": {
         parameters: {
             query?: never;
             header?: never;
@@ -1135,77 +1040,61 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Stop offering a tag for new entries. It stays on old ones. */
-        post: operations["archive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tags/{id}/change-color": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another color for a tag, or none. */
-        post: operations["change_color"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tags/{id}/change-icon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another icon for a tag, or none. */
-        post: operations["change_icon"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tags/{id}/rename": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rename a tag, everywhere it is used. */
-        post: operations["rename"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tags/{id}/unarchive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
+        put: operations["archive"];
+        post?: never;
         /** Offer an archived tag again. */
-        post: operations["unarchive"];
+        delete: operations["unarchive"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tags/{id}/color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another color for a tag, or none. */
+        put: operations["change_color"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tags/{id}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another icon for a tag, or none. */
+        put: operations["change_icon"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tags/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a tag, everywhere it is used. */
+        put: operations["rename"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1239,7 +1128,8 @@ export interface paths {
         };
         /** One transfer, voided or not. */
         get: operations["get_transfer"];
-        put?: never;
+        /** Replace the values of a transfer. The same values again record nothing. */
+        put: operations["amend_transfer"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1247,7 +1137,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/transfers/{id}/amend": {
+    "/transfers/{id}/voided": {
         parameters: {
             query?: never;
             header?: never;
@@ -1255,26 +1145,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /** Replace the values of a transfer. The same values again record nothing. */
-        post: operations["amend_transfer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/transfers/{id}/void": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
         /** Void a transfer: both balances are restored and it takes no change. There is no way back. */
-        post: operations["void_transfer"];
+        put: operations["void_transfer"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1341,46 +1214,14 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
-        /** @description The version an action on an account saw. */
-        AccountVersionBody: {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
         /** @description The new values of an expense. They replace all the old ones. */
-        AmendExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"] & {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
+        AmendExpenseBody: components["schemas"]["ChargeInput"] & components["schemas"]["DescriptionInput"];
         /** @description The new values of an income. They replace all the old ones. */
-        AmendIncomeBody: components["schemas"]["PostingInput"] & components["schemas"]["IncomeDescriptionInput"] & {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
+        AmendIncomeBody: components["schemas"]["PostingInput"] & components["schemas"]["IncomeDescriptionInput"];
         /** @description The new values of a refund. They replace all the old ones. */
-        AmendRefundBody: components["schemas"]["ValuesInput"] & {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
+        AmendRefundBody: components["schemas"]["ValuesInput"];
         /** @description The new values of a transfer. They replace all the old ones. */
-        AmendTransferBody: components["schemas"]["MovementInput"] & components["schemas"]["AnnotationInput"] & {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
+        AmendTransferBody: components["schemas"]["MovementInput"] & components["schemas"]["AnnotationInput"];
         /** @description What explains it, as answered. */
         AnnotationFields: {
             note: string | null;
@@ -1418,14 +1259,6 @@ export interface components {
             archivedAt: components["schemas"]["Timestamp"] | null;
             /** Format: int64 */
             version: number;
-        };
-        /** @description The version an action saw. */
-        BankVersionBody: {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The bank of a card, as it is now. */
         CardBankResource: components["schemas"]["LookResource"] & {
@@ -1484,95 +1317,42 @@ export interface components {
             installmentRefund: components["schemas"]["InstallmentRefundKey"];
             limit: components["schemas"]["MoneyAmount"];
         };
-        /** @description The version an action on a card saw. */
-        CardVersionBody: {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
         /** @description The color to tint an account with, `null` for none. The field has to be there. */
         ChangeAccountColorBody: {
             color: components["schemas"]["Color"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The icon to draw an account with, `null` for none. The field has to be there. */
         ChangeAccountIconBody: {
             icon: components["schemas"]["Icon"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The color to tint a bank with, `null` for none. The field has to be there. */
         ChangeBankColorBody: {
             color: components["schemas"]["Color"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The icon to draw a bank with, `null` for none. The field has to be there. */
         ChangeBankIconBody: {
             icon: components["schemas"]["Icon"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The color to tint a card with, `null` for none. The field has to be there. */
         ChangeCardColorBody: {
             color: components["schemas"]["Color"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The icon to draw a card with, `null` for none. The field has to be there. */
         ChangeCardIconBody: {
             icon: components["schemas"]["Icon"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The installment refund rule a card should have. */
         ChangeCardInstallmentRefundBody: {
             /** @description The rule. */
             installmentRefund: components["schemas"]["InstallmentRefundKey"];
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The color to tint an item with, `null` for none. The field has to be there. */
         ChangeColorBody: {
             color: components["schemas"]["Color"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The icon to draw an item with, `null` for none. The field has to be there. */
         ChangeIconBody: {
             icon: components["schemas"]["Icon"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description What moves money on an expense. */
         ChargeFields: components["schemas"]["Charged"] & {
@@ -1607,11 +1387,6 @@ export interface components {
         CorrectOpeningBody: {
             /** @description The opening it should have had. */
             opening: components["schemas"]["OpeningBalance"];
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description A new bank of the person's own. */
         CreateBankBody: {
@@ -1679,20 +1454,9 @@ export interface components {
         DueDateBody: {
             /** @description `YYYY-MM-DD`, not before the closing date. Used as sent. */
             dueDate: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description Every editable value of a card. */
-        EditCardBody: components["schemas"]["LabelsInput"] & components["schemas"]["EditTerms"] & {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
+        EditCardBody: components["schemas"]["LabelsInput"] & components["schemas"]["EditTerms"];
         /** @description The limit and days a card should have. */
         EditTerms: {
             /**
@@ -2085,13 +1849,7 @@ export interface components {
             date: string;
         };
         /** @description A payment of a statement. */
-        PayStatementBody: components["schemas"]["PayingInput"] & components["schemas"]["PaidInput"] & {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
+        PayStatementBody: components["schemas"]["PayingInput"] & components["schemas"]["PaidInput"];
         /** @description Which payment, from which account. */
         PayingInput: {
             /** @description The bank account that pays. */
@@ -2264,14 +2022,6 @@ export interface components {
             /** @description A voided refund counts nowhere. */
             voided: boolean;
         };
-        /** @description The version an action on a refund saw. */
-        RefundVersionBody: {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
         /** @description A new user. The JSON is flat; unknown fields are refused. */
         RegisterBody: components["schemas"]["AccountBody"] & {
             /** @description The person's language. */
@@ -2339,51 +2089,26 @@ export interface components {
         RenameAccountBody: {
             /** @description 1 to 100 characters. */
             name: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description Another name for a bank. */
         RenameBankBody: {
             /** @description 1 to 50 characters, unique ignoring case, accents and extra spaces. */
             name: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description Another name for a place. */
         RenamePlaceBody: {
             /** @description 1 to 50 characters, unique ignoring case, accents and extra spaces. */
             name: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description Another name for a source. */
         RenameSourceBody: {
             /** @description 1 to 50 characters, unique ignoring case, accents and extra spaces. */
             name: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description Another name for a tag. */
         RenameTagBody: {
             /** @description 1 to 50 characters, unique ignoring case, accents and extra spaces. */
             name: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The session of the request. */
         SessionResource: {
@@ -2490,14 +2215,6 @@ export interface components {
         TransferResource: components["schemas"]["MovementFields"] & components["schemas"]["AnnotationFields"] & components["schemas"]["StandingFields"] & {
             id: string;
         };
-        /** @description The version an action on a transfer saw. */
-        TransferVersionBody: {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
         /** @description A user. */
         UserResource: {
             email: string;
@@ -2515,23 +2232,6 @@ export interface components {
             note?: string | null;
             /** @description Above zero, in the currency of the purchase. */
             value: components["schemas"]["MoneyInput"];
-        };
-        /** @description The version an action saw. */
-        VersionBody: {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
-        /** @description Which payment to void. */
-        VoidPaymentBody: {
-            paymentId: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
     };
     responses: never;
@@ -2743,9 +2443,9 @@ export interface operations {
     archive_account: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The account */
@@ -2753,11 +2453,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AccountVersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The account as it is now */
             200: {
@@ -2797,15 +2493,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2872,9 +2559,9 @@ export interface operations {
     change_account_color: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The account */
@@ -2933,15 +2620,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
             /** @description `precondition_failed` */
             412: {
                 headers: {
@@ -2970,264 +2648,6 @@ export interface operations {
                 };
             };
             /** @description `unknown_color` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    change_account_icon: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The account */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangeAccountIconBody"];
-            };
-        };
-        responses: {
-            /** @description The account as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unknown_icon` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    correct_account_opening: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The account */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CorrectOpeningBody"];
-            };
-        };
-        responses: {
-            /** @description The account as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `account_archived`, `unknown_currency` or `currency_mismatch` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3334,12 +2754,132 @@ export interface operations {
             };
         };
     };
+    change_account_icon: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The account */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeAccountIconBody"];
+            };
+        };
+        responses: {
+            /** @description The account as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_icon` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     rename_account: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The account */
@@ -3398,8 +2938,119 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` */
-            409: {
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `invalid_name` or `account_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    correct_account_opening: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The account */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectOpeningBody"];
+            };
+        };
+        responses: {
+            /** @description The account as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3434,7 +3085,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `invalid_name` or `account_archived` */
+            /** @description `account_archived`, `unknown_currency` or `currency_mismatch` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3742,9 +3393,9 @@ export interface operations {
     archive_bank: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The bank */
@@ -3752,11 +3403,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankVersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The bank as it is now */
             200: {
@@ -3796,15 +3443,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3868,12 +3506,128 @@ export interface operations {
             };
         };
     };
+    unarchive_bank: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The bank */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bank as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `bank_not_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     change_bank_color: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The bank */
@@ -3925,15 +3679,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4000,9 +3745,9 @@ export interface operations {
     change_bank_icon: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The bank */
@@ -4054,15 +3799,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4129,9 +3865,9 @@ export interface operations {
     rename_bank: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The bank */
@@ -4190,7 +3926,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `name_taken` */
+            /** @description `name_taken` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4227,135 +3963,6 @@ export interface operations {
                 };
             };
             /** @description `invalid_name` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    unarchive_bank: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The bank */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankVersionBody"];
-            };
-        };
-        responses: {
-            /** @description The bank as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BankResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `bank_not_archived` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4585,9 +4192,9 @@ export interface operations {
     archive_card: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The card */
@@ -4595,11 +4202,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CardVersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The card as it is now */
             200: {
@@ -4639,15 +4242,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4714,9 +4308,9 @@ export interface operations {
     change_card_color: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The card */
@@ -4768,15 +4362,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4840,12 +4425,132 @@ export interface operations {
             };
         };
     };
+    edit_card: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The card */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditCardBody"];
+            };
+        };
+        responses: {
+            /** @description The card as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch`, `card_archived`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     change_card_icon: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The card */
@@ -4897,15 +4602,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4972,9 +4668,9 @@ export interface operations {
     change_card_installment_refund: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The card */
@@ -5033,15 +4729,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
             /** @description `precondition_failed` */
             412: {
                 headers: {
@@ -5070,135 +4757,6 @@ export interface operations {
                 };
             };
             /** @description `card_archived` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    edit_card: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The card */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EditCardBody"];
-            };
-        };
-        responses: {
-            /** @description The card as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CardResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch`, `card_archived`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5346,9 +4904,9 @@ export interface operations {
     change_statement_due_date: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The card */
@@ -5402,15 +4960,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5477,9 +5026,9 @@ export interface operations {
     pay_statement: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The card */
@@ -5495,8 +5044,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The statement as it is now */
-            200: {
+            /** @description The statement with the new payment, which `Location` names */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5540,7 +5089,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `already_exists` */
+            /** @description `already_exists` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5605,26 +5154,78 @@ export interface operations {
             };
         };
     };
+    get_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The card */
+                id: string;
+                /** @description The closing date, `YYYY-MM-DD` */
+                closing: string;
+                /** @description The payment */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment, with the statement's `ETag` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     void_statement_payment: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The card */
                 id: string;
                 /** @description The closing date */
                 closing: string;
+                /** @description The payment */
+                paymentId: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VoidPaymentBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The statement as it is now */
             200: {
@@ -5671,7 +5272,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict`, `payment_voided` or `next_statement_paid` */
+            /** @description `payment_voided` or `next_statement_paid` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5946,9 +5547,9 @@ export interface operations {
     amend_expense: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The expense */
@@ -6007,7 +5608,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `entry_voided` */
+            /** @description `entry_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6075,9 +5676,9 @@ export interface operations {
     void_expense: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The expense */
@@ -6085,11 +5686,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The voided expense */
             200: {
@@ -6136,7 +5733,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `entry_voided` */
+            /** @description `entry_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6399,9 +5996,9 @@ export interface operations {
     amend_income: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The income */
@@ -6460,7 +6057,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `entry_voided` */
+            /** @description `entry_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6528,9 +6125,9 @@ export interface operations {
     void_income: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The income */
@@ -6538,11 +6135,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The voided income */
             200: {
@@ -6589,7 +6182,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `entry_voided` */
+            /** @description `entry_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6900,9 +6493,9 @@ export interface operations {
     archive_place: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The place */
@@ -6910,11 +6503,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The place as it is now */
             200: {
@@ -6954,15 +6543,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7026,12 +6606,128 @@ export interface operations {
             };
         };
     };
+    unarchive_place: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The place */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The place as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `place_not_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     change_place_color: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The place */
@@ -7083,15 +6779,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7158,9 +6845,9 @@ export interface operations {
     change_place_icon: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The place */
@@ -7212,15 +6899,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7287,9 +6965,9 @@ export interface operations {
     rename_place: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The place */
@@ -7348,7 +7026,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `name_taken` */
+            /** @description `name_taken` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7385,135 +7063,6 @@ export interface operations {
                 };
             };
             /** @description `invalid_name` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    unarchive_place: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The place */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionBody"];
-            };
-        };
-        responses: {
-            /** @description The place as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlaceResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `place_not_archived` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7691,9 +7240,9 @@ export interface operations {
     amend_refund: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The refund */
@@ -7752,7 +7301,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `refund_voided` */
+            /** @description `refund_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7820,9 +7369,9 @@ export interface operations {
     void_refund: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The refund */
@@ -7830,11 +7379,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RefundVersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The voided refund */
             200: {
@@ -7881,7 +7426,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `refund_voided` */
+            /** @description `refund_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8379,9 +7924,9 @@ export interface operations {
     archive_source: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The source */
@@ -8389,11 +7934,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The source as it is now */
             200: {
@@ -8433,15 +7974,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8505,12 +8037,128 @@ export interface operations {
             };
         };
     };
+    unarchive_source: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The source */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `source_not_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     change_source_color: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The source */
@@ -8562,15 +8210,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8637,9 +8276,9 @@ export interface operations {
     change_source_icon: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The source */
@@ -8691,15 +8330,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8766,9 +8396,9 @@ export interface operations {
     rename_source: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The source */
@@ -8827,7 +8457,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `name_taken` */
+            /** @description `name_taken` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8864,135 +8494,6 @@ export interface operations {
                 };
             };
             /** @description `invalid_name` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    unarchive_source: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The source */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionBody"];
-            };
-        };
-        responses: {
-            /** @description The source as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SourceResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `source_not_archived` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -9226,9 +8727,9 @@ export interface operations {
     archive: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The tag */
@@ -9236,11 +8737,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The tag as it is now */
             200: {
@@ -9280,15 +8777,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9352,12 +8840,128 @@ export interface operations {
             };
         };
     };
+    unarchive: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The tag */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tag as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `tag_not_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     change_color: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The tag */
@@ -9409,15 +9013,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9484,9 +9079,9 @@ export interface operations {
     change_icon: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The tag */
@@ -9538,15 +9133,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9613,9 +9199,9 @@ export interface operations {
     rename: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The tag */
@@ -9674,7 +9260,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `name_taken` */
+            /** @description `name_taken` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9711,135 +9297,6 @@ export interface operations {
                 };
             };
             /** @description `invalid_name` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    unarchive: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The tag */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionBody"];
-            };
-        };
-        responses: {
-            /** @description The tag as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TagResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `tag_not_archived` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -10081,9 +9538,9 @@ export interface operations {
     amend_transfer: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The transfer */
@@ -10142,7 +9599,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `transfer_voided` */
+            /** @description `transfer_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10210,9 +9667,9 @@ export interface operations {
     void_transfer: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The transfer */
@@ -10220,11 +9677,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TransferVersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The voided transfer */
             200: {
@@ -10271,7 +9724,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `transfer_voided` */
+            /** @description `transfer_voided` */
             409: {
                 headers: {
                     [name: string]: unknown;

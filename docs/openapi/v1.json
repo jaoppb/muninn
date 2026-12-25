@@ -250,8 +250,8 @@
         }
       }
     },
-    "/accounts/{id}/archive": {
-      "post": {
+    "/accounts/{id}/archived": {
+      "put": {
         "summary": "Close an account to new entries, for good.",
         "operationId": "archive_account",
         "parameters": [
@@ -268,25 +268,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AccountVersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The account as it is now",
@@ -330,16 +317,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -411,8 +388,8 @@
         }
       }
     },
-    "/accounts/{id}/change-color": {
-      "post": {
+    "/accounts/{id}/color": {
+      "put": {
         "summary": "Give an account another color, or none.",
         "operationId": "change_account_color",
         "parameters": [
@@ -429,12 +406,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -499,16 +473,6 @@
               }
             }
           },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
           "412": {
             "description": "`precondition_failed`",
             "content": {
@@ -541,328 +505,6 @@
           },
           "422": {
             "description": "`unknown_color`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "428": {
-            "description": "`precondition_required`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`unavailable`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/accounts/{id}/change-icon": {
-      "post": {
-        "summary": "Give an account another icon, or none.",
-        "operationId": "change_account_icon",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The account",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "description": "The version seen, quoted",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeAccountIconBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The account as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountResource"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`invalid_request`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthenticated`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`origin_refused` or `invalid_csrf_token`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "`precondition_failed`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "`payload_too_large`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_media_type`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`unknown_icon`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "428": {
-            "description": "`precondition_required`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`unavailable`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/accounts/{id}/correct-opening": {
-      "post": {
-        "summary": "Replace a mistyped opening balance or date.",
-        "operationId": "correct_account_opening",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The account",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "description": "The version seen, quoted",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CorrectOpeningBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The account as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountResource"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`invalid_request`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthenticated`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`origin_refused` or `invalid_csrf_token`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "`precondition_failed`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "`payload_too_large`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_media_type`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`account_archived`, `unknown_currency` or `currency_mismatch`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1072,8 +714,156 @@
         }
       }
     },
-    "/accounts/{id}/rename": {
-      "post": {
+    "/accounts/{id}/icon": {
+      "put": {
+        "summary": "Give an account another icon, or none.",
+        "operationId": "change_account_icon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAccountIconBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The account as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unknown_icon`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{id}/name": {
+      "put": {
         "summary": "Rename an account.",
         "operationId": "rename_account",
         "parameters": [
@@ -1090,12 +880,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -1160,8 +947,146 @@
               }
             }
           },
-          "409": {
-            "description": "`version_conflict`",
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_name` or `account_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{id}/opening": {
+      "put": {
+        "summary": "Replace a mistyped opening balance or date.",
+        "operationId": "correct_account_opening",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectOpeningBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The account as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1201,7 +1126,7 @@
             }
           },
           "422": {
-            "description": "`invalid_name` or `account_archived`",
+            "description": "`account_archived`, `unknown_currency` or `currency_mismatch`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1623,8 +1548,8 @@
         }
       }
     },
-    "/banks/{id}/archive": {
-      "post": {
+    "/banks/{id}/archived": {
+      "put": {
         "summary": "Stop offering a bank for new accounts and cards.",
         "operationId": "archive_bank",
         "parameters": [
@@ -1641,25 +1566,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BankVersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The bank as it is now",
@@ -1703,16 +1615,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1782,10 +1684,146 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Offer an archived bank again.",
+        "operationId": "unarchive_bank",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The bank",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bank as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`bank_not_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
-    "/banks/{id}/change-color": {
-      "post": {
+    "/banks/{id}/color": {
+      "put": {
         "summary": "Pick another color for a bank, or none.",
         "operationId": "change_bank_color",
         "parameters": [
@@ -1802,12 +1840,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -1864,16 +1899,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1945,8 +1970,8 @@
         }
       }
     },
-    "/banks/{id}/change-icon": {
-      "post": {
+    "/banks/{id}/icon": {
+      "put": {
         "summary": "Pick another icon for a bank, or none.",
         "operationId": "change_bank_icon",
         "parameters": [
@@ -1963,12 +1988,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -2025,16 +2047,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2106,8 +2118,8 @@
         }
       }
     },
-    "/banks/{id}/rename": {
-      "post": {
+    "/banks/{id}/name": {
+      "put": {
         "summary": "Rename a bank, everywhere it is used.",
         "operationId": "rename_bank",
         "parameters": [
@@ -2124,12 +2136,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -2195,7 +2204,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `name_taken`",
+            "description": "`name_taken`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2236,167 +2245,6 @@
           },
           "422": {
             "description": "`invalid_name`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "428": {
-            "description": "`precondition_required`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`unavailable`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/banks/{id}/unarchive": {
-      "post": {
-        "summary": "Offer an archived bank again.",
-        "operationId": "unarchive_bank",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The bank",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "description": "The version seen, quoted",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BankVersionBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The bank as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BankResource"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`invalid_request`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthenticated`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`origin_refused` or `invalid_csrf_token`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "`precondition_failed`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "`payload_too_large`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_media_type`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`bank_not_archived`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2663,8 +2511,8 @@
         }
       }
     },
-    "/cards/{id}/archive": {
-      "post": {
+    "/cards/{id}/archived": {
+      "put": {
         "summary": "Close a card to changes, for good.",
         "operationId": "archive_card",
         "parameters": [
@@ -2681,25 +2529,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CardVersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The card as it is now",
@@ -2743,16 +2578,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2824,8 +2649,8 @@
         }
       }
     },
-    "/cards/{id}/change-color": {
-      "post": {
+    "/cards/{id}/color": {
+      "put": {
         "summary": "Give a card another color, or none.",
         "operationId": "change_card_color",
         "parameters": [
@@ -2842,12 +2667,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -2904,16 +2726,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2985,10 +2797,10 @@
         }
       }
     },
-    "/cards/{id}/change-icon": {
-      "post": {
-        "summary": "Give a card another icon, or none.",
-        "operationId": "change_card_icon",
+    "/cards/{id}/details": {
+      "put": {
+        "summary": "Replace every editable value of a card.",
+        "operationId": "edit_card",
         "parameters": [
           {
             "name": "id",
@@ -3003,12 +2815,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -3016,7 +2825,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ChangeCardIconBody"
+                "$ref": "#/components/schemas/EditCardBody"
               }
             }
           },
@@ -3073,8 +2882,146 @@
               }
             }
           },
-          "409": {
-            "description": "`version_conflict`",
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch`, `card_archived`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/icon": {
+      "put": {
+        "summary": "Give a card another icon, or none.",
+        "operationId": "change_card_icon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCardIconBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The card as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3146,8 +3093,8 @@
         }
       }
     },
-    "/cards/{id}/change-installment-refund": {
-      "post": {
+    "/cards/{id}/installment-refund": {
+      "put": {
         "summary": "Set what refunds of the card's installment purchases do by default. Refunds already\nregistered keep the rule they were registered with.",
         "operationId": "change_card_installment_refund",
         "parameters": [
@@ -3164,12 +3111,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -3234,16 +3178,6 @@
               }
             }
           },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
           "412": {
             "description": "`precondition_failed`",
             "content": {
@@ -3276,167 +3210,6 @@
           },
           "422": {
             "description": "`card_archived`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "428": {
-            "description": "`precondition_required`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`unavailable`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/cards/{id}/edit": {
-      "post": {
-        "summary": "Replace every editable value of a card.",
-        "operationId": "edit_card",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The card",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "description": "The version seen, quoted",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EditCardBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The card as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CardResource"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`invalid_request`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthenticated`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`origin_refused` or `invalid_csrf_token`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "`precondition_failed`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "`payload_too_large`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_media_type`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`invalid_name`, `invalid_amount`, `invalid_day`, `unknown_currency`, `currency_mismatch`, `card_archived`, `unknown_bank`, `archived_bank`, `unknown_card_product` or `invalid_last_four`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3625,8 +3398,8 @@
         }
       }
     },
-    "/cards/{id}/statements/{closing}/change-due-date": {
-      "post": {
+    "/cards/{id}/statements/{closing}/due-date": {
+      "put": {
         "summary": "Set when one statement is due.",
         "operationId": "change_statement_due_date",
         "parameters": [
@@ -3652,12 +3425,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -3714,16 +3484,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3795,7 +3555,7 @@
         }
       }
     },
-    "/cards/{id}/statements/{closing}/pay": {
+    "/cards/{id}/statements/{closing}/payments": {
       "post": {
         "summary": "Pay a closed statement, or the open one, from a bank account, in full or in part.",
         "operationId": "pay_statement",
@@ -3822,12 +3582,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -3842,8 +3599,8 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "The statement as it is now",
+          "201": {
+            "description": "The statement with the new payment, which `Location` names",
             "content": {
               "application/json": {
                 "schema": {
@@ -3893,7 +3650,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `already_exists`",
+            "description": "`already_exists`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3965,8 +3722,85 @@
         }
       }
     },
-    "/cards/{id}/statements/{closing}/void-payment": {
-      "post": {
+    "/cards/{id}/statements/{closing}/payments/{paymentId}": {
+      "get": {
+        "summary": "One payment of a statement, as the statement lists it. A voided one is not found.",
+        "operationId": "get_payment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "closing",
+            "in": "path",
+            "description": "The closing date, `YYYY-MM-DD`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "description": "The payment",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payment, with the statement's `ETag`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/statements/{closing}/payments/{paymentId}/voided": {
+      "put": {
         "summary": "Undo a payment, for good.",
         "operationId": "void_statement_payment",
         "parameters": [
@@ -3989,28 +3823,24 @@
             }
           },
           {
+            "name": "paymentId",
+            "in": "path",
+            "description": "The payment",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VoidPaymentBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The statement as it is now",
@@ -4063,7 +3893,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict`, `payment_voided` or `next_statement_paid`",
+            "description": "`payment_voided` or `next_statement_paid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4473,10 +4303,8 @@
             }
           }
         }
-      }
-    },
-    "/expenses/{id}/amend": {
-      "post": {
+      },
+      "put": {
         "summary": "Replace the values of an expense. The same values again record nothing. Archived records the\nexpense already uses may stay.",
         "operationId": "amend_expense",
         "parameters": [
@@ -4493,12 +4321,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -4564,7 +4389,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `entry_voided`",
+            "description": "`entry_voided`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4636,8 +4461,8 @@
         }
       }
     },
-    "/expenses/{id}/void": {
-      "post": {
+    "/expenses/{id}/voided": {
+      "put": {
         "summary": "Void an expense: the balance or limit is restored and the expense takes no change. There is\nno way back. A card purchase keeps the installments on closed statements and loses the others;\none wholly on closed statements cannot be voided.",
         "operationId": "void_expense",
         "parameters": [
@@ -4654,25 +4479,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The voided expense",
@@ -4725,7 +4537,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `entry_voided`",
+            "description": "`entry_voided`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5008,10 +4820,8 @@
             }
           }
         }
-      }
-    },
-    "/incomes/{id}/amend": {
-      "post": {
+      },
+      "put": {
         "summary": "Replace the values of an income. The same values again record nothing. Archived records the\nincome already uses may stay.",
         "operationId": "amend_income",
         "parameters": [
@@ -5028,12 +4838,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -5099,7 +4906,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `entry_voided`",
+            "description": "`entry_voided`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5171,8 +4978,8 @@
         }
       }
     },
-    "/incomes/{id}/void": {
-      "post": {
+    "/incomes/{id}/voided": {
+      "put": {
         "summary": "Void an income: the balance is restored and the income takes no change. There is no way back.",
         "operationId": "void_income",
         "parameters": [
@@ -5189,25 +4996,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The voided income",
@@ -5260,7 +5054,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `entry_voided`",
+            "description": "`entry_voided`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5634,8 +5428,8 @@
         }
       }
     },
-    "/places/{id}/archive": {
-      "post": {
+    "/places/{id}/archived": {
+      "put": {
         "summary": "Stop offering a place for new expenses. It stays on old ones.",
         "operationId": "archive_place",
         "parameters": [
@@ -5652,25 +5446,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The place as it is now",
@@ -5714,16 +5495,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5793,10 +5564,146 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Offer an archived place again.",
+        "operationId": "unarchive_place",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The place",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The place as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`place_not_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
-    "/places/{id}/change-color": {
-      "post": {
+    "/places/{id}/color": {
+      "put": {
         "summary": "Pick another color for a place, or none.",
         "operationId": "change_place_color",
         "parameters": [
@@ -5813,12 +5720,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -5875,16 +5779,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5956,8 +5850,8 @@
         }
       }
     },
-    "/places/{id}/change-icon": {
-      "post": {
+    "/places/{id}/icon": {
+      "put": {
         "summary": "Pick another icon for a place, or none.",
         "operationId": "change_place_icon",
         "parameters": [
@@ -5974,12 +5868,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -6036,16 +5927,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6117,8 +5998,8 @@
         }
       }
     },
-    "/places/{id}/rename": {
-      "post": {
+    "/places/{id}/name": {
+      "put": {
         "summary": "Rename a place, everywhere it is used.",
         "operationId": "rename_place",
         "parameters": [
@@ -6135,12 +6016,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -6206,7 +6084,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `name_taken`",
+            "description": "`name_taken`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6247,167 +6125,6 @@
           },
           "422": {
             "description": "`invalid_name`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "428": {
-            "description": "`precondition_required`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`unavailable`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/places/{id}/unarchive": {
-      "post": {
-        "summary": "Offer an archived place again.",
-        "operationId": "unarchive_place",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The place",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "description": "The version seen, quoted",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The place as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlaceResource"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`invalid_request`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthenticated`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`origin_refused` or `invalid_csrf_token`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "`precondition_failed`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "`payload_too_large`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_media_type`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`place_not_archived`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6604,10 +6321,8 @@
             }
           }
         }
-      }
-    },
-    "/refunds/{id}/amend": {
-      "post": {
+      },
+      "put": {
         "summary": "Replace the values of a refund whose statement is open. The same values again record nothing.\nThe version is shared by every refund of the purchase.",
         "operationId": "amend_refund",
         "parameters": [
@@ -6624,12 +6339,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -6695,7 +6407,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `refund_voided`",
+            "description": "`refund_voided`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6767,8 +6479,8 @@
         }
       }
     },
-    "/refunds/{id}/void": {
-      "post": {
+    "/refunds/{id}/voided": {
+      "put": {
         "summary": "Void a refund whose statement is open: the statement and the limit are as before it. There is\nno way back.",
         "operationId": "void_refund",
         "parameters": [
@@ -6785,25 +6497,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefundVersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The voided refund",
@@ -6856,7 +6555,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `refund_voided`",
+            "description": "`refund_voided`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7100,10 +6799,8 @@
             }
           }
         }
-      }
-    },
-    "/sessions/current/sign-out": {
-      "post": {
+      },
+      "delete": {
         "summary": "Sign out: the session is deleted on the server and the cookie cleared.",
         "operationId": "sign_out",
         "responses": {
@@ -7423,8 +7120,8 @@
         }
       }
     },
-    "/sources/{id}/archive": {
-      "post": {
+    "/sources/{id}/archived": {
+      "put": {
         "summary": "Stop offering a source for new incomes. It stays on old ones.",
         "operationId": "archive_source",
         "parameters": [
@@ -7441,25 +7138,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The source as it is now",
@@ -7503,16 +7187,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7582,10 +7256,146 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Offer an archived source again.",
+        "operationId": "unarchive_source",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The source as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`source_not_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
-    "/sources/{id}/change-color": {
-      "post": {
+    "/sources/{id}/color": {
+      "put": {
         "summary": "Pick another color for a source, or none.",
         "operationId": "change_source_color",
         "parameters": [
@@ -7602,12 +7412,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -7664,16 +7471,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7745,8 +7542,8 @@
         }
       }
     },
-    "/sources/{id}/change-icon": {
-      "post": {
+    "/sources/{id}/icon": {
+      "put": {
         "summary": "Pick another icon for a source, or none.",
         "operationId": "change_source_icon",
         "parameters": [
@@ -7763,12 +7560,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -7825,16 +7619,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7906,8 +7690,8 @@
         }
       }
     },
-    "/sources/{id}/rename": {
-      "post": {
+    "/sources/{id}/name": {
+      "put": {
         "summary": "Rename a source, everywhere it is used.",
         "operationId": "rename_source",
         "parameters": [
@@ -7924,12 +7708,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -7995,7 +7776,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `name_taken`",
+            "description": "`name_taken`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8036,167 +7817,6 @@
           },
           "422": {
             "description": "`invalid_name`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "428": {
-            "description": "`precondition_required`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`unavailable`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/sources/{id}/unarchive": {
-      "post": {
-        "summary": "Offer an archived source again.",
-        "operationId": "unarchive_source",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The source",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "description": "The version seen, quoted",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The source as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SourceResource"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`invalid_request`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthenticated`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`origin_refused` or `invalid_csrf_token`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "`precondition_failed`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "`payload_too_large`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_media_type`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`source_not_archived`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8481,8 +8101,8 @@
         }
       }
     },
-    "/tags/{id}/archive": {
-      "post": {
+    "/tags/{id}/archived": {
+      "put": {
         "summary": "Stop offering a tag for new entries. It stays on old ones.",
         "operationId": "archive",
         "parameters": [
@@ -8499,25 +8119,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The tag as it is now",
@@ -8561,16 +8168,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8640,10 +8237,146 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Offer an archived tag again.",
+        "operationId": "unarchive",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The tag",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tag as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`tag_not_archived`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
-    "/tags/{id}/change-color": {
-      "post": {
+    "/tags/{id}/color": {
+      "put": {
         "summary": "Pick another color for a tag, or none.",
         "operationId": "change_color",
         "parameters": [
@@ -8660,12 +8393,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -8722,16 +8452,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8803,8 +8523,8 @@
         }
       }
     },
-    "/tags/{id}/change-icon": {
-      "post": {
+    "/tags/{id}/icon": {
+      "put": {
         "summary": "Pick another icon for a tag, or none.",
         "operationId": "change_icon",
         "parameters": [
@@ -8821,12 +8541,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -8883,16 +8600,6 @@
           },
           "404": {
             "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8964,8 +8671,8 @@
         }
       }
     },
-    "/tags/{id}/rename": {
-      "post": {
+    "/tags/{id}/name": {
+      "put": {
         "summary": "Rename a tag, everywhere it is used.",
         "operationId": "rename",
         "parameters": [
@@ -8982,12 +8689,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -9053,7 +8757,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `name_taken`",
+            "description": "`name_taken`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9094,167 +8798,6 @@
           },
           "422": {
             "description": "`invalid_name`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "428": {
-            "description": "`precondition_required`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`unavailable`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/tags/{id}/unarchive": {
-      "post": {
-        "summary": "Offer an archived tag again.",
-        "operationId": "unarchive",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The tag",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "description": "The version seen, quoted",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VersionBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The tag as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TagResource"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`invalid_request`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthenticated`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`origin_refused` or `invalid_csrf_token`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`version_conflict`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "`precondition_failed`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "`payload_too_large`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_media_type`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "`tag_not_archived`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9579,10 +9122,8 @@
             }
           }
         }
-      }
-    },
-    "/transfers/{id}/amend": {
-      "post": {
+      },
+      "put": {
         "summary": "Replace the values of a transfer. The same values again record nothing.",
         "operationId": "amend_transfer",
         "parameters": [
@@ -9599,12 +9140,9 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
@@ -9670,7 +9208,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `transfer_voided`",
+            "description": "`transfer_voided`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9742,8 +9280,8 @@
         }
       }
     },
-    "/transfers/{id}/void": {
-      "post": {
+    "/transfers/{id}/voided": {
+      "put": {
         "summary": "Void a transfer: both balances are restored and it takes no change. There is no way back.",
         "operationId": "void_transfer",
         "parameters": [
@@ -9760,25 +9298,12 @@
             "name": "If-Match",
             "in": "header",
             "description": "The version seen, quoted",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TransferVersionBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "The voided transfer",
@@ -9831,7 +9356,7 @@
             }
           },
           "409": {
-            "description": "`version_conflict` or `transfer_voided`",
+            "description": "`transfer_voided`",
             "content": {
               "application/json": {
                 "schema": {
@@ -10166,22 +9691,6 @@
           }
         }
       },
-      "AccountVersionBody": {
-        "type": "object",
-        "description": "The version an action on an account saw.",
-        "properties": {
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
       "AmendExpenseBody": {
         "allOf": [
           {
@@ -10189,20 +9698,6 @@
           },
           {
             "$ref": "#/components/schemas/DescriptionInput"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "version": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "The version the request saw, unless sent as `If-Match`.",
-                "minimum": 0
-              }
-            }
           }
         ],
         "description": "The new values of an expense. They replace all the old ones."
@@ -10214,20 +9709,6 @@
           },
           {
             "$ref": "#/components/schemas/IncomeDescriptionInput"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "version": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "The version the request saw, unless sent as `If-Match`.",
-                "minimum": 0
-              }
-            }
           }
         ],
         "description": "The new values of an income. They replace all the old ones."
@@ -10236,20 +9717,6 @@
         "allOf": [
           {
             "$ref": "#/components/schemas/ValuesInput"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "version": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "The version the request saw, unless sent as `If-Match`.",
-                "minimum": 0
-              }
-            }
           }
         ],
         "description": "The new values of a refund. They replace all the old ones."
@@ -10261,20 +9728,6 @@
           },
           {
             "$ref": "#/components/schemas/AnnotationInput"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "version": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "The version the request saw, unless sent as `If-Match`.",
-                "minimum": 0
-              }
-            }
           }
         ],
         "description": "The new values of a transfer. They replace all the old ones."
@@ -10433,22 +9886,6 @@
             "minimum": 0
           }
         }
-      },
-      "BankVersionBody": {
-        "type": "object",
-        "description": "The version an action saw.",
-        "properties": {
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
       },
       "CardBankResource": {
         "allOf": [
@@ -10681,22 +10118,6 @@
           }
         }
       },
-      "CardVersionBody": {
-        "type": "object",
-        "description": "The version an action on a card saw.",
-        "properties": {
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
       "ChangeAccountColorBody": {
         "type": "object",
         "description": "The color to tint an account with, `null` for none. The field has to be there.",
@@ -10714,15 +10135,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10744,15 +10156,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10774,15 +10177,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10804,15 +10198,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10834,15 +10219,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10864,15 +10240,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10887,15 +10254,6 @@
           "installmentRefund": {
             "$ref": "#/components/schemas/InstallmentRefundKey",
             "description": "The rule."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10917,15 +10275,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -10947,15 +10296,6 @@
                 "type": "null"
               }
             ]
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -11063,15 +10403,6 @@
           "opening": {
             "$ref": "#/components/schemas/OpeningBalance",
             "description": "The opening it should have had."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -11347,15 +10678,6 @@
           "dueDate": {
             "type": "string",
             "description": "`YYYY-MM-DD`, not before the closing date. Used as sent."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -11367,20 +10689,6 @@
           },
           {
             "$ref": "#/components/schemas/EditTerms"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "version": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "The version the request saw, unless sent as `If-Match`.",
-                "minimum": 0
-              }
-            }
           }
         ],
         "description": "Every editable value of a card."
@@ -12921,20 +12229,6 @@
           },
           {
             "$ref": "#/components/schemas/PaidInput"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "version": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "The version the request saw, unless sent as `If-Match`.",
-                "minimum": 0
-              }
-            }
           }
         ],
         "description": "A payment of a statement."
@@ -13577,22 +12871,6 @@
           }
         }
       },
-      "RefundVersionBody": {
-        "type": "object",
-        "description": "The version an action on a refund saw.",
-        "properties": {
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
       "RegisterBody": {
         "allOf": [
           {
@@ -13830,15 +13108,6 @@
           "name": {
             "type": "string",
             "description": "1 to 100 characters."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -13853,15 +13122,6 @@
           "name": {
             "type": "string",
             "description": "1 to 50 characters, unique ignoring case, accents and extra spaces."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -13876,15 +13136,6 @@
           "name": {
             "type": "string",
             "description": "1 to 50 characters, unique ignoring case, accents and extra spaces."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -13899,15 +13150,6 @@
           "name": {
             "type": "string",
             "description": "1 to 50 characters, unique ignoring case, accents and extra spaces."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -13922,15 +13164,6 @@
           "name": {
             "type": "string",
             "description": "1 to 50 characters, unique ignoring case, accents and extra spaces."
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -14321,22 +13554,6 @@
         ],
         "description": "A transfer."
       },
-      "TransferVersionBody": {
-        "type": "object",
-        "description": "The version an action on a transfer saw.",
-        "properties": {
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
       "UserResource": {
         "type": "object",
         "description": "A user.",
@@ -14398,44 +13615,6 @@
             "description": "Above zero, in the currency of the purchase."
           }
         }
-      },
-      "VersionBody": {
-        "type": "object",
-        "description": "The version an action saw.",
-        "properties": {
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
-      },
-      "VoidPaymentBody": {
-        "type": "object",
-        "description": "Which payment to void.",
-        "required": [
-          "paymentId"
-        ],
-        "properties": {
-          "paymentId": {
-            "type": "string"
-          },
-          "version": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The version the request saw, unless sent as `If-Match`.",
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
       }
     }
   }

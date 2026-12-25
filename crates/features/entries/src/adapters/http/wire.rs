@@ -9,14 +9,6 @@ use utoipa::ToSchema;
 use crate::application::{Filter, PageQuery, PageSize};
 use crate::domain::{ItemState, Name, SearchKey};
 
-/// The version an action saw.
-#[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub(super) struct VersionBody {
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
-}
-
 /// The icon to draw an item with, `null` for none. The field has to be there.
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
@@ -25,8 +17,6 @@ pub(super) struct ChangeIconBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<IconKey>)]
     pub(super) icon: Option<String>,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The color to tint an item with, `null` for none. The field has to be there.
@@ -37,8 +27,6 @@ pub(super) struct ChangeColorBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<ColorKey>)]
     pub(super) color: Option<String>,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// What a list request asked, whatever the kind.
@@ -133,8 +121,6 @@ macro_rules! item_wire {
         pub(super) struct $rename {
             /// 1 to 50 characters, unique ignoring case, accents and extra spaces.
             name: String,
-            /// The version the request saw, unless sent as `If-Match`.
-            version: Option<u64>,
         }
 
         #[doc = $one]
@@ -212,9 +198,9 @@ macro_rules! item_wire {
             }
         }
 
-        impl From<$rename> for Renaming {
-            fn from(body: $rename) -> Self {
-                Self::new(body.name, body.version)
+        impl $rename {
+            fn name(self) -> String {
+                self.name
             }
         }
     };

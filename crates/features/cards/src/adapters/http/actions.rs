@@ -1,4 +1,4 @@
-//! `POST /cards/{id}/{edit,change-icon,archive}`.
+//! `PUT /cards/{id}/{details,icon,color,archived}`.
 
 use std::sync::Arc;
 
@@ -13,7 +13,7 @@ use super::extract::Target;
 use super::refusal::refused;
 use super::resources::{CardResource, answer};
 use super::shown::shown;
-use super::wire::{CardVersionBody, ChangeCardColorBody, ChangeCardIconBody, EditCardBody};
+use super::wire::{ChangeCardColorBody, ChangeCardIconBody, EditCardBody};
 use crate::application::Edit;
 
 fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {
@@ -23,12 +23,12 @@ fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {
 
 /// Replace every editable value of a card.
 #[utoipa::path(
-    post,
-    path = "/cards/{id}/edit",
+    put,
+    path = "/cards/{id}/details",
     operation_id = "edit_card",
     params(
         ("id" = String, Path, description = "The card"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = EditCardBody,
     responses(
@@ -37,7 +37,6 @@ fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -52,7 +51,7 @@ pub(super) async fn edit(
     body: Result<Json<EditCardBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.edit(edit, body.details()?).await;
     let found = found.map_err(|error| refused(&error, seen))?;
@@ -61,12 +60,12 @@ pub(super) async fn edit(
 
 /// Give a card another icon, or none.
 #[utoipa::path(
-    post,
-    path = "/cards/{id}/change-icon",
+    put,
+    path = "/cards/{id}/icon",
     operation_id = "change_card_icon",
     params(
         ("id" = String, Path, description = "The card"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = ChangeCardIconBody,
     responses(
@@ -75,7 +74,6 @@ pub(super) async fn edit(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -90,7 +88,7 @@ pub(super) async fn change_icon(
     body: Result<Json<ChangeCardIconBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.change_icon(edit, icon(body.icon.as_deref())?).await;
     let found = found.map_err(|error| refused(&error, seen))?;
@@ -99,12 +97,12 @@ pub(super) async fn change_icon(
 
 /// Give a card another color, or none.
 #[utoipa::path(
-    post,
-    path = "/cards/{id}/change-color",
+    put,
+    path = "/cards/{id}/color",
     operation_id = "change_card_color",
     params(
         ("id" = String, Path, description = "The card"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = ChangeCardColorBody,
     responses(
@@ -113,7 +111,6 @@ pub(super) async fn change_icon(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -128,7 +125,7 @@ pub(super) async fn change_color(
     body: Result<Json<ChangeCardColorBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service
         .change_color(edit, color(body.color.as_deref())?)
@@ -139,21 +136,19 @@ pub(super) async fn change_color(
 
 /// Close a card to changes, for good.
 #[utoipa::path(
-    post,
-    path = "/cards/{id}/archive",
+    put,
+    path = "/cards/{id}/archived",
     operation_id = "archive_card",
     params(
         ("id" = String, Path, description = "The card"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
-    request_body = CardVersionBody,
     responses(
         (status = 200, description = "The card as it is now", body = CardResource),
         (status = 400, description = "`invalid_request`", body = ErrorBody),
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -165,10 +160,8 @@ pub(super) async fn change_color(
 pub(super) async fn archive(
     State(service): State<Arc<CardService>>,
     target: Target,
-    body: Result<Json<CardVersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.archive(edit).await;
     let found = found.map_err(|error| refused(&error, seen))?;

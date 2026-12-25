@@ -39,8 +39,6 @@ pub(super) struct OpeningBalance {
 pub(super) struct RenameAccountBody {
     /// 1 to 100 characters.
     pub(super) name: String,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The opening balance and date the account should have had.
@@ -49,8 +47,6 @@ pub(super) struct RenameAccountBody {
 pub(super) struct CorrectOpeningBody {
     /// The opening it should have had.
     opening: OpeningBalance,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The icon to draw an account with, `null` for none. The field has to be there.
@@ -61,8 +57,6 @@ pub(super) struct ChangeAccountIconBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<IconKey>)]
     pub(super) icon: Option<String>,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The color to tint an account with, `null` for none. The field has to be there.
@@ -73,16 +67,6 @@ pub(super) struct ChangeAccountColorBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<ColorKey>)]
     pub(super) color: Option<String>,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
-}
-
-/// The version an action on an account saw.
-#[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub(super) struct AccountVersionBody {
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The bank an account is held at.

@@ -85,8 +85,6 @@ pub(super) struct EditCardBody {
     labels: LabelsInput,
     #[serde(flatten)]
     terms: EditTerms,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
     #[serde(flatten)]
     #[schema(ignore)]
     unknown: Unknown,
@@ -104,14 +102,6 @@ pub(super) struct EditTerms {
     due_day: i64,
 }
 
-/// The version an action on a card saw.
-#[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub(super) struct CardVersionBody {
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
-}
-
 /// The icon to draw a card with, `null` for none. The field has to be there.
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
@@ -120,8 +110,6 @@ pub(super) struct ChangeCardIconBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<IconKey>)]
     pub(super) icon: Option<String>,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The color to tint a card with, `null` for none. The field has to be there.
@@ -132,8 +120,6 @@ pub(super) struct ChangeCardColorBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<ColorKey>)]
     pub(super) color: Option<String>,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The installment refund rule a card should have.
@@ -142,8 +128,6 @@ pub(super) struct ChangeCardColorBody {
 pub(super) struct ChangeCardInstallmentRefundBody {
     /// The rule.
     pub(super) installment_refund: InstallmentRefundKey,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 fn day(value: i64, field: &str) -> Result<DayOfMonth, Failure> {

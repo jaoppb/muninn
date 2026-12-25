@@ -7,7 +7,7 @@ import openapiTypescript, {
 } from "openapi-typescript";
 import ts from "typescript";
 
-// openapi-typescript does not read `x-extensible-enum`, which lists the error codes (ADR 0011):
+// openapi-typescript does not read `x-extensible-enum`, which lists the error codes (ADR 0017):
 // without this they would all be typed as `string`.
 function extensibleEnum(schema: SchemaObject): ts.TypeNode | undefined {
   const values: unknown = Reflect.get(schema, "x-extensible-enum");

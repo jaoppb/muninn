@@ -40,20 +40,9 @@ pub(super) struct PayStatementBody {
     paying: PayingInput,
     #[serde(flatten)]
     paid: PaidInput,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
     #[serde(flatten)]
     #[schema(ignore)]
     unknown: Unknown,
-}
-
-/// Which payment to void.
-#[derive(Deserialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct VoidPaymentBody {
-    payment_id: String,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The due date one statement should have.
@@ -62,8 +51,6 @@ pub(super) struct VoidPaymentBody {
 pub(super) struct DueDateBody {
     /// `YYYY-MM-DD`, not before the closing date. Used as sent.
     due_date: String,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 fn unreadable(field: &str) -> Failure {
@@ -85,23 +72,22 @@ fn money(sent: &MoneyAmount, field: &str) -> Result<Money, Failure> {
 }
 
 impl PayStatementBody {
+    /// The id the client chose for the payment.
+    pub(super) fn payment_id(&self) -> Result<PaymentId, Failure> {
+        Ok(PaymentId::from(uuid(&self.paying.payment_id, "id")?))
+    }
+
     /// The payment asked of the statement closing on `closing`.
     pub(super) fn proposal(&self, closing: CalendarDate) -> Result<Proposal, Failure> {
         self.unknown.refuse()?;
         let (paying, paid) = (&self.paying, &self.paid);
-        let payment_id = PaymentId::from(uuid(&paying.payment_id, "id")?);
+        let payment_id = self.payment_id()?;
         let account = PayingAccountId::from(uuid(&paying.account_id, "accountId")?);
         let funding = Funding::new(account, date(&paid.date, "date")?);
         let carry = paid.carry.as_ref().map(|sent| money(sent, "carry"));
         let asked = Asked::new(money(&paid.amount, "amount")?, carry.transpose()?);
         let key = PaymentKey::new(payment_id, closing);
         Ok(Proposal::new(key, funding, asked))
-    }
-}
-
-impl VoidPaymentBody {
-    pub(super) fn payment_id(&self) -> Result<PaymentId, Failure> {
-        Ok(PaymentId::from(uuid(&self.payment_id, "paymentId")?))
     }
 }
 

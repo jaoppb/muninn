@@ -56,7 +56,7 @@ pub(super) fn key<K: ItemKind>(
         .ok_or_else(|| ErrorCode::NotFound.into())
 }
 
-/// The item an action is on, and the headers that may state the version it saw.
+/// The item an action is on, and the headers that state the version it saw.
 pub(super) struct Target<K: ItemKind> {
     request: ItemRequest<K>,
     headers: HeaderMap,
@@ -67,9 +67,9 @@ impl<K: ItemKind> Target<K> {
         self.request
     }
 
-    /// The version the action saw, from the body field or `If-Match`.
-    pub(super) fn seen(&self, body: Option<u64>) -> Result<Precondition, Failure> {
-        Precondition::stated(body, &self.headers)
+    /// The version the action saw, from `If-Match`.
+    pub(super) fn seen(&self) -> Result<Precondition, Failure> {
+        Precondition::required(&self.headers)
     }
 }
 

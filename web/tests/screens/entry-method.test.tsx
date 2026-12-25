@@ -148,7 +148,7 @@ describe("amending the payment method", () => {
   it("asks for one when the entry records none", async () => {
     const { sent } = show({
       "GET /entries": listed([expense("1", { method: null }), income("2")]),
-      "POST /expenses/1/amend": answer({}),
+      "PUT /expenses/1": answer({}),
     });
     await choose("Padaria Central", "Amend");
     await screen.findByRole("dialog", { name: "Amend entry" });
@@ -158,14 +158,14 @@ describe("amending the payment method", () => {
     press("Save");
 
     expect(await inDialog().findByText("Choose a payment method.")).toBeTruthy();
-    expect(sent("POST /expenses/1/amend")).toHaveLength(0);
+    expect(sent("PUT /expenses/1")).toHaveLength(0);
   });
 
   it("keeps a stored due date", async () => {
     const boleto = { type: "boleto", dueDate: "2027-01-05" };
     const { sent } = show({
       "GET /entries": listed([expense("1", { method: boleto }), income("2")]),
-      "POST /expenses/1/amend": answer({}),
+      "PUT /expenses/1": answer({}),
     });
     await choose("Padaria Central", "Amend");
     await screen.findByRole("dialog", { name: "Amend entry" });
@@ -174,7 +174,7 @@ describe("amending the payment method", () => {
     press("Save");
 
     await closed();
-    expect((await sentBody(sent("POST /expenses/1/amend"))).method).toEqual(boleto);
+    expect((await sentBody(sent("PUT /expenses/1"))).method).toEqual(boleto);
   });
 });
 

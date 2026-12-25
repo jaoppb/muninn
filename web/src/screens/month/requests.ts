@@ -1,4 +1,4 @@
-// The call of the month view (ADR 0011).
+// The call of the month view (ADR 0017).
 import type { Api, Outcome, Schemas } from "../../api/client.ts";
 
 type Month = Schemas["MonthResource"];
