@@ -104,6 +104,8 @@ function choicesOf(
   return {
     onAmend: (entry) => dialogs.setOpen({ kind: "amend", entry, name: nameOf(entry) }),
     onVoid: (entry) => dialogs.setOpen({ kind: "void", entry, name: nameOf(entry) }),
+    onRefund: (entry) =>
+      dialogs.setOpen({ kind: "refund", expenseId: entry.id, name: nameOf(entry) }),
   };
 }
 

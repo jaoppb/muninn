@@ -125,6 +125,7 @@ States are drawn where they can happen.
 | Card dialogs | add, bank picker, new bank, edit, field error, archive confirm |
 | Statement | pay, pay part, pay error, change due date |
 | Statement payments | list, carried, row menu, void confirm, void with a carry, void submitting, void refused, voided toast |
+| Refunds | statement with refunds, closed statement, credit statement, purchase and refund row menus, refund dialog (installments, one payment, loading, load failed, submitting, field errors, server error), amend, void (confirm, submitting, server error), recorded toast, refunded purchase amend and void, card default field, Entries row menu |
 | Tags (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast, user menu; new tag, rename and change icon dialogs |
 | Places and Sources (Organize) | default, loading, empty, error, row menu, archived row menu, archived toast, action failed toast; new, rename and change icon dialogs |
 | Month | default, income by tag, previous month, two currencies, loading, empty month, no account yet, error, one card selected, nothing due, no card yet |
@@ -365,6 +366,14 @@ The Entries list and its dialogs under the Transfers tab.
 | amend, server error | `140:23151` | `140:23285` |
 | void confirm | `140:23370` | `140:23434` |
 
+#### Refund from Entries frames (section `198:56019`, page `7:75`)
+
+A card purchase with a refund in the Entries list and its row menu (#186).
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| card purchase row menu | `198:56020` | `198:56182` |
+
 ### Month (page `7:76`)
 
 #### Month frames (section `35:155`)
@@ -436,6 +445,60 @@ The payments of a statement, listed below its purchases, and voiding one (#42). 
 | void submitting | `187:37517` | `187:37926` |
 | void refused, next statement paid | `187:37943` | `187:38356` |
 | voided toast | `187:38377` | `187:38770` |
+
+#### Refunds on a statement frames (section `198:12255`)
+
+The refunds of a statement, listed between its purchases and its payments, and the credit of a statement below zero (#186). A statement with no refund has no list. A statement below zero shows as nothing to pay in Month, which has no frame of its own for it.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| open, with refunds | `198:12256` | `198:12597` |
+| closed | `198:12885` | `198:13222` |
+| below zero, carried credit | `198:13510` | `198:13849` |
+
+#### Refund dialogs frames (section `198:14240`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| refund, installment purchase | `198:14256` | `198:14426` |
+| one payment | `198:14542` | `198:14675` |
+| loading | `198:14768` | `198:14889` |
+| load failed | `198:14973` | `198:15089` |
+| submitting | `198:15166` | `198:15337` |
+| field errors | `198:15469` | `198:15636` |
+| server error | `198:15763` | `198:15920` |
+| amend refund | `198:16041` | `198:16195` |
+| void refund | `198:16312` | `198:16422` |
+| void refund, submitting | `198:16494` | `198:16606` |
+| void refund, server error | `198:16681` | `198:16794` |
+
+#### Refund menus and toast frames (section `198:24869`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| purchase row menu | `198:24870` | `198:25138` |
+| refund row menu | `198:25364` | `198:25659` |
+| refund recorded toast | `198:25913` | `198:25970` |
+
+#### Refunded purchase frames (section `198:26023`)
+
+The amend and void dialogs of a purchase with a refund.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| amend | `198:26114` | `198:26290` |
+| void | `198:26360` | `198:26467` |
+
+#### Card refund default frames (section `198:26517`)
+
+The default for installment refunds in the card dialogs.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| add card | `198:26518` | `198:26696` |
+| edit card | `198:26817` | `198:26996` |
+| edit card, submitting | `198:27118` | `198:27300` |
+| edit card, server error | `198:27425` | `198:27607` |
 
 ### Organize (page `145:8`)
 

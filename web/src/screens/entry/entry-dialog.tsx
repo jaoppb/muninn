@@ -1,16 +1,18 @@
 // The "Add entry" and "Amend entry" frames: one dialog for both kinds, a sheet below 768px.
 import type { ComponentChildren, VNode } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { Button } from "../../components/atoms/button.tsx";
 import { Alert } from "../../components/molecules/alert.tsx";
 import { Dialog, DialogActions } from "../../components/organisms/dialog.tsx";
-import { StatePanel } from "../../components/organisms/state-panel.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { OpenDialog } from "../accounts/open-dialog.tsx";
 import { CreateItemDialog } from "../items/create-item-dialog.tsx";
 import { type Done, useNotify } from "../use-toasts.ts";
-import { type Kind, payers } from "./draft.ts";
+import type { Kind } from "./draft.ts";
 import { EntryFields, KindToggle } from "./entry-fields.tsx";
+import { lacking } from "./lacking.ts";
+import { NoAccount } from "./no-account.tsx";
+import { Held, RefundButton } from "./refunded-parts.tsx";
 import type { Amending } from "./use-amend.ts";
 import { type EntryForm, useEntryForm } from "./use-entry-form.ts";
 
@@ -96,30 +98,6 @@ function useNextEntry(state: EntryForm, count: number): void {
   }, [count, busy, ref]);
 }
 
-// Why there is nothing to fill in: no account, or no two a transfer can join.
-function NoAccount({ pair, onOpen }: { pair: boolean; onOpen: () => void }): VNode {
-  const { t } = useI18n();
-  const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Reached from the kind toggle, the focus stays on it.
-    const { activeElement } = document;
-    if (!(activeElement instanceof HTMLInputElement && activeElement.type === "radio")) {
-      panel.current?.querySelector("button")?.focus();
-    }
-  }, []);
-  return (
-    <div ref={panel}>
-      <StatePanel
-        kind="empty"
-        plain={true}
-        title={t(pair ? "entry.no_pair_title" : "entry.no_account_title")}
-        body={t(pair ? "entry.no_pair_body" : "entry.no_account_body")}
-        action={{ label: t("account.open"), onSelect: onOpen }}
-      />
-    </div>
-  );
-}
-
 interface Props {
   readonly onClose: () => void;
   // Balances may have moved.
@@ -156,28 +134,26 @@ function useForm({ onClose, onChanged, amend, start }: Props): EntryForm {
   return state;
 }
 
-// The accounts a new entry of the shown kind lacks.
-function lacking({ lists, draft, amending }: EntryForm): "account" | "pair" | undefined {
-  const { status, accounts } = lists.lists;
-  if (amending !== undefined || status !== "ready") {
-    return;
-  }
-  if (accounts.length === 0) {
-    return "account";
-  }
-  return payers(draft.draft.kind, accounts).length === 0 ? "pair" : undefined;
+interface FormProps {
+  state: EntryForm;
+  onClose: () => void;
+  amend: Amending | undefined;
 }
 
-function Form({ state, onClose }: { state: EntryForm; onClose: () => void }): VNode {
-  const { form, amending } = state;
+function Form({ state, onClose, amend }: FormProps): VNode {
+  const { form } = state;
   return (
     <form ref={form.ref} noValidate={true} class="flex flex-col gap-3" onSubmit={form.onSubmit}>
       <Trouble state={state} />
+      {amend === undefined ? null : <Held entry={amend.entry} />}
       <EntryFields state={state} />
-      {amending === undefined ? (
+      {amend === undefined ? (
         <Actions state={state} onClose={onClose} />
       ) : (
-        <AmendActions state={state} onClose={onClose} />
+        <>
+          <RefundButton amend={amend} />
+          <AmendActions state={state} onClose={onClose} />
+        </>
       )}
     </form>
   );
@@ -213,7 +189,7 @@ function EntryBody(props: BodyProps): VNode {
         <div class="flex flex-col gap-3">
           {amend === undefined && lack !== "account" ? <KindToggle state={state} /> : null}
           {lack === undefined ? (
-            <Form state={state} onClose={onClose} />
+            <Form state={state} onClose={onClose} amend={amend} />
           ) : (
             <NoAccount
               pair={lack === "pair"}

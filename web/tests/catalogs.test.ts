@@ -98,15 +98,18 @@ describe("the icon check", () => {
 });
 
 // "Estorno" only ever means a card refund in Portuguese.
+const aboutRefunds = /^(?:error|refunds)\./u;
+
 describe("voiding in Portuguese", () => {
   it("is always anular", () => {
     const said = Object.entries(catalogs["pt-BR"])
-      // The server's refusals about refunds rightly say "estorno".
-      .filter(([key]) => key.includes("void") && !key.startsWith("error."))
+      // Refunds themselves, and the server's refusals about them, rightly say "estorno".
+      .filter(([key]) => key.includes("void") && !aboutRefunds.test(key))
       .map(([key, message]) => `${key}: ${JSON.stringify(message)}`);
 
     expect(said.length).toBeGreaterThan(0);
     expect(said.filter((one) => refundWord.test(one))).toEqual([]);
     expect(catalogs["pt-BR"]["entry.voided"]).toBe("Anulado");
+    expect(catalogs["pt-BR"]["refunds.void_title"]).toBe("Anular estorno");
   });
 });

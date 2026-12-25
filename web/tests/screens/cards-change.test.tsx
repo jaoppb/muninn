@@ -158,3 +158,41 @@ describe("changing a card", () => {
     expect(await within(dialog()).findByText(said)).toBeTruthy();
   });
 });
+
+describe("a card's rule for refunds in installments", () => {
+  it("starts at one credit and is registered with the card", async () => {
+    const added = card("c9", "Roxinho");
+    const { sent } = await openAdd({ "POST /cards": answer(added, status.created) });
+    await pickBank();
+    fill();
+    const credit = within(dialog()).getByRole<HTMLInputElement>("radio", { name: "One credit" });
+    expect(credit.checked).toBe(true);
+    fireEvent.click(within(dialog()).getByRole("radio", { name: "Lower every installment" }));
+
+    press("Add card");
+
+    await closed();
+    expect(await body(sent("POST /cards"))).toMatchObject({ installmentRefund: "spread" });
+  });
+
+  it("is changed on its own, at the version the edit answered", async () => {
+    const edited = card("c1", "Nubank da Ana", {
+      version: 2,
+      icon: "brand-nubank",
+    });
+    const { sent } = visit({
+      "PUT /cards/c1/details": answer(edited),
+      "PUT /cards/c1/installment-refund": answer(card("c1", "Nubank da Ana", { version: 3 })),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await screen.findByRole("dialog", { name: "Edit card" });
+    fireEvent.click(within(dialog()).getByRole("radio", { name: "Drop the next installments" }));
+
+    press("Save");
+
+    await closed();
+    const changes = sent("PUT /cards/c1/installment-refund");
+    expect(changes[0]?.headers.get("If-Match")).toBe('"2"');
+    expect(await body(changes)).toEqual({ installmentRefund: "cancel_next" });
+  });
+});

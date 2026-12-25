@@ -8,6 +8,7 @@ import { Dialog, DialogActions } from "../../components/organisms/dialog.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { formatMoney } from "../../i18n/money.ts";
 import { failureMessage } from "../messages.ts";
+import { refundedOf } from "../refunds/refunded.ts";
 import { useForm } from "../use-form.ts";
 import { type Item, outdated, readEntry, voidEntry } from "./requests.ts";
 
@@ -62,6 +63,7 @@ function VoidDialog(props: Props): VNode {
   const { entry, name, onClose } = props;
   const { locale, t } = useI18n();
   const { alert, form } = useVoid(props);
+  const refunded = refundedOf(entry);
   const question = (): string => {
     if (entry.type === "transfer") {
       return t("transfers.void_body", { amount: formatMoney(entry.value, locale) });
@@ -79,12 +81,24 @@ function VoidDialog(props: Props): VNode {
     >
       {alert === undefined ? null : <Alert kind="error" message={alert} />}
       <form ref={form.ref} class="flex flex-col gap-4" onSubmit={form.onSubmit}>
-        <p class="text-body text-text-secondary">{question()}</p>
+        {refunded === undefined ? (
+          <p class="text-body text-text-secondary">{question()}</p>
+        ) : (
+          <Alert
+            kind="info"
+            message={t("refunds.holds", { amount: formatMoney(refunded, locale) })}
+          />
+        )}
         <DialogActions>
           <Button variant="secondary" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit" variant="danger" loading={form.busy}>
+          <Button
+            type="submit"
+            variant="danger"
+            loading={form.busy}
+            disabled={refunded !== undefined}
+          >
             {t(form.busy ? "entries.voiding" : "entries.void")}
           </Button>
         </DialogActions>

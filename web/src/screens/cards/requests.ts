@@ -44,6 +44,19 @@ function changeCardColor(
   );
 }
 
+function changeCardRule(
+  api: Api,
+  card: Card,
+  installmentRefund: Card["installmentRefund"],
+): Promise<Outcome<Card>> {
+  return api.send((http) =>
+    http.PUT("/cards/{id}/installment-refund", {
+      params: seenParams(card),
+      body: { installmentRefund },
+    }),
+  );
+}
+
 function archiveCard(api: Api, card: Card): Promise<Outcome<Card>> {
   return api.send((http) => http.PUT("/cards/{id}/archived", { params: seenParams(card) }));
 }
@@ -55,6 +68,7 @@ export {
   type CardTerms,
   changeCardColor,
   changeCardIcon,
+  changeCardRule,
   editCard,
   listCards,
   listEveryBank,

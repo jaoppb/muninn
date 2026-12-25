@@ -8,6 +8,7 @@ import { TransferRow } from "../../components/organisms/transfer-row.tsx";
 import type { Entry as Row } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { shownColor, shownIcon } from "../accounts/requests.ts";
+import { refundable, refundedOf } from "../refunds/refunded.ts";
 import { accountIdOf, type Choices, type Entry, type Item, type Transfer } from "./requests.ts";
 import type { More } from "./use-entries.ts";
 import type { Names } from "./use-names.ts";
@@ -39,6 +40,7 @@ function rowOf(entry: Entry, names: Names, onCard: string): Row {
     tags: entry.tagIds.flatMap((id) => itemIn(names.tags, id) ?? []).map(chipOf),
     amount: entry.value,
     voided: entry.voidedAt !== null,
+    refunded: refundedOf(entry),
   };
 }
 
@@ -76,7 +78,8 @@ function actionsOf(entry: Item, choices: Choices, t: ReturnType<typeof useI18n>[
   }
   const amend = { label: t("entries.amend"), onSelect: () => choices.onAmend(entry) };
   const cancel = { label: t("entries.void"), onSelect: () => choices.onVoid(entry) };
-  return [amend, cancel];
+  const refund = { label: t("refunds.action"), onSelect: () => choices.onRefund(entry) };
+  return refundable(entry) ? [amend, refund, cancel] : [amend, cancel];
 }
 
 function Rows({ items, transfers, names, choices }: Props): VNode {

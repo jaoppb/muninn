@@ -12,6 +12,7 @@ import { useI18n } from "../../i18n/context.ts";
 import { minorDigits } from "../../i18n/currency.ts";
 import { BankField } from "../accounts/bank-field.tsx";
 import { currencies } from "../accounts/currencies.ts";
+import { RuleField } from "../refunds/rule-field.tsx";
 import type { CardForm } from "./card-form.ts";
 import { dayOf } from "./card-values.ts";
 
@@ -175,6 +176,12 @@ function TermFields({ state }: { state: CardForm }): VNode {
         }}
       />
       <p class="text-label text-text-secondary">{t("cards.privacy")}</p>
+      <RuleField
+        label={t("refunds.card_rule")}
+        value={values.rule}
+        onChange={(rule): void => change("rule", rule)}
+        disabled={form.busy}
+      />
     </>
   );
 }

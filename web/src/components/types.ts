@@ -57,6 +57,8 @@ interface Entry {
   // Positive: the kind carries the sign.
   amount: Money;
   voided?: boolean;
+  // Of a card purchase with a refund.
+  refunded?: Money | undefined;
 }
 
 interface Transfer {

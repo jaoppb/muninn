@@ -15,6 +15,8 @@ interface Amending {
   readonly onOutdated: () => void;
   // Voided meanwhile: nothing is left to amend.
   readonly onVoided: () => void;
+  // A card purchase with something left is refunded instead.
+  readonly onRefund: () => void;
 }
 
 interface State {

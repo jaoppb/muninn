@@ -17,6 +17,7 @@ interface Page {
 interface Choices {
   readonly onAmend: (entry: Item) => void;
   readonly onVoid: (entry: Item) => void;
+  readonly onRefund: (entry: Item) => void;
 }
 
 const pageSize = 50;

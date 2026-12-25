@@ -122,6 +122,10 @@ const onCard = (closing: string) =>
       cardId: "c1",
       installments: { count: 3, cancelledAfter: null },
       statement: { closingDate: closing, month: closing.slice(0, 7) },
+      refunds: {
+        refunded: { minorUnits: 0, currency: "BRL" },
+        refundable: { minorUnits: 18_240, currency: "BRL" },
+      },
     },
   });
 
