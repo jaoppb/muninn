@@ -1,5 +1,6 @@
 //! An entry as read back.
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::StreamVersion;
 use muninn_core::ids::UserId;
 use muninn_core::ownership::Owned;
@@ -39,6 +40,7 @@ pub struct EntryProfile<K: EntryKind> {
     key: EntryKey,
     entry: Entry<K>,
     version: StreamVersion,
+    voided_at: Option<Instant>,
 }
 
 impl<K: EntryKind> EntryProfile<K> {
@@ -49,7 +51,21 @@ impl<K: EntryKind> EntryProfile<K> {
             key,
             entry,
             version,
+            voided_at: None,
         }
+    }
+
+    /// The same entry, voided since `voided_at`.
+    #[must_use]
+    pub const fn since(mut self, voided_at: Option<Instant>) -> Self {
+        self.voided_at = voided_at;
+        self
+    }
+
+    /// When it was voided, `None` while it counts.
+    #[must_use]
+    pub const fn voided_at(&self) -> Option<Instant> {
+        self.voided_at
     }
 
     /// Which entry, of whom.

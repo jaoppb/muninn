@@ -179,7 +179,7 @@ describe("the pages and rows of the entries", () => {
   });
 
   it("offers no action on a voided entry", async () => {
-    show({ "GET /entries": listed([income("2", { voided: true })]) }, "/entries?state=all");
+    show({ "GET /entries": listed([income("2", { voidedAt: "2026-12-20T12:00:00.000Z" })]) }, "/entries?state=all");
 
     await screen.findByText("Voided");
 

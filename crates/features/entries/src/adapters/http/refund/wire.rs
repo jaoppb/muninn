@@ -1,16 +1,16 @@
 //! The JSON of requests and responses about refunds.
 
-use std::borrow::Borrow;
-
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
-use muninn_shared::http::{ErrorCode, Failure, InstallmentRefundKey, MoneyAmount, MoneyInput};
-use serde::{Deserialize, Serialize, Serializer};
+use muninn_shared::http::{
+    ErrorCode, Failure, InstallmentRefundKey, MoneyAmount, MoneyInput, Timestamp,
+};
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use super::super::wire::item_id;
 use crate::application::{CardStatement, RefundDraft, RefundProfile, RefundValues};
-use crate::domain::{Amount, EntryState, Note, RefundId};
+use crate::domain::{Amount, Note, RefundId};
 
 /// The values of a refund, as sent.
 #[derive(Deserialize, ToSchema)]
@@ -117,10 +117,6 @@ pub(super) struct RefundFields {
     note: Option<String>,
 }
 
-fn voided<S: Serializer>(state: impl Borrow<EntryState>, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.serialize_bool(*state.borrow() == EntryState::Voided)
-}
-
 /// Where it stands.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -130,10 +126,9 @@ pub(super) struct RefundStanding {
     statement_closing_date: String,
     /// `YYYY-MM`, the month that statement is called by.
     statement_month: String,
-    /// A voided refund counts nowhere.
-    #[serde(rename = "voided", serialize_with = "voided")]
-    #[schema(value_type = bool)]
-    state: EntryState,
+    /// When it was voided, `null` while it counts. A voided refund counts nowhere.
+    #[schema(required = true)]
+    voided_at: Option<Timestamp>,
     version: u64,
 }
 
@@ -172,7 +167,7 @@ impl RefundResource {
             standing: RefundStanding {
                 statement_closing_date: statement.closing().to_string(),
                 statement_month: statement.month().to_string(),
-                state: found.refund().state(),
+                voided_at: found.voided_at().map(Timestamp::from),
                 version: found.version().get().get(),
             },
         }

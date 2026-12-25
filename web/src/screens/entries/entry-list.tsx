@@ -35,7 +35,7 @@ function rowOf(entry: Entry, names: Names, onCard: string): Row {
     onCard: accountId === undefined,
     tags: entry.tagIds.flatMap((id) => itemIn(names.tags, id) ?? []),
     amount: entry.value,
-    voided: entry.voided,
+    voided: entry.voidedAt !== null,
   };
 }
 
@@ -52,7 +52,7 @@ function transferRowOf(transfer: Transfer, names: Names) {
     to: side(transfer.destinationAccountId),
     tags: transfer.tagIds.flatMap((id) => names.tags.find((tag) => tag.id === id) ?? []),
     amount: transfer.value,
-    voided: transfer.voided,
+    voided: transfer.voidedAt !== null,
   };
 }
 
@@ -66,7 +66,7 @@ interface Props {
 
 // A voided entry accepts no further change.
 function actionsOf(entry: Item, choices: Choices, t: ReturnType<typeof useI18n>["t"]) {
-  if (entry.voided) {
+  if (entry.voidedAt !== null) {
     return [];
   }
   const amend = { label: t("entries.amend"), onSelect: () => choices.onAmend(entry) };

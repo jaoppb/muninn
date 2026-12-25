@@ -8,7 +8,7 @@ use muninn_core::event_store::{
 };
 use muninn_shared::store::events::MemoryEventStream;
 
-use crate::application::{PortError, RefundChange, RefundStream, WriteError};
+use crate::application::{PortError, RefundChange, RefundStream, VoidTimes, WriteError};
 use crate::domain::{EntryKey, RefundEvent, RefundId, Refunds};
 
 type Purchases = Arc<Mutex<HashMap<RefundId, EntryKey>>>;
@@ -18,6 +18,7 @@ type Purchases = Arc<Mutex<HashMap<RefundId, EntryKey>>>;
 pub(super) struct MemoryRefunds {
     events: MemoryEventStream<Refunds>,
     purchases: Purchases,
+    voided: Arc<Mutex<VoidTimes>>,
 }
 
 fn failed(error: impl Into<muninn_core::event_store::Cause>) -> PortError {
@@ -38,6 +39,10 @@ impl MemoryRefunds {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn voided(&self) -> MutexGuard<'_, VoidTimes> {
+        self.voided.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     pub(super) fn purchase_of(&self, refund_id: RefundId) -> Option<EntryKey> {
         self.purchases().get(&refund_id).copied()
     }
@@ -50,7 +55,8 @@ impl MemoryRefunds {
         };
         let version = loaded.version();
         let folded = Refunds::fold(&loaded.into_events()).map_err(failed)?;
-        Ok(RefundStream::new(folded.unwrap_or_default(), Some(version)))
+        let found = RefundStream::new(folded.unwrap_or_default(), Some(version));
+        Ok(found.voided_at(self.voided().clone()))
     }
 
     pub(super) async fn record(&self, change: RefundChange) -> Result<(), WriteError> {
@@ -60,6 +66,7 @@ impl MemoryRefunds {
         let stream = StreamRef::new(purchase.owner(), purchase.entry_id());
         let appended = self.events.append(stream, write).await;
         appended.map_err(refused)?;
+        self.voided().observe(change.event(), change.context());
         let registered = registered(change.event()).map(|refund| (refund, purchase));
         self.purchases().extend(registered);
         Ok(())

@@ -116,7 +116,7 @@ fn resource(minor_units: i64, date: &str, version: u64) -> Value {
         "paidFrom": {"type": "account", "accountId": ACCOUNT}, "statementClosingDate": null, "statementMonth": null, "refunded": null, "refundable": null,
         "placeId": PLACE, "tagIds": [TAG], "note": "pão",
         "method": {"type": "boleto", "dueDate": "2026-02-10"},
-        "voided": false, "version": version})
+        "voidedAt": null, "version": version})
 }
 
 #[test]
@@ -151,7 +151,9 @@ fn voiding_restores_the_balance_and_keeps_the_expense() {
     her.post("/expenses", expense(2_500, "2026-02-02")).unwrap();
     let void = format!("PUT /expenses/{EXPENSE}/voided");
     let voided = her.change((&void, 1), Value::Null).unwrap();
-    let kept = with(resource(2_500, "2026-02-02", 2), "voided", json!(true));
+    let at = voided.body["voidedAt"].clone();
+    assert!(at.is_string(), "{}", voided.body);
+    let kept = with(resource(2_500, "2026-02-02", 2), "voidedAt", at);
     assert_eq!(voided.body, kept);
     assert_eq!(balance_and_read(&her).unwrap(), [json!(10_000), kept]);
 }

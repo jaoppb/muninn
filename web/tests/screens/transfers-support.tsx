@@ -15,7 +15,7 @@ const transfer = (id: string, more: Record<string, unknown> = {}) => ({
   date: "2026-12-22",
   note: null,
   tagIds: [],
-  voided: false,
+  voidedAt: null,
   version: 1,
   ...more,
 });

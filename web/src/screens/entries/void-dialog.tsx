@@ -51,7 +51,7 @@ function useVoid({ entry, onVoided, onOutdated }: Props) {
     if (latest.ok) {
       seen.current = latest.data;
     }
-    const voided = latest.ok && latest.data.voided;
+    const voided = latest.ok && latest.data.voidedAt !== null;
     setAlert(t(voided ? refusals[entry.kind].voided : refusals[entry.kind].changed));
     return false;
   });

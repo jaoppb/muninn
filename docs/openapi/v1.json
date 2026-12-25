@@ -10643,7 +10643,7 @@
               "note",
               "tagIds",
               "method",
-              "voided",
+              "voidedAt",
               "version",
               "refunded",
               "refundable",
@@ -10736,9 +10736,16 @@
                 "format": "int64",
                 "minimum": 0
               },
-              "voided": {
-                "type": "boolean",
-                "description": "A voided entry keeps its values and counts nowhere."
+              "voidedAt": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Timestamp",
+                    "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           },
@@ -10754,7 +10761,7 @@
               "note",
               "tagIds",
               "method",
-              "voided",
+              "voidedAt",
               "version",
               "kind"
             ],
@@ -10809,9 +10816,16 @@
                 "format": "int64",
                 "minimum": 0
               },
-              "voided": {
-                "type": "boolean",
-                "description": "A voided entry keeps its values and counts nowhere."
+              "voidedAt": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Timestamp",
+                    "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           }
@@ -10937,7 +10951,7 @@
           "note",
           "tagIds",
           "method",
-          "voided",
+          "voidedAt",
           "version",
           "refunded",
           "refundable"
@@ -11023,9 +11037,16 @@
             "format": "int64",
             "minimum": 0
           },
-          "voided": {
-            "type": "boolean",
-            "description": "A voided entry keeps its values and counts nowhere."
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -11146,7 +11167,7 @@
           "note",
           "tagIds",
           "method",
-          "voided",
+          "voidedAt",
           "version"
         ],
         "properties": {
@@ -11194,9 +11215,16 @@
             "format": "int64",
             "minimum": 0
           },
-          "voided": {
-            "type": "boolean",
-            "description": "A voided entry keeps its values and counts nowhere."
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -12772,7 +12800,7 @@
           "note",
           "statementClosingDate",
           "statementMonth",
-          "voided",
+          "voidedAt",
           "version"
         ],
         "properties": {
@@ -12814,9 +12842,16 @@
             "format": "int64",
             "minimum": 0
           },
-          "voided": {
-            "type": "boolean",
-            "description": "A voided refund counts nowhere."
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided refund counts nowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -13646,7 +13681,7 @@
           "date",
           "note",
           "tagIds",
-          "voided",
+          "voidedAt",
           "version",
           "id"
         ],
@@ -13684,9 +13719,16 @@
             "format": "int64",
             "minimum": 0
           },
-          "voided": {
-            "type": "boolean",
-            "description": "A voided entry keeps its values and counts nowhere."
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

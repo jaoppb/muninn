@@ -22,7 +22,7 @@ const expense = (id: string, more: Record<string, unknown> = {}) => ({
   note: null,
   tagIds: ["t"],
   method: { type: "pix" },
-  voided: false,
+  voidedAt: null,
   version: 1,
   ...more,
 });
@@ -37,7 +37,7 @@ const income = (id: string, more: Record<string, unknown> = {}) => ({
   note: "December",
   tagIds: [],
   method: null,
-  voided: false,
+  voidedAt: null,
   version: 2,
   ...more,
 });

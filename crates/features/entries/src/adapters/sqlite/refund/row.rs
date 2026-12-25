@@ -3,19 +3,20 @@
 use std::collections::HashMap;
 
 use muninn_core::Uuid;
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{Cause, StreamVersion};
 use muninn_core::ids::UserId;
 use muninn_core::money::{InstallmentRefund, Money};
 use rusqlite::{Connection, Row, params};
 
-use crate::application::{CardQuery, Purchases, RefundStream};
+use crate::application::{CardQuery, Purchases, RefundStream, VoidTimes};
 use crate::domain::{
     Amount, CardId, EntryId, EntryKey, Note, Refund, RefundDetails, RefundEvent, RefundId,
     RefundTerms, Refunds, Registration,
 };
 
 const SELECT: &str = "SELECT refund_id, card_id, minor_units, currency, date, posted_on, rule,
-    note, voided, version, expense_id FROM entries_refunds";
+    note, voided_at, version, expense_id FROM entries_refunds";
 
 /// A column that does not hold what the adapter wrote.
 fn invalid(column: usize, error: impl Into<Cause>) -> rusqlite::Error {
@@ -47,6 +48,7 @@ fn details(row: &Row<'_>) -> rusqlite::Result<RefundDetails> {
 struct Stored {
     expense: EntryId,
     events: Vec<RefundEvent>,
+    voided: Option<(RefundId, Instant)>,
     version: StreamVersion,
 }
 
@@ -55,14 +57,14 @@ fn stored(row: &Row<'_>) -> rusqlite::Result<Stored> {
     let card = CardId::from(parsed::<Uuid>(row, 1)?);
     let registration = Registration::new(refund, card, details(row)?);
     let mut events = vec![RefundEvent::Registered(registration)];
-    if row.get::<_, bool>(8)? {
-        events.push(RefundEvent::Voided(refund));
-    }
+    let since = row.get::<_, Option<i64>>(8)?.map(Instant::from_unix_millis);
+    events.extend(since.map(|_| RefundEvent::Voided(refund)));
     let version = u64::try_from(row.get::<_, i64>(9)?).map_err(|error| invalid(9, error))?;
     let version = version.try_into().map_err(|error| invalid(9, error))?;
     Ok(Stored {
         expense: EntryId::from(parsed::<Uuid>(row, 10)?),
         events,
+        voided: since.map(|since| (refund, since)),
         version: StreamVersion::new(version),
     })
 }
@@ -94,8 +96,12 @@ pub(in crate::adapters::sqlite) fn of_purchase(
     ];
     let found = selected(connection, "expense_id", &row)?;
     let version = found.first().map(|stored| stored.version);
+    let mut voided = VoidTimes::default();
+    for (refund, since) in found.iter().filter_map(|stored| stored.voided) {
+        voided.record(refund, since);
+    }
     let events: Vec<_> = found.into_iter().flat_map(|stored| stored.events).collect();
-    Ok(RefundStream::new(folded(&events)?, version))
+    Ok(RefundStream::new(folded(&events)?, version).voided_at(voided))
 }
 
 /// The refunds that count on the purchases of a card, by purchase.

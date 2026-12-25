@@ -1,10 +1,12 @@
 //! The in-memory fake of [`EntryRepository`] and [`AccountFlows`], folding in-memory events.
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::fmt;
 use std::future::{Future, ready};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{
     Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
     NonEmpty, StreamRef, StreamWrite,
@@ -19,8 +21,8 @@ use crate::application::{
     PortError, RefundChange, RefundRepository, RefundStream, WriteError,
 };
 use crate::domain::{
-    Entry, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind, IncomeKind,
-    RefundId,
+    Entry, EntryEvent, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind,
+    IncomeKind, RefundId,
 };
 
 /// Entries of one kind in memory. Clones share them.
@@ -29,6 +31,7 @@ pub struct MemoryEntries<K: EntryKind> {
     events: MemoryEventStream<Entry<K>>,
     registered: Arc<Mutex<Vec<EntryKey>>>,
     refunds: MemoryRefunds,
+    voided: Arc<Mutex<HashMap<EntryId, Instant>>>,
 }
 
 /// Expenses in memory.
@@ -42,6 +45,7 @@ impl<K: EntryKind> Default for MemoryEntries<K> {
             events: MemoryEventStream::default(),
             registered: Arc::default(),
             refunds: MemoryRefunds::default(),
+            voided: Arc::default(),
         }
     }
 }
@@ -84,14 +88,18 @@ impl<K: EntryKind> MemoryEntries<K> {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn voided(&self) -> MutexGuard<'_, HashMap<EntryId, Instant>> {
+        self.voided.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     async fn folded(&self, key: EntryKey) -> Result<Option<EntryProfile<K>>, PortError> {
         let stream = StreamRef::new(key.owner(), key.entry_id());
-        match self.events.load(stream).await {
-            Err(LoadError::NotFound) => Ok(None),
-            other => other
-                .map_err(failed)
-                .and_then(|stream| profile(key, stream)),
-        }
+        let found = match self.events.load(stream).await {
+            Err(LoadError::NotFound) => return Ok(None),
+            other => other.map_err(failed)?,
+        };
+        let since = self.voided().get(&key.entry_id()).copied();
+        Ok(profile(key, found)?.map(|found| found.since(since)))
     }
 }
 
@@ -152,6 +160,9 @@ impl<K: EntryKind> EntryRepository for MemoryEntries<K> {
         let stream = StreamRef::new(key.owner(), key.entry_id());
         let appended = self.events.append(stream, write).await;
         appended.map_err(|error| refused(change.expected(), error))?;
+        let voided = matches!(change.event(), EntryEvent::Voided);
+        let since = voided.then(|| (key.entry_id(), change.context().occurred_at()));
+        self.voided().extend(since);
         let new = change.expected() == ExpectedVersion::NoStream;
         new.then(|| self.registered().push(key));
         Ok(())

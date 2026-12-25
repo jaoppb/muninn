@@ -191,7 +191,7 @@ fn a_voided_transfer_moves_nothing_and_takes_no_change() {
     let her = session(&server, HER).unwrap();
     let path = format!("/transfers/{MOVE}/voided");
     let voided = her.put((&path, 1), Value::Null).unwrap();
-    assert_eq!(voided.body.get("voided"), Some(&json!(true)));
+    assert!(voided.body["voidedAt"].is_string(), "{}", voided.body);
     assert_eq!(her.balance(FIRST).unwrap(), 10_000);
     let again = her.put((&path, 2), Value::Null).unwrap();
     let refused = (again.status, code(&again));

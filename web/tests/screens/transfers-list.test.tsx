@@ -133,7 +133,7 @@ describe("voiding a transfer", () => {
   it("says when it was already voided elsewhere", async () => {
     show({
       "PUT /transfers/1/voided": refusal(status.conflict, "transfer_voided"),
-      "GET /transfers/1": answer(transfer("1", { voided: true })),
+      "GET /transfers/1": answer(transfer("1", { voidedAt: "2026-12-20T12:00:00.000Z" })),
     });
     await choose(row, "Void");
 

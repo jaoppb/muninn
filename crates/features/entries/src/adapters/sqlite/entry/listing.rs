@@ -27,7 +27,7 @@ const WHERE: &str = "WHERE owner_id = ?1
         WHERE tagged.kind = entries.kind AND tagged.entry_id = entries.entry_id
         AND tagged.tag_id IN (SELECT value FROM json_each(?5))))
     AND (?6 IS NULL OR kind = ?6)
-    AND (?7 IS NULL OR voided = ?7)
+    AND (?7 IS NULL OR (voided_at IS NOT NULL) = ?7)
     AND (?8 IS NULL OR instr(note_key, ?8) > 0 OR instr(CASE kind
         WHEN 'expense' THEN (SELECT name_key FROM entries_places
             WHERE place_id = counterparty_id)

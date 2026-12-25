@@ -1,9 +1,11 @@
 //! The in-memory fake of [`Transfers`]: queries fold the in-memory events.
 
 use std::cmp::Reverse;
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{
     Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
     NonEmpty, StreamRef, StreamWrite,
@@ -16,13 +18,16 @@ use crate::application::{
     Criteria, MovementWindow, Movements, PortError, TransferChange, TransferPosition,
     TransferQuery, Transfers, WriteError,
 };
-use crate::domain::{SearchKey, Transfer, TransferId, TransferKey, TransferProfile, TransferState};
+use crate::domain::{
+    SearchKey, Transfer, TransferEvent, TransferId, TransferKey, TransferProfile, TransferState,
+};
 
 /// Transfers in memory. Clones share them.
 #[derive(Clone, Default)]
 pub struct MemoryTransfers {
     events: MemoryEventStream<Transfer>,
     registered: Arc<Mutex<Vec<TransferKey>>>,
+    voided: Arc<Mutex<HashMap<TransferId, Instant>>>,
 }
 
 impl fmt::Debug for MemoryTransfers {
@@ -86,14 +91,18 @@ impl MemoryTransfers {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn voided(&self) -> MutexGuard<'_, HashMap<TransferId, Instant>> {
+        self.voided.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     async fn folded(&self, key: TransferKey) -> Result<Option<TransferProfile>, PortError> {
         let stream = StreamRef::new(key.owner(), key.transfer_id());
-        match self.events.load(stream).await {
-            Err(LoadError::NotFound) => Ok(None),
-            other => other
-                .map_err(failed)
-                .and_then(|stream| profile(key, stream)),
-        }
+        let found = match self.events.load(stream).await {
+            Err(LoadError::NotFound) => return Ok(None),
+            other => other.map_err(failed)?,
+        };
+        let since = self.voided().get(&key.transfer_id()).copied();
+        Ok(profile(key, found)?.map(|found| found.since(since)))
     }
 
     async fn owned(&self, owner: UserId) -> Result<Vec<TransferProfile>, PortError> {
@@ -154,6 +163,9 @@ impl Transfers for MemoryTransfers {
         let stream = StreamRef::new(key.owner(), key.transfer_id());
         let appended = self.events.append(stream, write).await;
         appended.map_err(|error| refused(&change, error))?;
+        let voided = matches!(change.event(), TransferEvent::Voided);
+        let since = voided.then(|| (key.transfer_id(), change.context().occurred_at()));
+        self.voided().extend(since);
         new.then(|| self.registered().push(key));
         Ok(())
     }

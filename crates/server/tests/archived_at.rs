@@ -2,8 +2,6 @@
 //! once unarchived, and the same after a rebuild from the events alone.
 
 use std::error::Error;
-use std::path::Path;
-use std::process::Command;
 use std::sync::Arc;
 
 use muninn_core::calendar::Instant;
@@ -15,7 +13,7 @@ use serde_json::{Value, json};
 pub mod support;
 
 use support::http::{Answer, Sent, send, send_if_match};
-use support::server::{HER, PASSWORD, Server, server_in, server_timed};
+use support::server::{HER, PASSWORD, Server, rebuild, server_in, server_timed};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -162,18 +160,6 @@ fn month_dates(month: &Value) -> Vec<Value> {
     let dated = paths.map(|path| format!("/currencies/0/{path}/archivedAt"));
     let found = dated.map(|path| month.pointer(&path).cloned());
     found.map(|date| date.unwrap_or_else(absent)).to_vec()
-}
-
-fn rebuild(directory: &Path) -> Outcome<()> {
-    let done = Command::new(env!("CARGO_BIN_EXE_muninn"))
-        .args(["read-models", "rebuild", "--all"])
-        .env_clear()
-        .env("MUNINN_DATABASE_PATH", directory.join("muninn.db"))
-        .env("MUNINN_MASTER_KEY_FILE", directory.join("master.key"))
-        .env("MUNINN_PUBLIC_URL", "http://localhost")
-        .output()?;
-    let success = done.status.success();
-    Ok(success.then_some(()).ok_or_else(|| format!("{done:?}"))?)
 }
 
 /// What the records and the month answer after a rebuild, on the database of `server`.

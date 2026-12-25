@@ -172,7 +172,7 @@ fn a_void_after_a_closing_keeps_the_billed_installments() {
     let void = format!("PUT /expenses/{EXPENSE}/voided");
     let left = her.change((&void, 1), Value::Null).unwrap();
     assert_eq!(left.status, StatusCode::OK, "{:?}", left.body);
-    assert_eq!(left.body["voided"], false);
+    assert_eq!(left.body["voidedAt"], Value::Null);
     assert_eq!(left.body["value"]["minorUnits"], 34);
     assert_eq!(left.body["paidFrom"]["cancelledAfter"], 1);
     assert_eq!(her.available().unwrap(), json!(4_966));

@@ -1,5 +1,6 @@
 //! `accounts.transfers`: one row per transfer and one per tag on it.
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::Cause;
 use muninn_shared::store::events::{
     EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
@@ -42,8 +43,8 @@ fn tag(
 }
 
 const PUT: &str = "INSERT INTO accounts_transfers (transfer_id, owner_id, source_account_id,
-         destination_account_id, minor_units, currency, date, note, note_key, voided, version)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10)
+         destination_account_id, minor_units, currency, date, note, note_key, version)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
      ON CONFLICT (transfer_id) DO UPDATE SET source_account_id = ?3,
          destination_account_id = ?4, minor_units = ?5, currency = ?6, date = ?7, note = ?8,
          note_key = ?9, version = ?10";
@@ -75,10 +76,20 @@ fn put(
     tag(transaction, &transfer_id, details)
 }
 
-fn void(transaction: &Transaction<'_>, stream: &StreamPosition) -> Result<(), Cause> {
-    let row = params![version(stream)?, stream.stream_id().to_string()];
-    let query = "UPDATE accounts_transfers SET voided = 1, version = ?1 WHERE transfer_id = ?2";
-    transaction.execute(query, row)?;
+const VOID: &str =
+    "UPDATE accounts_transfers SET voided_at = ?1, version = ?2 WHERE transfer_id = ?3";
+
+fn void(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    happened: Instant,
+) -> Result<(), Cause> {
+    let row = params![
+        happened.unix_millis(),
+        version(stream)?,
+        stream.stream_id().to_string(),
+    ];
+    transaction.execute(VOID, row)?;
     Ok(())
 }
 
@@ -86,7 +97,10 @@ fn applied(transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cau
     let stream = event.envelope().stream();
     let details = match decoded(event)? {
         TransferEvent::Registered(details) | TransferEvent::Amended(details) => details,
-        TransferEvent::Voided => return void(transaction, stream),
+        TransferEvent::Voided => {
+            let happened = event.envelope().context().occurred_at();
+            return void(transaction, stream, happened);
+        }
     };
     put(transaction, stream, &details)
 }
@@ -97,7 +111,7 @@ impl ReadModel for TransfersReadModel {
     }
 
     fn revision(&self) -> u32 {
-        1
+        2
     }
 
     fn event_types(&self) -> &'static [&'static str] {

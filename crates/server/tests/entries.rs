@@ -115,7 +115,7 @@ fn the_list_answers_each_kind_with_its_own_fields() {
     assert_eq!(body["items"][1]["kind"], "expense");
     assert_eq!(body["items"][1]["placeId"], PLACE);
     assert_eq!(body["items"][1]["value"]["minorUnits"], 100);
-    assert_eq!(body["items"][1]["voided"], false);
+    assert_eq!(body["items"][1]["voidedAt"], Value::Null);
 }
 
 #[test]

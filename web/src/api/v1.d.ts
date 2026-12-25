@@ -1468,8 +1468,7 @@ export interface components {
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
-            /** @description A voided entry keeps its values and counts nowhere. */
-            voided: boolean;
+            voidedAt: components["schemas"]["Timestamp"] | null;
         } | {
             accountId: string;
             /** @description `YYYY-MM-DD`. */
@@ -1484,8 +1483,7 @@ export interface components {
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
-            /** @description A voided entry keeps its values and counts nowhere. */
-            voided: boolean;
+            voidedAt: components["schemas"]["Timestamp"] | null;
         };
         /** @description The body of every failed request. */
         ErrorBody: {
@@ -1517,8 +1515,7 @@ export interface components {
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
-            /** @description A voided entry keeps its values and counts nowhere. */
-            voided: boolean;
+            voidedAt: components["schemas"]["Timestamp"] | null;
         };
         /** @description The answer of a passing health check. */
         Health: {
@@ -1542,8 +1539,7 @@ export interface components {
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
-            /** @description A voided entry keeps its values and counts nowhere. */
-            voided: boolean;
+            voidedAt: components["schemas"]["Timestamp"] | null;
         };
         /**
          * @description What a refund does to the installments that are not on closed statements.
@@ -2018,8 +2014,7 @@ export interface components {
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
-            /** @description A voided refund counts nowhere. */
-            voided: boolean;
+            voidedAt: components["schemas"]["Timestamp"] | null;
         };
         /** @description A new user. The JSON is flat; unknown fields are refused. */
         RegisterBody: {
@@ -2293,8 +2288,7 @@ export interface components {
             value: components["schemas"]["MoneyAmount"];
             /** Format: int64 */
             version: number;
-            /** @description A voided entry keeps its values and counts nowhere. */
-            voided: boolean;
+            voidedAt: components["schemas"]["Timestamp"] | null;
         };
         /** @description A user. */
         UserResource: {

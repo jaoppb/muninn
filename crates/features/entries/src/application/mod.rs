@@ -29,7 +29,7 @@ pub use page::{Filter, Page, PageQuery, PageSize};
 pub use ports::{ItemChange, ItemRepository, Tags};
 pub use refund::{
     Amendment, RefundBook, RefundChange, RefundDraft, RefundKey, RefundProfile, RefundRefusal,
-    RefundRepository, RefundRequest, RefundStream, RefundValues,
+    RefundRepository, RefundRequest, RefundStream, RefundValues, VoidTimes,
 };
 
 /// Why a tag use case refused.

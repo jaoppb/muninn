@@ -1,6 +1,7 @@
 //! A row of the read model back into the domain.
 
 use muninn_core::Uuid;
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{Cause, StreamVersion};
 use muninn_core::ids::UserId;
 use muninn_core::money::{InstallmentCount, InstallmentPlan, Money};
@@ -15,7 +16,7 @@ use crate::domain::{
 
 /// What [`profile`] reads, to follow with a `WHERE`.
 pub(super) const SELECT: &str = "SELECT entry_id, owner_id, account_id, counterparty_id,
-    minor_units, currency, date, note, voided, version,
+    minor_units, currency, date, note, voided_at, version,
     (SELECT group_concat(tag_id) FROM entries_entry_tags AS tags
         WHERE tags.kind = entries.kind AND tags.entry_id = entries.entry_id),
     kind, method, method_due_date, card_id, installments, installments_kept, installments_total
@@ -96,7 +97,7 @@ fn details<K: EntryKind>(row: &Row<'_>) -> rusqlite::Result<EntryDetails<K>> {
 
 fn entry<K: EntryKind>(row: &Row<'_>) -> rusqlite::Result<Entry<K>> {
     let entry = Entry::new(details(row)?);
-    if !row.get::<_, bool>(8)? {
+    if row.get::<_, Option<i64>>(8)?.is_none() {
         return Ok(entry);
     }
     let voided = entry.after(&EntryEvent::Voided);
@@ -108,9 +109,7 @@ pub(super) fn profile<K: EntryKind>(row: &Row<'_>) -> rusqlite::Result<EntryProf
     let key = EntryKey::new(UserId::from(uuid(row, 1)?), EntryId::from(uuid(row, 0)?));
     let version = u64::try_from(row.get::<_, i64>(9)?).map_err(|error| invalid(9, error))?;
     let version = version.try_into().map_err(|error| invalid(9, error))?;
-    Ok(EntryProfile::new(
-        key,
-        entry(row)?,
-        StreamVersion::new(version),
-    ))
+    let since = row.get::<_, Option<i64>>(8)?.map(Instant::from_unix_millis);
+    let found = EntryProfile::new(key, entry(row)?, StreamVersion::new(version));
+    Ok(found.since(since))
 }

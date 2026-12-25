@@ -1,5 +1,6 @@
 //! A transfer as read back.
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::StreamVersion;
 use muninn_core::ids::UserId;
 use muninn_core::ownership::Owned;
@@ -39,6 +40,7 @@ pub struct TransferProfile {
     key: TransferKey,
     transfer: Transfer,
     version: StreamVersion,
+    voided_at: Option<Instant>,
 }
 
 impl TransferProfile {
@@ -49,7 +51,21 @@ impl TransferProfile {
             key,
             transfer,
             version,
+            voided_at: None,
         }
+    }
+
+    /// The same transfer, voided since `voided_at`.
+    #[must_use]
+    pub const fn since(mut self, voided_at: Option<Instant>) -> Self {
+        self.voided_at = voided_at;
+        self
+    }
+
+    /// When it was voided, `None` while it counts.
+    #[must_use]
+    pub const fn voided_at(&self) -> Option<Instant> {
+        self.voided_at
     }
 
     /// Which transfer, of whom.

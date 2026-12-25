@@ -55,7 +55,7 @@ function useAmend(
       await state.refuse(failure);
       return;
     }
-    if (latest.data.voided) {
+    if (latest.data.voidedAt !== null) {
       amend?.onVoided();
       return;
     }

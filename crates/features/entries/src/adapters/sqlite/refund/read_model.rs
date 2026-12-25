@@ -1,5 +1,6 @@
 //! `entries.refunds`: one row per refund, from the events of each purchase's refunds.
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::Cause;
 use muninn_shared::store::events::{
     EventCodec as _, RecordedEvent, StoredEvent, StoredPayload, StreamPosition,
@@ -70,10 +71,15 @@ fn restate(
     Ok(())
 }
 
-fn void(transaction: &Transaction<'_>, refund: RefundId) -> Result<(), Cause> {
-    let query = "UPDATE entries_refunds SET voided = 1 WHERE refund_id = ?1";
-    transaction.execute(query, [refund.to_string()])?;
+fn void(transaction: &Transaction<'_>, refund: RefundId, happened: Instant) -> Result<(), Cause> {
+    let row = params![happened.unix_millis(), refund.to_string()];
+    let query = "UPDATE entries_refunds SET voided_at = ?1 WHERE refund_id = ?2";
+    transaction.execute(query, row)?;
     Ok(())
+}
+
+const fn happened(event: &StoredEvent) -> Instant {
+    event.envelope().context().occurred_at()
 }
 
 /// Every refund of the purchase is shown at the version of the stream.
@@ -93,7 +99,7 @@ impl ReadModel for RefundsReadModel {
     }
 
     fn revision(&self) -> u32 {
-        1
+        2
     }
 
     fn event_types(&self) -> &'static [&'static str] {
@@ -105,7 +111,7 @@ impl ReadModel for RefundsReadModel {
         match decoded(event)? {
             RefundEvent::Registered(registration) => insert(transaction, stream, &registration)?,
             RefundEvent::Amended(refund, details) => restate(transaction, refund, &details)?,
-            RefundEvent::Voided(refund) => void(transaction, refund)?,
+            RefundEvent::Voided(refund) => void(transaction, refund, happened(event))?,
         }
         versioned(transaction, stream)
     }

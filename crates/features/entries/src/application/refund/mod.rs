@@ -8,5 +8,5 @@ mod values;
 
 pub use book::RefundBook;
 pub use error::RefundRefusal;
-pub use ports::{RefundChange, RefundKey, RefundRepository, RefundStream};
+pub use ports::{RefundChange, RefundKey, RefundRepository, RefundStream, VoidTimes};
 pub use values::{Amendment, RefundDraft, RefundProfile, RefundRequest, RefundValues};

@@ -1,7 +1,9 @@
 //! What the refund use cases, and the purchases they refund, need from the outside.
 
+use std::collections::HashMap;
 use std::future::Future;
 
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
 use muninn_core::ids::UserId;
 
@@ -35,18 +37,63 @@ impl RefundKey {
     }
 }
 
+/// When each voided refund of a purchase was voided.
+#[derive(Debug, Clone, Default)]
+pub struct VoidTimes(HashMap<RefundId, Instant>);
+
+impl VoidTimes {
+    /// Records that `refund` was voided at `happened`.
+    pub fn record(&mut self, refund: RefundId, happened: Instant) {
+        self.0.insert(refund, happened);
+    }
+
+    /// Records the time of `event` when it voids a refund.
+    pub fn observe(&mut self, event: &RefundEvent, context: EventContext) {
+        let voided = match event {
+            RefundEvent::Voided(refund) => Some((*refund, context.occurred_at())),
+            RefundEvent::Registered(_) | RefundEvent::Amended(..) => None,
+        };
+        self.0.extend(voided);
+    }
+
+    /// When `refund` was voided, `None` while it counts.
+    #[must_use]
+    pub fn time_of(&self, refund: RefundId) -> Option<Instant> {
+        self.0.get(&refund).copied()
+    }
+}
+
 /// The refunds of a purchase and the version of their stream, none before anything happened.
 #[derive(Debug, Clone, Default)]
 pub struct RefundStream {
     refunds: Refunds,
     version: Option<StreamVersion>,
+    voided: VoidTimes,
 }
 
 impl RefundStream {
     /// `refunds` at `version`.
     #[must_use]
-    pub const fn new(refunds: Refunds, version: Option<StreamVersion>) -> Self {
-        Self { refunds, version }
+    pub fn new(refunds: Refunds, version: Option<StreamVersion>) -> Self {
+        let voided = VoidTimes(HashMap::new());
+        Self {
+            refunds,
+            version,
+            voided,
+        }
+    }
+
+    /// The same stream, with when its voided refunds were voided.
+    #[must_use]
+    pub fn voided_at(mut self, voided: VoidTimes) -> Self {
+        self.voided = voided;
+        self
+    }
+
+    /// When each voided refund was voided.
+    #[must_use]
+    pub const fn voided(&self) -> &VoidTimes {
+        &self.voided
     }
 
     /// The refunds.
