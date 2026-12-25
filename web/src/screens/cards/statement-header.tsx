@@ -8,6 +8,7 @@ import { addDays, formatDayMonth, today } from "../../i18n/date.ts";
 import { formatMoney } from "../../i18n/money.ts";
 import type { Card } from "./requests.ts";
 import { monthName } from "./statement-names.ts";
+import { Paid } from "./statement-paid.tsx";
 import type { Statement, Summary } from "./statement-requests.ts";
 
 const percent = 100;
@@ -102,9 +103,8 @@ function Total({ statement }: { statement: Statement }): VNode {
 }
 
 function Totals({ statement, onChangeDue }: { statement: Statement; onChangeDue: () => void }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const { status, amounts } = statement;
-  const { total, paid } = amounts;
   return (
     <div class="flex min-w-0 flex-col items-start gap-1">
       <span class={`rounded-full px-2 py-0.5 text-label ${pills.get(status) ?? ""}`}>
@@ -112,17 +112,10 @@ function Totals({ statement, onChangeDue }: { statement: Statement; onChangeDue:
       </span>
       <Total statement={statement} />
       <Dates statement={statement} onChangeDue={onChangeDue} />
-      {total.minorUnits < 0 ? (
+      {amounts.total.minorUnits < 0 ? (
         <p class="text-body text-text-secondary">{t("statement.credit_note")}</p>
       ) : null}
-      {status !== "open" && paid.minorUnits > 0 ? (
-        <p class="text-body text-text-secondary">
-          {t("statement.paid_of", {
-            paid: formatMoney(paid, locale),
-            total: formatMoney(total, locale),
-          })}
-        </p>
-      ) : null}
+      <Paid statement={statement} />
     </div>
   );
 }
@@ -149,21 +142,29 @@ function Limit({ card }: { card: Card }): VNode {
   );
 }
 
+interface Payable {
+  // Before the statement closes.
+  readonly early: boolean;
+  readonly onPay: () => void;
+}
+
 // Paying sits by the month on a wide page and under the limit on a narrow one.
 function Header(props: {
   switcher: ComponentChildren;
   totals: ComponentChildren;
   card: Card;
-  onPay: (() => void) | undefined;
+  payable: Payable | undefined;
 }): VNode {
   const { t } = useI18n();
-  const { switcher, totals, card, onPay } = props;
+  const { switcher, totals, card, payable } = props;
   return (
     <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <div>{switcher}</div>
-      {onPay === undefined ? null : (
+      {payable === undefined ? null : (
         <div class="order-last flex flex-col md:order-none md:items-end md:justify-self-end">
-          <Button onClick={onPay}>{t("statement.pay")}</Button>
+          <Button variant={payable.early ? "secondary" : "primary"} onClick={payable.onPay}>
+            {t(payable.early ? "statement.pay_early" : "statement.pay")}
+          </Button>
         </div>
       )}
       <div class="md:col-start-1">{totals}</div>

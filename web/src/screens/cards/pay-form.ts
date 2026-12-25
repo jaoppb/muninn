@@ -46,6 +46,8 @@ const blamed: ReadonlyMap<string, FieldName> = new Map([
 
 function useValues({ seen, accounts }: Settings) {
   const { statement } = seen;
+  // Before it closes, nothing is carried.
+  const early = statement.status === "open";
   const [values, setValues] = useState<Values>(() => {
     const suggested = accounts.find((account) => account.id === statement.suggestedAccountId);
     return {
@@ -59,8 +61,8 @@ function useValues({ seen, accounts }: Settings) {
   const change = (next: Partial<Values>): void => setValues((before) => ({ ...before, ...next }));
   const { amount } = values;
   // Only a part payment leaves something to carry.
-  const part = amount !== undefined && amount < statement.amounts.outstanding.minorUnits;
-  return { values, change, part };
+  const part = !early && amount !== undefined && amount < statement.amounts.outstanding.minorUnits;
+  return { values, change, part, early };
 }
 
 function usePayForm(settings: Settings) {
@@ -93,7 +95,10 @@ function usePayForm(settings: Settings) {
       setAlert(failureMessage(failure, t));
       await settings.onStale();
     } else {
-      setErrors({ [field]: failureMessage(failure, t) });
+      const outside = fields.early && field === "date";
+      setErrors({
+        [field]: outside ? t("payment.early_date_outside") : failureMessage(failure, t),
+      });
     }
   };
   const form = useForm(async () => {
