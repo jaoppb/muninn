@@ -71,7 +71,8 @@ impl Signed<'_> {
         self.send("POST /banks".to_owned(), body)
     }
 
-    fn change_bank(&self, line: String, version: u64, body: Value) -> Outcome<Answer> {
+    fn change_bank(&self, asked: (String, u64), body: Value) -> Outcome<Answer> {
+        let (line, version) = asked;
         let sent = Sent {
             line: line.leak(),
             body,
@@ -146,7 +147,7 @@ fn an_account_is_opened_only_at_an_active_bank_of_the_person() {
         assert_eq!(answer.body.pointer("/params/field"), Some(&json!("bankId")));
     }
     let archive = format!("PUT /banks/{BANK}/archived");
-    ana.change_bank(archive, 1, Value::Null).unwrap();
+    ana.change_bank((archive, 1), Value::Null).unwrap();
     let answer = ana.open(ACCOUNT, BANK).unwrap();
     refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "archived_bank");
     assert_eq!(bia.get("/accounts").unwrap()["items"], json!([]));
@@ -172,9 +173,10 @@ fn an_account_answers_its_bank_as_it_is_now() {
     let opened = ana.open(ACCOUNT, BANK).unwrap();
     assert_eq!(opened.status, StatusCode::CREATED, "{}", opened.body);
     let rename = format!("PUT /banks/{BANK}/name");
-    ana.change_bank(rename, 1, json!({"name": "Nova"})).unwrap();
+    ana.change_bank((rename, 1), json!({"name": "Nova"}))
+        .unwrap();
     let archive = format!("PUT /banks/{BANK}/archived");
-    ana.change_bank(archive, 2, Value::Null).unwrap();
+    ana.change_bank((archive, 2), Value::Null).unwrap();
     let found = ana.get(&format!("/accounts/{ACCOUNT}")).unwrap();
     let bank = json!({"id": BANK, "name": "Nova", "icon": null, "color": null, "archivedAt": WHEN});
     assert_eq!(found["bank"], bank);
@@ -192,7 +194,8 @@ fn an_old_account_keeps_its_institution_as_its_bank() {
     assert_eq!(first["bank"]["name"], "Cooperativa");
     let bank = first["bank"]["id"].as_str().unwrap();
     let rename = format!("PUT /banks/{bank}/name");
-    ana.change_bank(rename, 1, json!({"name": "Nova"})).unwrap();
+    ana.change_bank((rename, 1), json!({"name": "Nova"}))
+        .unwrap();
     let again = ana.get(&format!("/accounts/{own}")).unwrap();
     assert_eq!(again["bank"]["name"], "Nova");
     assert_eq!(again["bank"]["id"], bank);

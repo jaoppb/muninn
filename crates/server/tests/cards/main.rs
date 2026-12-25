@@ -55,7 +55,8 @@ impl Signed<'_> {
     }
 
     /// Sends `line`, seen at `version`.
-    fn seen(&self, line: String, version: u64, body: Value) -> Outcome<Answer> {
+    fn seen(&self, asked: (String, u64), body: Value) -> Outcome<Answer> {
+        let (line, version) = asked;
         let sent = Sent {
             line: line.leak(),
             body,

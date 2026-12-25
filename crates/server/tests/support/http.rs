@@ -77,6 +77,17 @@ pub fn send_if_match(
     sent: Sent,
     seen: Option<u64>,
 ) -> Result<Answer, Box<dyn Error>> {
+    let request = request(sent, seen)?;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    runtime.block_on(async {
+        let response = app.clone().oneshot(request).await?;
+        Answer::read(response).await
+    })
+}
+
+fn request(sent: Sent, seen: Option<u64>) -> Result<Request<Body>, Box<dyn Error>> {
     let (method, path) = sent.line.split_once(' ').ok_or("no method")?;
     let mut request = Request::builder()
         .method(method)
@@ -97,12 +108,5 @@ pub fn send_if_match(
         Value::String(raw) => Body::from(raw),
         other => Body::from(other.to_string()),
     };
-    let request = request.body(body)?;
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?;
-    runtime.block_on(async {
-        let response = app.clone().oneshot(request).await?;
-        Answer::read(response).await
-    })
+    Ok(request.body(body)?)
 }
