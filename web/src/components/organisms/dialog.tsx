@@ -2,6 +2,7 @@ import type { ComponentChildren, VNode } from "preact";
 import { useEffect, useId, useRef } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
 import { IconButton } from "../atoms/icon-button.tsx";
+import { sheet } from "../shared/classes.ts";
 
 function DialogHeader(props: { id: string; title: string; onClose: () => void }): VNode {
   const { t } = useI18n();
@@ -31,9 +32,6 @@ interface Props {
   broad?: boolean;
 }
 
-// A sheet on the bottom edge: as tall as its content, never closer than 48px to the top.
-const sheet =
-  "mx-0 mt-auto mb-0 h-fit max-h-[calc(100dvh-3rem)] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-lg";
 const wide = "md:m-auto md:max-h-[90dvh] md:rounded-lg md:border md:p-6";
 
 // A modal from 768px up and a bottom sheet below. It is open while it is rendered.

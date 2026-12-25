@@ -1,8 +1,11 @@
 // The popup of a picker whose search failed: why, and one option to ask again.
 import type { VNode } from "preact";
+import { useRef } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
 import { popup } from "./classes.ts";
+import { listPlacement } from "./place.ts";
 import type { Combobox, Search } from "./use-combobox.ts";
+import { usePopover } from "./use-popover.ts";
 
 interface Props {
   combobox: Combobox;
@@ -13,11 +16,13 @@ interface Props {
 function SearchFailed({ combobox, search, label }: Props): VNode | null {
   const { t } = useI18n();
   const { open, failed, listId } = combobox;
+  const box = useRef<HTMLDivElement>(null);
+  usePopover(box, { ...listPlacement, open: open && failed, onHidden: combobox.close });
   if (!(open && failed)) {
     return null;
   }
   return (
-    <div class={`${popup} top-full right-0 left-0 mt-1 border-border-default`}>
+    <div ref={box} popover="manual" class={`${popup} w-(--popup-width) border-border-default`}>
       <p role="alert" class="p-2 text-body text-danger-solid">
         {search.failure}
       </p>

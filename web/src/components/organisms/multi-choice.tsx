@@ -6,6 +6,7 @@ import { FieldShell } from "../molecules/field-shell.tsx";
 import { control, popup } from "../shared/classes.ts";
 import { useDisclosure } from "../shared/use-dismiss.ts";
 import type { Option } from "../types.ts";
+import { Popup } from "./popup.tsx";
 
 interface Props {
   label: string;
@@ -24,7 +25,7 @@ function Choices({ label, options, selected, onChange }: Omit<Props, "summary">)
   return (
     <fieldset
       ref={group}
-      class={`${popup} top-full right-0 left-0 m-0 mt-1 flex max-h-60 flex-col overflow-y-auto border-border-control px-2`}
+      class="m-0 flex flex-col border-0 px-1 py-0 max-md:p-0 max-md:[&_label]:min-h-11"
     >
       <legend class="sr-only">{label}</legend>
       {options.map((option) => (
@@ -44,6 +45,12 @@ function Choices({ label, options, selected, onChange }: Omit<Props, "summary">)
     </fieldset>
   );
 }
+
+const box = {
+  class: `${popup} w-(--popup-width) border-border-control`,
+  align: "start",
+  fit: "shrink",
+} as const;
 
 // Reads like a select, and opens a list of checkboxes: any of those checked.
 function MultiChoice({ summary, ...props }: Props): VNode {
@@ -67,7 +74,11 @@ function MultiChoice({ summary, ...props }: Props): VNode {
             <span class="truncate">{shown}</span>
             <Icon name="chevron-down" />
           </button>
-          {menu.open ? <Choices {...props} /> : null}
+          {menu.open ? (
+            <Popup title={label} onClose={menu.close} box={box}>
+              <Choices {...props} />
+            </Popup>
+          ) : null}
         </div>
       )}
     </FieldShell>

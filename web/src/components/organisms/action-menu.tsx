@@ -4,7 +4,9 @@ import { useI18n } from "../../i18n/context.ts";
 import { IconButton } from "../atoms/icon-button.tsx";
 import { popup } from "../shared/classes.ts";
 import { useDisclosure } from "../shared/use-dismiss.ts";
+import { useNarrow } from "../shared/use-narrow.ts";
 import type { Action } from "../types.ts";
+import { Popup } from "./popup.tsx";
 
 type Step = (index: number, count: number) => number;
 
@@ -20,6 +22,7 @@ function itemsOf(menu: HTMLElement): HTMLElement[] {
 }
 
 function Menu({ actions, onDone }: { actions: readonly Action[]; onDone: () => void }): VNode {
+  const narrow = useNarrow();
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (menu.current !== null) {
@@ -31,10 +34,11 @@ function Menu({ actions, onDone }: { actions: readonly Action[]; onDone: () => v
       ref={menu}
       role="menu"
       tabIndex={-1}
-      class={`${popup} top-full right-0 flex w-45 flex-col border-border-control`}
+      class="flex flex-col"
       onKeyDown={(event): void => {
         const step = steps.get(event.key);
-        if (event.key === "Tab") {
+        // A sheet keeps the focus: Tab goes on to its close button.
+        if (event.key === "Tab" && !narrow) {
           onDone();
         }
         if (step !== undefined) {
@@ -51,7 +55,7 @@ function Menu({ actions, onDone }: { actions: readonly Action[]; onDone: () => v
           type="button"
           role="menuitem"
           tabIndex={-1}
-          class="cursor-pointer rounded-sm p-2 text-left text-body text-text-primary outline-none hover:bg-bg-subtle focus-visible:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-accent-graphic focus-visible:outline-solid"
+          class="min-h-9 cursor-pointer rounded-sm p-2 max-md:min-h-11 text-left text-body text-text-primary outline-none hover:bg-bg-subtle focus-visible:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-accent-graphic focus-visible:outline-solid"
           onClick={(): void => {
             onDone();
             action.onSelect();
@@ -63,6 +67,12 @@ function Menu({ actions, onDone }: { actions: readonly Action[]; onDone: () => v
     </div>
   );
 }
+
+const box = {
+  class: `${popup} w-45 border-border-control`,
+  align: "end",
+  fit: "move",
+} as const;
 
 // The actions of a row or card, behind its more button. `name` says whose they are.
 function ActionMenu({ name, actions }: { name: string; actions: readonly Action[] }): VNode {
@@ -78,7 +88,11 @@ function ActionMenu({ name, actions }: { name: string; actions: readonly Action[
         aria-expanded={menu.open}
         onClick={menu.toggle}
       />
-      {menu.open ? <Menu actions={actions} onDone={menu.close} /> : null}
+      {menu.open ? (
+        <Popup title={name} onClose={menu.close} box={box}>
+          <Menu actions={actions} onDone={menu.close} />
+        </Popup>
+      ) : null}
     </div>
   );
 }

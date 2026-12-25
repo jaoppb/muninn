@@ -1,7 +1,10 @@
 import type { VNode } from "preact";
+import { useRef } from "preact/hooks";
 import { Icon } from "../atoms/icon.tsx";
 import { popup } from "./classes.ts";
+import { listPlacement } from "./place.ts";
 import type { Choice, Combobox, Named } from "./use-combobox.ts";
+import { usePopover } from "./use-popover.ts";
 
 interface Props {
   combobox: Combobox;
@@ -16,18 +19,28 @@ function keyOf(choice: Choice): string {
 
 function OptionList({ combobox, label, createLabel, leading }: Props): VNode | null {
   const { choices, active, listId, open } = combobox;
+  const list = useRef<HTMLDivElement>(null);
+  usePopover(list, {
+    ...listPlacement,
+    open: open && !combobox.failed,
+    onHidden: combobox.close,
+  });
   // The failed search draws its own popup, under the same id.
   if (open && combobox.failed) {
     return null;
   }
   return (
     <div
+      ref={list}
+      popover="manual"
       id={listId}
       role="listbox"
       aria-label={label}
       tabIndex={-1}
       hidden={!open}
-      class={`${popup} top-full right-0 left-0 mt-1 max-h-60 overflow-y-auto border-border-default`}
+      class={`${popup} w-(--popup-width) border-border-default`}
+      // Keeps the focus in the input while the list is scrolled.
+      onMouseDown={(event): void => event.preventDefault()}
     >
       {open
         ? choices.map((choice, index) => (

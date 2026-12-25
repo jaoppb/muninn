@@ -17,7 +17,8 @@ function useDisclosure(): Disclosure {
   const opener = useRef<HTMLElement | null>(null);
   const close = useCallback((): void => {
     setOpen(false);
-    opener.current?.focus();
+    // A button scrolled out of sight stays there.
+    opener.current?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
     const element = root.current;
