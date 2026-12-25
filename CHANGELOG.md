@@ -9,6 +9,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 ### Fixed
 
 - In the web app, the sidebar's Add button stands apart from the navigation below it (#214, #218)
+- An income can be saved without knowing how it was paid: `method` is optional on `POST` and `PUT /incomes`, and the web app starts every new income on "Not informed". Incomes can also be paid by **Payroll** ("Folha de pagamento", `method.type` `payroll`), which expenses refuse. **Upgrading needs `muninn read-models rebuild --all`**, and v0.2.0-rc.1 cannot read the data afterwards: back up first, since going back means restoring that backup (#213, #220)
 
 ## [0.2.0-rc.1] - 2026-12-25
 
