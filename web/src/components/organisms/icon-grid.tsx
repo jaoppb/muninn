@@ -3,7 +3,7 @@ import type { VNode } from "preact";
 import { useState } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
 import { IconOption } from "../molecules/icon-option.tsx";
-import { stepFrom } from "../shared/grid-keys.ts";
+import { columnsOf, stepFrom } from "../shared/grid-keys.ts";
 import type { IconKey, ItemKind } from "../shared/icon-catalogue.ts";
 import type { Section } from "../shared/icon-sections.ts";
 
@@ -25,7 +25,8 @@ function useTabStop({ sections, value }: Props) {
     const list = event.currentTarget as HTMLElement;
     const from = (event.target as HTMLElement).dataset.option ?? "";
     const groups = sections.map(({ keys }) => keys.map(idOf));
-    const next = stepFrom(groups, from, event.key);
+    const columns = columnsOf(list.querySelector("[data-grid]"));
+    const next = stepFrom({ groups, columns }, from, event.key);
     if (next !== undefined) {
       event.preventDefault();
       setMoved(next);
@@ -48,8 +49,14 @@ function Group({ section, grid }: { section: Section; grid: Props & { stop: stri
           {label}
         </span>
       )}
+      {/* As many 40px columns as fit, the leftover shared into the gaps between them. */}
       <div
-        class={label === undefined ? "flex" : "grid grid-cols-[repeat(7,minmax(0,2.5rem))] gap-2"}
+        data-grid={label === undefined ? undefined : "true"}
+        class={
+          label === undefined
+            ? "flex"
+            : "grid grid-cols-[repeat(auto-fill,2.5rem)] justify-between gap-x-1 gap-y-2"
+        }
       >
         {section.keys.map((key) => (
           <IconOption

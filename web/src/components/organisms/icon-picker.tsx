@@ -9,6 +9,10 @@ import { sections } from "../shared/icon-sections.ts";
 import { ColorSwatches } from "./color-swatches.tsx";
 import { IconGrid } from "./icon-grid.tsx";
 
+// 6px, so it clears the check badge in the popover's 12px margin. Firefox takes only `thin`.
+const scrollbar =
+  "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-control supports-[-moz-appearance:none]:[scrollbar-width:thin]";
+
 interface Props {
   kind: ItemKind;
   value: IconKey | null;
@@ -24,7 +28,7 @@ function IconPicker({ kind, value, suggested, onPick, color, onColor }: Props): 
   const words = (key: IconKey): string => `${t(`icon.${key}`)} ${t(`icon.${key}.words`)}`;
   const shown = sections({ kind, suggested, query, words });
   return (
-    <div class="flex min-h-0 flex-1 flex-col gap-3">
+    <div class="@container flex min-h-0 flex-1 flex-col gap-3">
       <div class={`${frame} shrink-0`}>
         <input
           type="text"
@@ -44,12 +48,15 @@ function IconPicker({ kind, value, suggested, onPick, color, onColor }: Props): 
         />
       </div>
       <ColorSwatches value={color} onPick={onColor} />
-      {/* The inset keeps the check badge and the focus ring of the outer options unclipped. */}
-      <div class="-m-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">
-        <IconGrid kind={kind} sections={shown} value={value} onPick={onPick} />
-        <p role="status" class="text-body text-text-secondary">
-          {shown.length === 1 && query !== "" ? t("icon.none") : ""}
-        </p>
+      {/* The inset keeps the check badge and the focus ring of the outer options unclipped. The
+          list reaches into the right margin, where a scrollbar sits without narrowing the icons. */}
+      <div class={`-my-2 -mr-3 -ml-2 min-h-0 flex-1 overflow-y-auto py-2 pl-2 ${scrollbar}`}>
+        <div class="flex w-[100cqw] flex-col gap-3">
+          <IconGrid kind={kind} sections={shown} value={value} onPick={onPick} />
+          <p role="status" class="text-body text-text-secondary">
+            {shown.length === 1 && query !== "" ? t("icon.none") : ""}
+          </p>
+        </div>
       </div>
     </div>
   );

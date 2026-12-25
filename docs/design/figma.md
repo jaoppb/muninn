@@ -104,6 +104,8 @@ For #214, every variant of `Sidebar` gained `add-space` below Add (`209:13434` t
 
 For income methods (#213), `Payment icon` and `Payment option` gained Payroll (`212:37221`, `212:37225`; Lucide `briefcase-business`, `Glyph/briefcase-business` `212:37220`), and `Strings` gained `payment/payroll` and `payment/not_informed`. The method of the Add income and amend income frames reads "Not informed" until the person chooses one. Its open list draws that option as a `Payment option` with its icon hidden.
 
+For #230 only the horizontal gap of the grids in `Icon picker` (`131:1656`) changed, so the icons reach both edges: 9px in the popover variants and 10px in the sheet variants. In `Change icon dialog` (`131:2252`) the dialog (`131:1674`) holds 9 columns, and the grids of its sheet (`131:1963`, picker `131:1974`) use 10.33px to hold 7. The rows stay 8px apart.
+
 ## States per screen
 
 States are drawn where they can happen.
