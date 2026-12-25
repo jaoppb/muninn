@@ -39,7 +39,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Changed
 
-- **Breaking:** every change of the HTTP API has its own address instead of a verb path, and there are no aliases (ADR 0017). A change names the version it saw in `If-Match` only: the body field `version` is gone, a stale version answers 412 (was 409 `version_conflict`) and a missing one 428. No stored event changes and nothing has to be rebuilt. Paths below are under `/api/v1`; `…` is `/cards/{id}/statements/{closingDate}` (#150, #PR)
+- **Breaking:** every change of the HTTP API has its own address instead of a verb path, and there are no aliases (ADR 0017). A change names the version it saw in `If-Match` only: the body field `version` is gone, a stale version answers 412 (was 409 `version_conflict`) and a missing one 428. No stored event changes and nothing has to be rebuilt. Paths below are under `/api/v1`; `…` is `/cards/{id}/statements/{closingDate}` (#150, #202)
 
   | Before | After |
   |--------|-------|
