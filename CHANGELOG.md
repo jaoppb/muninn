@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
+- In the web app, early payment (antecipação): pay the open statement in full or in part with "Pay early", see what was paid early, what is left or what went over, and be warned when voiding a payment takes back a credit already passed to the next statement (#187)
 - In the web app, card refunds (estorno): refund a card purchase wholly or in part from its statement, the Entries list or the amend dialog, amend and void the refund while its statement is open, see the refunds and a carried credit on the statement and what was refunded on each purchase, and set a card's default for refunds of installment purchases (#186, #204)
 - A card purchase answers how much of it was refunded: `refunded` and `refundable` (`value` less `refunded`, zero once voided) on every answer of a card expense, the entries lists included, and on the purchase lines of a statement, always of the whole purchase. An expense paid from an account answers both as `null`. No read model rebuild is needed (#198, #201)
 - In the web app, credit cards: a Cards section to add, edit and archive them; an expense on a card in 1 to 24 installments, amended and voided from its statement or the entries; statements viewed, paid in full or in part, with their due date changed and a payment voided; and a month view with the statements due, totals by card and by method, what was spent or left the accounts, and the transfers. In Portuguese, voiding now reads *anular* (#42, #194)
