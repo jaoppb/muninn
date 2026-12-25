@@ -7,6 +7,8 @@ use muninn_shared::config::Registration;
 use serde_json::{Value, json};
 
 #[cfg(test)]
+mod currencies;
+#[cfg(test)]
 mod refusals;
 #[cfg(test)]
 #[path = "../support/mod.rs"]

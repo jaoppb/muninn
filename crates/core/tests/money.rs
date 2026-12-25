@@ -101,3 +101,24 @@ fn only_iso_4217_codes_are_currencies() {
     }
     assert_eq!(Currency::default(), Currency::BRL);
 }
+
+#[test]
+fn the_offered_currencies_are_the_ones_a_person_can_hold() {
+    let offered: Vec<_> = Currency::offered().map(Currency::code).collect();
+    assert_eq!(offered.len(), 155);
+    assert!(offered.is_sorted());
+    for code in ["BRL", "CUP", "XAF", "XCD", "XCG", "XOF", "XPF"] {
+        assert!(offered.contains(&code), "{code}");
+    }
+}
+
+#[test]
+fn funds_and_codes_with_no_minor_unit_are_accepted_and_not_offered() {
+    let hidden = "BOV CHE CHW CLF COU MXV USN UYI UYW XAD \
+        XAG XAU XBA XBB XBC XBD XDR XPD XPT XSU XTS XUA XXX";
+    for code in hidden.split_whitespace() {
+        let currency: Result<Currency, _> = code.parse();
+        assert!(currency.is_ok(), "{code}");
+        assert!(Currency::offered().all(|offered| offered.code() != code), "{code}");
+    }
+}

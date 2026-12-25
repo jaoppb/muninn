@@ -3,7 +3,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use super::codes::CODES;
+use super::codes::{CODES, UNOFFERED};
 
 /// The text is not an ISO 4217 code this crate knows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -22,6 +22,12 @@ impl Currency {
     #[must_use]
     pub const fn code(self) -> &'static str {
         self.0
+    }
+
+    /// The currencies to choose from, by code. Every other known one is still accepted.
+    pub fn offered() -> impl Iterator<Item = Self> {
+        let offered = CODES.iter().filter(|code| !UNOFFERED.contains(code));
+        offered.map(|code| Self(code))
     }
 }
 

@@ -81,7 +81,7 @@ The tag `v0.0.0` on the initial commit is not a release: it was made by hand as 
   | `just structure-check` | The structural rules of `[architecture]` in `tools.toml` |
   | `just deny` / `deny-advisories` | `cargo-deny`: bans, licences and sources (offline) / advisories (network) |
   | `just workflows-check` | `actionlint` and `shellcheck` |
-  | `just api-types` / `api-types-check` | Write `web/src/api/v1.d.ts` and `server.ts` from `docs/openapi/v1.json` / fail when they are stale |
+  | `just api-types` / `api-types-check` | Write `web/src/api/v1.d.ts`, `server.ts` and `currencies.ts` from `docs/openapi/v1.json` / fail when they are stale |
   | `just web-check` | The web app: locked install, Biome, `tsc`, design tokens, API types, message catalogs, Vitest and build |
   | `just web-fmt` / `web-tokens` | Format and fix the web app / write its Tailwind theme from the token snapshot |
   | `just web-i18n-check` | The message catalogs: same keys and parameters in `en` and `pt-BR`, a message for every API error code, never-translated terms unaltered |

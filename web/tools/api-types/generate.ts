@@ -30,9 +30,27 @@ export { apiBase };
 `;
 }
 
-const [, , input, output, server] = process.argv;
-if (input === undefined || output === undefined || server === undefined) {
-  process.stderr.write("usage: generate.ts <openapi.json> <output.d.ts> <server.ts>\n");
+// The server names the currencies to offer, so the web app never lists one it refuses.
+function currenciesModule(codes: readonly unknown[]): string {
+  const lines = codes.map((code) => `  ${JSON.stringify(code)},\n`).join("");
+  return `// Written by \`just api-types\` from x-offered-currencies of docs/openapi/v1.json; do not edit.
+const offeredCurrencies: readonly string[] = [
+${lines}];
+
+export { offeredCurrencies };
+`;
+}
+
+const [, , input, output, server, currencies] = process.argv;
+if (
+  input === undefined ||
+  output === undefined ||
+  server === undefined ||
+  currencies === undefined
+) {
+  process.stderr.write(
+    "usage: generate.ts <openapi.json> <output.d.ts> <server.ts> <currencies.ts>\n",
+  );
   process.exitCode = 2;
 } else {
   const document = JSON.parse(await readFile(input, "utf8"));
@@ -40,7 +58,12 @@ if (input === undefined || output === undefined || server === undefined) {
   if (typeof url !== "string") {
     throw new Error(`${input} has no servers entry`);
   }
+  const offered: unknown = document["x-offered-currencies"];
+  if (!Array.isArray(offered)) {
+    throw new Error(`${input} has no x-offered-currencies`);
+  }
   const nodes = await openapiTypescript(document, { transform: extensibleEnum });
   await writeFile(output, `${COMMENT_HEADER}${astToString(nodes)}`);
   await writeFile(server, serverModule(url));
+  await writeFile(currencies, currenciesModule(offered));
 }

@@ -1,9 +1,13 @@
-// The currencies an account can be opened in: every ISO 4217 code the browser knows.
+// The currencies a form offers: the server's own list, whatever the browser knows.
+import { offeredCurrencies } from "../../api/currencies.ts";
+
 const usual = "BRL";
 
-function currencies(): string[] {
-  const others = Intl.supportedValuesOf("currency").filter((code) => code !== usual);
-  return [usual, ...others];
+// `chosen` is listed even when it is not offered: a record keeps the currency it was saved with.
+function currencies(chosen: string): string[] {
+  const listed = new Set([...offeredCurrencies, chosen]);
+  listed.delete(usual);
+  return [usual, ...[...listed].sort()];
 }
 
 export { currencies, usual };
