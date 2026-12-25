@@ -45,6 +45,7 @@ These are Brazilian financial instruments or documents. They keep this exact spe
 |------|------------|
 | boleto | A payment slip with a barcode and a due date |
 | Pix | The instant payment system of the Central Bank of Brazil |
+| Payroll (folha de pagamento) | How a salary arrives when an employer pays it through its payroll. Incomes only |
 | TED | A same-day bank transfer |
 | CPF | The individual taxpayer number |
 | CNPJ | The company taxpayer number |

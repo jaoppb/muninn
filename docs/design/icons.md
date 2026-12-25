@@ -197,6 +197,7 @@ A fixed icon per method, mapped in the web app only: no API field, no choice, an
 | Debit | Lucide `wallet-cards` |
 | Cash | Lucide `banknote` |
 | TED | Lucide `arrow-left-right` |
+| Payroll | Lucide `briefcase-business` |
 
 The `credit_card` method that #37 adds is not decided here.
 
