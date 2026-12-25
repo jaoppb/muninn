@@ -46,6 +46,10 @@ function AccountName({ entry }: { entry: Entry }): VNode {
 function Main({ entry }: { entry: Entry }): VNode {
   const { locale, t } = useI18n();
   const voided = entry.voided === true;
+  const refunded =
+    entry.refunded === undefined
+      ? undefined
+      : t("refunds.amount", { amount: formatMoney(entry.refunded, locale) });
   return (
     <div class="flex min-w-0 flex-1 flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-2">
       <span
@@ -55,6 +59,7 @@ function Main({ entry }: { entry: Entry }): VNode {
       </span>
       <span class="text-label text-text-secondary lg:hidden">
         {`${formatDayMonth(entry.date, locale)} · `}
+        {refunded === undefined ? null : `${refunded} · `}
         <AccountName entry={entry} />
       </span>
       <span class="flex flex-wrap gap-1">
@@ -62,6 +67,9 @@ function Main({ entry }: { entry: Entry }): VNode {
           <TagChip key={tag.name} name={tag.name} icon={tag.icon} color={tag.color} />
         ))}
       </span>
+      {refunded === undefined ? null : (
+        <span class="hidden text-label text-text-secondary lg:inline">{refunded}</span>
+      )}
       {voided ? <span class="text-label text-text-secondary">{t("entry.voided")}</span> : null}
     </div>
   );

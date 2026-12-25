@@ -4,6 +4,7 @@ import type { Picked } from "../../components/shared/brand-aliases.ts";
 import type { ColorKey } from "../../components/shared/color-catalogue.ts";
 import { minorDigits } from "../../i18n/currency.ts";
 import { usual } from "../accounts/currencies.ts";
+import type { Rule } from "../refunds/requests.ts";
 import type { Card } from "./requests.ts";
 
 interface Values {
@@ -20,6 +21,8 @@ interface Values {
   closingDay: string;
   dueDay: string;
   lastFour: string;
+  // What a refund of an installment purchase does unless the refund says.
+  rule: Rule;
 }
 
 type FieldName = "name" | "bank" | "limit" | "closing" | "due" | "digits" | "currency" | "product";
@@ -88,6 +91,7 @@ function valuesOf(card: Card | undefined): Values {
     closingDay: card === undefined ? "" : String(card.cycle.closingDay),
     dueDay: card === undefined ? "" : String(card.cycle.dueDay),
     lastFour: card?.issuer.lastFour ?? "",
+    rule: card?.installmentRefund ?? "credit",
   };
 }
 

@@ -5,7 +5,7 @@ import { ItemIcon } from "../../components/atoms/item-icon.tsx";
 import { card } from "../../components/shared/classes.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { addDays, formatCalendarDate, formatMonth, monthWeeks, today } from "../../i18n/date.ts";
-import { formatMoney } from "../../i18n/money.ts";
+import { formatMoney, type Money } from "../../i18n/money.ts";
 import { shownColor, shownIcon } from "../accounts/requests.ts";
 import type { Currency } from "./requests.ts";
 
@@ -13,6 +13,11 @@ interface Due {
   statement: Currency["statementsDue"][number];
   state: "paid" | "owed" | "overdue";
 }
+
+const owedOf = (total: Money): Money => ({
+  ...total,
+  minorUnits: Math.max(0, total.minorUnits),
+});
 
 const daysPerWeek = 7;
 // Any Monday: the headers only need one week.
@@ -48,7 +53,8 @@ function Marks({ due }: { due: readonly Due[] }): VNode {
     .map(({ statement, state }) =>
       t(`month.due_${state}`, {
         name: statement.card.name,
-        amount: formatMoney(statement.amounts.total, locale),
+        // A statement below zero has nothing to pay, not less than nothing.
+        amount: formatMoney(owedOf(statement.amounts.total), locale),
       }),
     )
     .join("; ");

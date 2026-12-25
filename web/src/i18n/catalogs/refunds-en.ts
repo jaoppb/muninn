@@ -1,0 +1,43 @@
+// The words of card refunds.
+const refundsEn = {
+  "refunds.action": "Refund",
+  "refunds.new_title": "Refund purchase",
+  "refunds.amend_title": "Amend refund",
+  "refunds.void_title": "Void refund",
+  "refunds.summary": "{name} · {amount} on {date}",
+  "refunds.summary_installments": "{name} · {amount} in {count} installments, on {date}",
+  "refunds.left": "You can still refund up to {amount}.",
+  "refunds.rule": "What happens to the installments",
+  "refunds.card_rule": "Refunds on installments",
+  "refunds.rule_credit": "One credit",
+  "refunds.rule_credit_note":
+    "The installments keep being charged; the whole amount comes back as one credit.",
+  "refunds.rule_cancel_last": "Drop the last installments",
+  "refunds.rule_cancel_last_note": "The last installments still to be charged shrink or go first.",
+  "refunds.rule_cancel_next": "Drop the next installments",
+  "refunds.rule_cancel_next_note": "The next installments shrink or go first.",
+  "refunds.rule_spread": "Lower every installment",
+  "refunds.rule_spread_note": "The same amount comes off each installment still to be charged.",
+  "refunds.closed_note": "What is already on a closed statement comes back as a credit.",
+  "refunds.saving": "Refunding…",
+  "refunds.load_failed": "Could not load the purchase.",
+  "refunds.save_failed": "Could not save. Try again.",
+  "refunds.changed": "This refund changed somewhere else. Check it and try again.",
+  "refunds.void_body":
+    "Void this refund of {amount}? The statement charges the amount again and the limit is used again. This cannot be undone.",
+  "refunds.recorded_toast": "Refund recorded",
+  "refunds.amended_saved": "Refund saved",
+  "refunds.voided_toast": "Refund voided",
+  "refunds.amount": "{amount} refunded",
+  "refunds.holds": "{amount} refunded. Void the refund to change the card or void this purchase.",
+  "statement.refunds": "Refunds",
+  "statement.refund_name": "refund at {name}",
+  "statement.off_this": "{amount} off this statement",
+  "statement.refund_closed": "Statement closed: it can't change",
+  "statement.credit_carried": "{month} credit",
+  "statement.credit_carried_note": "From an earlier statement",
+  "statement.credit_total": "Credit on this statement",
+  "statement.credit_note": "Nothing to pay. It comes off the next statement.",
+} as const;
+
+export { refundsEn };

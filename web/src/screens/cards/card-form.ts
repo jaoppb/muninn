@@ -10,7 +10,14 @@ import { useBanks } from "../accounts/use-banks.ts";
 import { failureMessage } from "../messages.ts";
 import { useForm } from "../use-form.ts";
 import { type FieldName, problemsOf, termsOf, useCardValues, type Values } from "./card-values.ts";
-import { type Card, changeCardColor, changeCardIcon, editCard, registerCard } from "./requests.ts";
+import {
+  type Card,
+  changeCardColor,
+  changeCardIcon,
+  changeCardRule,
+  editCard,
+  registerCard,
+} from "./requests.ts";
 
 type Errors = Partial<Record<FieldName, string>>;
 
@@ -45,32 +52,50 @@ function useOffered({ card, banks: every }: Settings) {
   return missing ? { ...banks, banks: [...banks.banks, own] } : banks;
 }
 
-// The terms, then the icon and the color when they differ, each at the version the one before
+interface Look {
+  readonly icon: Card["look"]["icon"];
+  readonly values: Values;
+}
+
+type Step = (card: Card) => Promise<Outcome<Card>> | undefined;
+
+// The icon, the color and the refund rule when they differ, each at the version the one before
 // answered.
+function useRest(onProgress: Settings["onProgress"]) {
+  const api = useApi();
+  return async (first: Outcome<Card>, { icon, values }: Look): Promise<Outcome<Card>> => {
+    const { color, rule } = values;
+    const steps: readonly Step[] = [
+      (card) => (icon === card.look.icon ? undefined : changeCardIcon(api, card, icon)),
+      (card) => (color === card.look.color ? undefined : changeCardColor(api, card, color)),
+      (card) => (rule === card.installmentRefund ? undefined : changeCardRule(api, card, rule)),
+    ];
+    // One after the other: each is sent at the version the one before answered.
+    return await steps.reduce(async (before, step) => {
+      const saved = await before;
+      const next = saved.ok ? step(saved.data) : undefined;
+      if (!saved.ok || next === undefined) {
+        return saved;
+      }
+      onProgress?.(saved.data);
+      return await next;
+    }, Promise.resolve(first));
+  };
+}
+
+// The terms first, then what has an address of its own.
 function useSave(settings: Settings) {
   const api = useApi();
   const [id] = useState(() => uuidV7());
-  return async (
-    values: Values,
-    bankId: string,
-    icon: Card["look"]["icon"],
-  ): Promise<Outcome<Card>> => {
-    const { card, onProgress } = settings;
-    const { color } = values;
+  const rest = useRest(settings.onProgress);
+  return async (values: Values, bankId: string, icon: Card["look"]["icon"]) => {
+    const { card } = settings;
     const terms = termsOf(values, bankId);
     if (card === undefined) {
-      return await registerCard(api, { id, ...terms, look: { icon, color } });
+      const look = { icon, color: values.color };
+      return await registerCard(api, { id, ...terms, look, installmentRefund: values.rule });
     }
-    let saved = await editCard(api, card, terms);
-    if (saved.ok && icon !== saved.data.look.icon) {
-      onProgress?.(saved.data);
-      saved = await changeCardIcon(api, saved.data, icon);
-    }
-    if (saved.ok && color !== saved.data.look.color) {
-      onProgress?.(saved.data);
-      saved = await changeCardColor(api, saved.data, color);
-    }
-    return saved;
+    return rest(await editCard(api, card, terms), { icon, values });
   };
 }
 

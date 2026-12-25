@@ -4,6 +4,7 @@ import type { Api } from "../../api/client.ts";
 import { useApi } from "../../api/context.ts";
 import { type Account, listAccounts } from "../accounts/requests.ts";
 import { type Listed, listNamed } from "../entry/requests.ts";
+import { readPurchase } from "../refunds/requests.ts";
 import { firstShown } from "./statement-names.ts";
 import {
   listStatements,
@@ -17,6 +18,8 @@ interface Found {
   readonly statement: Statement;
   readonly places: readonly Listed[];
   readonly accounts: readonly Account[];
+  // The place of each refunded purchase, by expense.
+  readonly refundedAt: ReadonlyMap<string, string>;
 }
 
 interface Asked {
@@ -26,6 +29,23 @@ interface Asked {
 }
 
 type Shown = { readonly status: "loading" | "failed" } | ({ readonly status: "ready" } & Found);
+
+// A refund names its purchase, which may be on another statement: that one is read for its place.
+async function placesRefunded(
+  api: Api,
+  { purchases, refunds }: Statement,
+): Promise<ReadonlyMap<string, string> | undefined> {
+  const found = new Map(purchases.map((purchase) => [purchase.id, purchase.placeId]));
+  const elsewhere = new Set(refunds.map((line) => line.expenseId).filter((id) => !found.has(id)));
+  const read = await Promise.all([...elsewhere].map((id) => readPurchase(api, id)));
+  for (const outcome of read) {
+    if (!outcome.ok) {
+      return;
+    }
+    found.set(outcome.data.id, outcome.data.placeId);
+  }
+  return found;
+}
 
 async function find(api: Api, { cardId, closing }: Asked): Promise<Found | undefined> {
   const [statements, places, accounts] = await Promise.all([
@@ -42,13 +62,15 @@ async function find(api: Api, { cardId, closing }: Asked): Promise<Found | undef
   if (wanted === undefined) {
     return;
   }
-  const statement = await readStatement(api, cardId, wanted);
-  return statement.ok
+  const read = await readStatement(api, cardId, wanted);
+  const refundedAt = read.ok ? await placesRefunded(api, read.data) : undefined;
+  return read.ok && refundedAt !== undefined
     ? {
         statements: statements.data,
-        statement: statement.data,
+        statement: read.data,
         places: places.data,
         accounts: accounts.data,
+        refundedAt,
       }
     : undefined;
 }

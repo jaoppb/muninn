@@ -9,6 +9,7 @@ import type { Preferences } from "../../preferences/store.ts";
 import { accountIdOf, type Item } from "../entries/requests.ts";
 import type { Catalog } from "../items/requests.ts";
 import { failureMessage } from "../messages.ts";
+import { heldFailure } from "../refunds/refunded.ts";
 import { useForm } from "../use-form.ts";
 import {
   type Chosen,
@@ -48,6 +49,8 @@ const blamed: ReadonlyMap<string, FieldName> = new Map([
   ["too_many_tags", "tags"],
   ["method_not_accepted", "method"],
   ["same_account", "to"],
+  ["refund_exceeds_purchase", "amount"],
+  ["refund_before_purchase", "date"],
 ]);
 
 const fields: Record<Catalog, FieldName> = { places: "place", sources: "source", tags: "tags" };
@@ -194,7 +197,7 @@ function useValues(entry?: Item, start?: Kind) {
     if (failure.kind === "api" && stale.has(failure.code)) {
       await lists.reload();
     }
-    problems.refuse(failure);
+    problems.refuse(entry === undefined ? failure : heldFailure(failure, entry, latest.current));
   };
   return { remembered, lists, draft, problems, creating, refuse, amending: entry };
 }

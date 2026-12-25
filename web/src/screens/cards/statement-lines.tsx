@@ -1,63 +1,17 @@
 // What a statement is made of: the line carried into it, its purchases and its payments.
-import type { ComponentChildren, VNode } from "preact";
+import type { VNode } from "preact";
 import { Icon } from "../../components/atoms/icon.tsx";
 import { ItemIcon } from "../../components/atoms/item-icon.tsx";
-import { ActionMenu } from "../../components/organisms/action-menu.tsx";
 import type { Action } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
-import { formatMoney, type Money } from "../../i18n/money.ts";
+import { formatMoney } from "../../i18n/money.ts";
 import { shownColor, shownIcon } from "../accounts/requests.ts";
 import { bankedOf, type Card } from "./requests.ts";
 import { monthName } from "./statement-names.ts";
 import type { Payment, Purchase } from "./statement-requests.ts";
+import { List, Row, Section, Tile } from "./statement-row.tsx";
 import type { Found } from "./use-statements.ts";
-
-interface RowProps {
-  mark: ComponentChildren;
-  name: string;
-  note: ComponentChildren;
-  amount: Money;
-  actions?: readonly Action[] | undefined;
-}
-
-function Row({ mark, name, note, amount, actions }: RowProps): VNode {
-  const { locale } = useI18n();
-  return (
-    <li class="flex items-center gap-3 border-border-default border-b px-4 py-3 last:border-b-0">
-      {mark}
-      <div class="flex min-w-0 flex-1 flex-col">
-        <span class="break-words text-body-strong text-text-primary">{name}</span>
-        <span class="text-label text-text-secondary">{note}</span>
-      </div>
-      <span class="whitespace-nowrap text-amount tabular-nums text-text-primary">
-        {formatMoney(amount, locale)}
-      </span>
-      {actions === undefined ? (
-        <span aria-hidden="true" class="size-8 shrink-0" />
-      ) : (
-        <ActionMenu name={name} actions={actions} />
-      )}
-    </li>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ComponentChildren }): VNode {
-  return (
-    <section class="flex flex-col gap-3">
-      <h2 class="text-title text-text-primary">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-const list = "flex flex-col rounded-lg border border-border-default bg-bg-surface";
-
-const tile = (child: ComponentChildren): VNode => (
-  <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-bg-subtle text-text-primary">
-    {child}
-  </span>
-);
 
 interface LinesProps {
   found: Found;
@@ -70,9 +24,14 @@ function PurchaseNote({ purchase, card }: { purchase: Purchase; card: Card }): V
   const { number, of } = purchase.installment;
   const banked = bankedOf(card);
   const part = of > 1 ? ` · ${t("statement.installment", { number, of })}` : "";
+  const { refunded } = purchase.refunds;
+  const back =
+    refunded.minorUnits > 0
+      ? ` · ${t("refunds.amount", { amount: formatMoney(refunded, locale) })}`
+      : "";
   return (
     <>
-      {`${formatDayMonth(purchase.date, locale)}${part} `}
+      {`${formatDayMonth(purchase.date, locale)}${part}${back} `}
       <span class="inline-flex items-center gap-1 align-text-bottom">
         <ItemIcon kind="card" icon={shownIcon(banked)} color={shownColor(banked)} size="inline" />
         {card.issuer.bank.name}
@@ -89,7 +48,11 @@ function Carried({ found }: { found: Found }): VNode {
   const month = monthName(statement.neighbours.previousMonth, locale);
   return (
     <Row
-      mark={tile(<Icon name="list" />)}
+      mark={
+        <Tile>
+          <Icon name="list" />
+        </Tile>
+      }
       name={t("statement.carried", { month })}
       note={t("statement.carried_note")}
       amount={statement.carried.line}
@@ -107,7 +70,7 @@ function Purchases({ found, card, actionsOf }: LinesProps): VNode {
       {empty ? (
         <p class="text-body text-text-secondary">{t("statement.none")}</p>
       ) : (
-        <ul class={list}>
+        <List>
           {carried.line.minorUnits > 0 ? <Carried found={found} /> : null}
           {purchases.map((purchase) => {
             const place = places.find((one) => one.id === purchase.placeId);
@@ -123,7 +86,7 @@ function Purchases({ found, card, actionsOf }: LinesProps): VNode {
               />
             );
           })}
-        </ul>
+        </List>
       )}
     </Section>
   );
@@ -152,18 +115,22 @@ function Payments({ found, onVoid }: PaymentsProps): VNode | null {
   };
   return (
     <Section title={t("statement.payments")}>
-      <ul class={list}>
+      <List>
         {payments.map((payment) => (
           <Row
             key={payment.id}
-            mark={tile(<Icon name="bank" />)}
+            mark={
+              <Tile>
+                <Icon name="bank" />
+              </Tile>
+            }
             name={accounts.find((account) => account.id === payment.accountId)?.name ?? ""}
             note={noteOf(payment)}
             amount={payment.amount}
             actions={[{ label: t("entries.void"), onSelect: (): void => onVoid(payment) }]}
           />
         ))}
-      </ul>
+      </List>
     </Section>
   );
 }

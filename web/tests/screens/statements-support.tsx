@@ -37,6 +37,7 @@ const purchase = (id: string, more: Record<string, unknown> = {}) => ({
   note: null,
   tagIds: [],
   installment: { number: 1, of: 4 },
+  refunds: { refunded: reais(0), refundable: reais(59_960) },
   ...more,
 });
 

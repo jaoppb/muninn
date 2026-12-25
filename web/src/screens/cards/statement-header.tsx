@@ -85,6 +85,22 @@ function Dates({ statement, onChangeDue }: { statement: Statement; onChangeDue: 
   );
 }
 
+// What the statement adds up to: below zero it is a credit, written without its sign.
+function Total({ statement }: { statement: Statement }): VNode {
+  const { locale, t } = useI18n();
+  const { status, amounts } = statement;
+  const { total } = amounts;
+  const credit = total.minorUnits < 0;
+  const sum = credit ? { ...total, minorUnits: -total.minorUnits } : total;
+  const label = status === "open" ? "statement.total_now" : "statement.total";
+  return (
+    <>
+      <p class="text-body text-text-secondary">{t(credit ? "statement.credit_total" : label)}</p>
+      <p class="text-amount-large tabular-nums text-text-primary">{formatMoney(sum, locale)}</p>
+    </>
+  );
+}
+
 function Totals({ statement, onChangeDue }: { statement: Statement; onChangeDue: () => void }) {
   const { locale, t } = useI18n();
   const { status, amounts } = statement;
@@ -94,11 +110,11 @@ function Totals({ statement, onChangeDue }: { statement: Statement; onChangeDue:
       <span class={`rounded-full px-2 py-0.5 text-label ${pills.get(status) ?? ""}`}>
         {t(`statement.${status}`)}
       </span>
-      <p class="text-body text-text-secondary">
-        {t(status === "open" ? "statement.total_now" : "statement.total")}
-      </p>
-      <p class="text-amount-large tabular-nums text-text-primary">{formatMoney(total, locale)}</p>
+      <Total statement={statement} />
       <Dates statement={statement} onChangeDue={onChangeDue} />
+      {total.minorUnits < 0 ? (
+        <p class="text-body text-text-secondary">{t("statement.credit_note")}</p>
+      ) : null}
       {status !== "open" && paid.minorUnits > 0 ? (
         <p class="text-body text-text-secondary">
           {t("statement.paid_of", {

@@ -6,6 +6,7 @@ type Summary = Schemas["StatementSummaryResource"];
 type Statement = Schemas["StatementResource"];
 type NewPayment = Schemas["PayStatementBody"];
 type Payment = Schemas["PaymentResource"];
+type RefundLine = Schemas["RefundLineResource"];
 
 type Purchase = Statement["purchases"][number];
 // The dialog asked of a statement.
@@ -62,6 +63,7 @@ export {
   type Payment,
   type Purchase,
   payStatement,
+  type RefundLine,
   readStatement,
   type Seen,
   type Statement,

@@ -79,6 +79,10 @@ describe("an expense charged on a card", () => {
       cardId: "c",
       installments: { count: 1, cancelledAfter: null },
       statement: { closingDate: "2027-01-10", month: "2027-01" },
+      refunds: {
+        refunded: { minorUnits: 0, currency: "BRL" },
+        refundable: { minorUnits: 18_240, currency: "BRL" },
+      },
     },
   });
 

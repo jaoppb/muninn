@@ -2,6 +2,7 @@ import { cardsEn } from "./cards-en.ts";
 import { errorsEn } from "./errors-en.ts";
 import { iconsEn } from "./icons-en.ts";
 import { organizeEn } from "./organize-en.ts";
+import { refundsEn } from "./refunds-en.ts";
 
 // The source catalog: its keys and parameters type every other language.
 const en = {
@@ -9,6 +10,7 @@ const en = {
   ...errorsEn,
   ...organizeEn,
   ...cardsEn,
+  ...refundsEn,
   brand: "Muninn",
   "common.close": "Close",
   "common.loading": "Loading…",

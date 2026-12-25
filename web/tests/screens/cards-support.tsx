@@ -36,6 +36,7 @@ function card(id: string, name: string, more: Record<string, unknown> = {}) {
     issuer: { bank, product, lastFour },
     limit: reais(500_000),
     availableLimit: reais(430_010),
+    installmentRefund: "credit",
     cycle: { closingDay, dueDay },
     archivedAt: null,
     version: 1,

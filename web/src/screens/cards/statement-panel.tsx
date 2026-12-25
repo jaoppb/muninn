@@ -12,6 +12,7 @@ import { StatementDialogs } from "./statement-dialogs.tsx";
 import { Header, Switcher, Totals } from "./statement-header.tsx";
 import { Payments, Purchases } from "./statement-lines.tsx";
 import { monthName } from "./statement-names.ts";
+import { Refunds } from "./statement-refunds.tsx";
 import type { Asked, Payment } from "./statement-requests.ts";
 import { usePurchaseActions } from "./use-purchase-actions.ts";
 import { type Found, useStatements } from "./use-statements.ts";
@@ -104,6 +105,7 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
         totals={<Totals statement={statement} onChangeDue={() => setAsked("due")} />}
       />
       <Purchases found={found} card={card} actionsOf={purchases.actionsOf} />
+      <Refunds found={found} actionsOf={purchases.refundActionsOf} />
       <Payments found={found} onVoid={setVoided} />
       {voided === undefined ? null : (
         <VoidPaymentDialog
