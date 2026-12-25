@@ -102,6 +102,8 @@ For v0.2.0, `Payment icon` and `Payment option` gained the credit card method (L
 
 For #214, every variant of `Sidebar` gained `add-space` below Add (`209:13434` to `209:13440`, 12px, `space/3`): with the 4px column gap on each side, Add and Month are 20px apart.
 
+For income methods (#213), `Payment icon` and `Payment option` gained Payroll (`212:37221`, `212:37225`; Lucide `briefcase-business`, `Glyph/briefcase-business` `212:37220`), and `Strings` gained `payment/payroll` and `payment/not_informed`. The method of the Add income and amend income frames reads "Not informed" until the person chooses one. Its open list draws that option as a `Payment option` with its icon hidden.
+
 ## States per screen
 
 States are drawn where they can happen.
@@ -117,7 +119,7 @@ States are drawn where they can happen.
 | Archive account | confirm, submitting, server error |
 | Add expense | pristine, filled, place create, tag create, date picker, loading, submitting, field errors, server error, saved and add another, no account, payment method open, paid with open, card in one payment, card in installments, no card |
 | Add transfer | pristine, filled, submitting, field errors, server error |
-| Add income | pristine, filled, source create, field errors, saved and add another |
+| Add income | pristine, filled, source create, field errors, saved and add another, payment method open |
 | Entries list | default, loading, empty, no matches, error, showing voided, row menu, amended toast, voided toast, account choices, all time, date range, loading more, load more failed, voided elsewhere |
 | Filters | narrow sheet |
 | Amend entry | prefilled, submitting, field errors, server error, changed elsewhere, load failed, income |
@@ -267,6 +269,7 @@ Below 768px the calendar, the row menu, and the open list of the icon select and
 | source create | `31:2463` | `31:2486` |
 | field errors | `29:2215` | `29:2321` |
 | saved and add another | `29:2375` | `29:2486` |
+| payment method open | `212:38479` | `212:38655` |
 
 #### Boleto due date and two accounts needed frames (section `154:8`, page `7:74`)
 

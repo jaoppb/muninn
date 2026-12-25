@@ -105,8 +105,9 @@ impl EntryKind for ExpenseKind {
     const STREAM_TYPE: &'static str = "entries.expense";
     const FLOW: Flow = Flow::Outflow;
 
-    fn accepts(_method: MethodKind) -> bool {
-        true
+    /// A payroll pays people, it does not pay for them.
+    fn accepts(method: MethodKind) -> bool {
+        method != MethodKind::Payroll
     }
 }
 

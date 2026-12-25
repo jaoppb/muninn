@@ -243,7 +243,7 @@ Screen frames, each state as `1440` then `390` wide:
 - **Archive account** (section `24:3243`): confirm `24:3244` `24:3324`; submitting `24:3340` `24:3422`; server error `24:3440` `24:3524`.
 - **Add expense** (section `29:29`): pristine `29:30` `29:148`; filled `29:203` `29:328`; place create `31:2131` `31:2154`; tag create `29:392` `29:524`; date picker `29:595` `212:123877`; loading `29:2546` `29:2660`; submitting `29:1102` `29:1223`; field errors `29:1289` `29:1396`; server error `29:1450` `29:1571`; saved and add another `29:1639` `29:1751`; no account `29:1810` `29:1878`; payment method open `140:11424` `215:122981`; paid with open `105:5730` `212:123607`; card, one payment `105:5967` `105:6113`; card, 3 installments `105:6185` `105:6333`; no card `140:10873` `140:11009`.
 - **Add transfer** (section `29:29`): pristine `140:9730` `140:9850`; filled `140:9931` `140:10074`; submitting `140:10178` `140:10321`; field errors `140:10425` `140:10541`; server error `140:10618` `140:10765`.
-- **Add income** (section `29:1894`): pristine `29:1895` `29:2001`; filled `29:2055` `29:2161`; source create `31:2463` `31:2486`; field errors `29:2215` `29:2321`; saved and add another `29:2375` `29:2486`.
+- **Add income** (section `29:1894`): pristine `29:1895` `29:2001`; filled `29:2055` `29:2161`; source create `31:2463` `31:2486`; field errors `29:2215` `29:2321`; saved and add another `29:2375` `29:2486`; payment method open `212:38479` `212:38655`.
 - **Entries list** (section `33:2`): default `33:3` `33:135`; loading `33:234` `33:335`; empty `33:395` `33:466`; no matches `33:504` `33:573`; error `33:611` `33:682`; showing voided `33:720` `33:858`; row menu `33:961` `33:1085`; amended toast `33:1176` `33:1301`; voided toast `33:1392` `33:1531`.
 - **Filters** (section `33:1636`): narrow sheet n/a `33:1637`.
 - **Amend entry** (section `33:1682`): prefilled `33:1683` `33:1874`; submitting `33:1935` `33:2120`; field errors `33:2184` `33:2363`; server error `33:2424` `33:2607`.
@@ -393,7 +393,7 @@ A 40px `Icon field` button (`131:515`) beside the name field, in the create, acc
 
 ### Payment methods
 
-A fixed icon per method, always beside its name (`Payment icon` `131:599`, `Payment option` `131:627`): the official Pix symbol, and Lucide `barcode` (boleto), `wallet-cards` (debit), `banknote` (cash), `arrow-left-right` (TED) and `credit-card`, all 24px. The Pix symbol comes from the Central Bank's brand manual: never redraw it or add effects, keep it at 24px or more, in its own green, black or, on dark surfaces, white.
+A fixed icon per method, always beside its name (`Payment icon` `131:599`, `Payment option` `131:627`): the official Pix symbol, and Lucide `barcode` (boleto), `wallet-cards` (debit), `banknote` (cash), `arrow-left-right` (TED), `credit-card` and `briefcase-business` (payroll, incomes only), all 24px. An income's method reads "Not informed" until one is chosen: that option has no icon, and its name lines up with the others in the open list. The Pix symbol comes from the Central Bank's brand manual: never redraw it or add effects, keep it at 24px or more, in its own green, black or, on dark surfaces, white.
 
 ### Signed-out screens
 

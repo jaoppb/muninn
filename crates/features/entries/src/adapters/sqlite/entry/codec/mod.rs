@@ -19,7 +19,7 @@ use crate::domain::{
     Amount, CounterpartyId, Description, EntryDetails, EntryEvent, Note, Posting, TagId, TagSet,
 };
 
-use method::MethodV2;
+use method::{MethodV2, MethodV3};
 use plan::PostingV4;
 
 pub use expense::ExpenseCodec;

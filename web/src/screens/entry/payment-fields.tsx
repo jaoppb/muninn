@@ -13,21 +13,31 @@ import { methodsFor } from "./method.ts";
 import type { EntryForm } from "./use-entry-form.ts";
 import { fixed, waiting } from "./waiting.ts";
 
+// An income's first option. Its blank icon keeps the names of the list aligned, and takes no room
+// in the field.
+const notInformed = (label: string): IconOption => ({
+  value: "none",
+  label,
+  icon: <span aria-hidden="true" class="size-6 shrink-0 [[role=combobox]>&]:hidden" />,
+});
+
 function Method({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
   const { draft, problems, method } = state;
   const kind = draft.draft.kind === "income" ? "income" : "expense";
   const allowed = methodsFor(kind);
-  const options = allowed.map((type) => ({
-    value: type,
+  const methods = allowed.map((type) => ({
+    value: type as string,
     label: t(`method.${type}`),
     icon: <PaymentIcon method={type} />,
   }));
+  const income = kind === "income";
+  const options = income ? [notInformed(t("method.not_informed")), ...methods] : methods;
   return (
     <IconSelect
       label={t("entry.method")}
       options={options}
-      value={method ?? ""}
+      value={method ?? (income ? "none" : "")}
       onChange={(value): void =>
         draft.change(() => ({ method: allowed.find((type) => type === value) }))
       }

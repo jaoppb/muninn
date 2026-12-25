@@ -111,6 +111,8 @@ const en = {
   "method.debit": "Debit",
   "method.cash": "Cash",
   "method.ted": "TED",
+  "method.payroll": "Payroll",
+  "method.not_informed": "Not informed",
   "method.none": "No method",
   "transfers.tabs": "View",
   "transfers.tab": "Transfers",

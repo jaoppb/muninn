@@ -625,6 +625,7 @@
                   "debit",
                   "cash",
                   "ted",
+                  "payroll",
                   "none"
                 ]
               }
@@ -4059,6 +4060,7 @@
                   "debit",
                   "cash",
                   "ted",
+                  "payroll",
                   "none"
                 ]
               }
@@ -9655,8 +9657,7 @@
           "value",
           "date",
           "accountId",
-          "sourceId",
-          "method"
+          "sourceId"
         ],
         "properties": {
           "accountId": {
@@ -9668,8 +9669,15 @@
             "description": "`YYYY-MM-DD`."
           },
           "method": {
-            "$ref": "#/components/schemas/PaymentMethodInput",
-            "description": "How it was paid."
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethodInput",
+                "description": "How it was paid; absent or `null` when not said."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "note": {
             "type": [
@@ -10634,7 +10642,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/PaymentMethodBody",
-                "description": "`null` for an entry recorded before methods."
+                "description": "`null` for an income that does not say how it was paid."
               },
               {
                 "type": "null"
@@ -10985,7 +10993,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/PaymentMethodBody",
-                "description": "`null` for an entry recorded before methods."
+                "description": "`null` for an income that does not say how it was paid."
               },
               {
                 "type": "null"
@@ -12034,6 +12042,9 @@
           },
           {
             "$ref": "#/components/schemas/PaymentMethodBodyTed"
+          },
+          {
+            "$ref": "#/components/schemas/PaymentMethodBodyPayroll"
           }
         ],
         "description": "How an entry was paid.",
@@ -12043,6 +12054,7 @@
             "boleto": "#/components/schemas/PaymentMethodBodyBoleto",
             "cash": "#/components/schemas/PaymentMethodBodyCash",
             "debit": "#/components/schemas/PaymentMethodBodyDebit",
+            "payroll": "#/components/schemas/PaymentMethodBodyPayroll",
             "pix": "#/components/schemas/PaymentMethodBodyPix",
             "ted": "#/components/schemas/PaymentMethodBodyTed"
           }
@@ -12098,6 +12110,20 @@
           }
         }
       },
+      "PaymentMethodBodyPayroll": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "payroll"
+            ]
+          }
+        }
+      },
       "PaymentMethodBodyPix": {
         "type": "object",
         "required": [
@@ -12142,6 +12168,9 @@
           },
           {
             "$ref": "#/components/schemas/PaymentMethodInputTed"
+          },
+          {
+            "$ref": "#/components/schemas/PaymentMethodInputPayroll"
           }
         ],
         "description": "How an entry was paid, as sent. Only a boleto may hold a due date.",
@@ -12151,6 +12180,7 @@
             "boleto": "#/components/schemas/PaymentMethodInputBoleto",
             "cash": "#/components/schemas/PaymentMethodInputCash",
             "debit": "#/components/schemas/PaymentMethodInputDebit",
+            "payroll": "#/components/schemas/PaymentMethodInputPayroll",
             "pix": "#/components/schemas/PaymentMethodInputPix",
             "ted": "#/components/schemas/PaymentMethodInputTed"
           }
@@ -12202,6 +12232,21 @@
             "type": "string",
             "enum": [
               "debit"
+            ]
+          }
+        }
+      },
+      "PaymentMethodInputPayroll": {
+        "type": "object",
+        "description": "Incomes only.",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "payroll"
             ]
           }
         }
@@ -12690,7 +12735,6 @@
           "date",
           "accountId",
           "sourceId",
-          "method",
           "id"
         ],
         "properties": {
@@ -12707,8 +12751,15 @@
             "description": "A UUID v7 the client chose."
           },
           "method": {
-            "$ref": "#/components/schemas/PaymentMethodInput",
-            "description": "How it was paid."
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethodInput",
+                "description": "How it was paid; absent or `null` when not said."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "note": {
             "type": [

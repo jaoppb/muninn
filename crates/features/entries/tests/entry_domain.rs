@@ -86,20 +86,22 @@ fn nothing_happens_before_the_registration() {
     assert_eq!(Entry::fold(&history), Err(EntryError::Unregistered));
 }
 
-const METHODS: [PaymentMethod; 5] = [
+const METHODS: [PaymentMethod; 6] = [
     PaymentMethod::Pix,
     PaymentMethod::Boleto(None),
     PaymentMethod::Debit,
     PaymentMethod::Cash,
     PaymentMethod::Ted,
+    PaymentMethod::Payroll,
 ];
 
 #[test]
-fn an_expense_takes_every_payment_method() {
+fn an_expense_takes_every_method_but_payroll() {
     let description = Description::<ExpenseKind>::new(PlaceId::from(Uuid::from_u128(2)));
     for method in METHODS {
-        let paid = description.clone().paid_with(Some(method)).unwrap();
-        assert_eq!(paid.method(), Some(method));
+        let paid = description.clone().paid_with(Some(method));
+        let refused = paid == Err(MethodNotAccepted);
+        assert_eq!(refused, method == PaymentMethod::Payroll);
     }
 }
 

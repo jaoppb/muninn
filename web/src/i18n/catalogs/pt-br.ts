@@ -111,6 +111,8 @@ const ptBr = {
   "method.debit": "Débito",
   "method.cash": "Dinheiro",
   "method.ted": "TED",
+  "method.payroll": "Folha de pagamento",
+  "method.not_informed": "Não informado",
   "method.none": "Sem forma",
   "transfers.tabs": "Visão",
   "transfers.tab": "Transferências",
