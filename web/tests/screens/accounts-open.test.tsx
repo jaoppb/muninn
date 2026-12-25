@@ -126,31 +126,31 @@ describe("the icon of a new account", () => {
     before();
     submit();
     await screen.findByText("Account opened");
-    return (await found.sent(openKey)[0]?.json()) as { icon: string | null };
+    return (await found.sent(openKey)[0]?.json()) as { look: { icon: string | null } };
   }
 
   it("is the brand the bank's name suggests, and the button shows it", async () => {
     const body = await opened("Nubank", () => expect(shownIcon()).toBe("brand-nubank"));
 
-    expect(body.icon).toBe("brand-nubank");
+    expect(body.look.icon).toBe("brand-nubank");
   });
 
   it("is none for a bank that matches no brand, whose own icon is only shown", async () => {
     const body = await opened("Cooperativa", () => expect(shownIcon()).toBe("wallet"));
 
-    expect(body.icon).toBeNull();
+    expect(body.look.icon).toBeNull();
   });
 
   it("is what the person chose, whatever the bank", async () => {
     const body = await opened("Nubank", () => pickIcon("Wallet"));
 
-    expect(body.icon).toBe("wallet");
+    expect(body.look.icon).toBe("wallet");
   });
 
   it("is none once the person picks Default", async () => {
     const body = await opened("Nubank", () => pickIcon("Default"));
 
-    expect(body.icon).toBeNull();
+    expect(body.look.icon).toBeNull();
   });
 
   it("speaks Portuguese", async () => {

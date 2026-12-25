@@ -22,3 +22,11 @@ impl IntoResponse for ErrorCode {
         ErrorBody::from(self).into_response()
     }
 }
+
+impl ErrorBody {
+    /// The same refusal, naming `field` as the one at fault.
+    #[must_use]
+    pub fn renamed(&self, field: &str) -> Self {
+        self.code.naming(field)
+    }
+}

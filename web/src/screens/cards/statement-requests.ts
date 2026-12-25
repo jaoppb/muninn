@@ -31,7 +31,7 @@ function readStatement(api: Api, id: string, closing: string): Promise<Outcome<S
 
 // A change to a statement, at the version that was seen.
 const at = ({ cardId, statement }: Seen) => ({
-  path: { id: cardId, closing: statement.closingDate },
+  path: { id: cardId, closing: statement.period.closingDate },
   header: ifMatch(statement.version),
 });
 

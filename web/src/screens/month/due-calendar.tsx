@@ -30,7 +30,9 @@ const tiles = {
 function Mark({ due }: { due: Due }): VNode {
   const { statement, state } = due;
   if (state === "owed") {
-    return <ItemIcon kind="card" icon={shownIcon(statement)} color={shownColor(statement)} />;
+    return (
+      <ItemIcon kind="card" icon={shownIcon(statement.card)} color={shownColor(statement.card)} />
+    );
   }
   return (
     <span class={`inline-flex size-7.5 items-center justify-center rounded-md ${tiles[state]}`}>
@@ -45,8 +47,8 @@ function Marks({ due }: { due: readonly Due[] }): VNode {
   const said = due
     .map(({ statement, state }) =>
       t(`month.due_${state}`, {
-        name: statement.name,
-        amount: formatMoney(statement.total, locale),
+        name: statement.card.name,
+        amount: formatMoney(statement.amounts.total, locale),
       }),
     )
     .join("; ");
@@ -54,7 +56,7 @@ function Marks({ due }: { due: readonly Due[] }): VNode {
     <span role="img" aria-label={said} class="absolute inset-0 flex items-center justify-center">
       {due.map((one, index) => (
         <span
-          key={`${one.statement.cardId}:${one.statement.closingDate}`}
+          key={`${one.statement.card.id}:${one.statement.period.closingDate}`}
           aria-hidden="true"
           class={`flex scale-75 ${index > 0 ? "absolute -translate-y-1 translate-x-1" : ""}`}
         >

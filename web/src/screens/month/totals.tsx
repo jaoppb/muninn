@@ -16,15 +16,15 @@ function Totals({ section, month, accountIds }: Props): VNode {
     <div class="grid gap-3 lg:grid-cols-3">
       <StatCard
         kind="income"
-        amount={section.income}
+        amount={section.totals.income}
         href={entriesHref(month, { kind: "income", accountIds })}
       />
       <StatCard
         kind="expenses"
-        amount={section.expenses}
+        amount={section.totals.expenses}
         href={entriesHref(month, { kind: "expense", accountIds })}
       />
-      <StatCard kind="balance" amount={section.net} />
+      <StatCard kind="balance" amount={section.totals.net} />
     </div>
   );
 }

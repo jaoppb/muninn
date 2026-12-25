@@ -20,7 +20,7 @@ describe("changing a tag's color", () => {
   const icon = "PUT /tags/g/icon";
 
   it("sends only the color when the icon stays", async () => {
-    const changed = { ...groceries, color: "teal", version: 2 };
+    const changed = { ...groceries, look: { ...groceries.look, color: "teal" }, version: 2 };
     const { sent } = visit({ [listKey]: page([groceries]), [color]: answer(changed) });
 
     await choose("Mercado", "Change icon");
@@ -33,8 +33,8 @@ describe("changing a tag's color", () => {
   });
 
   it("changes the icon and then the color at the new version", async () => {
-    const redrawn = { ...groceries, icon: "heart", version: 2 };
-    const tinted = { ...redrawn, color: "red", version: 3 };
+    const redrawn = { ...groceries, look: { icon: "heart", color: null }, version: 2 };
+    const tinted = { ...redrawn, look: { ...redrawn.look, color: "red" }, version: 3 };
     const { sent } = visit({
       [listKey]: page([groceries]),
       [icon]: answer(redrawn),
@@ -51,8 +51,8 @@ describe("changing a tag's color", () => {
   });
 
   it("retries only the color after the icon went through", async () => {
-    const redrawn = { ...groceries, icon: "heart", version: 2 };
-    const tinted = { ...redrawn, color: "red", version: 3 };
+    const redrawn = { ...groceries, look: { icon: "heart", color: null }, version: 2 };
+    const tinted = { ...redrawn, look: { ...redrawn.look, color: "red" }, version: 3 };
     const { sent } = visit({
       [listKey]: page([groceries]),
       [icon]: answer(redrawn),

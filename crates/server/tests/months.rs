@@ -125,7 +125,7 @@ impl Signed<'_> {
     /// A field of each account of a month, BRL first.
     fn each(&self, month: &str, field: &str) -> Outcome<Vec<Value>> {
         let body = self.get(&format!("/months/{month}"))?;
-        let path = format!("/accounts/0/{field}");
+        let path = format!("/accounts/0/balances/{field}");
         let sections = body.pointer("/currencies").and_then(Value::as_array);
         let sections = sections.ok_or_else(|| format!("{body}"))?;
         Ok(sections

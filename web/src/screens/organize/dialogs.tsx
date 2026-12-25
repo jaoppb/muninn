@@ -34,7 +34,7 @@ function Changing(props: Props & { dialog: Open; item: Item }): VNode {
     return (
       <ChangeIconDialog
         kind={collection.kind}
-        item={{ name: item.name, icon: item.icon, color: item.color }}
+        item={{ name: item.name, icon: item.look.icon, color: item.look.color }}
         onClose={overlay.close}
         onSave={(icon, color) => changes.changeLook(item, icon, color)}
       />

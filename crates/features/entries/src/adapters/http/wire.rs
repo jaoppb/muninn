@@ -109,10 +109,8 @@ macro_rules! item_wire {
             item_id: String,
             /// 1 to 50 characters, unique ignoring case, accents and extra spaces.
             name: String,
-            #[schema(value_type = Option<IconKey>)]
-            icon: Option<String>,
-            #[schema(value_type = Option<ColorKey>)]
-            color: Option<String>,
+            /// What to draw it with.
+            look: Option<muninn_shared::http::LookInput>,
         }
 
         #[doc = $renamed]
@@ -129,10 +127,7 @@ macro_rules! item_wire {
             #[serde(rename = "id")]
             item_id: String,
             name: String,
-            #[schema(required = true, value_type = Option<IconKey>)]
-            icon: Option<&'static str>,
-            #[schema(required = true, value_type = Option<ColorKey>)]
-            color: Option<&'static str>,
+            look: muninn_shared::http::LookResource,
             #[doc = $kept]
             #[serde(rename = "archivedAt")]
             #[schema(required = true)]
@@ -145,8 +140,10 @@ macro_rules! item_wire {
                 Self {
                     item_id: item.key().item_id().to_string(),
                     name: item.name().as_str().to_owned(),
-                    icon: item.icon().map(muninn_core::icon::Icon::key),
-                    color: item.color().map(muninn_core::color::Color::key),
+                    look: muninn_core::look::Look::EMPTY
+                        .drawn(item.icon())
+                        .tinted(item.color())
+                        .into(),
                     archived_at: item.archived_at().map(Into::into),
                     version: item.version().get().get(),
                 }
@@ -194,7 +191,7 @@ macro_rules! item_wire {
 
         impl From<$create> for NewItem {
             fn from(body: $create) -> Self {
-                Self::new(body.item_id, body.name, body.icon).tinted(body.color)
+                Self::new(body.item_id, body.name, body.look)
             }
         }
 

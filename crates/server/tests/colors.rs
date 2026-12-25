@@ -64,17 +64,16 @@ fn creation(collection: &str) -> Value {
         "cards" => json!({
             "id": RECORD,
             "name": "Roxinho",
-            "bankId": HER_INTER,
+            "issuer": {"bankId": HER_INTER},
             "limit": {"minorUnits": 100, "currency": "BRL"},
-            "closingDay": 3,
-            "dueDay": 10,
+            "cycle": {"closingDay": 3, "dueDay": 10},
         }),
         _ => json!({"id": RECORD, "name": "Mine"}),
     }
 }
 
 fn colored(mut body: Value, color: &Value) -> Value {
-    let color = ("color".to_owned(), color.clone());
+    let color = ("look".to_owned(), json!({"color": color}));
     body.as_object_mut()
         .into_iter()
         .for_each(|fields| fields.extend([color.clone()]));
@@ -94,8 +93,8 @@ fn signed(server: &Server) -> Outcome<Signed<'_>> {
 
 /// The color and version an answer states.
 fn stated(answer: &Answer) -> [Value; 2] {
-    let field = |name: &str| answer.body.get(name).cloned().unwrap_or_default();
-    [field("color"), field("version")]
+    let field = |path: &str| answer.body.pointer(path).cloned().unwrap_or_default();
+    [field("/look/color"), field("/version")]
 }
 
 /// Creates a teal record, repeats the color, turns it red, clears it and reads it.
@@ -148,7 +147,10 @@ fn every_kind_refuses_an_unknown_color() {
         let her = signed(&server).unwrap();
         let [hex, gold, silent] = refusals(&her, collection).unwrap();
         refused(&hex, StatusCode::UNPROCESSABLE_ENTITY, "unknown_color");
-        assert_eq!(hex.body.pointer("/params/field"), Some(&json!("color")));
+        assert_eq!(
+            hex.body.pointer("/params/field"),
+            Some(&json!("look.color"))
+        );
         refused(&gold, StatusCode::UNPROCESSABLE_ENTITY, "unknown_color");
         refused(&silent, StatusCode::BAD_REQUEST, "invalid_request");
     }
@@ -161,9 +163,12 @@ fn an_account_a_card_and_a_month_answer_the_color_of_their_bank() {
     let line = format!("PUT /banks/{HER_INTER}/color");
     her.change((&line, 1), json!({"color": "orange"})).unwrap();
     let account = her.create("accounts", &json!("teal")).unwrap();
-    assert_eq!(account.body.pointer("/bank/color"), Some(&json!("orange")));
+    assert_eq!(
+        account.body.pointer("/bank/look/color"),
+        Some(&json!("orange"))
+    );
     let month = her.send("GET /months/2026-01".to_owned(), Value::Null);
     let month = month.unwrap().body;
-    let row = month.pointer("/currencies/0/accounts/0/color");
+    let row = month.pointer("/currencies/0/accounts/0/account/look/color");
     assert_eq!(row, Some(&json!("teal")));
 }

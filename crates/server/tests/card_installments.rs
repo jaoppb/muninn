@@ -79,8 +79,8 @@ impl Signed<'_> {
         let account = json!({"id": ACCOUNT, "name": "Conta", "institution": "Inter",
             "opening": {"balance": {"minorUnits": 10_000}, "date": "2026-01-01"}});
         self.post("/accounts", account)?;
-        let card = json!({"id": CARD, "name": "Roxinho", "bankId": HER_INTER,
-            "limit": {"minorUnits": 5_000}, "closingDay": 10, "dueDay": 17});
+        let card = json!({"id": CARD, "name": "Roxinho", "issuer": {"bankId": HER_INTER},
+            "limit": {"minorUnits": 5_000}, "cycle": {"closingDay": 10, "dueDay": 17}});
         self.post("/cards", card)?;
         self.post("/places", json!({"id": PLACE, "name": "Feira"}))?;
         self.post("/tags", json!({"id": TAG, "name": "Casa"}))?;
@@ -154,13 +154,13 @@ fn the_month_shows_the_purchase_and_what_is_due_apart() {
     let her = signed(&server, HER).unwrap();
     bought(&her).unwrap();
     let first = her.month("2026-02").unwrap();
-    assert_eq!(first["expenses"]["minorUnits"], 100);
+    assert_eq!(first["totals"]["expenses"]["minorUnits"], 100);
     assert_eq!(first["cardDue"]["total"]["minorUnits"], 34);
     let later = her.month("2026-03").unwrap();
-    assert_eq!(later["expenses"]["minorUnits"], 0);
-    assert_eq!(later["cardDue"]["cards"][0]["id"], CARD);
+    assert_eq!(later["totals"]["expenses"]["minorUnits"], 0);
+    assert_eq!(later["cardDue"]["cards"][0]["card"]["id"], CARD);
     assert_eq!(later["cardDue"]["cards"][0]["amount"]["minorUnits"], 33);
-    assert_eq!(later["cardDue"]["tags"][0]["id"], TAG);
+    assert_eq!(later["cardDue"]["byTag"]["tags"][0]["tag"]["id"], TAG);
 }
 
 #[test]
@@ -177,7 +177,10 @@ fn a_void_after_a_closing_keeps_the_billed_installments() {
     assert_eq!(left.body["value"]["minorUnits"], 34);
     assert_eq!(left.body["paidFrom"]["installments"]["cancelledAfter"], 1);
     assert_eq!(her.available().unwrap(), json!(4_966));
-    assert_eq!(her.month("2026-02").unwrap()["expenses"]["minorUnits"], 34);
+    assert_eq!(
+        her.month("2026-02").unwrap()["totals"]["expenses"]["minorUnits"],
+        34
+    );
     let again = her.change((&void, 2), Value::Null).unwrap();
     let status = StatusCode::UNPROCESSABLE_ENTITY;
     refused(&again, status, "statement_closed");

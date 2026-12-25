@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
+import { looked } from "./look.ts";
 import { december, dollars, money, monthKey, reais, report, visit } from "./month-support.tsx";
 
 const overdueNote = /^Overdue since 12\/18/u;
@@ -8,29 +9,25 @@ const itauRow = /Itaú card/u;
 const paidDay = /Inter card, R\$500\.00, paid/u;
 const nubankCard = /Nubank da Ana/u;
 
-const bank = { id: "n1", name: "Nubank", icon: "brand-nubank", color: null, archivedAt: null };
-const look = (id: string, name: string) => ({
-  id,
-  name,
-  icon: null,
-  color: null,
-  archivedAt: null,
-  bank,
-});
+const bank = looked({ id: "n1", name: "Nubank", icon: "brand-nubank", archivedAt: null });
+const named = (id: string, name: string) => looked({ id, name, archivedAt: null });
+const paying = (id: string, name: string) => ({ ...named(id, name), bank });
 
 const due = (name: string, dueDate: string, outstanding: number, status = "closed") => ({
-  ...look(name, name),
-  cardId: name,
-  closingDate: "2026-12-10",
+  card: paying(name, name),
+  period: { firstDay: "2026-11-10", closingDate: "2026-12-10" },
   month: "2026-12",
   dueDate,
-  total: money(50_000),
-  outstanding: money(outstanding),
   status,
+  amounts: {
+    total: money(50_000),
+    paid: money(50_000 - outstanding),
+    outstanding: money(outstanding),
+  },
 });
 
-const spent = { ...look("c1", "Nubank da Ana"), amount: money(234_030) };
-const paidOut = { ...look("c1", "Nubank da Ana"), amount: money(98_000) };
+const spent = { card: paying("c1", "Nubank da Ana"), amount: money(234_030) };
+const paidOut = { card: paying("c1", "Nubank da Ana"), amount: money(98_000) };
 
 const detailed = {
   ...reais,
@@ -45,17 +42,15 @@ const detailed = {
     total: money(180_000),
     byCard: [paidOut],
     byMethod: [{ method: "pix", amount: money(82_000) }],
-    tags: [],
-    tagsOverlap: false,
-    untagged: money(180_000),
+    byTag: { tags: [], overlap: false, untagged: money(180_000) },
   },
   transfers: [
     {
       id: "x",
       date: "2026-12-22",
-      amount: money(50_000),
-      from: look("a", "Conta corrente"),
-      to: look("b", "Poupança"),
+      value: money(50_000),
+      source: named("a", "Conta corrente"),
+      destination: named("b", "Poupança"),
     },
   ],
 };

@@ -257,9 +257,9 @@ describe("the icons of the rows", () => {
 
   it("draws the chosen icon of the place, source, tags and account, else the default", async () => {
     show({
-      "GET /accounts": page([{ ...main, icon: "wallet" }]),
-      "GET /places": page([{ ...bakery, icon: "bakery" }]),
-      "GET /tags": page([{ ...market, icon: "supermarket" }]),
+      "GET /accounts": page([{ ...main, look: { icon: "wallet", color: null } }]),
+      "GET /places": page([{ ...bakery, look: { icon: "bakery", color: null } }]),
+      "GET /tags": page([{ ...market, look: { icon: "supermarket", color: null } }]),
     });
 
     const [spent, earned] = await screen.findAllByRole("listitem");
@@ -269,7 +269,7 @@ describe("the icons of the rows", () => {
   });
 
   it("draws the icon of its bank for an account with none, in rows and filter", async () => {
-    const at = { ...main, bank: { ...main.bank, icon: "brand-nubank" } };
+    const at = { ...main, bank: { ...main.bank, look: { icon: "brand-nubank", color: null } } };
     show({ "GET /accounts": page([at]) });
     const [spent] = await screen.findAllByRole("listitem");
 

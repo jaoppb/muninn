@@ -88,29 +88,31 @@ fn registration(card_id: &str) -> Value {
     json!({
         "id": card_id,
         "name": " Roxinho ",
-        "bankId": HER_INTER,
+        "issuer": {"bankId": HER_INTER},
         "limit": {"minorUnits": 500_000},
-        "closingDay": 3,
-        "dueDay": 10,
+        "cycle": {"closingDay": 3, "dueDay": 10},
     })
 }
 
 fn edited_values() -> Value {
     json!({
         "name": "Black",
-        "bankId": HER_ITAU,
-        "product": "the-one",
-        "lastFour": "0042",
+        "issuer": {"bankId": HER_ITAU, "product": "the-one", "lastFour": "0042"},
         "limit": brl(900_000),
-        "closingDay": 31,
-        "dueDay": 7,
+        "cycle": {"closingDay": 31, "dueDay": 7},
     })
 }
 
-/// `value` with `field` replaced.
+/// `value` with `field` replaced, a dot reaching into an object.
 fn with(mut value: Value, field: &str, replacement: Value) -> Value {
-    if let Some(object) = value.as_object_mut() {
-        object.insert(field.to_owned(), replacement);
+    let (parent, name) = field.rsplit_once('.').unwrap_or(("", field));
+    let parent = if parent.is_empty() {
+        Some(&mut value)
+    } else {
+        value.get_mut(parent)
+    };
+    if let Some(object) = parent.and_then(Value::as_object_mut) {
+        object.insert(name.to_owned(), replacement);
     }
     value
 }
@@ -120,15 +122,12 @@ fn resource() -> Value {
     json!({
         "id": FIRST,
         "name": "Roxinho",
-        "bank": {"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "color": null, "archivedAt": null},
-        "product": null,
-        "lastFour": null,
-        "icon": null,
-        "color": null,
+        "issuer": {"bank": {"id": HER_INTER, "name": "Inter", "look": {"icon": "brand-inter", "color": null}, "archivedAt": null},
+            "product": null, "lastFour": null},
+        "look": {"icon": null, "color": null},
         "limit": brl(500_000),
         "availableLimit": brl(500_000),
-        "closingDay": 3,
-        "dueDay": 10,
+        "cycle": {"closingDay": 3, "dueDay": 10},
         "installmentRefund": "credit",
         "archivedAt": null,
         "version": 1,
@@ -139,15 +138,12 @@ fn edited_resource() -> Value {
     json!({
         "id": FIRST,
         "name": "Black",
-        "bank": {"id": HER_ITAU, "name": "Itaú", "icon": "brand-itau", "color": null, "archivedAt": null},
-        "product": {"key": "the-one", "name": "The One"},
-        "lastFour": "0042",
-        "icon": null,
-        "color": null,
+        "issuer": {"bank": {"id": HER_ITAU, "name": "Itaú", "look": {"icon": "brand-itau", "color": null}, "archivedAt": null},
+            "product": {"key": "the-one", "name": "The One"}, "lastFour": "0042"},
+        "look": {"icon": null, "color": null},
         "limit": brl(900_000),
         "availableLimit": brl(900_000),
-        "closingDay": 31,
-        "dueDay": 7,
+        "cycle": {"closingDay": 31, "dueDay": 7},
         "installmentRefund": "credit",
         "archivedAt": null,
         "version": 2,

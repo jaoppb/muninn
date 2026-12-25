@@ -70,27 +70,24 @@ function termsOf(values: Values, bankId: string) {
   const { name, product, currency, limit = 0, closingDay, dueDay, lastFour } = values;
   return {
     name: name.trim(),
-    bankId,
-    product,
-    lastFour: lastFour.trim() === "" ? null : lastFour.trim(),
+    issuer: { bankId, product, lastFour: lastFour.trim() === "" ? null : lastFour.trim() },
     limit: { minorUnits: limit, currency },
-    closingDay: dayOf(closingDay) ?? 0,
-    dueDay: dayOf(dueDay) ?? 0,
+    cycle: { closingDay: dayOf(closingDay) ?? 0, dueDay: dayOf(dueDay) ?? 0 },
   };
 }
 
 function valuesOf(card: Card | undefined): Values {
   return {
     name: card?.name ?? "",
-    bankId: card?.bank.id,
-    product: card?.product?.key ?? null,
-    picked: card?.icon ?? undefined,
-    color: card?.color ?? null,
+    bankId: card?.issuer.bank.id,
+    product: card?.issuer.product?.key ?? null,
+    picked: card?.look.icon ?? undefined,
+    color: card?.look.color ?? null,
     currency: card?.limit.currency ?? usual,
     limit: card?.limit.minorUnits,
-    closingDay: card === undefined ? "" : String(card.closingDay),
-    dueDay: card === undefined ? "" : String(card.dueDay),
-    lastFour: card?.lastFour ?? "",
+    closingDay: card === undefined ? "" : String(card.cycle.closingDay),
+    dueDay: card === undefined ? "" : String(card.cycle.dueDay),
+    lastFour: card?.issuer.lastFour ?? "",
   };
 }
 

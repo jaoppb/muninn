@@ -21,11 +21,8 @@ const serverError = 500;
 const november = "2026-11";
 const quiet = {
   ...reais,
-  ...totals(0, 0),
-  net: money(0),
-  tags: [],
-  untagged: totals(0, 0),
-  tagsOverlap: false,
+  totals: { ...totals(0, 0), net: money(0) },
+  byTag: { tags: [], overlap: false, untagged: totals(0, 0) },
 };
 
 beforeEach(() => {
@@ -51,7 +48,10 @@ describe("choosing the month", () => {
   it("moves to the month before, keeping it in the address", async () => {
     const { sent } = visit({
       [monthKey(december)]: report(december, reais),
-      [monthKey(november)]: report(november, { ...reais, net: money(100) }),
+      [monthKey(november)]: report(november, {
+        ...reais,
+        totals: { ...reais.totals, net: money(100) },
+      }),
     });
     await screen.findByText("R$3,367.10");
 
@@ -139,7 +139,7 @@ describe("saving from Add", () => {
     visit({
       [monthKey(december)]: [
         report(december, reais),
-        report(december, { ...reais, net: money(100) }),
+        report(december, { ...reais, totals: { ...reais.totals, net: money(100) } }),
       ],
       "GET /accounts": page,
       "GET /cards": accountsPage(),

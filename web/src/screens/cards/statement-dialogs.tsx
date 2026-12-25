@@ -37,7 +37,7 @@ function StatementDialogs(props: Props): VNode | null {
     return (
       <DueDialog
         seen={seen}
-        day={card.dueDay}
+        day={card.cycle.dueDay}
         onClose={onClose}
         onChanged={(): void => done("due.date_saved")}
         onStale={onStale}
@@ -45,14 +45,14 @@ function StatementDialogs(props: Props): VNode | null {
     );
   }
   const paying = accounts.filter(
-    (one) => one.archivedAt === null && one.balance.currency === statement.total.currency,
+    (one) => one.archivedAt === null && one.balance.currency === statement.amounts.total.currency,
   );
   return (
     <PayDialog
       seen={seen}
       accounts={paying}
       month={monthName(statement.month, locale)}
-      next={monthName(statement.nextMonth, locale)}
+      next={monthName(statement.neighbours.nextMonth, locale)}
       onClose={onClose}
       onPaid={(): void => done("payment.paid_toast")}
       onStale={onStale}

@@ -1,5 +1,6 @@
 import { configure, fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { expect } from "vitest";
+import { looked } from "./look.ts";
 import { answer, open, type Routes, signedIn } from "./support.tsx";
 
 // Role queries are slow in jsdom: on a loaded machine the default second is too short.
@@ -10,15 +11,11 @@ const openKey = "POST /accounts";
 const banksKey = "GET /banks";
 const createBankKey = "POST /banks";
 
-const bank = (id: string, name: string, icon: string | null = null) => ({
-  id,
-  name,
-  icon,
-  archivedAt: null,
-});
+const bank = (id: string, name: string, icon: string | null = null) =>
+  looked({ id, name, icon, archivedAt: null });
 
 function account(id: string, name: string, more: Record<string, unknown> = {}) {
-  return {
+  return looked({
     id,
     name,
     bank: bank("n1", "Nubank"),
@@ -27,7 +24,7 @@ function account(id: string, name: string, more: Record<string, unknown> = {}) {
     archivedAt: null,
     version: 1,
     ...more,
-  };
+  });
 }
 
 const main = account("a", "Conta corrente");

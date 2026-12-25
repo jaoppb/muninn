@@ -50,7 +50,7 @@ function useValues({ seen, accounts }: Settings) {
     const suggested = accounts.find((account) => account.id === statement.suggestedAccountId);
     return {
       accountId: (suggested ?? (accounts.length === 1 ? accounts[0] : undefined))?.id,
-      amount: statement.outstanding.minorUnits,
+      amount: statement.amounts.outstanding.minorUnits,
       carry: undefined,
       carryText: "",
       date: today(),
@@ -59,7 +59,7 @@ function useValues({ seen, accounts }: Settings) {
   const change = (next: Partial<Values>): void => setValues((before) => ({ ...before, ...next }));
   const { amount } = values;
   // Only a part payment leaves something to carry.
-  const part = amount !== undefined && amount < statement.outstanding.minorUnits;
+  const part = amount !== undefined && amount < statement.amounts.outstanding.minorUnits;
   return { values, change, part };
 }
 
@@ -104,7 +104,7 @@ function usePayForm(settings: Settings) {
     if (Object.keys(found).length > 0) {
       return false;
     }
-    const { currency } = settings.seen.statement.total;
+    const { currency } = settings.seen.statement.amounts.total;
     const money = (minorUnits: number) => ({ minorUnits, currency });
     const carried = fields.part && carry !== undefined ? { carry: money(carry) } : {};
     const payment = { id, accountId, amount: money(amount), date, ...carried };

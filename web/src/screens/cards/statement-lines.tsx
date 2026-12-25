@@ -8,7 +8,7 @@ import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
 import { formatMoney, type Money } from "../../i18n/money.ts";
 import { shownColor, shownIcon } from "../accounts/requests.ts";
-import type { Card } from "./requests.ts";
+import { bankedOf, type Card } from "./requests.ts";
 import { monthName } from "./statement-names.ts";
 import type { Payment, Purchase } from "./statement-requests.ts";
 import type { Found } from "./use-statements.ts";
@@ -68,13 +68,14 @@ interface LinesProps {
 function PurchaseNote({ purchase, card }: { purchase: Purchase; card: Card }): VNode {
   const { locale, t } = useI18n();
   const { number, of } = purchase.installment;
+  const banked = bankedOf(card);
   const part = of > 1 ? ` · ${t("statement.installment", { number, of })}` : "";
   return (
     <>
       {`${formatDayMonth(purchase.date, locale)}${part} `}
       <span class="inline-flex items-center gap-1 align-text-bottom">
-        <ItemIcon kind="card" icon={shownIcon(card)} color={shownColor(card)} size="inline" />
-        {card.bank.name}
+        <ItemIcon kind="card" icon={shownIcon(banked)} color={shownColor(banked)} size="inline" />
+        {card.issuer.bank.name}
       </span>
     </>
   );
@@ -85,13 +86,13 @@ function Carried({ found }: { found: Found }): VNode {
   const { locale, t } = useI18n();
   const { statement } = found;
   // Carried from the statement right before.
-  const month = monthName(statement.previousMonth, locale);
+  const month = monthName(statement.neighbours.previousMonth, locale);
   return (
     <Row
       mark={tile(<Icon name="list" />)}
       name={t("statement.carried", { month })}
       note={t("statement.carried_note")}
-      amount={statement.carried}
+      amount={statement.carried.line}
     />
   );
 }
@@ -100,21 +101,21 @@ function Purchases({ found, card, actionsOf }: LinesProps): VNode {
   const { t } = useI18n();
   const { statement, places } = found;
   const { purchases, carried } = statement;
-  const empty = purchases.length === 0 && carried.minorUnits === 0;
+  const empty = purchases.length === 0 && carried.line.minorUnits === 0;
   return (
     <Section title={t("statement.purchases")}>
       {empty ? (
         <p class="text-body text-text-secondary">{t("statement.none")}</p>
       ) : (
         <ul class={list}>
-          {carried.minorUnits > 0 ? <Carried found={found} /> : null}
+          {carried.line.minorUnits > 0 ? <Carried found={found} /> : null}
           {purchases.map((purchase) => {
             const place = places.find((one) => one.id === purchase.placeId);
             const name = place?.name ?? "";
             return (
               <Row
                 key={purchase.id}
-                mark={<ItemIcon kind="place" icon={place?.icon} color={place?.color} />}
+                mark={<ItemIcon kind="place" icon={place?.look?.icon} color={place?.look?.color} />}
                 name={name}
                 note={<PurchaseNote purchase={purchase} card={card} />}
                 amount={purchase.amount}
@@ -143,10 +144,10 @@ function Payments({ found, onVoid }: PaymentsProps): VNode | null {
   }
   const noteOf = ({ date, carried }: Payment): string => {
     const day = formatDayMonth(date, locale);
-    if (carried === undefined || carried === null) {
+    if (carried === null) {
       return day;
     }
-    const month = monthName(statement.nextMonth, locale);
+    const month = monthName(statement.neighbours.nextMonth, locale);
     return `${day} · ${t("statement.carried_to", { amount: formatMoney(carried, locale), month })}`;
   };
   return (

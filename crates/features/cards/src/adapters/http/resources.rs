@@ -4,7 +4,9 @@ use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
 use muninn_core::money::Money;
-use muninn_shared::http::{InstallmentRefundKey, LookResource, MoneyAmount, Timestamp, etag};
+use muninn_shared::http::{
+    InstallmentRefundKey, LookResource, MoneyAmount, RecordRef, Timestamp, etag,
+};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -18,24 +20,8 @@ pub(super) struct CardIdentity {
     card_id: String,
     name: String,
     /// What a card with no icon of its own is drawn as; without it, the bank's.
-    #[serde(flatten)]
     look: LookResource,
-    #[serde(flatten)]
-    issue: CardIssue,
-}
-
-/// The bank of a card, as it is now.
-#[derive(Serialize, ToSchema)]
-pub(super) struct CardBankResource {
-    #[serde(rename = "id")]
-    bank_id: String,
-    name: String,
-    #[serde(flatten)]
-    look: LookResource,
-    /// When it was archived, `null` while it is not.
-    #[serde(rename = "archivedAt")]
-    #[schema(required = true)]
-    archived_at: Option<Timestamp>,
+    issuer: CardIssuer,
 }
 
 /// A card product of its bank.
@@ -49,12 +35,21 @@ pub(super) struct CardProductOfCard {
 /// Where the card is from.
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct CardIssue {
-    bank: CardBankResource,
+pub(super) struct CardIssuer {
+    /// As it is now.
+    bank: RecordRef,
     #[schema(required = true)]
     product: Option<CardProductOfCard>,
     #[schema(required = true)]
     last_four: Option<String>,
+}
+
+/// The nominal days the statements of a card are dated by.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct CycleResource {
+    closing_day: u8,
+    due_day: u8,
 }
 
 /// The limit and the statement days.
@@ -62,8 +57,7 @@ pub(super) struct CardIssue {
 #[serde(rename_all = "camelCase")]
 pub(super) struct CardTerms {
     limit: MoneyAmount,
-    closing_day: u8,
-    due_day: u8,
+    cycle: CycleResource,
     /// What a refund of an installment purchase does unless the refund says.
     installment_refund: InstallmentRefundKey,
 }
@@ -114,16 +108,14 @@ impl Shown {
     }
 }
 
-fn bank_resource(bank: &LinkedBank) -> CardBankResource {
-    CardBankResource {
-        bank_id: bank.bank_id().to_string(),
-        name: bank.title().as_str().to_owned(),
-        look: bank.look().into(),
-        archived_at: match bank.state() {
-            BankState::Active => None,
-            BankState::Archived(since) => Some(since.into()),
-        },
-    }
+fn bank_ref(bank: &LinkedBank) -> RecordRef {
+    let name = bank.title().as_str().to_owned();
+    let since = match bank.state() {
+        BankState::Active => None,
+        BankState::Archived(since) => Some(since.into()),
+    };
+    let found = RecordRef::new(bank.bank_id().to_string(), name, bank.look().into());
+    found.archived_since(since)
 }
 
 /// The product under `key`: keys are kept forever, so the bank still offers it.
@@ -134,10 +126,10 @@ fn product_resource(bank: &LinkedBank, key: &ProductKey) -> Option<CardProductOf
     })
 }
 
-fn issue(shown: &Shown) -> CardIssue {
+fn issuer(shown: &Shown) -> CardIssuer {
     let held = shown.profile.card().details().bank();
-    CardIssue {
-        bank: bank_resource(&shown.bank),
+    CardIssuer {
+        bank: bank_ref(&shown.bank),
         product: held
             .product()
             .and_then(|key| product_resource(&shown.bank, key)),
@@ -154,12 +146,14 @@ impl From<&Shown> for CardResource {
                 card_id: profile.key().card_id().to_string(),
                 name: details.name().as_str().to_owned(),
                 look: profile.card().look().into(),
-                issue: issue(shown),
+                issuer: issuer(shown),
             },
             terms: CardTerms {
                 limit: details.limit().money().into(),
-                closing_day: details.cycle().closing().get(),
-                due_day: details.cycle().due().get(),
+                cycle: CycleResource {
+                    closing_day: details.cycle().closing().get(),
+                    due_day: details.cycle().due().get(),
+                },
                 installment_refund: profile.card().installment_refund().into(),
             },
             standing: CardStanding {

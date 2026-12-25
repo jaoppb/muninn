@@ -109,8 +109,8 @@ fn furnish(her: &Signed<'_>) -> Outcome<()> {
     let opening = json!({"balance": money, "date": "2026-02-10"});
     let account = json!({"id": ACCOUNT, "name": "Conta", "bankId": BANK, "opening": opening});
     her.post("/accounts", account)?;
-    let card = json!({"id": CARD, "name": "Roxinho", "bankId": BANK, "limit": money,
-        "closingDay": 3, "dueDay": 10});
+    let card = json!({"id": CARD, "name": "Roxinho", "issuer": {"bankId": BANK}, "limit": money,
+        "cycle": {"closingDay": 3, "dueDay": 10}});
     her.post("/cards", card)?;
     for (collection, record) in [("places", PLACE), ("sources", SOURCE), ("tags", TAG)] {
         her.post(
@@ -151,12 +151,12 @@ fn dates(records: &[Value]) -> Vec<Value> {
 /// The `archivedAt` of the account, tag, card and card's bank rows of March.
 fn month_dates(month: &Value) -> Vec<Value> {
     let paths = [
-        "accounts/0",
-        "tags/0",
-        "byCard/0",
-        "byCard/0/bank",
-        "statementsDue/0",
-        "statementsDue/0/bank",
+        "accounts/0/account",
+        "byTag/tags/0/tag",
+        "byCard/0/card",
+        "byCard/0/card/bank",
+        "statementsDue/0/card",
+        "statementsDue/0/card/bank",
     ];
     let dated = paths.map(|path| format!("/currencies/0/{path}/archivedAt"));
     let found = dated.map(|path| month.pointer(&path).cloned());
@@ -186,7 +186,7 @@ fn every_kind_answers_when_it_was_archived_and_a_rebuild_keeps_it() {
     assert_eq!(dates(&archived), vec![json!(WRITTEN); 6]);
     let records = her.records().unwrap();
     assert_eq!(records[0]["bank"]["archivedAt"], WRITTEN);
-    assert_eq!(records[1]["bank"]["archivedAt"], WRITTEN);
+    assert_eq!(records[1]["issuer"]["bank"]["archivedAt"], WRITTEN);
     let month = her.month().unwrap();
     assert_eq!(month_dates(&month), vec![json!(WRITTEN); 6], "{month}");
     assert_eq!(rebuilt(server).unwrap(), (records, month));

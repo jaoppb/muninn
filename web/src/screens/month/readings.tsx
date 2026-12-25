@@ -40,15 +40,20 @@ function ByCard({ rows, heading }: { rows: Currency["byCard"]; heading: Heading 
   return rows.length === 0 ? null : (
     <Block heading={heading} title={t("month.by_card")}>
       <ul class="flex flex-col gap-3">
-        {rows.map((row) => (
-          <li key={row.id}>
+        {rows.map(({ card: paid, amount }) => (
+          <li key={paid.id}>
             <BreakdownRow
-              label={row.name}
+              label={paid.name}
               mark={
-                <ItemIcon kind="card" icon={shownIcon(row)} color={shownColor(row)} size="inline" />
+                <ItemIcon
+                  kind="card"
+                  icon={shownIcon(paid)}
+                  color={shownColor(paid)}
+                  size="inline"
+                />
               }
-              amount={row.amount}
-              share={row.amount.minorUnits / largest}
+              amount={amount}
+              share={amount.minorUnits / largest}
             />
           </li>
         ))}
@@ -85,7 +90,7 @@ function Transfers({ section, heading }: { section: Currency; heading: Heading }
   return transfers.length === 0 ? null : (
     <Block heading={heading} title={t("month.transfers")}>
       <ul class="flex flex-col">
-        {transfers.map(({ id, date, amount, from, to }) => (
+        {transfers.map(({ id, date, value, source, destination }) => (
           <li
             key={id}
             class="flex items-center gap-3 border-border-default border-b py-3 last:border-b-0"
@@ -95,14 +100,14 @@ function Transfers({ section, heading }: { section: Currency; heading: Heading }
             </span>
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="text-body-strong text-text-primary">
-                {t("transfers.name", { from: from.name, to: to.name })}
+                {t("transfers.name", { from: source.name, to: destination.name })}
               </span>
               <span class="text-label text-text-secondary">
                 {`${formatDayMonth(date, locale)} · ${t("entry.transfer")}`}
               </span>
             </span>
             <span class="whitespace-nowrap text-amount tabular-nums text-text-primary">
-              {formatMoney(amount, locale)}
+              {formatMoney(value, locale)}
             </span>
           </li>
         ))}

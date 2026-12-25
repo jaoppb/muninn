@@ -46,7 +46,7 @@ impl Signed<'_> {
     }
 
     fn create(&self, collection: &str, icon: &Value) -> Outcome<Answer> {
-        let body = json!({"id": FIRST, "name": "Nubank", "icon": icon});
+        let body = json!({"id": FIRST, "name": "Nubank", "look": {"icon": icon}});
         self.send(format!("POST /{collection}"), body)
     }
 
@@ -69,7 +69,7 @@ fn signed(server: &Server) -> Outcome<Signed<'_>> {
 
 fn resource(version: u64, icon: &Value) -> Value {
     json!({
-        "id": FIRST, "name": "Nubank", "icon": icon, "color": null, "archivedAt": null,
+        "id": FIRST, "name": "Nubank", "look": {"icon": icon, "color": null}, "archivedAt": null,
         "version": version,
     })
 }
@@ -118,7 +118,7 @@ fn a_key_outside_the_catalogue_is_refused() {
     for collection in COLLECTIONS {
         let answer = her.create(collection, &json!("landmark")).unwrap();
         refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
-        assert_eq!(answer.body["params"]["field"], "icon");
+        assert_eq!(answer.body["params"]["field"], "look.icon");
         her.create(collection, &Value::Null).unwrap();
         let body = json!({"icon": ""});
         refused(

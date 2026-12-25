@@ -74,11 +74,21 @@ describe("a month with one currency", () => {
   });
 });
 
+// The month with a home icon on one tag and a bank's on every account.
+function redrawn() {
+  const tags = reais.byTag.tags.map((row) =>
+    row.tag.id === "t-casa"
+      ? { ...row, tag: { ...row.tag, look: { icon: "home", color: null } } }
+      : row,
+  );
+  const look = { icon: "brand-nubank", color: null };
+  const accounts = reais.accounts.map((row) => ({ ...row, account: { ...row.account, look } }));
+  return { ...reais, byTag: { ...reais.byTag, tags }, accounts };
+}
+
 describe("the breakdowns of a month", () => {
   it("draws the icons the report answers for tags and accounts", async () => {
-    const tags = reais.tags.map((tag) => (tag.id === "t-casa" ? { ...tag, icon: "home" } : tag));
-    const accounts = reais.accounts.map((held) => ({ ...held, icon: "brand-nubank" }));
-    visit({ [monthKey(december)]: report(december, { ...reais, tags, accounts }) });
+    visit({ [monthKey(december)]: report(december, redrawn()) });
     const card = await tagCard();
 
     const drawn = within(card)
@@ -95,7 +105,7 @@ describe("the breakdowns of a month", () => {
   });
 
   it("draws the icon of its bank for an account with none", async () => {
-    const at = { ...main, bank: { ...main.bank, icon: "brand-nubank" } };
+    const at = { ...main, bank: { ...main.bank, look: { icon: "brand-nubank", color: null } } };
     visit({ ...one(), "GET /accounts": accountsPage(at) });
     const table = await screen.findByRole("table", { name: "By account" });
 

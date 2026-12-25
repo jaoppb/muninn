@@ -3,7 +3,7 @@
 use std::borrow::Borrow;
 
 use muninn_core::money::{Money, MoneyError};
-use muninn_shared::http::{LookResource, MoneyAmount, Timestamp};
+use muninn_shared::http::{MoneyAmount, RecordRef, Timestamp};
 use serde::{Serialize, Serializer};
 use utoipa::ToSchema;
 
@@ -21,27 +21,18 @@ pub(super) struct MonthTotals {
     expenses: MoneyAmount,
 }
 
-/// A tag, an account, a card or a bank.
+/// A card: what it is called, as it is now, and its bank.
 #[derive(Serialize, ToSchema)]
-pub(super) struct MonthLabel {
-    #[serde(rename = "id")]
-    record_id: String,
-    /// Its current name.
-    name: String,
+pub(super) struct CardRef {
     #[serde(flatten)]
-    look: LookResource,
-    /// When it was archived, `null` while it is not.
-    #[serde(rename = "archivedAt")]
-    #[schema(required = true)]
-    archived_at: Option<Timestamp>,
+    card: RecordRef,
+    bank: RecordRef,
 }
 
 /// The entries with one tag.
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthTag {
-    #[serde(flatten)]
-    label: MonthLabel,
-    #[serde(flatten)]
+    tag: RecordRef,
     totals: MonthTotals,
 }
 
@@ -59,24 +50,27 @@ pub(super) struct MonthBalances {
 /// One bank account in the month.
 #[derive(Serialize, ToSchema)]
 pub(super) struct MonthAccount {
-    #[serde(flatten)]
-    label: MonthLabel,
+    account: RecordRef,
     /// Every entry dated in the month, those before the opening date included.
-    #[serde(flatten)]
     totals: MonthTotals,
-    #[serde(flatten)]
     balances: MonthBalances,
 }
 
 /// What a currency adds up to, every entry once.
 #[derive(Serialize, ToSchema)]
-pub(super) struct CurrencyTotals {
-    /// An ISO 4217 code.
-    currency: String,
+pub(super) struct MonthSums {
     income: MoneyAmount,
     expenses: MoneyAmount,
     /// Income less expenses.
     net: MoneyAmount,
+}
+
+/// A currency and what it adds up to.
+#[derive(Serialize, ToSchema)]
+pub(super) struct CurrencyTotals {
+    /// An ISO 4217 code.
+    currency: String,
+    totals: MonthSums,
 }
 
 /// The same entries by tag.
@@ -87,7 +81,7 @@ pub(super) struct MonthByTag {
     /// The entries without a tag.
     untagged: MonthTotals,
     /// Some entry has several tags and counts in each, so the tags add up to more than the month.
-    #[serde(rename = "tagsOverlap", serialize_with = "overlap_flag")]
+    #[serde(serialize_with = "overlap_flag")]
     #[schema(value_type = bool)]
     overlap: Overlap,
 }
@@ -106,7 +100,7 @@ pub(super) struct MonthListing {
 pub(super) struct MonthCurrency {
     #[serde(flatten)]
     totals: CurrencyTotals,
-    #[serde(flatten)]
+    #[serde(rename = "byTag")]
     by_tag: MonthByTag,
     #[serde(flatten)]
     #[schema(inline)]
@@ -123,19 +117,19 @@ pub(super) struct MonthResource {
     currencies: Vec<MonthCurrency>,
 }
 
-pub(super) fn label(record_id: String, label: &Label) -> MonthLabel {
-    MonthLabel {
-        record_id,
-        name: label.title().as_str().to_owned(),
-        look: label.look().into(),
-        archived_at: archived_at(label.standing()),
-    }
+pub(super) fn record(record_id: String, label: &Label) -> RecordRef {
+    let name = label.title().as_str().to_owned();
+    let found = RecordRef::new(record_id, name, label.look().into());
+    found.archived_since(archived_at(label.standing()))
 }
 
-/// The bank of `card`.
-pub(super) fn bank_label(card: &Card) -> MonthLabel {
+/// `card` with its bank.
+pub(super) fn card_ref(card: &Card) -> CardRef {
     let bank = card.bank();
-    label(bank.bank_id().to_string(), bank.label())
+    CardRef {
+        card: record(card.card_id().to_string(), card.label()),
+        bank: record(bank.bank_id().to_string(), bank.label()),
+    }
 }
 
 pub(super) fn archived_at(standing: Standing) -> Option<Timestamp> {
@@ -165,7 +159,7 @@ impl From<&TagRow> for MonthTag {
     fn from(row: &TagRow) -> Self {
         let tag = row.tag();
         Self {
-            label: label(tag.tag_id().to_string(), tag.label()),
+            tag: record(tag.tag_id().to_string(), tag.label()),
             totals: row.totals().into(),
         }
     }
@@ -184,7 +178,7 @@ impl From<&AccountRow> for MonthAccount {
     fn from(row: &AccountRow) -> Self {
         let account = row.account();
         Self {
-            label: label(account.account_id().to_string(), account.label()),
+            account: record(account.account_id().to_string(), account.label()),
             totals: row.totals().into(),
             balances: row.balances().into(),
         }
@@ -198,9 +192,11 @@ impl TryFrom<Totals> for CurrencyTotals {
         let net: Money = totals.net()?;
         Ok(Self {
             currency: totals.currency().code().to_owned(),
-            income: totals.income().into(),
-            expenses: totals.expenses().into(),
-            net: net.into(),
+            totals: MonthSums {
+                income: totals.income().into(),
+                expenses: totals.expenses().into(),
+                net: net.into(),
+            },
         })
     }
 }

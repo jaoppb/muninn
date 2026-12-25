@@ -10,6 +10,7 @@ mod installment_refund;
 mod look;
 mod money;
 mod precondition;
+mod record_ref;
 mod refund_balance;
 mod timestamp;
 
@@ -20,8 +21,9 @@ pub use color::{ColorKey, color};
 pub use error::{ErrorBody, ErrorCode, Failure};
 pub use icon::{IconKey, icon};
 pub use installment_refund::InstallmentRefundKey;
-pub use look::LookResource;
+pub use look::{LookInput, LookResource};
 pub use money::{MoneyAmount, MoneyInput};
 pub use precondition::{Precondition, etag};
+pub use record_ref::RecordRef;
 pub use refund_balance::RefundBalanceResource;
 pub use timestamp::Timestamp;

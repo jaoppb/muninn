@@ -80,8 +80,8 @@ impl Signed<'_> {
     /// A card of limit 50.00 closing on the 10th, a place, a tag and a purchase of 9.00 in 3
     /// installments on 2026-02-04.
     fn bought(&self) -> Outcome<()> {
-        let card = json!({"id": CARD, "name": "Roxinho", "bankId": HER_INTER,
-            "limit": {"minorUnits": 5_000}, "closingDay": 10, "dueDay": 17});
+        let card = json!({"id": CARD, "name": "Roxinho", "issuer": {"bankId": HER_INTER},
+            "limit": {"minorUnits": 5_000}, "cycle": {"closingDay": 10, "dueDay": 17}});
         self.post("/cards", card)?;
         self.post("/places", json!({"id": PLACE, "name": "Loja"}))?;
         self.post("/tags", json!({"id": TAG, "name": "Roupas"}))?;
@@ -104,7 +104,7 @@ impl Signed<'_> {
 
     fn spent(&self, month: &str) -> Outcome<Value> {
         let found = self.get(&format!("/months/{month}"))?;
-        Ok(field(&found, "/currencies/0/expenses/minorUnits"))
+        Ok(field(&found, "/currencies/0/totals/expenses/minorUnits"))
     }
 }
 
@@ -131,7 +131,7 @@ fn world() -> Outcome<(Server, ManualClock)> {
 fn after_refunding(her: &Signed<'_>) -> Outcome<Value> {
     let open = her.statement("2026-02-10")?;
     Ok(json!([
-        field(&open, "/total/minorUnits"),
+        field(&open, "/amounts/total/minorUnits"),
         field(&open, "/refunds/0/id"),
         field(&open, "/refunds/0/credit/minorUnits"),
         her.spent("2026-02")?,
@@ -157,7 +157,7 @@ fn a_refund_is_a_credit_that_frees_the_limit_and_corrects_the_month() {
 fn later_totals(her: &Signed<'_>) -> Outcome<[Value; 2]> {
     let second = her.statement("2026-03-10")?;
     let third = her.statement("2026-04-10")?;
-    Ok([second, third].map(|found| field(&found, "/total/minorUnits")))
+    Ok([second, third].map(|found| field(&found, "/amounts/total/minorUnits")))
 }
 
 #[test]

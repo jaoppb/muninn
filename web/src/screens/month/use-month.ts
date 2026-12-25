@@ -24,9 +24,9 @@ async function find(api: Api, month: string): Promise<Found> {
   }
   // A month with something to pay or moved is not an empty one.
   const quiet = read.data.currencies.every(
-    ({ income, expenses, statementsDue = [], transfers = [] }) =>
-      income.minorUnits === 0 &&
-      expenses.minorUnits === 0 &&
+    ({ totals, statementsDue, transfers }) =>
+      totals.income.minorUnits === 0 &&
+      totals.expenses.minorUnits === 0 &&
       statementsDue.length === 0 &&
       transfers.length === 0,
   );

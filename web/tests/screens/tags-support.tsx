@@ -1,4 +1,5 @@
 import { configure, fireEvent, screen, within } from "@testing-library/preact";
+import { looked } from "./look.ts";
 import { answer, open, type Routes, signedIn } from "./support.tsx";
 
 // Role queries are slow in jsdom: on a loaded machine the default second is too short.
@@ -8,7 +9,7 @@ const listKey = "GET /tags";
 const createKey = "POST /tags";
 
 function tag(id: string, name: string, more: Record<string, unknown> = {}) {
-  return { id, name, icon: null, archivedAt: null, version: 1, ...more };
+  return looked({ id, name, archivedAt: null, version: 1, ...more });
 }
 
 const groceries = tag("g", "Mercado", { icon: "supermarket" });

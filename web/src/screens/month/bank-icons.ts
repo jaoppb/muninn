@@ -12,7 +12,10 @@ function withBankIcons(report: Month, accounts: readonly Account[]): Month {
   );
   const currencies = report.currencies.map((section) => ({
     ...section,
-    accounts: section.accounts.map((row) => ({ ...row, ...drawn.get(row.id) })),
+    accounts: section.accounts.map((row) => ({
+      ...row,
+      account: { ...row.account, look: drawn.get(row.account.id) ?? row.account.look },
+    })),
   }));
   return { ...report, currencies };
 }

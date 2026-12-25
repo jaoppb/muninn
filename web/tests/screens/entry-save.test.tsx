@@ -98,7 +98,12 @@ describe("adding an expense", () => {
 describe("the account of an entry", () => {
   it("shows the icon of its bank when it has none of its own", async () => {
     const at = account("a", "Conta corrente", {
-      bank: { id: "n1", name: "Nubank", icon: "brand-nubank", archivedAt: null },
+      bank: {
+        id: "n1",
+        name: "Nubank",
+        look: { icon: "brand-nubank", color: null },
+        archivedAt: null,
+      },
     });
     await add({ "GET /accounts": answer({ items: [at], next: null }) });
     await ready();

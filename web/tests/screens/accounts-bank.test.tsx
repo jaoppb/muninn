@@ -87,7 +87,7 @@ describe("a bank the person does not have", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "New bank" })).toBeNull());
     expect(bankField().value).toBe("Sicoob Centro");
     const body = await sent(createBankKey)[0]?.json();
-    expect(body).toMatchObject({ name: "Sicoob Centro", icon: null });
+    expect(body).toMatchObject({ name: "Sicoob Centro", look: { icon: null } });
     expect(body.id).toMatch(uuidSeven);
     submit();
     await screen.findByText("Account opened");
@@ -101,7 +101,7 @@ describe("a bank the person does not have", () => {
     create(await askFor("XP"));
 
     await waitFor(() => expect(sent(createBankKey)).toHaveLength(1));
-    expect(await sent(createBankKey)[0]?.json()).toMatchObject({ icon: "brand-xp" });
+    expect(await sent(createBankKey)[0]?.json()).toMatchObject({ look: { icon: "brand-xp" } });
   });
 });
 

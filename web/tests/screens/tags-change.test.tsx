@@ -159,7 +159,7 @@ describe("changing a tag's icon", () => {
   const key = "PUT /tags/g/icon";
 
   it("sends the icon picked and the version seen", async () => {
-    const changed = { ...groceries, icon: "heart", version: 2 };
+    const changed = { ...groceries, look: { icon: "heart", color: null }, version: 2 };
     const { sent } = visit({ [listKey]: page([groceries]), [key]: answer(changed) });
 
     await choose("Mercado", "Change icon");
@@ -173,7 +173,7 @@ describe("changing a tag's icon", () => {
   });
 
   it("sends null for Default", async () => {
-    const changed = { ...groceries, icon: null, version: 2 };
+    const changed = { ...groceries, look: { icon: null, color: null }, version: 2 };
     const { sent } = visit({ [listKey]: page([groceries]), [key]: answer(changed) });
 
     await choose("Mercado", "Change icon");
@@ -187,7 +187,7 @@ describe("changing a tag's icon", () => {
 
   it("preselects the brand a tag without an icon is named after", async () => {
     const bare = tag("s", "Spotify");
-    const changed = { ...bare, icon: "brand-spotify", version: 2 };
+    const changed = { ...bare, look: { icon: "brand-spotify", color: null }, version: 2 };
     const { sent } = visit({
       [listKey]: page([bare]),
       "PUT /tags/s/icon": answer(changed),

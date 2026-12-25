@@ -101,9 +101,8 @@ fn resource(version: u64, name: &str, balance: i64) -> Value {
     json!({
         "id": FIRST,
         "name": name,
-        "bank": {"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "color": null, "archivedAt": null},
-        "icon": null,
-        "color": null,
+        "bank": {"id": HER_INTER, "name": "Inter", "look": {"icon": "brand-inter", "color": null}, "archivedAt": null},
+        "look": {"icon": null, "color": null},
         "opening": opened(&brl(balance)),
         "balance": brl(balance),
         "archivedAt": null,

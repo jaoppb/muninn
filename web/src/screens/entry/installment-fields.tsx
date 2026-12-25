@@ -28,7 +28,7 @@ function Split({ state, card, value }: { state: EntryForm; card: Card; value: nu
   const { date, installments } = state.draft.draft;
   const { currency } = card.limit;
   const money = (minorUnits: number): string => formatMoney({ minorUnits, currency }, locale);
-  const on = statementDates(date ?? "", card, installments);
+  const on = statementDates(date ?? "", card.cycle, installments);
   const named = ({ month = "" } = {}): string => monthName(month, locale);
   if (installments === 1) {
     const [first] = on;

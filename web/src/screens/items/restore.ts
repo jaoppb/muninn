@@ -39,7 +39,7 @@ interface Look {
 
 // Only a pick replaces the item's icon; without one, a brand never replaces a chosen icon.
 function redrawn(asked: Asked, item: Item, picked: Picked): Promise<Outcome<Item>> {
-  const { icon } = item;
+  const { icon } = item.look;
   const wanted = picked === undefined ? (icon ?? brandFor(item.name) ?? null) : picked;
   return wanted === (icon ?? null)
     ? Promise.resolve({ ok: true, data: item })
@@ -47,7 +47,7 @@ function redrawn(asked: Asked, item: Item, picked: Picked): Promise<Outcome<Item
 }
 
 function retinted(asked: Asked, item: Item, color: Look["color"]): Promise<Outcome<Item>> {
-  return color === undefined || color === (item.color ?? null)
+  return color === undefined || color === (item.look.color ?? null)
     ? Promise.resolve({ ok: true, data: item })
     : changeItemColor(asked.api, asked.catalog, item, color);
 }

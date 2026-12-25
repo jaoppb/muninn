@@ -17,14 +17,16 @@ const beside = (month: string, step: number): string => {
   return moved.toISOString().slice(0, 7);
 };
 
+// The first day of a statement: a month before its closing date.
+const opening = (closingDate: string): string =>
+  `${beside(closingDate.slice(0, 7), -1)}${closingDate.slice(7)}`;
+
 const summary = (closingDate: string, dueDate: string, { status, total, paid = 0 }: Sums) => ({
-  closingDate,
+  period: { firstDay: opening(closingDate), closingDate },
   month: dueDate.slice(0, 7),
   dueDate,
   status,
-  total: reais(total),
-  paid: reais(paid),
-  outstanding: reais(total - paid),
+  amounts: { total: reais(total), paid: reais(paid), outstanding: reais(total - paid) },
 });
 
 const purchase = (id: string, more: Record<string, unknown> = {}) => ({
@@ -41,10 +43,10 @@ const purchase = (id: string, more: Record<string, unknown> = {}) => ({
 const detail = (of: ReturnType<typeof summary>, more: Record<string, unknown> = {}) => ({
   ...of,
   purchases: [purchase("e1")],
-  carried: reais(0),
+  refunds: [],
+  carried: { line: reais(0), credit: reais(0) },
   payments: [],
-  previousMonth: beside(of.month, -1),
-  nextMonth: beside(of.month, 1),
+  neighbours: { previousMonth: beside(of.month, -1), nextMonth: beside(of.month, 1) },
   suggestedAccountId: "a",
   version: 3,
   ...more,
@@ -65,8 +67,8 @@ const stated = (routes: Routes = {}, path = "/cards") =>
       "GET /cards": page([ana]),
       "GET /places": page([bakery]),
       [statementsKey]: page([december, november]),
-      [statementKey(november.closingDate)]: answer(detail(november)),
-      [statementKey(december.closingDate)]: answer(detail(december, { purchases: [] })),
+      [statementKey(november.period.closingDate)]: answer(detail(november)),
+      [statementKey(december.period.closingDate)]: answer(detail(december, { purchases: [] })),
       ...routes,
     },
     path,

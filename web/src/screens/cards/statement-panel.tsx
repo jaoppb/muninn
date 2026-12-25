@@ -84,7 +84,7 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
   const changed = (): void => {
     acted();
     // Paid off, it would no longer be the first one to show: stay on it.
-    onShow(statement.closingDate);
+    onShow(statement.period.closingDate);
     onStale();
     onChanged();
   };
@@ -109,7 +109,7 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
         <VoidPaymentDialog
           seen={{ cardId: card.id, statement }}
           payment={voided}
-          next={monthName(statement.nextMonth, locale)}
+          next={monthName(statement.neighbours.nextMonth, locale)}
           onClose={(): void => setVoided(undefined)}
           onVoided={(): void => {
             setVoided(undefined);

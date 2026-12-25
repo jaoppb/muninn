@@ -52,15 +52,11 @@ describe("adding a card", () => {
     await screen.findByText("Card added");
     expect(await body(sent("POST /cards"))).toMatchObject({
       name: "Roxinho",
-      bankId: "n1",
-      product: "ultravioleta",
-      lastFour: "4821",
+      issuer: { bankId: "n1", product: "ultravioleta", lastFour: "4821" },
       limit: { minorUnits: 500_000, currency: "BRL" },
-      closingDay: 23,
-      dueDay: 30,
+      cycle: { closingDay: 23, dueDay: 30 },
       // The bank is a brand, which is suggested.
-      icon: "brand-nubank",
-      color: null,
+      look: { icon: "brand-nubank", color: null },
     });
   });
 
@@ -129,12 +125,9 @@ describe("changing a card", () => {
     expect(sent("PUT /cards/c1/details")[0]?.headers.get("If-Match")).toBe('"1"');
     expect(await body(sent("PUT /cards/c1/details"))).toEqual({
       name: "Roxinho",
-      bankId: "n1",
-      product: "ultravioleta",
-      lastFour: "4821",
+      issuer: { bankId: "n1", product: "ultravioleta", lastFour: "4821" },
       limit: ana.limit,
-      closingDay: 23,
-      dueDay: 30,
+      cycle: { closingDay: 23, dueDay: 30 },
     });
   });
 

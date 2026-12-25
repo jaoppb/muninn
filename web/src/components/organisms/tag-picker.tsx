@@ -22,7 +22,7 @@ interface Props {
 }
 
 function optionGlyph(tag: Named): VNode {
-  return <Glyph kind="tag" icon={tag.icon} color={tag.color} class="size-4" />;
+  return <Glyph kind="tag" icon={tag.look?.icon} color={tag.look?.color} class="size-4" />;
 }
 
 // Multi-choice tags; creates a tag by typing its name.
@@ -46,8 +46,8 @@ function TagPicker(props: Props): VNode {
               <TagChip
                 key={tag.id}
                 name={tag.name}
-                icon={tag.icon}
-                color={tag.color}
+                icon={tag.look?.icon}
+                color={tag.look?.color}
                 onRemove={(): void => remove(tag.id)}
                 disabled={disabled}
               />

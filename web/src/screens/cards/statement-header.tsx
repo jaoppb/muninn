@@ -29,10 +29,12 @@ interface SwitcherProps {
 // The list is latest first: the next statement is the one before in it.
 function Switcher({ statements, statement, heading, onShow }: SwitcherProps): VNode {
   const { locale, t } = useI18n();
-  const index = statements.findIndex((one) => one.closingDate === statement.closingDate);
+  const index = statements.findIndex(
+    (one) => one.period.closingDate === statement.period.closingDate,
+  );
   const to = (other: Summary | undefined) => ({
     disabled: other === undefined,
-    onClick: (): void => onShow(other?.closingDate ?? ""),
+    onClick: (): void => onShow(other?.period.closingDate ?? ""),
   });
   return (
     <div class="flex items-center gap-3">
@@ -57,7 +59,8 @@ function Switcher({ statements, statement, heading, onShow }: SwitcherProps): VN
 // When it closes or closed, when it is due, and the way to change that.
 function Dates({ statement, onChangeDue }: { statement: Statement; onChangeDue: () => void }) {
   const { locale, t } = useI18n();
-  const { closingDate, dueDate, status } = statement;
+  const { period, dueDate, status } = statement;
+  const { closingDate } = period;
   const date = formatDayMonth(closingDate, locale);
   const closing = (): string => {
     if (status !== "open") {
@@ -84,7 +87,8 @@ function Dates({ statement, onChangeDue }: { statement: Statement; onChangeDue: 
 
 function Totals({ statement, onChangeDue }: { statement: Statement; onChangeDue: () => void }) {
   const { locale, t } = useI18n();
-  const { status, total, paid } = statement;
+  const { status, amounts } = statement;
+  const { total, paid } = amounts;
   return (
     <div class="flex min-w-0 flex-col items-start gap-1">
       <span class={`rounded-full px-2 py-0.5 text-label ${pills.get(status) ?? ""}`}>

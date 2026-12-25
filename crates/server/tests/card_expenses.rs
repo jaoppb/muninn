@@ -79,8 +79,8 @@ impl Signed<'_> {
         let account = json!({"id": ACCOUNT, "name": "Conta", "bankId": HER_INTER,
             "opening": {"balance": {"minorUnits": 10_000}, "date": "2026-01-01"}});
         self.post("/accounts", account)?;
-        let card = json!({"id": CARD, "name": "Roxinho", "bankId": HER_INTER,
-            "limit": {"minorUnits": 5_000}, "closingDay": 10, "dueDay": 17});
+        let card = json!({"id": CARD, "name": "Roxinho", "issuer": {"bankId": HER_INTER},
+            "limit": {"minorUnits": 5_000}, "cycle": {"closingDay": 10, "dueDay": 17}});
         self.post("/cards", card)?;
         self.post("/places", json!({"id": PLACE, "name": "Feira"}))?;
         self.post("/tags", json!({"id": TAG, "name": "Casa"}))?;
@@ -99,7 +99,7 @@ impl Signed<'_> {
 
     fn month_expenses(&self) -> Outcome<Value> {
         let month = self.get("/months/2026-02")?;
-        Ok(field(&month, "/currencies/0/expenses/minorUnits"))
+        Ok(field(&month, "/currencies/0/totals/expenses/minorUnits"))
     }
 }
 
@@ -158,7 +158,7 @@ fn a_card_expense_is_listed_by_card_and_by_tag_but_not_under_an_account() {
     her.furnished().unwrap();
     her.post("/expenses", on_card(100, "2026-02-01")).unwrap();
     let month = her.get("/months/2026-02").unwrap();
-    let tagged = &month["currencies"][0]["tags"][0]["expenses"]["minorUnits"];
+    let tagged = &month["currencies"][0]["byTag"]["tags"][0]["totals"]["expenses"]["minorUnits"];
     assert_eq!(tagged, &json!(100));
     let listed = her.get(&format!("/entries?cardId={CARD}")).unwrap();
     assert_eq!(statement_of(&listed["items"][0]), FEBRUARY);

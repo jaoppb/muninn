@@ -37,11 +37,10 @@ impl Signed<'_> {
         let body = json!({
             "id": CARD,
             "name": "Roxinho",
-            "bankId": HER_INTER,
+            "issuer": {"bankId": HER_INTER},
             "limit": {"minorUnits": 100, "currency": "BRL"},
-            "closingDay": 3,
-            "dueDay": 10,
-            "icon": icon,
+            "cycle": {"closingDay": 3, "dueDay": 10},
+            "look": {"icon": icon},
         });
         self.send("POST /cards".to_owned(), body)
     }
@@ -63,7 +62,7 @@ impl Signed<'_> {
 
     fn read_icon(&self) -> Outcome<Value> {
         let answer = self.send(format!("GET /cards/{CARD}"), Value::Null)?;
-        let found = answer.body.get("icon").cloned();
+        let found = answer.body.pointer("/look/icon").cloned();
         found.ok_or_else(|| "no icon field".into())
     }
 }
@@ -82,8 +81,8 @@ fn signed(server: &Server) -> Outcome<Signed<'_>> {
 /// The version, icon and read icon after asking for `icon` at `version`.
 fn changed(her: &Signed<'_>, icon: &Value, version: u64) -> Outcome<[Value; 3]> {
     let answer = her.change(version, json!({"icon": icon}))?;
-    let field = |name: &str| answer.body.get(name).cloned().unwrap_or_default();
-    Ok([field("version"), field("icon"), her.read_icon()?])
+    let field = |path: &str| answer.body.pointer(path).cloned().unwrap_or_default();
+    Ok([field("/version"), field("/look/icon"), her.read_icon()?])
 }
 
 #[test]
@@ -107,10 +106,13 @@ fn a_card_registered_without_an_icon_answers_null_and_an_archived_one_changes_it
     let server = server(Registration::Closed).unwrap();
     let her = signed(&server).unwrap();
     let registered = her.register(&Value::Null).unwrap();
-    assert_eq!(registered.body.get("icon"), Some(&Value::Null));
+    assert_eq!(registered.body.pointer("/look/icon"), Some(&Value::Null));
     her.put(("archived", 1), Value::Null).unwrap();
     let changed = her.change(2, json!({"icon": "vault"}));
-    assert_eq!(changed.unwrap().body.get("icon"), Some(&json!("vault")));
+    assert_eq!(
+        changed.unwrap().body.pointer("/look/icon"),
+        Some(&json!("vault"))
+    );
 }
 
 #[test]
@@ -119,7 +121,10 @@ fn an_unknown_key_or_a_missing_field_is_refused() {
     let her = signed(&server).unwrap();
     let answer = her.register(&json!("landmark")).unwrap();
     refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
-    assert_eq!(answer.body.pointer("/params/field"), Some(&json!("icon")));
+    assert_eq!(
+        answer.body.pointer("/params/field"),
+        Some(&json!("look.icon"))
+    );
     her.register(&Value::Null).unwrap();
     let answer = her.change(1, json!({"icon": ""})).unwrap();
     refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
@@ -134,11 +139,10 @@ fn an_edit_does_not_take_an_icon() {
     her.register(&json!("wallet")).unwrap();
     let body = json!({
         "name": "Black",
-        "bankId": HER_INTER,
+        "issuer": {"bankId": HER_INTER},
         "limit": {"minorUnits": 100, "currency": "BRL"},
-        "closingDay": 3,
-        "dueDay": 10,
-        "icon": "star",
+        "cycle": {"closingDay": 3, "dueDay": 10},
+        "look": {"icon": "star"},
     });
     let answer = her.put(("details", 1), body).unwrap();
     refused(&answer, StatusCode::BAD_REQUEST, "invalid_request");
@@ -164,10 +168,10 @@ fn bought(her: &Signed<'_>) -> Outcome<()> {
 }
 
 /// The card row at `path` of the March section, without its amounts.
-fn row(month: &Value, path: &str, id_field: &str) -> Vec<Value> {
-    let found = month.pointer(&format!("/currencies/0/{path}"));
-    let field = |name: &str| found.and_then(|row| row.get(name)).cloned();
-    let fields = [id_field, "name", "icon", "archivedAt"].into_iter();
+fn row(month: &Value, path: &str) -> Vec<Value> {
+    let found = month.pointer(&format!("/currencies/0/{path}/card"));
+    let field = |path: &str| found.and_then(|card| card.pointer(path)).cloned();
+    let fields = ["/id", "/name", "/look/icon", "/archivedAt"].into_iter();
     fields.filter_map(field).collect()
 }
 
@@ -180,12 +184,12 @@ fn the_card_rows_of_a_month_carry_the_label_of_the_card() {
     let month = her.send("GET /months/2026-03".to_owned(), Value::Null);
     let month = month.unwrap().body;
     let label = [json!(CARD), json!("Roxinho"), json!("wallet"), Value::Null];
-    assert_eq!(row(&month, "byCard/0", "id"), label);
-    assert_eq!(row(&month, "cardDue/cards/0", "id"), label);
-    assert_eq!(row(&month, "statementsDue/0", "cardId"), label);
-    let bank = json!({"id": HER_INTER, "name": "Inter", "icon": "brand-inter", "color": null, "archivedAt": null});
+    assert_eq!(row(&month, "byCard/0"), label);
+    assert_eq!(row(&month, "cardDue/cards/0"), label);
+    assert_eq!(row(&month, "statementsDue/0"), label);
+    let bank = json!({"id": HER_INTER, "name": "Inter", "look": {"icon": "brand-inter", "color": null}, "archivedAt": null});
     for path in ["byCard/0", "cardDue/cards/0", "statementsDue/0"] {
-        let found = month.pointer(&format!("/currencies/0/{path}/bank"));
+        let found = month.pointer(&format!("/currencies/0/{path}/card/bank"));
         assert_eq!(found, Some(&bank), "{path}");
     }
 }

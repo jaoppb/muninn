@@ -44,7 +44,7 @@ function Question({ payment, next }: Props): VNode {
   const { carried } = payment;
   const amount = formatMoney(payment.amount, locale);
   const text =
-    carried === undefined || carried === null
+    carried === null
       ? t("void_payment.body", { amount })
       : t("void_payment.carried_body", {
           amount,

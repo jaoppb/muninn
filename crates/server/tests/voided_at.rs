@@ -68,8 +68,8 @@ fn places() -> [(&'static str, Value); 6] {
     let opening = json!({"balance": money, "date": "2026-02-10"});
     let account =
         |record, name| json!({"id": record, "name": name, "bankId": BANK, "opening": opening});
-    let card = json!({"id": CARD, "name": "Roxinho", "bankId": BANK, "limit": money,
-        "closingDay": 3, "dueDay": 10});
+    let card = json!({"id": CARD, "name": "Roxinho", "issuer": {"bankId": BANK}, "limit": money,
+        "cycle": {"closingDay": 3, "dueDay": 10}});
     [
         ("/banks", json!({"id": BANK, "name": "Coop"})),
         ("/accounts", account(ACCOUNT, "Conta")),

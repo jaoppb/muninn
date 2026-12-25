@@ -7,7 +7,7 @@ import { formatMoney, type Money } from "../../i18n/money.ts";
 import { entriesHref } from "./links.ts";
 import type { Currency } from "./requests.ts";
 
-type Account = Currency["accounts"][number];
+type Row = Currency["accounts"][number];
 
 const columns = ["income", "expenses", "start", "end"] as const;
 
@@ -29,6 +29,9 @@ const tones: Record<Column, string> = {
 
 const blank = "\u2014";
 
+const moneyOf = ({ totals, balances }: Row, column: Column): Money | null =>
+  column === "income" || column === "expenses" ? totals[column] : balances[column];
+
 // A balance is missing before the account's opening date.
 function Amount({ money, column }: { money: Money | null; column: Column }): VNode {
   const { locale, t } = useI18n();
@@ -44,11 +47,11 @@ function Amount({ money, column }: { money: Money | null; column: Column }): VNo
   );
 }
 
-function Name({ account, month }: { account: Account; month: string }): VNode {
+function Name({ account, month }: { account: Row["account"]; month: string }): VNode {
   const { t } = useI18n();
   return (
     <span class="inline-flex items-center gap-2 align-middle">
-      <ItemIcon kind="account" icon={account.icon} color={account.color} size="cell" />
+      <ItemIcon kind="account" icon={account.look.icon} color={account.look.color} size="cell" />
       <a
         href={entriesHref(month, { accountIds: [account.id] })}
         class={`rounded-sm text-body text-accent-text ${focusRing}`}
@@ -63,7 +66,7 @@ function Name({ account, month }: { account: Account; month: string }): VNode {
 }
 
 interface Props {
-  accounts: readonly Account[];
+  accounts: readonly Row[];
   month: string;
 }
 
@@ -85,14 +88,14 @@ function Table({ accounts, month }: Props): VNode {
           </tr>
         </thead>
         <tbody>
-          {accounts.map((account) => (
-            <tr key={account.id} class="border-border-default border-t">
+          {accounts.map((row) => (
+            <tr key={row.account.id} class="border-border-default border-t">
               <th scope="row" class="py-3 pr-3 text-left font-normal">
-                <Name account={account} month={month} />
+                <Name account={row.account} month={month} />
               </th>
               {columns.map((column) => (
                 <td key={column} class="py-3 pl-3 text-right">
-                  <Amount money={account[column]} column={column} />
+                  <Amount money={moneyOf(row, column)} column={column} />
                 </td>
               ))}
             </tr>
@@ -107,17 +110,17 @@ function Blocks({ accounts, month }: Props): VNode {
   const { t } = useI18n();
   return (
     <ul class="flex flex-col gap-3 lg:hidden">
-      {accounts.map((account) => (
-        <li key={account.id} class="flex flex-col gap-1 py-2">
+      {accounts.map((row) => (
+        <li key={row.account.id} class="flex flex-col gap-1 py-2">
           <p>
-            <Name account={account} month={month} />
+            <Name account={row.account} month={month} />
           </p>
           <dl class="flex flex-col gap-1">
             {columns.map((column) => (
               <div key={column} class="flex items-center justify-between gap-3">
                 <dt class="text-label text-text-secondary">{t(labels[column])}</dt>
                 <dd>
-                  <Amount money={account[column]} column={column} />
+                  <Amount money={moneyOf(row, column)} column={column} />
                 </dd>
               </div>
             ))}
@@ -131,7 +134,9 @@ function Blocks({ accounts, month }: Props): VNode {
 function ByAccount(props: Props & { heading: "h2" | "h3" }): VNode {
   const { t } = useI18n();
   const { heading: Heading, accounts } = props;
-  const unopened = accounts.some(({ start, end }) => start === null || end === null);
+  const unopened = accounts.some(
+    ({ balances }) => balances.start === null || balances.end === null,
+  );
   return (
     <section class={`${card} flex min-w-0 flex-col gap-3 bg-bg-surface`}>
       <Heading class="text-title text-text-primary">{t("month.by_account")}</Heading>

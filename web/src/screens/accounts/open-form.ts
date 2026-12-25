@@ -139,7 +139,7 @@ function useOpenForm({ onOpened, onAlreadyOpen }: Callbacks) {
       return false;
     }
     const opening = { balance: { minorUnits, currency }, date };
-    return await send({ id, name, bankId, icon, color, opening });
+    return await send({ id, name, bankId, look: { icon, color }, opening });
   });
   return { ...fields, banks, bank, icon, errors, alert, form };
 }

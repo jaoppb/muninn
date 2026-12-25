@@ -3,20 +3,7 @@
   "currencies": [
     {
       "currency": "BRL",
-      "income": {
-        "minorUnits": 40,
-        "currency": "BRL"
-      },
-      "expenses": {
-        "minorUnits": 0,
-        "currency": "BRL"
-      },
-      "net": {
-        "minorUnits": 40,
-        "currency": "BRL"
-      },
-      "tags": [],
-      "untagged": {
+      "totals": {
         "income": {
           "minorUnits": 40,
           "currency": "BRL"
@@ -24,29 +11,15 @@
         "expenses": {
           "minorUnits": 0,
           "currency": "BRL"
+        },
+        "net": {
+          "minorUnits": 40,
+          "currency": "BRL"
         }
       },
-      "tagsOverlap": false,
-      "cardDue": {
-        "total": {
-          "minorUnits": 0,
-          "currency": "BRL"
-        },
-        "cards": [],
+      "byTag": {
         "tags": [],
         "untagged": {
-          "minorUnits": 0,
-          "currency": "BRL"
-        },
-        "tagsOverlap": false
-      },
-      "accounts": [
-        {
-          "id": "0198c0de-0000-7000-8000-0000000000a1",
-          "name": "BRL",
-          "icon": null,
-          "color": null,
-          "archivedAt": null,
           "income": {
             "minorUnits": 40,
             "currency": "BRL"
@@ -54,17 +27,58 @@
           "expenses": {
             "minorUnits": 0,
             "currency": "BRL"
+          }
+        },
+        "overlap": false
+      },
+      "accounts": [
+        {
+          "account": {
+            "id": "0198c0de-0000-7000-8000-0000000000a1",
+            "name": "BRL",
+            "look": {
+              "icon": null,
+              "color": null
+            },
+            "archivedAt": null
           },
-          "start": {
-            "minorUnits": 11300,
-            "currency": "BRL"
+          "totals": {
+            "income": {
+              "minorUnits": 40,
+              "currency": "BRL"
+            },
+            "expenses": {
+              "minorUnits": 0,
+              "currency": "BRL"
+            }
           },
-          "end": {
-            "minorUnits": 11340,
-            "currency": "BRL"
+          "balances": {
+            "start": {
+              "minorUnits": 11300,
+              "currency": "BRL"
+            },
+            "end": {
+              "minorUnits": 11340,
+              "currency": "BRL"
+            }
           }
         }
       ],
+      "cardDue": {
+        "total": {
+          "minorUnits": 0,
+          "currency": "BRL"
+        },
+        "cards": [],
+        "byTag": {
+          "tags": [],
+          "untagged": {
+            "minorUnits": 0,
+            "currency": "BRL"
+          },
+          "overlap": false
+        }
+      },
       "byCard": [],
       "byMethod": [],
       "leftAccounts": {
@@ -74,96 +88,118 @@
         },
         "byCard": [],
         "byMethod": [],
-        "tags": [],
-        "untagged": {
-          "minorUnits": 0,
-          "currency": "BRL"
-        },
-        "tagsOverlap": false
+        "byTag": {
+          "tags": [],
+          "untagged": {
+            "minorUnits": 0,
+            "currency": "BRL"
+          },
+          "overlap": false
+        }
       },
       "statementsDue": [],
       "transfers": []
     },
     {
       "currency": "USD",
-      "income": {
-        "minorUnits": 0,
-        "currency": "USD"
-      },
-      "expenses": {
-        "minorUnits": 25,
-        "currency": "USD"
-      },
-      "net": {
-        "minorUnits": -25,
-        "currency": "USD"
-      },
-      "tags": [
-        {
-          "id": "0198c0de-0000-7000-8000-0000000000c1",
-          "name": "Food",
-          "icon": null,
-          "color": null,
-          "archivedAt": null,
-          "income": {
-            "minorUnits": 0,
-            "currency": "USD"
-          },
-          "expenses": {
-            "minorUnits": 25,
-            "currency": "USD"
-          }
-        }
-      ],
-      "untagged": {
+      "totals": {
         "income": {
           "minorUnits": 0,
           "currency": "USD"
         },
         "expenses": {
-          "minorUnits": 0,
+          "minorUnits": 25,
+          "currency": "USD"
+        },
+        "net": {
+          "minorUnits": -25,
           "currency": "USD"
         }
       },
-      "tagsOverlap": false,
+      "byTag": {
+        "tags": [
+          {
+            "tag": {
+              "id": "0198c0de-0000-7000-8000-0000000000c1",
+              "name": "Food",
+              "look": {
+                "icon": null,
+                "color": null
+              },
+              "archivedAt": null
+            },
+            "totals": {
+              "income": {
+                "minorUnits": 0,
+                "currency": "USD"
+              },
+              "expenses": {
+                "minorUnits": 25,
+                "currency": "USD"
+              }
+            }
+          }
+        ],
+        "untagged": {
+          "income": {
+            "minorUnits": 0,
+            "currency": "USD"
+          },
+          "expenses": {
+            "minorUnits": 0,
+            "currency": "USD"
+          }
+        },
+        "overlap": false
+      },
+      "accounts": [
+        {
+          "account": {
+            "id": "0198c0de-0000-7000-8000-0000000000a2",
+            "name": "USD",
+            "look": {
+              "icon": null,
+              "color": null
+            },
+            "archivedAt": null
+          },
+          "totals": {
+            "income": {
+              "minorUnits": 0,
+              "currency": "USD"
+            },
+            "expenses": {
+              "minorUnits": 25,
+              "currency": "USD"
+            }
+          },
+          "balances": {
+            "start": {
+              "minorUnits": 10000,
+              "currency": "USD"
+            },
+            "end": {
+              "minorUnits": 9975,
+              "currency": "USD"
+            }
+          }
+        }
+      ],
       "cardDue": {
         "total": {
           "minorUnits": 0,
           "currency": "USD"
         },
         "cards": [],
-        "tags": [],
-        "untagged": {
-          "minorUnits": 0,
-          "currency": "USD"
-        },
-        "tagsOverlap": false
-      },
-      "accounts": [
-        {
-          "id": "0198c0de-0000-7000-8000-0000000000a2",
-          "name": "USD",
-          "icon": null,
-          "color": null,
-          "archivedAt": null,
-          "income": {
+        "byTag": {
+          "tags": [],
+          "untagged": {
             "minorUnits": 0,
             "currency": "USD"
           },
-          "expenses": {
-            "minorUnits": 25,
-            "currency": "USD"
-          },
-          "start": {
-            "minorUnits": 10000,
-            "currency": "USD"
-          },
-          "end": {
-            "minorUnits": 9975,
-            "currency": "USD"
-          }
+          "overlap": false
         }
-      ],
+      },
       "byCard": [],
       "byMethod": [
         {
@@ -189,24 +225,30 @@
             }
           }
         ],
-        "tags": [
-          {
-            "id": "0198c0de-0000-7000-8000-0000000000c1",
-            "name": "Food",
-            "icon": null,
-            "color": null,
-            "archivedAt": null,
-            "amount": {
-              "minorUnits": 25,
-              "currency": "USD"
+        "byTag": {
+          "tags": [
+            {
+              "tag": {
+                "id": "0198c0de-0000-7000-8000-0000000000c1",
+                "name": "Food",
+                "look": {
+                  "icon": null,
+                  "color": null
+                },
+                "archivedAt": null
+              },
+              "amount": {
+                "minorUnits": 25,
+                "currency": "USD"
+              }
             }
-          }
-        ],
-        "untagged": {
-          "minorUnits": 0,
-          "currency": "USD"
-        },
-        "tagsOverlap": false
+          ],
+          "untagged": {
+            "minorUnits": 0,
+            "currency": "USD"
+          },
+          "overlap": false
+        }
       },
       "statementsDue": [],
       "transfers": []

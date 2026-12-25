@@ -18,12 +18,12 @@ fn a_carry_is_a_line_on_the_next_statement_until_the_payment_is_voided() {
     assert_eq!(paid.body["status"], "paid", "{:?}", paid.body);
     assert_eq!(paid.body["payments"][0]["carried"]["minorUnits"], 5_100);
     let next = statement_path("2026-03-10");
-    assert_eq!(her.value(&next, "/carried/minorUnits").unwrap(), 5_100);
+    assert_eq!(her.value(&next, "/carried/line/minorUnits").unwrap(), 5_100);
     let payment_path = format!("{}/payments/{PAYMENT}", statement_path("2026-02-10"));
     let void = format!("PUT {payment_path}/voided");
     let undone = her.change((&void, 2), Value::Null).unwrap();
     assert_eq!(undone.body["status"], "closed", "{:?}", undone.body);
-    assert_eq!(her.value(&next, "/carried/minorUnits").unwrap(), 0);
+    assert_eq!(her.value(&next, "/carried/line/minorUnits").unwrap(), 0);
     let again = her.change((&void, 3), Value::Null).unwrap();
     refused(&again, StatusCode::CONFLICT, "payment_voided");
 }
@@ -36,9 +36,9 @@ fn read<const N: usize>(section: &Value, paths: [&str; N]) -> [Value; N] {
 fn assert_spent(section: &Value) {
     // 98.00 bought, and 3.00 that 48.00 cost to carry as 51.00.
     let paths = [
-        "/expenses/minorUnits",
-        "/tags/0/name",
-        "/tags/0/expenses/minorUnits",
+        "/totals/expenses/minorUnits",
+        "/byTag/tags/0/tag/name",
+        "/byTag/tags/0/totals/expenses/minorUnits",
         "/byCard/0/amount/minorUnits",
         "/byMethod/0/method",
     ];
@@ -56,7 +56,7 @@ fn assert_left_and_due(section: &Value) {
     let paths = [
         "/leftAccounts/total/minorUnits",
         "/leftAccounts/byCard/0/amount/minorUnits",
-        "/statementsDue/0/closingDate",
+        "/statementsDue/0/period/closingDate",
         "/statementsDue/0/status",
     ];
     let expected = [
