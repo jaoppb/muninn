@@ -19,6 +19,8 @@ interface Props {
   // What was typed or picked, to tell an empty field from a wrong one.
   onText?: (text: string) => void;
   error?: string | undefined;
+  // Under the field while nothing is wrong with it.
+  help?: string | undefined;
   disabled?: boolean;
   // The edge of the field the calendar lines up with: `start` in a column at the left of a dialog,
   // which would cut off a calendar reaching past it.
@@ -68,12 +70,12 @@ function useShown(open: boolean) {
 
 // Typed in the locale's order, or picked from the calendar.
 function DateField(props: Props): VNode {
-  const { label, value, onChange, onText, error, disabled = false, align = "end" } = props;
+  const { label, value, onChange, onText, error, help, disabled = false, align = "end" } = props;
   const { t } = useI18n();
   const popup = useDisclosure();
   const shown = useShown(popup.open);
   return (
-    <FieldShell label={label} error={error}>
+    <FieldShell label={label} error={error} help={help}>
       {(described): VNode => (
         <div ref={popup.root}>
           <div class={`${control} pr-1`}>

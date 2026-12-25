@@ -63,9 +63,17 @@ const cardsEn = {
   "statement.due_on": "due {date}",
   "statement.change_due": "Change due date",
   "statement.paid_of": "{paid} paid of {total}",
+  "statement.paid_surplus": "{paid} paid · {extra} more than owed, comes off the next statement",
+  "statement.paid_early": "{paid} paid early",
+  "statement.early_left": "{paid} paid early · {left} left",
+  "statement.early_nothing_left": "{paid} paid early · nothing left",
+  "statement.early_surplus":
+    "{paid} paid early · {extra} more than owed, comes off the next statement",
+  "statement.early_note": "{date} · early",
   "statement.available": "Available limit",
   "statement.available_of": "{available} of {limit}",
   "statement.pay": "Pay statement",
+  "statement.pay_early": "Pay early",
   "statement.purchases": "Purchases",
   "statement.none": "No purchases on this statement yet.",
   "statement.installment": "installment {number} of {of}",
@@ -82,6 +90,12 @@ const cardsEn = {
   "payment.pay": "Pay",
   "payment.paying": "Paying…",
   "payment.paid_toast": "Statement paid",
+  "payment.early_title": "Pay {month} statement early",
+  "payment.early_range": "From {day} to today.",
+  "payment.early_note":
+    "Not a new expense. It frees your limit now; the statement still closes on {date}.",
+  "payment.early_date_outside": "Date the payment from the statement's first day up to today.",
+  "payment.early_toast": "Early payment made",
   "due.new_date": "New due date",
   "due.note": "Only this statement changes. The card stays on day {day}.",
   "due.date_saved": "Due date saved",
@@ -108,6 +122,10 @@ const cardsEn = {
     "Void this payment of {amount}? The statement owes it again and the account balance is restored. This cannot be undone.",
   "void_payment.carried_body":
     "Void this payment of {amount}? The statement owes it again, the {carried} leave the {month} statement and the account balance is restored. This cannot be undone.",
+  "void_payment.passed_body":
+    "Void this payment of {amount}? The statement owes it again and the account balance is restored. {passed} of it went to the {month} statement, which will owe it again. This cannot be undone.",
+  "void_payment.passed_paid_body":
+    "Void this payment of {amount}? The statement owes it again and the account balance is restored. {passed} of it went to the {month} statement, which is already paid and will have an amount to pay again. This cannot be undone.",
   "void_payment.voided_toast": "Payment voided",
 } as const;
 

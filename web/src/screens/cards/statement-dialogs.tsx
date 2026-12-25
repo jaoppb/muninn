@@ -1,7 +1,7 @@
 // The dialog of the shown statement that is open, if any.
 import type { VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
-import { useNotify } from "../use-toasts.ts";
+import { type Done, useNotify } from "../use-toasts.ts";
 import { DueDialog } from "./due-dialog.tsx";
 import { PayDialog } from "./pay-dialog.tsx";
 import type { Card } from "./requests.ts";
@@ -28,7 +28,7 @@ function StatementDialogs(props: Props): VNode | null {
     return null;
   }
   const seen = { cardId: card.id, statement };
-  const done = (message: "payment.paid_toast" | "due.date_saved"): void => {
+  const done = (message: Done): void => {
     onClose();
     notify(message);
     onChanged();
@@ -54,7 +54,9 @@ function StatementDialogs(props: Props): VNode | null {
       month={monthName(statement.month, locale)}
       next={monthName(statement.neighbours.nextMonth, locale)}
       onClose={onClose}
-      onPaid={(): void => done("payment.paid_toast")}
+      onPaid={(): void =>
+        done(statement.status === "open" ? "payment.early_toast" : "payment.paid_toast")
+      }
       onStale={onStale}
     />
   );

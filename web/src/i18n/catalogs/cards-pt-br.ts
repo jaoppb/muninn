@@ -66,9 +66,16 @@ const cardsPtBr: Translation<typeof cardsEn> = {
   "statement.due_on": "vence em {date}",
   "statement.change_due": "Alterar vencimento",
   "statement.paid_of": "{paid} pagos de {total}",
+  "statement.paid_surplus": "{paid} pagos · {extra} a mais, que saem da próxima fatura",
+  "statement.paid_early": "{paid} antecipados",
+  "statement.early_left": "{paid} antecipados · {left} a pagar",
+  "statement.early_nothing_left": "{paid} antecipados · nada a pagar",
+  "statement.early_surplus": "{paid} antecipados · {extra} a mais, que saem da próxima fatura",
+  "statement.early_note": "{date} · antecipado",
   "statement.available": "Limite disponível",
   "statement.available_of": "{available} de {limit}",
   "statement.pay": "Pagar fatura",
+  "statement.pay_early": "Antecipar pagamento",
   "statement.purchases": "Compras",
   "statement.none": "Nenhuma compra nesta fatura ainda.",
   "statement.installment": "parcela {number} de {of}",
@@ -85,6 +92,12 @@ const cardsPtBr: Translation<typeof cardsEn> = {
   "payment.pay": "Pagar",
   "payment.paying": "Pagando…",
   "payment.paid_toast": "Fatura paga",
+  "payment.early_title": "Antecipar fatura de {month}",
+  "payment.early_range": "De {day} até hoje.",
+  "payment.early_note":
+    "Não é uma nova despesa. O limite é liberado agora; a fatura continua fechando em {date}.",
+  "payment.early_date_outside": "Use uma data entre o primeiro dia da fatura e hoje.",
+  "payment.early_toast": "Antecipação feita",
   "due.new_date": "Novo vencimento",
   "due.note": "Só esta fatura muda. O cartão continua no dia {day}.",
   "due.date_saved": "Vencimento salvo",
@@ -111,6 +124,10 @@ const cardsPtBr: Translation<typeof cardsEn> = {
     "Anular este pagamento de {amount}? A fatura volta a dever esse valor e o saldo da conta é restaurado. Esta ação não pode ser desfeita.",
   "void_payment.carried_body":
     "Anular este pagamento de {amount}? A fatura volta a dever esse valor, os {carried} saem da fatura de {month} e o saldo da conta é restaurado. Esta ação não pode ser desfeita.",
+  "void_payment.passed_body":
+    "Anular este pagamento de {amount}? A fatura volta a dever esse valor e o saldo da conta é restaurado. {passed} dele foram para a fatura de {month}, que volta a cobrá-los. Esta ação não pode ser desfeita.",
+  "void_payment.passed_paid_body":
+    "Anular este pagamento de {amount}? A fatura volta a dever esse valor e o saldo da conta é restaurado. {passed} dele foram para a fatura de {month}, que já está paga e voltará a ter um valor a pagar. Esta ação não pode ser desfeita.",
   "void_payment.voided_toast": "Pagamento anulado",
 };
 

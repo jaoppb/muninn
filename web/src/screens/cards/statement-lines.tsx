@@ -106,7 +106,9 @@ function Payments({ found, onVoid }: PaymentsProps): VNode | null {
     return null;
   }
   const noteOf = ({ date, carried }: Payment): string => {
-    const day = formatDayMonth(date, locale);
+    const formatted = formatDayMonth(date, locale);
+    const early = date < statement.period.closingDate;
+    const day = early ? t("statement.early_note", { date: formatted }) : formatted;
     if (carried === null) {
       return day;
     }

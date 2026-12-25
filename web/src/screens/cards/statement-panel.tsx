@@ -11,7 +11,7 @@ import type { Card } from "./requests.ts";
 import { StatementDialogs } from "./statement-dialogs.tsx";
 import { Header, Switcher, Totals } from "./statement-header.tsx";
 import { Payments, Purchases } from "./statement-lines.tsx";
-import { monthName } from "./statement-names.ts";
+import { openNow } from "./statement-names.ts";
 import { Refunds } from "./statement-refunds.tsx";
 import type { Asked, Payment } from "./statement-requests.ts";
 import { usePurchaseActions } from "./use-purchase-actions.ts";
@@ -73,15 +73,25 @@ function useKept(statement: Found["statement"]) {
   return { heading, acted };
 }
 
+// A closed statement still owing is paid; the open one, early, while something is left.
+function payableAs({ statement, statements }: Found): "closed" | "early" | undefined {
+  const { status, period, amounts } = statement;
+  if (status === "closed" || status === "partly_paid") {
+    return "closed";
+  }
+  const current = openNow(statements)?.period.closingDate === period.closingDate;
+  return status === "open" && current && amounts.outstanding.minorUnits > 0 ? "early" : undefined;
+}
+
 function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
   const [asked, setAsked] = useState<Asked>();
   const [voided, setVoided] = useState<Payment>();
   const purchases = usePurchaseActions();
   const notify = useNotify();
-  const { locale } = useI18n();
   const { statement, statements } = found;
   const { heading, acted } = useKept(statement);
-  const owing = statement.status === "closed" || statement.status === "partly_paid";
+  const as = payableAs(found);
+  const pay = (): void => setAsked("pay");
   const changed = (): void => {
     acted();
     // Paid off, it would no longer be the first one to show: stay on it.
@@ -93,7 +103,7 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
     <>
       <Header
         card={card}
-        onPay={owing ? (): void => setAsked("pay") : undefined}
+        payable={as === undefined ? undefined : { early: as === "early", onPay: pay }}
         switcher={
           <Switcher
             statements={statements}
@@ -111,7 +121,7 @@ function Shown({ found, card, onShow, onStale, onChanged }: ShownProps): VNode {
         <VoidPaymentDialog
           seen={{ cardId: card.id, statement }}
           payment={voided}
-          next={monthName(statement.neighbours.nextMonth, locale)}
+          statements={statements}
           onClose={(): void => setVoided(undefined)}
           onVoided={(): void => {
             setVoided(undefined);
