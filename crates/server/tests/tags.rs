@@ -9,8 +9,8 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, ORIGIN, Sent, send};
-use support::raw::{Raw, answer, raw};
+use support::http::{Answer, ORIGIN, Sent, send, send_if_match};
+use support::raw::{answer, raw};
 use support::server::{HER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -57,12 +57,20 @@ impl Signed<'_> {
         self.ask("POST /tags".to_owned(), body)
     }
 
-    fn act(&self, path: &str, body: Value) -> Outcome<Answer> {
-        self.ask(format!("POST /tags/{path}"), body)
+    /// Changes `asked.0`, such as `PUT {id}/name`, seen at the version `asked.1`.
+    fn act(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let (method, path) = asked.0.split_once(' ').ok_or("no method")?;
+        let sent = Sent {
+            line: format!("{method} /tags/{path}").leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
     }
 
     fn archive_if_match(&self, tag: &str, version: &str) -> Outcome<support::raw::Answer> {
-        let path = format!("/api/v1/tags/{tag}/archive").leak();
+        let path = format!("/api/v1/tags/{tag}/archived").leak();
         let headers = [
             ("origin", ORIGIN),
             ("content-type", "application/json"),
@@ -70,11 +78,7 @@ impl Signed<'_> {
             ("x-csrf-token", self.csrf.as_str()),
             ("if-match", version),
         ];
-        let request = Raw {
-            body: "{}".to_owned(),
-            ..raw(Method::POST, path, &headers)
-        };
-        answer(&self.server.app, request)
+        answer(&self.server.app, raw(Method::PUT, path, &headers))
     }
 }
 
@@ -85,10 +89,10 @@ fn resource(version: u64, name: &str, state: &str) -> Value {
 }
 
 fn renamed_and_archived(ana: &Signed<'_>) -> Outcome<[Value; 4]> {
-    let body = json!({"name": "Lar", "version": 1});
-    let renamed = ana.act(&format!("{CASA}/rename"), body)?;
-    let version = json!({"version": 2});
-    let archived = ana.act(&format!("{CASA}/archive"), version)?;
+    let name = format!("PUT {CASA}/name");
+    let renamed = ana.act((&name, 1), json!({"name": "Lar"}))?;
+    let archive = format!("PUT {CASA}/archived");
+    let archived = ana.act((&archive, 2), Value::Null)?;
     let listed = ana.get("?archived=true")?;
     let active = ana.get("?archived=false")?;
     let active = json!(names(&active.body));
@@ -121,8 +125,8 @@ fn a_person_creates_renames_archives_unarchives_and_lists_their_tags() {
     assert_eq!(created.headers["location"], format!("/api/v1/tags/{CASA}"));
     let answers = renamed_and_archived(&ana).unwrap();
     assert_eq!(answers, renamed_then_archived());
-    let version = json!({"version": 3});
-    let back = ana.act(&format!("{CASA}/unarchive"), version).unwrap();
+    let restore = format!("DELETE {CASA}/archived");
+    let back = ana.act((&restore, 3), Value::Null).unwrap();
     assert_eq!(back.status, StatusCode::OK);
     assert_eq!(ana.get(&format!("/{CASA}")).unwrap().body, back.body);
 }
@@ -148,23 +152,30 @@ type Refusals = Vec<(Answer, u16, &'static str)>;
 
 /// Creations and actions an owner of Casa gets refused, with the status and code of each.
 fn refused_writes(ana: &Signed<'_>) -> Outcome<Refusals> {
-    let rename = format!("{CASA}/rename");
-    let archive = format!("{CASA}/archive");
-    let unarchive = format!("{CASA}/unarchive");
-    let version = json!({"version": 1});
-    let stale = json!({"version": 9});
-    let blank = json!({"name": "", "version": 1});
-    let unknown = json!({"nome": "x", "version": 1});
+    let rename = format!("PUT {CASA}/name");
+    let archive = format!("PUT {CASA}/archived");
+    let unarchive = format!("DELETE {CASA}/archived");
+    let unstated = ana.ask(format!("PUT /tags/{CASA}/archived"), Value::Null)?;
+    let blank = json!({"name": ""});
+    let unknown = json!({"nome": "x"});
     Ok(vec![
         (ana.create(LAZER, "CÁSA")?, 409, "name_taken"),
         (ana.create(CASA, "Outra")?, 409, "already_exists"),
         (ana.create(LAZER, "  ")?, 422, "invalid_name"),
         (ana.create("casa", "Outra")?, 400, "invalid_request"),
-        (ana.act(&unarchive, version)?, 422, "tag_not_archived"),
-        (ana.act(&archive, json!({}))?, 428, "precondition_required"),
-        (ana.act(&archive, stale)?, 409, "version_conflict"),
-        (ana.act(&rename, blank)?, 422, "invalid_name"),
-        (ana.act(&rename, unknown)?, 400, "invalid_request"),
+        (
+            ana.act((&unarchive, 1), Value::Null)?,
+            422,
+            "tag_not_archived",
+        ),
+        (unstated, 428, "precondition_required"),
+        (
+            ana.act((&archive, 9), Value::Null)?,
+            412,
+            "precondition_failed",
+        ),
+        (ana.act((&rename, 1), blank)?, 422, "invalid_name"),
+        (ana.act((&rename, 1), unknown)?, 400, "invalid_request"),
     ])
 }
 
@@ -195,6 +206,8 @@ fn a_version_may_be_stated_as_if_match() {
     let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.create(CASA, "Casa").unwrap();
+    let malformed = ana.archive_if_match(CASA, "1").unwrap();
+    assert_eq!(malformed.status, StatusCode::BAD_REQUEST);
     let stale = ana.archive_if_match(CASA, "\"2\"").unwrap();
     assert_eq!(stale.status, StatusCode::PRECONDITION_FAILED);
     assert_eq!(stale.code(), "precondition_failed");
@@ -205,15 +218,14 @@ fn a_version_may_be_stated_as_if_match() {
 
 /// What Bia gets for every request about the tag `tag_id`.
 fn answers_about(bia: &Signed<'_>, tag_id: &str) -> Outcome<Vec<(StatusCode, Value)>> {
-    let version = json!({"version": 1});
+    let rename = format!("PUT {tag_id}/name");
+    let archive = format!("PUT {tag_id}/archived");
+    let unarchive = format!("DELETE {tag_id}/archived");
     let answers = [
         bia.get(&format!("/{tag_id}"))?,
-        bia.act(
-            &format!("{tag_id}/rename"),
-            json!({"name": "x", "version": 1}),
-        )?,
-        bia.act(&format!("{tag_id}/archive"), version.clone())?,
-        bia.act(&format!("{tag_id}/unarchive"), version)?,
+        bia.act((&rename, 1), json!({"name": "x"}))?,
+        bia.act((&archive, 1), Value::Null)?,
+        bia.act((&unarchive, 1), Value::Null)?,
     ];
     let seen = answers
         .into_iter()

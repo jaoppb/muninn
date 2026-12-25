@@ -171,8 +171,8 @@ fn a_card_default_rule_cancels_installments_and_a_void_restores_them() {
     let made = her.post("/refunds", refund(400, None)).unwrap();
     assert_eq!(made.body["installmentRefund"], "cancel_last");
     assert_eq!(later_totals(&her).unwrap(), [json!(200), json!(0)]);
-    let void = format!("/refunds/{REFUND}/void");
-    let voided = her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /refunds/{REFUND}/voided");
+    let voided = her.change((&void, 1), Value::Null).unwrap();
     assert_eq!(voided.status, StatusCode::OK, "{:?}", voided.body);
     assert_eq!(later_totals(&her).unwrap(), [json!(300), json!(300)]);
 }
@@ -186,13 +186,13 @@ fn a_refund_and_its_purchase_keep_each_other_whole() {
     let status = StatusCode::UNPROCESSABLE_ENTITY;
     refused(&over, status, "refund_exceeds_purchase");
     her.post("/refunds", refund(100, None)).unwrap();
-    let void = format!("/expenses/{EXPENSE}/void");
-    let held = her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /expenses/{EXPENSE}/voided");
+    let held = her.change((&void, 1), Value::Null).unwrap();
     refused(&held, status, "expense_refunded");
     clock.set(Instant::from_unix_millis(NOW + 5 * 86_400_000));
-    let amend = json!({"value": {"minorUnits": 200}, "date": "2026-02-05", "version": 1});
-    let path = format!("/refunds/{REFUND}/amend");
-    let closed = her.post(&path, amend).unwrap();
+    let amend = json!({"value": {"minorUnits": 200}, "date": "2026-02-05"});
+    let path = format!("PUT /refunds/{REFUND}");
+    let closed = her.change((&path, 1), amend).unwrap();
     refused(&closed, status, "statement_closed");
 }
 

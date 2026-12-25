@@ -1,5 +1,5 @@
 // The calls of the Add entry dialog (ADR 0017).
-import { type Api, ifMatch, type Outcome, type Schemas } from "../../api/client.ts";
+import { type Api, type Outcome, type Schemas, seenParams } from "../../api/client.ts";
 import type { Named } from "../../components/shared/use-combobox.ts";
 
 type Catalog = "places" | "sources" | "tags";
@@ -37,12 +37,18 @@ async function listNamed(api: Api, catalog: Catalog, cursor?: string): Promise<O
   return rest.ok ? { ok: true, data: [...items, ...rest.data] } : rest;
 }
 
-function amendExpense(api: Api, id: string, body: ExpenseChange): Promise<Outcome<unknown>> {
-  return api.send((http) => http.POST("/expenses/{id}/amend", { params: { path: { id } }, body }));
+// The record to amend and the version of it that was seen.
+interface Seen {
+  readonly id: string;
+  readonly version: number;
 }
 
-function amendIncome(api: Api, id: string, body: IncomeChange): Promise<Outcome<unknown>> {
-  return api.send((http) => http.POST("/incomes/{id}/amend", { params: { path: { id } }, body }));
+function amendExpense(api: Api, seen: Seen, body: ExpenseChange): Promise<Outcome<unknown>> {
+  return api.send((http) => http.PUT("/expenses/{id}", { params: seenParams(seen), body }));
+}
+
+function amendIncome(api: Api, seen: Seen, body: IncomeChange): Promise<Outcome<unknown>> {
+  return api.send((http) => http.PUT("/incomes/{id}", { params: seenParams(seen), body }));
 }
 
 function registerExpense(api: Api, body: NewExpense): Promise<Outcome<unknown>> {
@@ -53,15 +59,8 @@ function registerIncome(api: Api, body: NewIncome): Promise<Outcome<unknown>> {
   return api.send((http) => http.POST("/incomes", { body }));
 }
 
-// The record to amend and the version of it that was seen.
-interface Seen {
-  readonly id: string;
-  readonly version: number;
-}
-
 function amendTransfer(api: Api, seen: Seen, body: TransferChange): Promise<Outcome<unknown>> {
-  const params = { path: { id: seen.id }, header: ifMatch(seen.version) };
-  return api.send((http) => http.PUT("/transfers/{id}", { params, body }));
+  return api.send((http) => http.PUT("/transfers/{id}", { params: seenParams(seen), body }));
 }
 
 function registerTransfer(api: Api, body: NewTransfer): Promise<Outcome<unknown>> {

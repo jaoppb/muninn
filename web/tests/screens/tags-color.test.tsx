@@ -10,9 +10,14 @@ beforeEach(() => {
   vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
 });
 
+// The body of a request, with the version it stated.
+async function stated(request: Request | undefined): Promise<unknown> {
+  return { ...(await request?.json()), seen: request?.headers.get("If-Match") };
+}
+
 describe("changing a tag's color", () => {
-  const color = "POST /tags/g/change-color";
-  const icon = "POST /tags/g/change-icon";
+  const color = "PUT /tags/g/color";
+  const icon = "PUT /tags/g/icon";
 
   it("sends only the color when the icon stays", async () => {
     const changed = { ...groceries, color: "teal", version: 2 };
@@ -23,7 +28,7 @@ describe("changing a tag's color", () => {
     press("Save");
 
     await screen.findByText("Icon changed");
-    expect(await sent(color)[0]?.json()).toEqual({ color: "teal", version: 1 });
+    expect(await stated(sent(color)[0])).toEqual({ color: "teal", seen: '"1"' });
     expect(sent(icon)).toHaveLength(0);
   });
 
@@ -42,7 +47,7 @@ describe("changing a tag's color", () => {
     press("Save");
 
     await screen.findByText("Icon changed");
-    expect(await sent(color)[0]?.json()).toEqual({ color: "red", version: 2 });
+    expect(await stated(sent(color)[0])).toEqual({ color: "red", seen: '"2"' });
   });
 
   it("retries only the color after the icon went through", async () => {
@@ -63,6 +68,6 @@ describe("changing a tag's color", () => {
 
     await screen.findByText("Icon changed");
     expect(sent(icon)).toHaveLength(1);
-    expect(await sent(color)[1]?.json()).toEqual({ color: "red", version: 2 });
+    expect(await stated(sent(color)[1])).toEqual({ color: "red", seen: '"2"' });
   });
 });

@@ -1,5 +1,5 @@
-// The calls of the entries list (ADR 0011). Voiding and amending send the version that was seen.
-import { type Api, ifMatch, type Outcome, type Schemas } from "../../api/client.ts";
+// The calls of the entries list (ADR 0017). Voiding and amending send the version that was seen.
+import { type Api, type Outcome, type Schemas, seenParams } from "../../api/client.ts";
 import type { Filters } from "./filters.ts";
 import { queryOf } from "./filters.ts";
 
@@ -64,17 +64,14 @@ async function readEntry(api: Api, { kind, id }: Item): Promise<Outcome<Item>> {
 }
 
 const voidPaths = {
-  expense: "/expenses/{id}/void",
-  income: "/incomes/{id}/void",
+  expense: "/expenses/{id}/voided",
+  income: "/incomes/{id}/voided",
+  transfer: "/transfers/{id}/voided",
 } as const;
 
 function voidEntry(api: Api, { kind, id, version }: Item): Promise<Outcome<unknown>> {
-  if (kind === "transfer") {
-    const params = { path: { id }, header: ifMatch(version) };
-    return api.send<unknown>((http) => http.PUT("/transfers/{id}/voided", { params }));
-  }
-  const request = { params: { path: { id } }, body: { version } };
-  return api.send<unknown>((http) => http.POST(voidPaths[kind], request));
+  const params = seenParams({ id, version });
+  return api.send<unknown>((http) => http.PUT(voidPaths[kind], { params }));
 }
 
 // The entry on screen is not the one the server holds.

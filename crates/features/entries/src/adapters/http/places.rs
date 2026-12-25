@@ -16,8 +16,8 @@ use utoipa_axum::routes;
 use super::PlaceService;
 use super::extract::{Caller, Target};
 use super::handlers::item_handlers;
-use super::serve::{self, Kinded, NewItem, Renaming, answer, read};
-use super::wire::{ChangeColorBody, ChangeIconBody, Listing, VersionBody, item_wire};
+use super::serve::{self, Kinded, NewItem, answer, read};
+use super::wire::{ChangeColorBody, ChangeIconBody, Listing, item_wire};
 use crate::application::Page;
 use crate::domain::{ItemProfile, PlaceKind};
 
@@ -34,8 +34,8 @@ item_wire!(
 item_handlers!(
     service: PlaceService,
     wire: CreatePlaceBody, RenamePlaceBody, PlaceResource, PlaceList, ListPlaces,
-    paths: "/places", "/places/{id}", "/places/{id}/rename", "/places/{id}/archive",
-        "/places/{id}/unarchive", "/places/{id}/change-icon", "/places/{id}/change-color",
+    paths: "/places", "/places/{id}", "/places/{id}/name", "/places/{id}/archived",
+        "/places/{id}/icon", "/places/{id}/color",
     operations: "list_places", "create_place", "get_place", "rename_place",
         "archive_place", "unarchive_place", "change_place_icon", "change_place_color",
     docs: "The person's places, newest first.", "Create a place.", "One place.",

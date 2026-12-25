@@ -1,5 +1,5 @@
-// The calls of tags, places and sources, which are answered alike (ADR 0011).
-import type { Api, Outcome, Schemas } from "../../api/client.ts";
+// The calls of tags, places and sources, which are answered alike (ADR 0017).
+import { type Api, type Outcome, type Schemas, seenParams } from "../../api/client.ts";
 import type { ColorKey } from "../../components/shared/color-catalogue.ts";
 import type { IconKey } from "../../components/shared/icon-catalogue.ts";
 import { everyPage } from "../organize/every-page.ts";
@@ -47,10 +47,7 @@ function createItem(api: Api, catalog: Catalog, body: NewItem): Promise<Outcome<
 }
 
 function unarchiveItem(api: Api, catalog: Catalog, item: Item): Promise<Outcome<Item>> {
-  const { id, version } = item;
-  return api.send((http) =>
-    http.POST(`/${catalog}/{id}/unarchive`, { params: { path: { id } }, body: { version } }),
-  );
+  return api.send((http) => http.DELETE(`/${catalog}/{id}/archived`, { params: seenParams(item) }));
 }
 
 function changeItemIcon(
@@ -59,12 +56,8 @@ function changeItemIcon(
   item: Item,
   icon: IconKey | null,
 ): Promise<Outcome<Item>> {
-  const { id, version } = item;
   return api.send((http) =>
-    http.POST(`/${catalog}/{id}/change-icon`, {
-      params: { path: { id } },
-      body: { icon, version },
-    }),
+    http.PUT(`/${catalog}/{id}/icon`, { params: seenParams(item), body: { icon } }),
   );
 }
 
@@ -74,12 +67,8 @@ function changeItemColor(
   item: Item,
   color: ColorKey | null,
 ): Promise<Outcome<Item>> {
-  const { id, version } = item;
   return api.send((http) =>
-    http.POST(`/${catalog}/{id}/change-color`, {
-      params: { path: { id } },
-      body: { color, version },
-    }),
+    http.PUT(`/${catalog}/{id}/color`, { params: seenParams(item), body: { color } }),
   );
 }
 

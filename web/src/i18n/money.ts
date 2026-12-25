@@ -2,7 +2,7 @@
 import { minorDigits } from "./currency.ts";
 import type { Locale } from "./locale.ts";
 
-// The wire shape of ADR 0011.
+// The wire shape of ADR 0017.
 interface Money {
   minorUnits: number;
   currency: string;

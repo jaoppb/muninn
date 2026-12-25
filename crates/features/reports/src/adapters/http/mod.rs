@@ -1,4 +1,4 @@
-//! The HTTP adapter: `/months/{month}` (ADR 0011).
+//! The HTTP adapter: `/months/{month}` (ADR 0017).
 
 mod detail;
 mod due;

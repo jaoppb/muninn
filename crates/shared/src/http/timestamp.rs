@@ -1,4 +1,4 @@
-//! A point in time on the wire: RFC 3339 in UTC with milliseconds (ADR 0011).
+//! A point in time on the wire: RFC 3339 in UTC with milliseconds (ADR 0017).
 
 use muninn_core::calendar::Instant;
 use serde::Serialize;

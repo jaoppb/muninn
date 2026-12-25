@@ -13,7 +13,7 @@ use super::super::RefundService;
 use super::super::extract::Caller;
 use super::refusal::{refusal, refused};
 use super::target::{Target, key, request};
-use super::wire::{AmendRefundBody, RefundResource, RefundVersionBody, RegisterRefundBody};
+use super::wire::{AmendRefundBody, RefundResource, RegisterRefundBody};
 use crate::application::RefundProfile;
 
 fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure> {
@@ -93,12 +93,12 @@ pub(super) async fn get(
 /// Replace the values of a refund whose statement is open. The same values again record nothing.
 /// The version is shared by every refund of the purchase.
 #[utoipa::path(
-    post,
-    path = "/refunds/{id}/amend",
+    put,
+    path = "/refunds/{id}",
     operation_id = "amend_refund",
     params(
         ("id" = String, Path, description = "The refund"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = AmendRefundBody,
     responses(
@@ -107,7 +107,7 @@ pub(super) async fn get(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict` or `refund_voided`", body = ErrorBody),
+        (status = 409, description = "`refund_voided`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -122,7 +122,7 @@ pub(super) async fn amend(
     body: Result<Json<AmendRefundBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let found = service.amend(seen.edit(), body.values.values()?).await;
     let found = found.map_err(|error| refused(&error, seen.precondition()))?;
     answer(&service, &found).await
@@ -131,21 +131,20 @@ pub(super) async fn amend(
 /// Void a refund whose statement is open: the statement and the limit are as before it. There is
 /// no way back.
 #[utoipa::path(
-    post,
-    path = "/refunds/{id}/void",
+    put,
+    path = "/refunds/{id}/voided",
     operation_id = "void_refund",
     params(
         ("id" = String, Path, description = "The refund"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
-    request_body = RefundVersionBody,
     responses(
         (status = 200, description = "The voided refund", body = RefundResource),
         (status = 400, description = "`invalid_request`", body = ErrorBody),
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict` or `refund_voided`", body = ErrorBody),
+        (status = 409, description = "`refund_voided`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -157,10 +156,8 @@ pub(super) async fn amend(
 pub(super) async fn void(
     State(service): State<Arc<RefundService>>,
     target: Target,
-    body: Result<Json<RefundVersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let found = service.void(seen.edit()).await;
     let found = found.map_err(|error| refused(&error, seen.precondition()))?;
     answer(&service, &found).await

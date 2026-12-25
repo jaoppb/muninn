@@ -5,7 +5,7 @@ function isMessageKey(key: string): key is Extract<MessageKey, `error.${string}`
   return Object.hasOwn(en, key);
 }
 
-// The API may answer a code this build does not know (ADR 0011): it gets the generic message.
+// The API may answer a code this build does not know (ADR 0017): it gets the generic message.
 type ErrorKey = Extract<MessageKey, `error.${string}`>;
 
 function errorMessageKey(code: string): ErrorKey {

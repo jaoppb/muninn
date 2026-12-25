@@ -16,8 +16,8 @@ use utoipa_axum::routes;
 use super::TagService;
 use super::extract::{Caller, Target};
 use super::handlers::item_handlers;
-use super::serve::{self, Kinded, NewItem, Renaming, answer, read};
-use super::wire::{ChangeColorBody, ChangeIconBody, Listing, VersionBody, item_wire};
+use super::serve::{self, Kinded, NewItem, answer, read};
+use super::wire::{ChangeColorBody, ChangeIconBody, Listing, item_wire};
 use crate::application::Page;
 use crate::domain::{ItemProfile, TagKind};
 
@@ -34,8 +34,8 @@ item_wire!(
 item_handlers!(
     service: TagService,
     wire: CreateTagBody, RenameTagBody, TagResource, TagList, ListTags,
-    paths: "/tags", "/tags/{id}", "/tags/{id}/rename", "/tags/{id}/archive",
-        "/tags/{id}/unarchive", "/tags/{id}/change-icon", "/tags/{id}/change-color",
+    paths: "/tags", "/tags/{id}", "/tags/{id}/name", "/tags/{id}/archived",
+        "/tags/{id}/icon", "/tags/{id}/color",
     operations: "list", "create", "get", "rename", "archive", "unarchive", "change_icon",
         "change_color",
     docs: "The person's tags, newest first.", "Create a tag.", "One tag.",

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, refused, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -40,6 +40,17 @@ fn signed(server: &Server, person: Person) -> Outcome<Signed<'_>> {
 }
 
 impl Signed<'_> {
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn send(&self, line: String, body: Value) -> Outcome<Answer> {
         let sent = Sent {
             line: line.leak(),
@@ -90,13 +101,13 @@ fn with(mut value: Value, field: &str, replacement: Value) -> Value {
     value
 }
 
-/// The body of an amendment to `minor_units`, seeing `version`.
-fn amendment(minor_units: i64, version: u64) -> Value {
+/// The body of an amendment to `minor_units`, .
+fn amendment(minor_units: i64) -> Value {
     let mut body = income(minor_units, "2026-02-03");
     if let Some(object) = body.as_object_mut() {
         object.remove("id");
     }
-    with(body, "version", json!(version))
+    body
 }
 
 fn resource(minor_units: i64, date: &str, version: u64) -> Value {
@@ -115,8 +126,8 @@ fn the_balance_follows_register_and_amend() {
     assert_eq!(made.status, StatusCode::CREATED);
     assert_eq!(made.body, resource(2_500, "2026-02-02", 1));
     assert_eq!(her.balance().unwrap(), json!(12_500));
-    let amend = format!("/incomes/{INCOME}/amend");
-    let amended = her.post(&amend, amendment(4_000, 1)).unwrap();
+    let amend = format!("PUT /incomes/{INCOME}");
+    let amended = her.change((&amend, 1), amendment(4_000)).unwrap();
     assert_eq!(amended.body, resource(4_000, "2026-02-03", 2));
     assert_eq!(her.balance().unwrap(), json!(14_000));
 }
@@ -133,12 +144,12 @@ fn voiding_restores_the_balance_and_keeps_the_income() {
     let her = signed(&server, HER).unwrap();
     her.furnished().unwrap();
     her.post("/incomes", income(2_500, "2026-02-02")).unwrap();
-    let void = format!("/incomes/{INCOME}/void");
-    let voided = her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /incomes/{INCOME}/voided");
+    let voided = her.change((&void, 1), Value::Null).unwrap();
     let kept = with(resource(2_500, "2026-02-02", 2), "voided", json!(true));
     assert_eq!(voided.body, kept);
     assert_eq!(balance_and_read(&her).unwrap(), [json!(10_000), kept]);
-    let twice = her.post(&void, json!({"version": 2})).unwrap();
+    let twice = her.change((&void, 2), Value::Null).unwrap();
     refused(&twice, StatusCode::CONFLICT, "entry_voided");
 }
 
@@ -178,8 +189,8 @@ fn a_registration_that_cannot_be_is_refused() {
         ),
     ];
     assert_eq!(refusals(&her).unwrap(), expected);
-    let archive = format!("/sources/{SOURCE}/archive");
-    her.post(&archive, json!({"version": 1})).unwrap();
+    let archive = format!("PUT /sources/{SOURCE}/archived");
+    her.change((&archive, 1), Value::Null).unwrap();
     let archived = her.post("/incomes", income(1, "2026-02-02")).unwrap();
     refused(
         &archived,
@@ -220,11 +231,11 @@ fn another_persons_income_is_not_found() {
     let path = format!("/incomes/{INCOME}");
     let read = him.get(&path).unwrap();
     refused(&read, StatusCode::NOT_FOUND, "not_found");
-    let amended = him.post(&format!("{path}/amend"), amendment(2, 1)).unwrap();
+    let line = format!("PUT {path}");
+    let amended = him.change((&line, 1), amendment(2)).unwrap();
     refused(&amended, StatusCode::NOT_FOUND, "not_found");
-    let voided = him
-        .post(&format!("{path}/void"), json!({"version": 1}))
-        .unwrap();
+    let line = format!("PUT {path}/voided");
+    let voided = him.change((&line, 1), Value::Null).unwrap();
     refused(&voided, StatusCode::NOT_FOUND, "not_found");
     assert_eq!(her.balance().unwrap(), json!(10_001));
 }

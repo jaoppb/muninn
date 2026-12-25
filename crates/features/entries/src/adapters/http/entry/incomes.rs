@@ -13,7 +13,6 @@ use utoipa_axum::routes;
 use super::super::IncomeService;
 use super::super::extract::Caller;
 use super::super::serve::read;
-use super::super::wire::VersionBody;
 use super::extract::{Creation, Target, key};
 use super::refusal::Counterparty;
 use super::serve::{HttpEntry, amended, chosen, registered, shown, voided};
@@ -84,12 +83,12 @@ async fn get(
 /// Replace the values of an income. The same values again record nothing. Archived records the
 /// income already uses may stay.
 #[utoipa::path(
-    post,
-    path = "/incomes/{id}/amend",
+    put,
+    path = "/incomes/{id}",
     operation_id = "amend_income",
     params(
         ("id" = String, Path, description = "The income"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = AmendIncomeBody,
     responses(
@@ -98,7 +97,7 @@ async fn get(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict` or `entry_voided`", body = ErrorBody),
+        (status = 409, description = "`entry_voided`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -113,27 +112,26 @@ async fn amend(
     body: Result<Json<AmendIncomeBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     amended(&service, seen, body.details()?).await
 }
 
 /// Void an income: the balance is restored and the income takes no change. There is no way back.
 #[utoipa::path(
-    post,
-    path = "/incomes/{id}/void",
+    put,
+    path = "/incomes/{id}/voided",
     operation_id = "void_income",
     params(
         ("id" = String, Path, description = "The income"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
-    request_body = VersionBody,
     responses(
         (status = 200, description = "The voided income", body = IncomeResource),
         (status = 400, description = "`invalid_request`", body = ErrorBody),
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict` or `entry_voided`", body = ErrorBody),
+        (status = 409, description = "`entry_voided`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -144,9 +142,8 @@ async fn amend(
 async fn void(
     State(service): State<Arc<IncomeService>>,
     target: Target,
-    body: Result<Json<VersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let seen = target.seen(read(body)?.version)?;
+    let seen = target.seen()?;
     voided(&service, seen).await
 }
 
@@ -157,7 +154,6 @@ where
 {
     OpenApiRouter::new()
         .routes(routes!(register))
-        .routes(routes!(get))
-        .routes(routes!(amend))
+        .routes(routes!(get, amend))
         .routes(routes!(void))
 }

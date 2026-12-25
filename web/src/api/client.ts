@@ -6,7 +6,7 @@ import type { components, paths } from "./v1.d.ts";
 
 type Schemas = components["schemas"];
 
-/** A code the document lists, or one a newer server added (ADR 0011). */
+/** A code the document lists, or one a newer server added (ADR 0017). */
 type ErrorCode = Schemas["ErrorCode"] | (string & {});
 
 type Failure =
@@ -53,6 +53,11 @@ const unsafeMethods: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DEL
 /** The header that names the version of a record a change saw (ADR 0017). */
 function ifMatch(version: number): { "If-Match": string } {
   return { "If-Match": `"${version}"` };
+}
+
+/** The parameters of a change to one record, at the version that was seen. */
+function seenParams({ id, version }: { readonly id: string; readonly version: number }) {
+  return { path: { id }, header: ifMatch(version) };
 }
 
 function isTextRecord(value: unknown): value is Record<string, string> {
@@ -140,4 +145,4 @@ function createApi({ origin = location.origin, fetch }: ApiOptions = {}): Api {
 }
 
 export type { Api, ApiOptions, ErrorCode, Failure, Outcome, Schemas };
-export { createApi, ifMatch };
+export { createApi, ifMatch, seenParams };

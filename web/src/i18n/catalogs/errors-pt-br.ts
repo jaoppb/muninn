@@ -1,4 +1,4 @@
-// The messages of the API error codes (ADR 0011).
+// The messages of the API error codes (ADR 0017).
 const errorsPtBr = {
   "error.unknown": "Algo deu errado.",
   "error.not_found": "Não foi possível encontrar isto.",

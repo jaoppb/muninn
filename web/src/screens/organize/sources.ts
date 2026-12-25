@@ -1,4 +1,5 @@
 // The sources as a managed collection.
+import { seenParams } from "../../api/client.ts";
 import { organizePaths } from "../../session/destination.ts";
 import type { Calls, Collection, Words } from "./collection.ts";
 import { everyPage } from "./every-page.ts";
@@ -7,29 +8,22 @@ const calls: Calls = {
   list: (api) =>
     everyPage((query) => api.send((http) => http.GET("/sources", { params: { query } }))),
   create: (api, body) => api.send((http) => http.POST("/sources", { body })),
-  rename: (api, { id, version }, name) =>
+  rename: (api, item, name) =>
     api.send((http) =>
-      http.POST("/sources/{id}/rename", { params: { path: { id } }, body: { name, version } }),
+      http.PUT("/sources/{id}/name", { params: seenParams(item), body: { name } }),
     ),
-  changeIcon: (api, { id, version }, icon) =>
+  changeIcon: (api, item, icon) =>
     api.send((http) =>
-      http.POST("/sources/{id}/change-icon", { params: { path: { id } }, body: { icon, version } }),
+      http.PUT("/sources/{id}/icon", { params: seenParams(item), body: { icon } }),
     ),
-  changeColor: (api, { id, version }, color) =>
+  changeColor: (api, item, color) =>
     api.send((http) =>
-      http.POST("/sources/{id}/change-color", {
-        params: { path: { id } },
-        body: { color, version },
-      }),
+      http.PUT("/sources/{id}/color", { params: seenParams(item), body: { color } }),
     ),
-  archive: (api, { id, version }) =>
-    api.send((http) =>
-      http.POST("/sources/{id}/archive", { params: { path: { id } }, body: { version } }),
-    ),
-  unarchive: (api, { id, version }) =>
-    api.send((http) =>
-      http.POST("/sources/{id}/unarchive", { params: { path: { id } }, body: { version } }),
-    ),
+  archive: (api, item) =>
+    api.send((http) => http.PUT("/sources/{id}/archived", { params: seenParams(item) })),
+  unarchive: (api, item) =>
+    api.send((http) => http.DELETE("/sources/{id}/archived", { params: seenParams(item) })),
 };
 
 const words: Words = {

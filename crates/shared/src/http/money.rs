@@ -1,4 +1,4 @@
-//! Money on the wire: `{minorUnits, currency}` (ADR 0003 and 0011).
+//! Money on the wire: `{minorUnits, currency}` (ADR 0003 and 0017).
 
 use muninn_core::money::{Currency, Money, UnknownCurrency};
 use serde::{Deserialize, Serialize};

@@ -1,4 +1,4 @@
-//! The HTTP adapter: `/tags`, `/places`, `/sources`, `/expenses` and `/incomes` (ADR 0011).
+//! The HTTP adapter: `/tags`, `/places`, `/sources`, `/expenses` and `/incomes` (ADR 0017).
 
 mod entry;
 mod extract;

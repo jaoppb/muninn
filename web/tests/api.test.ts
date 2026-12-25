@@ -119,7 +119,7 @@ describe("the CSRF token", () => {
     const { api, requests } = answering(session);
     api.setCsrfToken("token");
 
-    await api.send((http) => http.POST("/sessions/current/sign-out"));
+    await api.send((http) => http.DELETE("/sessions/current"));
 
     expect(requests[0]?.headers.get("X-CSRF-Token")).toBe("token");
     expect(requests[0]?.headers.get("Content-Type")).toBe("application/json");

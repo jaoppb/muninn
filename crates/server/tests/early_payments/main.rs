@@ -164,7 +164,7 @@ fn prepaid(server: &Server) -> Outcome<Signed<'_>> {
     let her = signed(server, HER)?;
     her.furnished()?;
     let paid = her.pay((OPEN, 1), payment(FIRST, 10_000, "2026-02-05"))?;
-    let done = paid.status == StatusCode::OK;
+    let done = paid.status == StatusCode::CREATED;
     done.then_some(()).ok_or_else(|| format!("{paid:?}"))?;
     Ok(her)
 }

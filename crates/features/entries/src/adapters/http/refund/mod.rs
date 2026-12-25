@@ -20,7 +20,6 @@ where
 {
     OpenApiRouter::new()
         .routes(routes!(handlers::register))
-        .routes(routes!(handlers::get))
-        .routes(routes!(handlers::amend))
+        .routes(routes!(handlers::get, handlers::amend))
         .routes(routes!(handlers::void))
 }

@@ -1,5 +1,5 @@
 // The calls of the bank accounts screen (ADR 0017).
-import { type Api, ifMatch, type Outcome, type Schemas } from "../../api/client.ts";
+import { type Api, type Outcome, type Schemas, seenParams } from "../../api/client.ts";
 
 type Account = Schemas["AccountResource"];
 type NewAccount = Schemas["OpenAccountBody"];
@@ -65,18 +65,15 @@ function openAccount(api: Api, body: NewAccount): Promise<Outcome<Account>> {
   return api.send((http) => http.POST("/accounts", { body }));
 }
 
-// A change to one account, at the version that was seen.
-const seen = ({ id, version }: Account) => ({ path: { id }, header: ifMatch(version) });
-
 function renameAccount(api: Api, account: Account, name: string): Promise<Outcome<Account>> {
   return api.send((http) =>
-    http.PUT("/accounts/{id}/name", { params: seen(account), body: { name } }),
+    http.PUT("/accounts/{id}/name", { params: seenParams(account), body: { name } }),
   );
 }
 
 function changeIcon(api: Api, account: Account, icon: Account["icon"]): Promise<Outcome<Account>> {
   return api.send((http) =>
-    http.PUT("/accounts/{id}/icon", { params: seen(account), body: { icon } }),
+    http.PUT("/accounts/{id}/icon", { params: seenParams(account), body: { icon } }),
   );
 }
 
@@ -86,12 +83,12 @@ function changeColor(
   color: Account["color"],
 ): Promise<Outcome<Account>> {
   return api.send((http) =>
-    http.PUT("/accounts/{id}/color", { params: seen(account), body: { color } }),
+    http.PUT("/accounts/{id}/color", { params: seenParams(account), body: { color } }),
   );
 }
 
 function archiveAccount(api: Api, account: Account): Promise<Outcome<Account>> {
-  return api.send((http) => http.PUT("/accounts/{id}/archived", { params: seen(account) }));
+  return api.send((http) => http.PUT("/accounts/{id}/archived", { params: seenParams(account) }));
 }
 
 export {

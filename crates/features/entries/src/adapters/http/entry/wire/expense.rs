@@ -50,8 +50,6 @@ pub(in crate::adapters::http::entry) struct AmendExpenseBody {
     posting: ChargeInput,
     #[serde(flatten)]
     description: DescriptionInput,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(in crate::adapters::http::entry) version: Option<u64>,
     #[serde(flatten)]
     #[schema(ignore)]
     unknown: Unknown,

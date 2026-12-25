@@ -192,7 +192,7 @@ describe("restoring an archived name", () => {
     const { sent } = await add({
       "GET /places": stocked(bakery, archived),
       "POST /places": refusal(status.conflict, "name_taken"),
-      "POST /places/gone/unarchive": answer({ ...archived, archivedAt: null, version: 2 }),
+      "DELETE /places/gone/archived": answer({ ...archived, archivedAt: null, version: 2 }),
     });
     await ready();
     await asked("Place", "Feira");
@@ -204,8 +204,8 @@ describe("restoring an archived name", () => {
 
     await createClosed();
     expect(picker("Place").value).toBe("Feira");
-    expect(await sentBody(sent("POST /places/gone/unarchive")[0])).toEqual({ version: 1 });
-    expect(sent("POST /places/gone/change-icon")).toHaveLength(0);
+    expect(sent("DELETE /places/gone/archived")[0]?.headers.get("If-Match")).toBe('"1"');
+    expect(sent("PUT /places/gone/icon")).toHaveLength(0);
   });
 
   it("applies to the restored item an icon the person picked", async () => {
@@ -213,8 +213,8 @@ describe("restoring an archived name", () => {
     const { sent } = await add({
       "GET /places": stocked(archived),
       "POST /places": refusal(status.conflict, "name_taken"),
-      "POST /places/gone/unarchive": answer(restored),
-      "POST /places/gone/change-icon": answer({ ...restored, icon: null, version: 3 }),
+      "DELETE /places/gone/archived": answer(restored),
+      "PUT /places/gone/icon": answer({ ...restored, icon: null, version: 3 }),
     });
     await ready();
     await asked("Place", "Feira");
@@ -225,8 +225,9 @@ describe("restoring an archived name", () => {
     fireEvent.click(await inCreator().findByRole("button", { name: "Restore it" }));
 
     await createClosed();
-    const change = await sentBody(sent("POST /places/gone/change-icon")[0]);
-    expect(change).toEqual({ icon: null, version: 2 });
+    const change = await sentBody(sent("PUT /places/gone/icon")[0]);
+    expect(change).toEqual({ icon: null });
+    expect(sent("PUT /places/gone/icon")[0]?.headers.get("If-Match")).toBe('"2"');
   });
 });
 

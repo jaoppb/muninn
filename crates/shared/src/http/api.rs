@@ -1,4 +1,4 @@
-//! Where the API lives (ADR 0011). Each literal is written here and nowhere else.
+//! Where the API lives (ADR 0017). Each literal is written here and nowhere else.
 
 macro_rules! root {
     () => {

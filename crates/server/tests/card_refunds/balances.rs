@@ -40,15 +40,15 @@ fn every_answer_of_a_card_purchase_holds_what_was_refunded_and_what_is_left() {
     assert_eq!(balances(&her).unwrap(), everywhere(0, 900));
     her.post("/refunds", refund(500, None)).unwrap();
     assert_eq!(balances(&her).unwrap(), everywhere(500, 400));
-    let amend = json!({"value": {"minorUnits": 200}, "date": "2026-02-05", "version": 1});
-    let path = format!("/refunds/{REFUND}/amend");
-    her.post(&path, amend).unwrap();
+    let amend = json!({"value": {"minorUnits": 200}, "date": "2026-02-05"});
+    let path = format!("PUT /refunds/{REFUND}");
+    her.change((&path, 1), amend).unwrap();
     assert_eq!(balances(&her).unwrap(), everywhere(200, 700));
-    let void = format!("/refunds/{REFUND}/void");
-    her.post(&void, json!({"version": 2})).unwrap();
+    let void = format!("PUT /refunds/{REFUND}/voided");
+    her.change((&void, 2), Value::Null).unwrap();
     assert_eq!(balances(&her).unwrap(), everywhere(0, 900));
-    let void = format!("/expenses/{EXPENSE}/void");
-    let voided = her.post(&void, json!({"version": 1})).unwrap();
+    let void = format!("PUT /expenses/{EXPENSE}/voided");
+    let voided = her.change((&void, 1), Value::Null).unwrap();
     assert_eq!(balance(&voided.body), json!([0, 0]), "{:?}", voided.body);
 }
 

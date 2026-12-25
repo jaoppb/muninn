@@ -1,4 +1,4 @@
-//! `POST /sessions`, `GET /sessions/current` and `POST /sessions/current/sign-out`.
+//! `POST /sessions`, `GET` and `DELETE /sessions/current`.
 
 use std::sync::Arc;
 
@@ -72,8 +72,8 @@ fn dropping_cookie(answer: impl IntoResponse) -> Response {
 
 /// Sign out: the session is deleted on the server and the cookie cleared.
 #[utoipa::path(
-    post,
-    path = "/sessions/current/sign-out",
+    delete,
+    path = "/sessions/current",
     responses(
         (status = 200, description = "The session that ended", body = SessionResource),
         (status = 401, description = "`unauthenticated`", body = ErrorBody),

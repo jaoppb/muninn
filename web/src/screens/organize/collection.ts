@@ -21,7 +21,7 @@ type Word = Extract<
   `tag.${string}` | `place.${string}` | `source.${string}` | `organize.${string}`
 >;
 
-// The calls of one collection (ADR 0011).
+// The calls of one collection (ADR 0017).
 interface Calls {
   readonly list: (api: Api) => Promise<Outcome<Item[]>>;
   readonly create: (api: Api, item: NewItem) => Promise<Outcome<Item>>;

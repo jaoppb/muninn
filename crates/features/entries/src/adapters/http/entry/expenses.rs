@@ -13,7 +13,6 @@ use utoipa_axum::routes;
 use super::super::ExpenseService;
 use super::super::extract::Caller;
 use super::super::serve::read;
-use super::super::wire::VersionBody;
 use super::extract::{Creation, Target, key};
 use super::refusal::Counterparty;
 use super::serve::{HttpEntry, amended, chosen, registered, shown, voided};
@@ -86,12 +85,12 @@ async fn get(
 /// Replace the values of an expense. The same values again record nothing. Archived records the
 /// expense already uses may stay.
 #[utoipa::path(
-    post,
-    path = "/expenses/{id}/amend",
+    put,
+    path = "/expenses/{id}",
     operation_id = "amend_expense",
     params(
         ("id" = String, Path, description = "The expense"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = AmendExpenseBody,
     responses(
@@ -100,7 +99,7 @@ async fn get(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict` or `entry_voided`", body = ErrorBody),
+        (status = 409, description = "`entry_voided`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -115,7 +114,7 @@ async fn amend(
     body: Result<Json<AmendExpenseBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     amended(&service, seen, body.details()?).await
 }
 
@@ -123,21 +122,20 @@ async fn amend(
 /// no way back. A card purchase keeps the installments on closed statements and loses the others;
 /// one wholly on closed statements cannot be voided.
 #[utoipa::path(
-    post,
-    path = "/expenses/{id}/void",
+    put,
+    path = "/expenses/{id}/voided",
     operation_id = "void_expense",
     params(
         ("id" = String, Path, description = "The expense"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
-    request_body = VersionBody,
     responses(
         (status = 200, description = "The voided expense", body = ExpenseResource),
         (status = 400, description = "`invalid_request`", body = ErrorBody),
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict` or `entry_voided`", body = ErrorBody),
+        (status = 409, description = "`entry_voided`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -149,9 +147,8 @@ async fn amend(
 async fn void(
     State(service): State<Arc<ExpenseService>>,
     target: Target,
-    body: Result<Json<VersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let seen = target.seen(read(body)?.version)?;
+    let seen = target.seen()?;
     voided(&service, seen).await
 }
 
@@ -162,7 +159,6 @@ where
 {
     OpenApiRouter::new()
         .routes(routes!(register))
-        .routes(routes!(get))
-        .routes(routes!(amend))
+        .routes(routes!(get, amend))
         .routes(routes!(void))
 }

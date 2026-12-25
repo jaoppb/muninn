@@ -4,7 +4,7 @@ import { violations } from "../components/support.tsx";
 import { answer, open, refusal, session, signedIn, signedOut, status, user } from "./support.tsx";
 
 const serverError = 500;
-const signOutKey = "POST /sessions/current/sign-out";
+const signOutKey = "DELETE /sessions/current";
 const menuButton = /User menu|ana@example/u;
 
 beforeEach(() => {

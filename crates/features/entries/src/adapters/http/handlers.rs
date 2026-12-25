@@ -5,7 +5,7 @@ macro_rules! item_handlers {
         service: $service:ty,
         wire: $create:ident, $rename:ident, $resource:ident, $list:ident, $query:ident,
         paths: $all:literal, $one:literal, $renaming:literal, $archiving:literal,
-            $unarchiving:literal, $redrawing:literal, $tinting:literal,
+            $redrawing:literal, $tinting:literal,
         operations: $listing:literal, $creating:literal, $getting:literal, $rename_id:literal,
             $archive_id:literal, $unarchive_id:literal, $icon_id:literal,
             $color_id:literal,
@@ -89,12 +89,12 @@ macro_rules! item_handlers {
 
         #[doc = $rename_doc]
         #[utoipa::path(
-            post,
+            put,
             path = $renaming,
             operation_id = $rename_id,
             params(
                 ("id" = String, Path, description = $the),
-                ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+                ("If-Match" = String, Header, description = "The version seen, quoted"),
             ),
             request_body = $rename,
             responses(
@@ -103,7 +103,7 @@ macro_rules! item_handlers {
                 (status = 401, description = "`unauthenticated`", body = ErrorBody),
                 (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
                 (status = 404, description = "`not_found`", body = ErrorBody),
-                (status = 409, description = "`version_conflict` or `name_taken`", body = ErrorBody),
+                (status = 409, description = "`name_taken`", body = ErrorBody),
                 (status = 412, description = "`precondition_failed`", body = ErrorBody),
                 (status = 413, description = "`payload_too_large`", body = ErrorBody),
                 (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -117,18 +117,18 @@ macro_rules! item_handlers {
             target: Target<<$service as Kinded>::Kind>,
             body: Result<Json<$rename>, JsonRejection>,
         ) -> Result<impl IntoResponse, Failure> {
-            let item = serve::rename(&service, target, read(body)?.into()).await?;
+            let item = serve::rename(&service, target, &read(body)?.name()).await?;
             Ok(answer::<_, $resource>(&item))
         }
 
         #[doc = $icon_doc]
         #[utoipa::path(
-            post,
+            put,
             path = $redrawing,
             operation_id = $icon_id,
             params(
                 ("id" = String, Path, description = $the),
-                ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+                ("If-Match" = String, Header, description = "The version seen, quoted"),
             ),
             request_body = ChangeIconBody,
             responses(
@@ -137,7 +137,6 @@ macro_rules! item_handlers {
                 (status = 401, description = "`unauthenticated`", body = ErrorBody),
                 (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
                 (status = 404, description = "`not_found`", body = ErrorBody),
-                (status = 409, description = "`version_conflict`", body = ErrorBody),
                 (status = 412, description = "`precondition_failed`", body = ErrorBody),
                 (status = 413, description = "`payload_too_large`", body = ErrorBody),
                 (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -157,12 +156,12 @@ macro_rules! item_handlers {
 
         #[doc = $color_doc]
         #[utoipa::path(
-            post,
+            put,
             path = $tinting,
             operation_id = $color_id,
             params(
                 ("id" = String, Path, description = $the),
-                ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+                ("If-Match" = String, Header, description = "The version seen, quoted"),
             ),
             request_body = ChangeColorBody,
             responses(
@@ -171,7 +170,6 @@ macro_rules! item_handlers {
                 (status = 401, description = "`unauthenticated`", body = ErrorBody),
                 (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
                 (status = 404, description = "`not_found`", body = ErrorBody),
-                (status = 409, description = "`version_conflict`", body = ErrorBody),
                 (status = 412, description = "`precondition_failed`", body = ErrorBody),
                 (status = 413, description = "`payload_too_large`", body = ErrorBody),
                 (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -189,9 +187,9 @@ macro_rules! item_handlers {
             Ok(answer::<_, $resource>(&item))
         }
 
-        item_handlers!(@state archive, $service, $resource, $archiving, $archive_id,
+        item_handlers!(@state put, archive, $service, $resource, $archiving, $archive_id,
             $archive_doc, $the, $now, $already);
-        item_handlers!(@state unarchive, $service, $resource, $unarchiving, $unarchive_id,
+        item_handlers!(@state delete, unarchive, $service, $resource, $archiving, $unarchive_id,
             $unarchive_doc, $the, $now, $not);
 
         pub(super) fn routes<S>() -> OpenApiRouter<S>
@@ -203,31 +201,28 @@ macro_rules! item_handlers {
                 .routes(routes!(list, create))
                 .routes(routes!(get))
                 .routes(routes!(rename))
-                .routes(routes!(archive))
-                .routes(routes!(unarchive))
+                .routes(routes!(archive, unarchive))
                 .routes(routes!(change_icon))
                 .routes(routes!(change_color))
         }
     };
-    (@state $action:ident, $service:ty, $resource:ident, $path:literal, $id:literal,
+    (@state $method:ident, $action:ident, $service:ty, $resource:ident, $path:literal, $id:literal,
         $doc:literal, $the:literal, $now:literal, $code:literal) => {
         #[doc = $doc]
         #[utoipa::path(
-            post,
+            $method,
             path = $path,
             operation_id = $id,
             params(
                 ("id" = String, Path, description = $the),
-                ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+                ("If-Match" = String, Header, description = "The version seen, quoted"),
             ),
-            request_body = VersionBody,
             responses(
                 (status = 200, description = $now, body = $resource),
                 (status = 400, description = "`invalid_request`", body = ErrorBody),
                 (status = 401, description = "`unauthenticated`", body = ErrorBody),
                 (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
                 (status = 404, description = "`not_found`", body = ErrorBody),
-                (status = 409, description = "`version_conflict`", body = ErrorBody),
                 (status = 412, description = "`precondition_failed`", body = ErrorBody),
                 (status = 413, description = "`payload_too_large`", body = ErrorBody),
                 (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -239,9 +234,8 @@ macro_rules! item_handlers {
         async fn $action(
             State(service): State<Arc<$service>>,
             target: Target<<$service as Kinded>::Kind>,
-            body: Result<Json<VersionBody>, JsonRejection>,
         ) -> Result<impl IntoResponse, Failure> {
-            let item = serve::$action(&service, target, read(body)?.version).await?;
+            let item = serve::$action(&service, target).await?;
             Ok(answer::<_, $resource>(&item))
         }
     };

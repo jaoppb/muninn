@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, PASSWORD, Server, WHEN, frozen, refused};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -26,6 +26,17 @@ struct Signed<'server> {
 }
 
 impl Signed<'_> {
+    /// `asked` is a line such as `PUT /path`, and the version seen.
+    fn change(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: asked.0.to_owned().leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(asked.1))
+    }
+
     fn send(&self, line: String, body: Value) -> Outcome<Answer> {
         let sent = Sent {
             line: line.leak(),
@@ -56,14 +67,14 @@ fn resource(version: u64, state: &str) -> Value {
 
 /// Creates, renames, archives, lists and gets one item: each status and body.
 fn lived(her: &Signed<'_>, collection: &str) -> Outcome<[(StatusCode, Value); 5]> {
-    let path = format!("POST /{collection}/{FIRST}");
+    let path = format!("PUT /{collection}/{FIRST}");
     let new = json!({"id": FIRST, "name": "Feira"});
-    let renamed = json!({"name": "Mercado", "version": 1});
+    let renamed = json!({"name": "Mercado"});
     let listed = format!("GET /{collection}?archived=true");
     let answers = [
         her.send(format!("POST /{collection}"), new)?,
-        her.send(format!("{path}/rename"), renamed)?,
-        her.send(format!("{path}/archive"), json!({"version": 2}))?,
+        her.change((&format!("{path}/name"), 1), renamed)?,
+        her.change((&format!("{path}/archived"), 2), Value::Null)?,
         her.send(listed, Value::Null)?,
         her.send(format!("GET /{collection}/{FIRST}"), Value::Null)?,
     ];
@@ -87,10 +98,11 @@ fn life() -> [(StatusCode, Value); 5] {
 fn refusals(her: &Signed<'_>, collection: &str) -> Outcome<[Value; 3]> {
     let same = json!({"id": SECOND, "name": "MERCADO"});
     let taken = her.send(format!("POST /{collection}"), same)?;
-    let path = format!("POST /{collection}/{FIRST}");
-    let again = her.send(format!("{path}/archive"), json!({"version": 3}))?;
-    her.send(format!("{path}/unarchive"), json!({"version": 3}))?;
-    let twice = her.send(format!("{path}/unarchive"), json!({"version": 4}))?;
+    let path = format!("/{collection}/{FIRST}/archived");
+    let restore = format!("DELETE {path}");
+    let again = her.change((&format!("PUT {path}"), 3), Value::Null)?;
+    her.change((&restore, 3), Value::Null)?;
+    let twice = her.change((&restore, 4), Value::Null)?;
     Ok([taken, again, twice].map(|answer| answer.body.get("code").cloned().unwrap_or_default()))
 }
 
