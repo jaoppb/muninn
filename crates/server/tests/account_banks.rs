@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Answer, Sent, send};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{
     ANA_ID, HER, HER_INTER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused,
 };
@@ -67,8 +67,18 @@ impl Signed<'_> {
         self.send("POST /accounts".to_owned(), body)
     }
 
-    fn bank(&self, path: &str, body: Value) -> Outcome<Answer> {
-        self.send(format!("POST /banks{path}"), body)
+    fn bank(&self, body: Value) -> Outcome<Answer> {
+        self.send("POST /banks".to_owned(), body)
+    }
+
+    fn change_bank(&self, line: String, version: u64, body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: line.leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(version))
     }
 
     /// The banks of the person, by name.
@@ -129,14 +139,14 @@ fn an_account_is_opened_only_at_an_active_bank_of_the_person() {
     let server = frozen(Registration::Open).unwrap();
     let ana = signed(&server, HER).unwrap();
     let bia = signed(&server, HIM).unwrap();
-    ana.bank("", json!({"id": BANK, "name": "Coop"})).unwrap();
+    ana.bank(json!({"id": BANK, "name": "Coop"})).unwrap();
     for bank in [BANK, HER_INTER] {
         let answer = bia.open(ACCOUNT, bank).unwrap();
         refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_bank");
         assert_eq!(answer.body.pointer("/params/field"), Some(&json!("bankId")));
     }
-    ana.bank(&format!("/{BANK}/archive"), json!({"version": 1}))
-        .unwrap();
+    let archive = format!("PUT /banks/{BANK}/archived");
+    ana.change_bank(archive, 1, Value::Null).unwrap();
     let answer = ana.open(ACCOUNT, BANK).unwrap();
     refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "archived_bank");
     assert_eq!(bia.get("/accounts").unwrap()["items"], json!([]));
@@ -158,16 +168,13 @@ fn an_opening_names_its_bank_by_id_only() {
 fn an_account_answers_its_bank_as_it_is_now() {
     let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
-    ana.bank("", json!({"id": BANK, "name": "Coop"})).unwrap();
+    ana.bank(json!({"id": BANK, "name": "Coop"})).unwrap();
     let opened = ana.open(ACCOUNT, BANK).unwrap();
     assert_eq!(opened.status, StatusCode::CREATED, "{}", opened.body);
-    ana.bank(
-        &format!("/{BANK}/rename"),
-        json!({"name": "Nova", "version": 1}),
-    )
-    .unwrap();
-    ana.bank(&format!("/{BANK}/archive"), json!({"version": 2}))
-        .unwrap();
+    let rename = format!("PUT /banks/{BANK}/name");
+    ana.change_bank(rename, 1, json!({"name": "Nova"})).unwrap();
+    let archive = format!("PUT /banks/{BANK}/archived");
+    ana.change_bank(archive, 2, Value::Null).unwrap();
     let found = ana.get(&format!("/accounts/{ACCOUNT}")).unwrap();
     let bank = json!({"id": BANK, "name": "Nova", "icon": null, "color": null, "archivedAt": WHEN});
     assert_eq!(found["bank"], bank);
@@ -184,11 +191,8 @@ fn an_old_account_keeps_its_institution_as_its_bank() {
     let first = ana.get(&format!("/accounts/{own}")).unwrap();
     assert_eq!(first["bank"]["name"], "Cooperativa");
     let bank = first["bank"]["id"].as_str().unwrap();
-    ana.bank(
-        &format!("/{bank}/rename"),
-        json!({"name": "Nova", "version": 1}),
-    )
-    .unwrap();
+    let rename = format!("PUT /banks/{bank}/name");
+    ana.change_bank(rename, 1, json!({"name": "Nova"})).unwrap();
     let again = ana.get(&format!("/accounts/{own}")).unwrap();
     assert_eq!(again["bank"]["name"], "Nova");
     assert_eq!(again["bank"]["id"], bank);

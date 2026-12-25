@@ -193,7 +193,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/banks/{id}/archive": {
+    "/banks/{id}/archived": {
         parameters: {
             query?: never;
             header?: never;
@@ -201,77 +201,61 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /** Stop offering a bank for new accounts and cards. */
-        post: operations["archive_bank"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/banks/{id}/change-color": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another color for a bank, or none. */
-        post: operations["change_bank_color"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/banks/{id}/change-icon": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pick another icon for a bank, or none. */
-        post: operations["change_bank_icon"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/banks/{id}/rename": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rename a bank, everywhere it is used. */
-        post: operations["rename_bank"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/banks/{id}/unarchive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
+        put: operations["archive_bank"];
+        post?: never;
         /** Offer an archived bank again. */
-        post: operations["unarchive_bank"];
+        delete: operations["unarchive_bank"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banks/{id}/color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another color for a bank, or none. */
+        put: operations["change_bank_color"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banks/{id}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick another icon for a bank, or none. */
+        put: operations["change_bank_icon"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banks/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a bank, everywhere it is used. */
+        put: operations["rename_bank"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1419,14 +1403,6 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
-        /** @description The version an action saw. */
-        BankVersionBody: {
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
-        };
         /** @description The bank of a card, as it is now. */
         CardBankResource: components["schemas"]["LookResource"] & {
             archivedAt: components["schemas"]["Timestamp"] | null;
@@ -1513,20 +1489,10 @@ export interface components {
         /** @description The color to tint a bank with, `null` for none. The field has to be there. */
         ChangeBankColorBody: {
             color: components["schemas"]["Color"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The icon to draw a bank with, `null` for none. The field has to be there. */
         ChangeBankIconBody: {
             icon: components["schemas"]["Icon"] | null;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description The color to tint a card with, `null` for none. The field has to be there. */
         ChangeCardColorBody: {
@@ -2349,11 +2315,6 @@ export interface components {
         RenameBankBody: {
             /** @description 1 to 50 characters, unique ignoring case, accents and extra spaces. */
             name: string;
-            /**
-             * Format: int64
-             * @description The version the request saw, unless sent as `If-Match`.
-             */
-            version?: number | null;
         };
         /** @description Another name for a place. */
         RenamePlaceBody: {
@@ -3742,9 +3703,9 @@ export interface operations {
     archive_bank: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The bank */
@@ -3752,11 +3713,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankVersionBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The bank as it is now */
             200: {
@@ -3796,15 +3753,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3868,12 +3816,128 @@ export interface operations {
             };
         };
     };
+    unarchive_bank: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The bank */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bank as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `bank_not_archived` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     change_bank_color: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The bank */
@@ -3925,15 +3989,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4000,9 +4055,9 @@ export interface operations {
     change_bank_icon: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The bank */
@@ -4054,15 +4109,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4129,9 +4175,9 @@ export interface operations {
     rename_bank: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description The version seen, quoted */
-                "If-Match"?: string | null;
+                "If-Match": string;
             };
             path: {
                 /** @description The bank */
@@ -4190,7 +4236,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `version_conflict` or `name_taken` */
+            /** @description `name_taken` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4227,135 +4273,6 @@ export interface operations {
                 };
             };
             /** @description `invalid_name` */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_required` */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unavailable` */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    unarchive_bank: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The version seen, quoted */
-                "If-Match"?: string | null;
-            };
-            path: {
-                /** @description The bank */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankVersionBody"];
-            };
-        };
-        responses: {
-            /** @description The bank as it is now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BankResource"];
-                };
-            };
-            /** @description `invalid_request` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unauthenticated` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `origin_refused` or `invalid_csrf_token` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `version_conflict` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `precondition_failed` */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `payload_too_large` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `unsupported_media_type` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description `bank_not_archived` */
             422: {
                 headers: {
                     [name: string]: unknown;

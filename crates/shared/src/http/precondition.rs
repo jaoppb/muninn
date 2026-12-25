@@ -57,6 +57,19 @@ impl Precondition {
         }
     }
 
+    /// Reads the `If-Match` header, the one way a change names the version it saw.
+    ///
+    /// # Errors
+    ///
+    /// `precondition_required` without it, and `invalid_request` when it cannot be read.
+    pub fn required(headers: &HeaderMap) -> Result<Self, Failure> {
+        let version = if_match(headers)?.ok_or(ErrorCode::PreconditionRequired)?;
+        Ok(Self {
+            version,
+            stale: ErrorCode::PreconditionFailed,
+        })
+    }
+
     /// The version the caller saw.
     #[must_use]
     pub const fn version(&self) -> StreamVersion {

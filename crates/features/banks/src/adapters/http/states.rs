@@ -1,10 +1,8 @@
-//! `POST /banks/{id}/{archive,unarchive}`.
+//! `PUT` and `DELETE /banks/{id}/archived`.
 
 use std::sync::Arc;
 
-use axum::Json;
 use axum::extract::State;
-use axum::extract::rejection::JsonRejection;
 use axum::response::IntoResponse;
 use muninn_shared::http::{ErrorBody, Failure};
 
@@ -12,26 +10,23 @@ use super::BankService;
 use super::extract::Target;
 use super::refusal::refused;
 use super::resources::{BankResource, answer};
-use super::wire::{BankVersionBody, read};
 use crate::application::Edit;
 
 /// Stop offering a bank for new accounts and cards.
 #[utoipa::path(
-    post,
-    path = "/banks/{id}/archive",
+    put,
+    path = "/banks/{id}/archived",
     operation_id = "archive_bank",
     params(
         ("id" = String, Path, description = "The bank"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
-    request_body = BankVersionBody,
     responses(
         (status = 200, description = "The bank as it is now", body = BankResource),
         (status = 400, description = "`invalid_request`", body = ErrorBody),
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -43,10 +38,8 @@ use crate::application::Edit;
 pub(super) async fn archive(
     State(service): State<Arc<BankService>>,
     target: Target,
-    body: Result<Json<BankVersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.archive(edit).await;
     let found = found.map_err(|error| refused(&error, seen))?;
@@ -55,21 +48,19 @@ pub(super) async fn archive(
 
 /// Offer an archived bank again.
 #[utoipa::path(
-    post,
-    path = "/banks/{id}/unarchive",
+    delete,
+    path = "/banks/{id}/archived",
     operation_id = "unarchive_bank",
     params(
         ("id" = String, Path, description = "The bank"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
-    request_body = BankVersionBody,
     responses(
         (status = 200, description = "The bank as it is now", body = BankResource),
         (status = 400, description = "`invalid_request`", body = ErrorBody),
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -81,10 +72,8 @@ pub(super) async fn archive(
 pub(super) async fn unarchive(
     State(service): State<Arc<BankService>>,
     target: Target,
-    body: Result<Json<BankVersionBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
-    let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.unarchive(edit).await;
     let found = found.map_err(|error| refused(&error, seen))?;

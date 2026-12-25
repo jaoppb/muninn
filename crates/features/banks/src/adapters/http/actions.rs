@@ -1,4 +1,4 @@
-//! `POST /banks/{id}/{rename,change-icon,change-color}`.
+//! `PUT /banks/{id}/{name,icon,color}`.
 
 use std::sync::Arc;
 
@@ -17,12 +17,12 @@ use crate::application::Edit;
 
 /// Rename a bank, everywhere it is used.
 #[utoipa::path(
-    post,
-    path = "/banks/{id}/rename",
+    put,
+    path = "/banks/{id}/name",
     operation_id = "rename_bank",
     params(
         ("id" = String, Path, description = "The bank"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = RenameBankBody,
     responses(
@@ -31,7 +31,7 @@ use crate::application::Edit;
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict` or `name_taken`", body = ErrorBody),
+        (status = 409, description = "`name_taken`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -46,7 +46,7 @@ pub(super) async fn rename(
     body: Result<Json<RenameBankBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.rename(edit, name(&body.name)?).await;
     let found = found.map_err(|error| refused(&error, seen))?;
@@ -55,12 +55,12 @@ pub(super) async fn rename(
 
 /// Pick another icon for a bank, or none.
 #[utoipa::path(
-    post,
-    path = "/banks/{id}/change-icon",
+    put,
+    path = "/banks/{id}/icon",
     operation_id = "change_bank_icon",
     params(
         ("id" = String, Path, description = "The bank"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = ChangeBankIconBody,
     responses(
@@ -69,7 +69,6 @@ pub(super) async fn rename(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -84,7 +83,7 @@ pub(super) async fn change_icon(
     body: Result<Json<ChangeBankIconBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service.change_icon(edit, icon(body.icon.as_deref())?).await;
     let found = found.map_err(|error| refused(&error, seen))?;
@@ -93,12 +92,12 @@ pub(super) async fn change_icon(
 
 /// Pick another color for a bank, or none.
 #[utoipa::path(
-    post,
-    path = "/banks/{id}/change-color",
+    put,
+    path = "/banks/{id}/color",
     operation_id = "change_bank_color",
     params(
         ("id" = String, Path, description = "The bank"),
-        ("If-Match" = Option<String>, Header, description = "The version seen, quoted"),
+        ("If-Match" = String, Header, description = "The version seen, quoted"),
     ),
     request_body = ChangeBankColorBody,
     responses(
@@ -107,7 +106,6 @@ pub(super) async fn change_icon(
         (status = 401, description = "`unauthenticated`", body = ErrorBody),
         (status = 403, description = "`origin_refused` or `invalid_csrf_token`", body = ErrorBody),
         (status = 404, description = "`not_found`", body = ErrorBody),
-        (status = 409, description = "`version_conflict`", body = ErrorBody),
         (status = 412, description = "`precondition_failed`", body = ErrorBody),
         (status = 413, description = "`payload_too_large`", body = ErrorBody),
         (status = 415, description = "`unsupported_media_type`", body = ErrorBody),
@@ -122,7 +120,7 @@ pub(super) async fn change_color(
     body: Result<Json<ChangeBankColorBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let body = read(body)?;
-    let seen = target.seen(body.version)?;
+    let seen = target.seen()?;
     let edit = Edit::new(target.request(), seen.version());
     let found = service
         .change_color(edit, color(body.color.as_deref())?)

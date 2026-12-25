@@ -12,7 +12,7 @@ pub mod support;
 
 mod refusals;
 
-use support::http::{Answer, ORIGIN, Sent, send};
+use support::http::{Answer, ORIGIN, Sent, send, send_if_match};
 use support::raw::{self, Raw};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused};
 
@@ -52,6 +52,17 @@ impl Signed<'_> {
             csrf: self.csrf.clone(),
         };
         send(&self.server.app, sent)
+    }
+
+    /// Sends `line`, seen at `version`.
+    fn seen(&self, line: String, version: u64, body: Value) -> Outcome<Answer> {
+        let sent = Sent {
+            line: line.leak(),
+            body,
+            cookie: self.cookie.clone(),
+            csrf: self.csrf.clone(),
+        };
+        send_if_match(&self.server.app, sent, Some(version))
     }
 
     fn get(&self, path: &str) -> Outcome<Answer> {

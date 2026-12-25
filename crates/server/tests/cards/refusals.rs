@@ -127,8 +127,8 @@ fn an_archived_bank_is_kept_by_its_card_and_taken_by_no_other() {
     let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     ana.register_card(registration(FIRST)).unwrap();
-    let archive = format!("POST /banks/{HER_INTER}/archive");
-    ana.ask(archive, json!({"version": 1})).unwrap();
+    let archive = format!("PUT /banks/{HER_INTER}/archived");
+    ana.seen(archive, 1, Value::Null).unwrap();
     let new = ana.register_card(registration(SECOND)).unwrap();
     refused(&new, StatusCode::UNPROCESSABLE_ENTITY, "archived_bank");
     let kept = with(edited_values(1), "bankId", json!(HER_INTER));

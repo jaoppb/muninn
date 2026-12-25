@@ -60,8 +60,6 @@ impl CreateBankBody {
 pub(super) struct RenameBankBody {
     /// 1 to 50 characters, unique ignoring case, accents and extra spaces.
     pub(super) name: String,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The icon to draw a bank with, `null` for none. The field has to be there.
@@ -72,8 +70,6 @@ pub(super) struct ChangeBankIconBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<IconKey>)]
     pub(super) icon: Option<String>,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// The color to tint a bank with, `null` for none. The field has to be there.
@@ -84,16 +80,6 @@ pub(super) struct ChangeBankColorBody {
     #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required = true, value_type = Option<ColorKey>)]
     pub(super) color: Option<String>,
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
-}
-
-/// The version an action saw.
-#[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub(super) struct BankVersionBody {
-    /// The version the request saw, unless sent as `If-Match`.
-    pub(super) version: Option<u64>,
 }
 
 /// Which banks to list.
