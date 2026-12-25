@@ -8,6 +8,8 @@ const overdueNote = /^Overdue since 12\/18/u;
 const itauRow = /Itaú card/u;
 const paidDay = /Inter card, R\$500\.00, paid/u;
 const nubankCard = /Nubank da Ana/u;
+const creditDay = /Credit card, R\$0\.00, paid/u;
+const creditRow = /Credit card/u;
 
 const bank = looked({ id: "n1", name: "Nubank", icon: "brand-nubank", archivedAt: null });
 const named = (id: string, name: string) => looked({ id, name, archivedAt: null });
@@ -111,6 +113,36 @@ describe("the statements due in a month", () => {
 
     expect(await screen.findByText("R$856.90")).toBeTruthy();
     expect(screen.getByText("R$1,243.10 already paid")).toBeTruthy();
+  });
+});
+
+// Refunds took it below zero: nothing was paid on it and nothing is owed.
+const credit = {
+  ...due("Credit card", "2026-12-28", 0),
+  status: "paid",
+  amounts: { total: money(-5000), paid: money(0), outstanding: money(-5000) },
+};
+
+describe("a statement below zero in the month", () => {
+  const withCredit = { ...detailed, statementsDue: [...detailed.statementsDue, credit] };
+
+  it("is marked in the calendar with nothing owed", async () => {
+    visited(withCredit);
+
+    const calendar = await screen.findByRole("table", { name: "Due dates in December 2026" });
+
+    expect(within(calendar).getByRole("img", { name: creditDay })).toBeTruthy();
+  });
+
+  it("is not to pay and leaves both sums as they are", async () => {
+    visited(withCredit);
+
+    const owed = await blockOf("To pay");
+
+    expect(owed.getAllByRole("link")).toHaveLength(2);
+    expect(owed.queryByRole("link", { name: creditRow })).toBeNull();
+    expect(screen.getByText("R$856.90")).toBeTruthy();
+    expect(screen.getByText("R$643.10 already paid")).toBeTruthy();
   });
 });
 
