@@ -104,6 +104,8 @@ For #214, every variant of `Sidebar` gained `add-space` below Add (`209:13434` t
 
 For income methods (#213), `Payment icon` and `Payment option` gained Payroll (`212:37221`, `212:37225`; Lucide `briefcase-business`, `Glyph/briefcase-business` `212:37220`), and `Strings` gained `payment/payroll` and `payment/not_informed`. The method of the Add income and amend income frames reads "Not informed" until the person chooses one. Its open list draws that option as a `Payment option` with its icon hidden.
 
+For the Itaú faces (#224), `Credit card` `67:1222` (Itaú, Personnalité) and its `Card thumbnail` `69:1591` gained a thin orange line under the mark (`218:7677`, 2px; `218:7678`, 1px), with clipping off on the frames around it (`67:1223`, `69:1423`, `69:1424`, `69:1635`). The white back of the Itaú mark (`69:1416`, `69:1645`) was widened past every letter. The web draws the line 1px under the mark, not 3px: its mark sits 2px lower on the card, and so the line also shows on a card behind another.
+
 ## States per screen
 
 States are drawn where they can happen.
