@@ -163,14 +163,14 @@ function idsOf(entry: Item | undefined): ReadonlySet<string> {
   }
   const accountId = accountIdOf(entry);
   const card =
-    entry.kind === "expense" && entry.paidFrom.type === "credit_card"
+    entry.type === "expense" && entry.paidFrom.type === "credit_card"
       ? entry.paidFrom.cardId
       : undefined;
   const paid = [accountId, card].flatMap((id) => (id === undefined ? [] : [id]));
-  if (entry.kind === "transfer") {
+  if (entry.type === "transfer") {
     return new Set([...paid, entry.destinationAccountId, ...entry.tagIds]);
   }
-  const who = entry.kind === "expense" ? entry.placeId : entry.sourceId;
+  const who = entry.type === "expense" ? entry.placeId : entry.sourceId;
   return new Set([...paid, who, ...entry.tagIds]);
 }
 

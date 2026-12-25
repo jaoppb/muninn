@@ -42,7 +42,7 @@ impl Signed<'_> {
                 "balance": {"minorUnits": 100, "currency": "BRL"},
                 "date": "2026-01-01",
             },
-            "icon": icon,
+            "look": {"icon": icon},
         });
         self.send("POST /accounts".to_owned(), body)
     }
@@ -60,7 +60,9 @@ impl Signed<'_> {
 
     fn month_icon(&self) -> Outcome<Value> {
         let answer = self.send("GET /months/2026-01".to_owned(), Value::Null)?;
-        let found = answer.body.pointer("/currencies/0/accounts/0/icon");
+        let found = answer
+            .body
+            .pointer("/currencies/0/accounts/0/account/look/icon");
         found.cloned().ok_or_else(|| "no account icon".into())
     }
 }
@@ -79,8 +81,8 @@ fn signed(server: &Server) -> Outcome<Signed<'_>> {
 /// The version, icon and month icon after asking for `icon` at `version`.
 fn changed(her: &Signed<'_>, icon: &Value, version: u64) -> Outcome<[Value; 3]> {
     let answer = her.change(version, json!({"icon": icon}))?;
-    let field = |name: &str| answer.body.get(name).cloned().unwrap_or_default();
-    Ok([field("version"), field("icon"), her.month_icon()?])
+    let field = |path: &str| answer.body.pointer(path).cloned().unwrap_or_default();
+    Ok([field("/version"), field("/look/icon"), her.month_icon()?])
 }
 
 #[test]
@@ -104,7 +106,7 @@ fn an_account_opened_without_an_icon_answers_null_and_an_archived_one_changes_it
     let server = server(Registration::Closed).unwrap();
     let her = signed(&server).unwrap();
     let opened = her.open(&Value::Null).unwrap();
-    assert_eq!(opened.body.get("icon"), Some(&Value::Null));
+    assert_eq!(opened.body.pointer("/look/icon"), Some(&Value::Null));
     let line = format!("PUT /accounts/{ACCOUNT}/archived");
     let archive = Sent {
         line: line.leak(),
@@ -114,7 +116,10 @@ fn an_account_opened_without_an_icon_answers_null_and_an_archived_one_changes_it
     };
     send_if_match(&her.server.app, archive, Some(1)).unwrap();
     let changed = her.change(2, json!({"icon": "vault"}));
-    assert_eq!(changed.unwrap().body.get("icon"), Some(&json!("vault")));
+    assert_eq!(
+        changed.unwrap().body.pointer("/look/icon"),
+        Some(&json!("vault"))
+    );
 }
 
 #[test]
@@ -123,7 +128,10 @@ fn an_unknown_key_or_a_missing_field_is_refused() {
     let her = signed(&server).unwrap();
     let answer = her.open(&json!("landmark")).unwrap();
     refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");
-    assert_eq!(answer.body.pointer("/params/field"), Some(&json!("icon")));
+    assert_eq!(
+        answer.body.pointer("/params/field"),
+        Some(&json!("look.icon"))
+    );
     her.open(&Value::Null).unwrap();
     let answer = her.change(1, json!({"icon": ""})).unwrap();
     refused(&answer, StatusCode::UNPROCESSABLE_ENTITY, "unknown_icon");

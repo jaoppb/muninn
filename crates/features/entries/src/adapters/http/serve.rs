@@ -5,7 +5,7 @@ use axum::extract::Query;
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{API_BASE, Actor, ErrorCode, Failure, color, etag, icon};
+use muninn_shared::http::{API_BASE, Actor, ErrorCode, Failure, LookInput, color, etag, icon};
 use serde::Serialize;
 
 use super::HttpKind;
@@ -33,27 +33,20 @@ pub(super) fn read<T>(body: Result<Json<T>, JsonRejection>) -> Result<T, Failure
     body.map(|Json(body)| body)
 }
 
-/// The id, name, icon and color of a new item, as the body sends them.
+/// The id, name and look of a new item, as the body sends them.
 pub(super) struct NewItem {
     item_id: String,
     name: String,
-    icon: Option<String>,
-    color: Option<String>,
+    look: LookInput,
 }
 
 impl NewItem {
-    pub(super) const fn new(item_id: String, name: String, icon: Option<String>) -> Self {
+    pub(super) fn new(item_id: String, name: String, look: Option<LookInput>) -> Self {
         Self {
             item_id,
             name,
-            icon,
-            color: None,
+            look: look.unwrap_or_default(),
         }
-    }
-
-    /// The same item in `color`.
-    pub(super) fn tinted(self, color: Option<String>) -> Self {
-        Self { color, ..self }
     }
 }
 
@@ -90,8 +83,8 @@ pub(super) async fn create<K: HttpKind>(
     let unreadable = || ErrorCode::InvalidRequest.naming("id");
     let item_id: K::ItemId = item_id(&new.item_id).ok_or_else(unreadable)?;
     let request = caller.about(item_id);
-    let label = Label::new(name(&new.name)?, icon(new.icon.as_deref())?);
-    let label = label.tinted(color(new.color.as_deref())?);
+    let label = Label::new(name(&new.name)?, new.look.icon()?);
+    let label = label.tinted(new.look.color()?);
     let item = service.create(request, label).await;
     item.map_err(|error| refusal::<K>(&error))
 }

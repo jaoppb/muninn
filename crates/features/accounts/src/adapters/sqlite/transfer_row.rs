@@ -1,6 +1,7 @@
 //! A row of the read model back into the domain.
 
 use muninn_core::Uuid;
+use muninn_core::calendar::Instant;
 use muninn_core::event_store::{Cause, StreamVersion};
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
@@ -13,7 +14,7 @@ use crate::domain::{
 
 /// What [`profile`] reads, to follow with a `WHERE`.
 pub(super) const SELECT: &str = "SELECT transfer_id, owner_id, source_account_id,
-    destination_account_id, minor_units, currency, date, note, voided, version,
+    destination_account_id, minor_units, currency, date, note, voided_at, version,
     (SELECT group_concat(tag_id) FROM accounts_transfer_tags AS tags
         WHERE tags.transfer_id = transfers.transfer_id)
     FROM accounts_transfers AS transfers";
@@ -55,7 +56,7 @@ fn transfer(row: &Row<'_>) -> rusqlite::Result<Transfer> {
     let note = note.map_err(|error| invalid(7, error))?.flatten();
     let annotation = Annotation::new(note, tags(row)?);
     let transfer = Transfer::new(TransferDetails::new(movement(row)?, annotation));
-    if !row.get::<_, bool>(8)? {
+    if row.get::<_, Option<i64>>(8)?.is_none() {
         return Ok(transfer);
     }
     let voided = transfer.after(&TransferEvent::Voided);
@@ -69,5 +70,6 @@ pub(super) fn profile(row: &Row<'_>) -> rusqlite::Result<TransferProfile> {
     let version = u64::try_from(row.get::<_, i64>(9)?).map_err(|error| invalid(9, error))?;
     let version = version.try_into().map_err(|error| invalid(9, error))?;
     let version = StreamVersion::new(version);
-    Ok(TransferProfile::new(key, transfer(row)?, version))
+    let since = row.get::<_, Option<i64>>(8)?.map(Instant::from_unix_millis);
+    Ok(TransferProfile::new(key, transfer(row)?, version).since(since))
 }

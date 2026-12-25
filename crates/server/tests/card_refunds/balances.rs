@@ -8,6 +8,8 @@ use super::{EXPENSE, Outcome, PLACE, REFUND, Signed, field, refund, signed, worl
 
 /// What an answer about an expense says of its refunds.
 fn balance(found: &Value) -> Value {
+    let carried = found.pointer("/paidFrom/refunds");
+    let found = carried.or_else(|| found.get("refunds")).unwrap_or(found);
     json!([
         field(found, "/refunded/minorUnits"),
         field(found, "/refundable/minorUnits")
@@ -53,7 +55,7 @@ fn every_answer_of_a_card_purchase_holds_what_was_refunded_and_what_is_left() {
 }
 
 #[test]
-fn an_account_expense_answers_neither_sum() {
+fn an_account_expense_answers_no_refunds() {
     let (server, _) = world().unwrap();
     let her = signed(&server, HER).unwrap();
     her.bought().unwrap();
@@ -61,13 +63,10 @@ fn an_account_expense_answers_neither_sum() {
     let opened = json!({"id": account, "name": "Conta", "bankId": HER_INTER,
         "opening": {"balance": {"minorUnits": 1_000}, "date": "2026-01-01"}});
     her.post("/accounts", opened).unwrap();
+    let paid = json!({"type": "account", "accountId": account, "method": {"type": "pix"}});
     let expense = json!({"id": "0198c0de-0000-7000-8000-0000000000e2",
-        "value": {"minorUnits": 100}, "date": "2026-02-04",
-        "paidFrom": {"type": "account", "accountId": account},
-        "placeId": PLACE, "method": {"type": "pix"}});
+        "value": {"minorUnits": 100}, "date": "2026-02-04", "paidFrom": paid, "placeId": PLACE});
     let made = her.post("/expenses", expense).unwrap();
     assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
-    let body = made.body.as_object().unwrap();
-    assert_eq!(body.get("refunded"), Some(&Value::Null));
-    assert_eq!(body.get("refundable"), Some(&Value::Null));
+    assert_eq!(made.body["paidFrom"], paid);
 }

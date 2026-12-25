@@ -20,12 +20,10 @@ interface Props {
 
 // What left the accounts has one amount per tag, of expenses only.
 function sidesLeft(section: Currency) {
-  const { tags = [], untagged } = section.leftAccounts ?? {};
+  const { tags, untagged: rest } = section.leftAccounts.byTag;
   const rows = tags
-    .filter((tag) => tag.amount.minorUnits > 0)
-    .map((tag) => ({ tag, amount: tag.amount }))
+    .filter((row) => row.amount.minorUnits > 0)
     .sort((one, other) => other.amount.minorUnits - one.amount.minorUnits);
-  const rest = untagged ?? { minorUnits: 0, currency: section.currency };
   const largest = Math.max(rest.minorUnits, ...rows.map(({ amount }) => amount.minorUnits));
   return { tags: rows, untagged: rest, largest };
 }
@@ -33,11 +31,11 @@ function sidesLeft(section: Currency) {
 // The rows with something on the chosen side, largest first; the untagged one comes last.
 function sides(section: Currency, kind: Kind) {
   const side = kind === "income" ? "income" : "expenses";
-  const tags = section.tags
-    .filter((tag) => tag[side].minorUnits > 0)
-    .map((tag) => ({ tag, amount: tag[side] }))
+  const tags = section.byTag.tags
+    .filter((row) => row.totals[side].minorUnits > 0)
+    .map(({ tag, totals }) => ({ tag, amount: totals[side] }))
     .sort((one, other) => other.amount.minorUnits - one.amount.minorUnits);
-  const untagged = section.untagged[side];
+  const untagged = section.byTag.untagged[side];
   const largest = Math.max(untagged.minorUnits, ...tags.map(({ amount }) => amount.minorUnits));
   return { tags, untagged, largest };
 }
@@ -52,7 +50,7 @@ function Rows({ section, month, accountIds, kind, reading }: Props & { kind: Kin
         <li key={tag.id}>
           <BreakdownRow
             label={tag.name}
-            mark={<Glyph kind="tag" icon={tag.icon} color={tag.color} class="size-4" />}
+            mark={<Glyph kind="tag" icon={tag.look.icon} color={tag.look.color} class="size-4" />}
             note={tag.archivedAt === null ? undefined : t("month.tag_archived")}
             amount={amount}
             share={amount.minorUnits / largest}
@@ -92,7 +90,7 @@ function ByTag(props: Props & { heading: "h2" | "h3" }): VNode {
         onChange={setKind}
       />
       <Rows {...props} kind={kind} />
-      {section.tagsOverlap ? (
+      {section.byTag.overlap ? (
         <p class="text-label text-text-secondary">{t("month.tags_overlap")}</p>
       ) : null}
     </section>

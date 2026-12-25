@@ -10,9 +10,10 @@ use muninn_shared::config::Registration;
 use serde_json::{Value, json};
 
 #[cfg(test)]
+mod month;
+#[cfg(test)]
 #[path = "../support/mod.rs"]
 pub mod support;
-#[cfg(test)]
 mod surplus;
 
 use support::http::{Answer, Sent, send, send_if_match};
@@ -106,8 +107,8 @@ impl Signed<'_> {
         let account = json!({"id": ACCOUNT, "name": "Conta", "bankId": HER_INTER,
             "opening": {"balance": {"minorUnits": 100_000}, "date": "2026-01-01"}});
         self.post("/accounts", account)?;
-        let card = json!({"id": CARD, "name": "Roxinho", "bankId": HER_INTER,
-            "limit": {"minorUnits": 500_000}, "closingDay": 10, "dueDay": 17});
+        let card = json!({"id": CARD, "name": "Roxinho", "issuer": {"bankId": HER_INTER},
+            "limit": {"minorUnits": 500_000}, "cycle": {"closingDay": 10, "dueDay": 17}});
         self.post("/cards", card)?;
         self.post("/places", json!({"id": PLACE, "name": "Feira"}))?;
         self.post("/expenses", expense(10_000))?;
@@ -125,10 +126,10 @@ impl Signed<'_> {
         let path = statement_path(closing);
         let found = self.send(format!("GET {path}"), Value::Null)?.body;
         Ok(json!([
-            field(&found, "/total/minorUnits"),
-            field(&found, "/paid/minorUnits"),
-            field(&found, "/outstanding/minorUnits"),
-            field(&found, "/carriedCredit/minorUnits"),
+            field(&found, "/amounts/total/minorUnits"),
+            field(&found, "/amounts/paid/minorUnits"),
+            field(&found, "/amounts/outstanding/minorUnits"),
+            field(&found, "/carried/credit/minorUnits"),
             field(&found, "/status"),
         ]))
     }
@@ -138,7 +139,10 @@ impl Signed<'_> {
         Ok(json!([
             self.value(&format!("/cards/{CARD}"), "/availableLimit/minorUnits")?,
             self.value(&format!("/accounts/{ACCOUNT}"), "/balance/minorUnits")?,
-            self.value("/months/2026-02", "/currencies/0/expenses/minorUnits")?,
+            self.value(
+                "/months/2026-02",
+                "/currencies/0/totals/expenses/minorUnits"
+            )?,
         ]))
     }
 }
@@ -183,20 +187,6 @@ fn an_early_payment_frees_the_limit_and_lowers_what_is_due_but_is_no_expense() {
     close(&clock);
     let closed = json!([10_000, 3_000, 7_000, 0, "partly_paid"]);
     assert_eq!(her.sums(OPEN).unwrap(), closed);
-}
-
-#[test]
-fn the_month_counts_an_early_payment_as_it_leaves_the_account() {
-    let World { server, .. } = world().unwrap();
-    let her = prepaid(&server).unwrap();
-    let month = "/months/2026-02";
-    let found = [
-        "/currencies/0/leftAccounts/total/minorUnits",
-        "/currencies/0/statementsDue/0/outstanding/minorUnits",
-        "/currencies/0/statementsDue/0/status",
-    ]
-    .map(|pointer| her.value(month, pointer).unwrap());
-    assert_eq!(found, [json!(10_000), json!(0), json!("open")]);
 }
 
 #[test]

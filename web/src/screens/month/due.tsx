@@ -19,7 +19,7 @@ interface Props {
   heading: "h2" | "h3";
 }
 
-const owed = ({ outstanding }: Statement): boolean => outstanding.minorUnits > 0;
+const owed = ({ amounts }: Statement): boolean => amounts.outstanding.minorUnits > 0;
 
 // Closed, still owing and past its day.
 const overdue = (statement: Statement): boolean =>
@@ -37,8 +37,8 @@ function LeftToPay({ section, month }: Props): VNode {
   });
   // A statement paid early past its total owes nothing, not less than nothing; what was paid
   // over is paid all the same.
-  const left = sum((one) => Math.max(0, one.outstanding.minorUnits));
-  const paid = sum((one) => one.total.minorUnits - one.outstanding.minorUnits);
+  const left = sum((one) => Math.max(0, one.amounts.outstanding.minorUnits));
+  const paid = sum((one) => one.amounts.total.minorUnits - one.amounts.outstanding.minorUnits);
   return (
     <div class="flex flex-col gap-1">
       <p class="text-label text-text-secondary">
@@ -57,12 +57,12 @@ function LeftToPay({ section, month }: Props): VNode {
 function Owed({ statement }: { statement: Statement }): VNode {
   const { locale, t } = useI18n();
   const late = overdue(statement);
-  const { cardId, closingDate, dueDate, name, outstanding } = statement;
+  const { card: owing, period, dueDate, amounts } = statement;
   const date = formatDayMonth(dueDate, locale);
   return (
     <li>
       <a
-        href={`${sectionPaths.cards}?card=${cardId}&statement=${closingDate}`}
+        href={`${sectionPaths.cards}?card=${owing.id}&statement=${period.closingDate}`}
         class={`flex items-center gap-3 rounded-md py-2 ${focusRing}`}
       >
         {late ? (
@@ -70,16 +70,16 @@ function Owed({ statement }: { statement: Statement }): VNode {
             <Icon name="alert" />
           </span>
         ) : (
-          <ItemIcon kind="card" icon={shownIcon(statement)} color={shownColor(statement)} />
+          <ItemIcon kind="card" icon={shownIcon(owing)} color={shownColor(owing)} />
         )}
         <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate text-body-strong text-text-primary">{name}</span>
+          <span class="truncate text-body-strong text-text-primary">{owing.name}</span>
           <span class={`text-label ${late ? "text-danger-solid" : "text-text-secondary"}`}>
             {t(late ? "month.overdue" : "month.statement_due", { date })}
           </span>
         </span>
         <span class="whitespace-nowrap text-amount tabular-nums text-text-primary">
-          {formatMoney(outstanding, locale)}
+          {formatMoney(amounts.outstanding, locale)}
         </span>
       </a>
     </li>
@@ -105,7 +105,10 @@ function ToPay({ section, month, heading: Heading }: Props): VNode | null {
       <Heading class="text-title text-text-primary">{t("month.to_pay")}</Heading>
       <ul class={`${card} flex flex-col bg-bg-surface`}>
         {unpaid.map((statement) => (
-          <Owed key={`${statement.cardId}:${statement.closingDate}`} statement={statement} />
+          <Owed
+            key={`${statement.card.id}:${statement.period.closingDate}`}
+            statement={statement}
+          />
         ))}
       </ul>
     </section>

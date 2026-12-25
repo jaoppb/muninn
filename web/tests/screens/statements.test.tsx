@@ -93,8 +93,8 @@ describe("the lines of a statement", () => {
       carried: reais(50_720),
     };
     stated({
-      [statementKey(november.closingDate)]: answer(
-        detail(partly, { payments: [payment], carried: reais(12_000) }),
+      [statementKey(november.period.closingDate)]: answer(
+        detail(partly, { payments: [payment], carried: { line: reais(12_000), credit: reais(0) } }),
       ),
     });
 
@@ -122,9 +122,12 @@ describe("the month a statement is named by", () => {
       date: "2026-11-23",
       carried: reais(50_720),
     };
-    const more = { previousMonth: "2026-07", nextMonth: "2027-02", carried: reais(12_000) };
+    const more = {
+      neighbours: { previousMonth: "2026-07", nextMonth: "2027-02" },
+      carried: { line: reais(12_000), credit: reais(0) },
+    };
     stated({
-      [statementKey(november.closingDate)]: answer(
+      [statementKey(november.period.closingDate)]: answer(
         detail({ ...november, month: "2026-09" }, { ...more, payments: [payment] }),
       ),
     });
@@ -228,7 +231,7 @@ describe("the focus after a payment", () => {
       paid: 98_000,
     });
     await paying({
-      [statementKey(november.closingDate)]: [answer(detail(november)), answer(detail(off))],
+      [statementKey(november.period.closingDate)]: [answer(detail(november)), answer(detail(off))],
       [payKey]: answer(detail(off)),
     });
 

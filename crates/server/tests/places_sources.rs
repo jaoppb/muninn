@@ -62,7 +62,7 @@ fn signed(server: &Server) -> Outcome<Signed<'_>> {
 /// Mercado as a resource, at `version`.
 fn resource(version: u64, state: &str) -> Value {
     let archived = (state == "archived").then_some(WHEN);
-    json!({"id": FIRST, "name": "Mercado", "icon": null, "color": null, "archivedAt": archived, "version": version})
+    json!({"id": FIRST, "name": "Mercado", "look": {"icon": null, "color": null}, "archivedAt": archived, "version": version})
 }
 
 /// Creates, renames, archives, lists and gets one item: each status and body.
@@ -83,7 +83,7 @@ fn lived(her: &Signed<'_>, collection: &str) -> Outcome<[(StatusCode, Value); 5]
 
 /// What `lived` answers.
 fn life() -> [(StatusCode, Value); 5] {
-    let created = json!({"id": FIRST, "name": "Feira", "icon": null, "color": null, "archivedAt": null, "version": 1});
+    let created = json!({"id": FIRST, "name": "Feira", "look": {"icon": null, "color": null}, "archivedAt": null, "version": 1});
     let items = json!({"items": [resource(3, "archived")], "next": null});
     [
         (StatusCode::CREATED, created),

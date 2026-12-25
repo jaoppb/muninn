@@ -1,6 +1,6 @@
 //! What the refund use cases are asked and what they answer.
 
-use muninn_core::calendar::CalendarDate;
+use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::event_store::StreamVersion;
 use muninn_core::ids::CorrelationId;
 use muninn_core::money::InstallmentRefund;
@@ -111,6 +111,7 @@ pub struct RefundProfile {
     purchase: EntryKey,
     refund: Refund,
     version: StreamVersion,
+    voided_at: Option<Instant>,
 }
 
 impl RefundProfile {
@@ -119,7 +120,21 @@ impl RefundProfile {
             purchase,
             refund,
             version,
+            voided_at: None,
         }
+    }
+
+    /// The same refund, voided since `voided_at`.
+    #[must_use]
+    pub(super) const fn since(mut self, voided_at: Option<Instant>) -> Self {
+        self.voided_at = voided_at;
+        self
+    }
+
+    /// When it was voided, `None` while it counts.
+    #[must_use]
+    pub const fn voided_at(&self) -> Option<Instant> {
+        self.voided_at
     }
 
     /// The purchase it refunds.

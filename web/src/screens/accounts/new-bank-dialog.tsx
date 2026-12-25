@@ -28,7 +28,7 @@ function useBankCreation(onCreated: (bank: Bank) => void) {
     icon: IconKey | null,
     color: ColorKey | null,
   ): Promise<Refusal | undefined> => {
-    const made = await createBank(api, { id, name: name.trim(), icon, color });
+    const made = await createBank(api, { id, name: name.trim(), look: { icon, color } });
     if (made.ok) {
       onCreated(made.data);
       return;

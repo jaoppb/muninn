@@ -29,7 +29,7 @@ const oldest = named("old", "Armazém Velho");
 const archived = {
   ...named("gone", "Feira"),
   archivedAt: "2026-03-10T12:30:05.007Z",
-  icon: "cafe",
+  look: { icon: "cafe", color: null },
 };
 
 const newItem = /^New (?<kind>place|source|tag)$/u;
@@ -128,7 +128,10 @@ describe("creating from a picker", () => {
 
     await createClosed();
     expect(picker("Place").value).toBe("Feira");
-    expect(await sentBody(sent("POST /places")[0])).toMatchObject({ name: "Feira", icon: null });
+    expect(await sentBody(sent("POST /places")[0])).toMatchObject({
+      name: "Feira",
+      look: { icon: null },
+    });
   });
 
   it("returns with the new tag among the chosen ones", async () => {
@@ -183,7 +186,9 @@ describe("the icon of a new item", () => {
     confirm();
 
     await createClosed();
-    expect(await sentBody(sent("POST /places")[0])).toMatchObject({ icon: "brand-netflix" });
+    expect(await sentBody(sent("POST /places")[0])).toMatchObject({
+      look: { icon: "brand-netflix" },
+    });
   });
 });
 
@@ -214,7 +219,11 @@ describe("restoring an archived name", () => {
       "GET /places": stocked(archived),
       "POST /places": refusal(status.conflict, "name_taken"),
       "DELETE /places/gone/archived": answer(restored),
-      "PUT /places/gone/icon": answer({ ...restored, icon: null, version: 3 }),
+      "PUT /places/gone/icon": answer({
+        ...restored,
+        look: { icon: null, color: null },
+        version: 3,
+      }),
     });
     await ready();
     await asked("Place", "Feira");
@@ -233,7 +242,7 @@ describe("restoring an archived name", () => {
 
 describe("the tag picker", () => {
   it("searches the server and draws each option with its icon", async () => {
-    const travel = { ...named("v", "viagem"), icon: "plane" };
+    const travel = { ...named("v", "viagem"), look: { icon: "plane", color: null } };
     const { sent } = await add({ "GET /tags": stocked(...many, travel) });
     await ready();
 

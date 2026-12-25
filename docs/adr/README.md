@@ -23,3 +23,4 @@ Copy `TEMPLATE.md` to `NNNN-slug.md` with the next number.
 | [0015](0015-public-registration-status.md) | A public registration status |
 | [0016](0016-preset-icons-picked-not-typed.md) | Preset icons from a closed catalogue, picked instead of typed |
 | [0017](0017-every-change-has-its-own-address.md) | HTTP API conventions: every change has its own address |
+| [0018](0018-shapes-of-the-api-payloads.md) | Shapes of the HTTP API payloads |

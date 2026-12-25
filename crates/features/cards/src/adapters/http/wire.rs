@@ -3,8 +3,7 @@
 use muninn_core::Uuid;
 use muninn_core::money::Money;
 use muninn_shared::http::{
-    ColorKey, ErrorCode, Failure, IconKey, InstallmentRefundKey, MoneyAmount, MoneyInput, color,
-    icon,
+    ColorKey, ErrorCode, Failure, IconKey, InstallmentRefundKey, LookInput, MoneyAmount, MoneyInput,
 };
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -16,18 +15,34 @@ use crate::domain::{
     DayOfMonth, LastFour, ProductKey, Registration,
 };
 
-/// What a card is called and where it is from, as sent.
+/// Where a card is from, as sent.
 #[derive(Deserialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct LabelsInput {
-    /// 1 to 100 characters, not holding a card number.
-    name: String,
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct IssuerInput {
     /// One of the person's banks.
     bank_id: String,
     /// The key of a card product of that bank.
     product: Option<String>,
     /// The last 4 digits of the card's number. The number itself is never taken.
     last_four: Option<String>,
+}
+
+/// What a card is called and where it is from, as sent.
+#[derive(Deserialize, ToSchema)]
+pub(super) struct LabelsInput {
+    /// 1 to 100 characters, not holding a card number.
+    name: String,
+    issuer: IssuerInput,
+}
+
+/// The nominal statement days, as sent.
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct CycleInput {
+    /// 1 to 31. The last day of a month that lacks it.
+    closing_day: i64,
+    /// 1 to 31. The last day of a month that lacks it.
+    due_day: i64,
 }
 
 /// The fields a body holds that the API does not know, collected to be refused.
@@ -40,12 +55,8 @@ pub(super) struct RegisterHead {
     /// A UUID v7 the client chose.
     #[serde(rename = "id")]
     pub(super) card_id: String,
-    /// What to draw the card with. Without it, the default.
-    #[schema(value_type = Option<IconKey>)]
-    icon: Option<String>,
-    /// What to tint the card with. Without it, none.
-    #[schema(value_type = Option<ColorKey>)]
-    color: Option<String>,
+    /// What to draw the card with. Without it, the default and no color.
+    look: Option<LookInput>,
     /// What refunds of installment purchases do by default. Without it, `credit`.
     #[serde(rename = "installmentRefund")]
     installment_refund: Option<InstallmentRefundKey>,
@@ -68,14 +79,10 @@ pub(super) struct RegisterCardBody {
 
 /// The limit and nominal statement days of a new card.
 #[derive(Deserialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
 pub(super) struct RegisterTerms {
     /// Above zero.
     limit: MoneyInput,
-    /// 1 to 31. The last day of a month that lacks it.
-    closing_day: i64,
-    /// 1 to 31. The last day of a month that lacks it.
-    due_day: i64,
+    cycle: CycleInput,
 }
 
 /// Every editable value of a card.
@@ -92,14 +99,10 @@ pub(super) struct EditCardBody {
 
 /// The limit and days a card should have.
 #[derive(Deserialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
 pub(super) struct EditTerms {
     /// Above zero, in the card's currency.
     limit: MoneyAmount,
-    /// 1 to 31. The last day of a month that lacks it.
-    closing_day: i64,
-    /// 1 to 31. The last day of a month that lacks it.
-    due_day: i64,
+    cycle: CycleInput,
 }
 
 /// The icon to draw a card with, `null` for none. The field has to be there.
@@ -149,22 +152,24 @@ impl LabelsInput {
     }
 
     fn bank(&self) -> Result<CardBank, Failure> {
-        let unknown = || ErrorCode::UnknownBank.naming("bankId");
-        let bank_id = Uuid::parse_str(&self.bank_id).map_err(|_| unknown())?;
-        let product = self.product.as_deref().map(ProductKey::parse);
+        let unknown = || ErrorCode::UnknownBank.naming("issuer.bankId");
+        let bank_id = Uuid::parse_str(&self.issuer.bank_id).map_err(|_| unknown())?;
+        let product = self.issuer.product.as_deref().map(ProductKey::parse);
         let product = product.transpose();
-        let product = product.map_err(|_| ErrorCode::UnknownCardProduct.naming("product"))?;
-        let digits = self.last_four.as_deref().map(LastFour::parse).transpose();
-        let digits = digits.map_err(|_| ErrorCode::InvalidLastFour.naming("lastFour"))?;
+        let refused = |_| ErrorCode::UnknownCardProduct.naming("issuer.product");
+        let product = product.map_err(refused)?;
+        let digits = self.issuer.last_four.as_deref().map(LastFour::parse);
+        let refused = |_| ErrorCode::InvalidLastFour.naming("issuer.lastFour");
+        let digits = digits.transpose().map_err(refused)?;
         Ok(CardBank::new(BankId::from(bank_id))
             .as_product(product)
             .ending(digits))
     }
 }
 
-fn cycle(closing: i64, due: i64) -> Result<Cycle, Failure> {
-    let closing = day(closing, "closingDay")?;
-    Ok(Cycle::new(closing, day(due, "dueDay")?))
+fn cycle(sent: &CycleInput) -> Result<Cycle, Failure> {
+    let closing = day(sent.closing_day, "cycle.closingDay")?;
+    Ok(Cycle::new(closing, day(sent.due_day, "cycle.dueDay")?))
 }
 
 /// The limit read from the request.
@@ -179,10 +184,11 @@ impl RegisterCardBody {
         self.unknown.refuse()?;
         let labels = self.labels.labels()?;
         let limit = limit(Money::try_from(&self.terms.limit))?;
-        let cycle = cycle(self.terms.closing_day, self.terms.due_day)?;
+        let cycle = cycle(&self.terms.cycle)?;
         let details = CardDetails::new(labels, limit, cycle);
-        let drawn = icon(self.head.icon.as_deref())?;
-        let tinted = color(self.head.color.as_deref())?;
+        let asked = self.head.look.as_ref();
+        let drawn = asked.map(LookInput::icon).transpose()?.flatten();
+        let tinted = asked.map(LookInput::color).transpose()?.flatten();
         let rule = self.head.installment_refund.map(Into::into);
         let drawn = Registration::from(details).drawn(drawn).tinted(tinted);
         Ok(drawn.refunding(rule.unwrap_or_default()))
@@ -195,7 +201,7 @@ impl EditCardBody {
         self.unknown.refuse()?;
         let labels = self.labels.labels()?;
         let limit = limit(Money::try_from(&self.terms.limit))?;
-        let cycle = cycle(self.terms.closing_day, self.terms.due_day)?;
+        let cycle = cycle(&self.terms.cycle)?;
         Ok(CardDetails::new(labels, limit, cycle))
     }
 }

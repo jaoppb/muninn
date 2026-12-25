@@ -56,6 +56,11 @@ impl Dated<'_> {
         Ok(month.ok_or_else(|| PortError::Failed("no statement month".into()))?)
     }
 
+    fn opening(&self, closing: CalendarDate) -> Result<CalendarDate, CardRefusal> {
+        let opening = self.sheet.history().opening_of(closing);
+        Ok(opening.ok_or_else(|| PortError::Failed("no first day".into()))?)
+    }
+
     fn neighbours(&self, closing: CalendarDate) -> Result<Neighbouring, CardRefusal> {
         let history = self.sheet.history();
         let previous = self.month(history.opening_of(closing))?;
@@ -71,6 +76,7 @@ impl Dated<'_> {
         let balance = ledger.balance(Bought::new(closing, bought), self.sheet.history())?;
         let due = self.due(closing)?;
         let dates = StatementDates::new(closing, due, self.month(Some(closing))?);
+        let dates = dates.opening_on(self.opening(closing)?);
         let status = balance.status(Statement::as_of(closing, self.today).state());
         Ok(StatementSummary::new(dates, status, balance))
     }

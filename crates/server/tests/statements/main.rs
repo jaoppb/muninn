@@ -100,8 +100,8 @@ impl Signed<'_> {
         let account = json!({"id": ACCOUNT, "name": "Conta", "bankId": HER_INTER,
             "opening": {"balance": {"minorUnits": 100_000}, "date": "2026-01-01"}});
         self.post("/accounts", account)?;
-        let card = json!({"id": CARD, "name": "Roxinho", "bankId": HER_INTER,
-            "limit": {"minorUnits": 500_000}, "closingDay": 10, "dueDay": 17});
+        let card = json!({"id": CARD, "name": "Roxinho", "issuer": {"bankId": HER_INTER},
+            "limit": {"minorUnits": 500_000}, "cycle": {"closingDay": 10, "dueDay": 17}});
         self.post("/cards", card)?;
         self.post("/places", json!({"id": PLACE, "name": "Feira"}))?;
         let expense = json!({"id": EXPENSE, "value": {"minorUnits": 9_800}, "date": "2026-02-01",
@@ -163,8 +163,8 @@ fn the_statements_of_a_card_are_listed_latest_first() {
     let found = picked(
         &list,
         [
-            "/items/0/closingDate",
-            "/items/1/closingDate",
+            "/items/0/period/closingDate",
+            "/items/1/period/closingDate",
             "/items/1/status",
             "/next",
         ],
@@ -185,7 +185,7 @@ fn a_statement_is_read_with_its_purchases() {
     let found = her.get(&statement_path("2026-02-10")).unwrap().body;
     let paths = [
         "/dueDate",
-        "/total/minorUnits",
+        "/amounts/total/minorUnits",
         "/purchases/0/id",
         "/purchases/0/note",
         "/suggestedAccountId",
@@ -203,7 +203,7 @@ fn a_statement_is_read_with_its_purchases() {
     assert_eq!(picked(&found, paths), expected);
 }
 
-const EXPENSES: &str = "/currencies/0/expenses/minorUnits";
+const EXPENSES: &str = "/currencies/0/totals/expenses/minorUnits";
 
 /// The limit left, the balance, and the month's expenses and end balance.
 fn money_of(her: &Signed<'_>) -> Outcome<[Value; 4]> {
@@ -212,7 +212,7 @@ fn money_of(her: &Signed<'_>) -> Outcome<[Value; 4]> {
         her.value(&format!("/cards/{CARD}"), "/availableLimit/minorUnits")?,
         her.value(&format!("/accounts/{ACCOUNT}"), "/balance/minorUnits")?,
         her.value(month, EXPENSES)?,
-        her.value(month, "/currencies/0/accounts/0/end/minorUnits")?,
+        her.value(month, "/currencies/0/accounts/0/balances/end/minorUnits")?,
     ])
 }
 

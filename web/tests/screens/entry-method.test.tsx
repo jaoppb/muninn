@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
-import { choose, expense, income, listed, queryOf, show } from "./entries-support.tsx";
+import { choose, expense, fromAccount, income, listed, queryOf, show } from "./entries-support.tsx";
 import { answer, status } from "./support.tsx";
 import { inDialog, offered, pick } from "./transfers-support.tsx";
 
@@ -11,7 +11,7 @@ beforeEach(() => {
 
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 const sentBody = async (requests: Request[]) =>
-  (await requests.at(-1)?.clone().json()) as { method?: unknown };
+  (await requests.at(-1)?.clone().json()) as { paidFrom: { method?: unknown } };
 const method = () =>
   inDialog().getByRole<HTMLButtonElement>("combobox", { name: "Payment method" });
 const press = (name: string): void => {
@@ -68,7 +68,7 @@ describe("the payment method of a new entry", () => {
     press("Save");
 
     await closed();
-    expect((await sentBody(sent("POST /expenses"))).method).toEqual({ type: "debit" });
+    expect((await sentBody(sent("POST /expenses"))).paidFrom.method).toEqual({ type: "debit" });
     fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0] as HTMLElement);
     await ready();
     expect(method().value).toBe("debit");
@@ -112,7 +112,7 @@ describe("a boleto", () => {
     press("Save");
 
     await closed();
-    expect((await sentBody(sent("POST /expenses"))).method).toEqual({
+    expect((await sentBody(sent("POST /expenses"))).paidFrom.method).toEqual({
       type: "boleto",
       dueDate: "2027-01-05",
     });
@@ -126,7 +126,7 @@ describe("a boleto", () => {
     press("Save");
 
     await closed();
-    expect((await sentBody(sent("POST /expenses"))).method).toEqual({ type: "boleto" });
+    expect((await sentBody(sent("POST /expenses"))).paidFrom.method).toEqual({ type: "boleto" });
   });
 
   it("refuses text that is not a date", async () => {
@@ -147,7 +147,7 @@ describe("a boleto", () => {
 describe("amending the payment method", () => {
   it("asks for one when the entry records none", async () => {
     const { sent } = show({
-      "GET /entries": listed([expense("1", { method: null }), income("2")]),
+      "GET /entries": listed([expense("1", { paidFrom: fromAccount(null) }), income("2")]),
       "PUT /expenses/1": answer({}),
     });
     await choose("Padaria Central", "Amend");
@@ -164,7 +164,7 @@ describe("amending the payment method", () => {
   it("keeps a stored due date", async () => {
     const boleto = { type: "boleto", dueDate: "2027-01-05" };
     const { sent } = show({
-      "GET /entries": listed([expense("1", { method: boleto }), income("2")]),
+      "GET /entries": listed([expense("1", { paidFrom: fromAccount(boleto) }), income("2")]),
       "PUT /expenses/1": answer({}),
     });
     await choose("Padaria Central", "Amend");
@@ -174,7 +174,7 @@ describe("amending the payment method", () => {
     press("Save");
 
     await closed();
-    expect((await sentBody(sent("PUT /expenses/1"))).method).toEqual(boleto);
+    expect((await sentBody(sent("PUT /expenses/1"))).paidFrom.method).toEqual(boleto);
   });
 });
 

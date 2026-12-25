@@ -1,18 +1,14 @@
 //! The JSON of requests and responses about expenses.
 
-use muninn_shared::http::{Failure, MoneyAmount};
+use muninn_shared::http::Failure;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use muninn_shared::http::ErrorCode;
-
 use super::{
-    CardFacts, ChargeFields, ChargeInput, PaymentMethodBody, PaymentMethodInput, StandingFields,
-    Unknown, annotated, id_of, method_of, note_of, tag_ids_of,
+    CardFacts, ChargeFields, ChargeInput, StandingFields, Unknown, annotated, id_of, note_of,
+    tag_ids_of,
 };
-use crate::domain::{
-    Description, EntryDetails, EntryProfile, ExpenseKind, PlaceId, Posting, RefundBalance,
-};
+use crate::domain::{Description, EntryDetails, EntryProfile, ExpenseKind, PlaceId};
 
 /// What explains an expense, as sent.
 #[derive(Deserialize, ToSchema)]
@@ -24,8 +20,6 @@ pub(super) struct DescriptionInput {
     note: Option<String>,
     /// Up to 20 tags; absent for none.
     tag_ids: Option<Vec<String>>,
-    /// How an account paid. Required for one, refused for a card.
-    method: Option<PaymentMethodInput>,
 }
 
 /// A new expense.
@@ -65,29 +59,6 @@ pub(in crate::adapters::http::entry) struct ExpenseResource {
     description: DescriptionFields,
     #[serde(flatten)]
     standing: StandingFields,
-    #[serde(flatten)]
-    refunds: RefundBalanceFields,
-}
-
-/// What was refunded of a card purchase.
-#[derive(Serialize, ToSchema)]
-struct RefundBalanceFields {
-    /// The sum of its refunds that count, `null` for one paid from an account.
-    #[schema(required = true)]
-    refunded: Option<MoneyAmount>,
-    /// What a refund of it would be accepted for now: `value` less `refunded`, zero once voided,
-    /// `null` for one paid from an account.
-    #[schema(required = true)]
-    refundable: Option<MoneyAmount>,
-}
-
-impl From<Option<RefundBalance>> for RefundBalanceFields {
-    fn from(balance: Option<RefundBalance>) -> Self {
-        Self {
-            refunded: balance.map(|found| found.refunded().into()),
-            refundable: balance.map(|found| found.refundable().into()),
-        }
-    }
 }
 
 /// What explains it.
@@ -98,47 +69,36 @@ pub(super) struct DescriptionFields {
     #[schema(required = true)]
     note: Option<String>,
     tag_ids: Vec<String>,
-    /// `null` for an entry recorded before methods.
-    #[schema(required = true)]
-    method: Option<PaymentMethodBody>,
 }
 
 impl ExpenseResource {
     pub(in crate::adapters::http::entry) fn new(
         found: &EntryProfile<ExpenseKind>,
         card: CardFacts,
-    ) -> Self {
+    ) -> Result<Self, Failure> {
         let description = found.entry().details().description();
-        Self {
-            posting: ChargeFields::new(found, card.statement),
+        Ok(Self {
+            posting: ChargeFields::new(found, card)?,
             description: DescriptionFields {
                 place_id: description.counterparty().to_string(),
                 note: note_of(description),
                 tag_ids: tag_ids_of(description),
-                method: method_of(description),
             },
             standing: found.into(),
-            refunds: card.balance.into(),
-        }
+        })
     }
 }
 
 impl DescriptionInput {
-    /// The description of an expense with `posting`.
-    fn description(&self, posting: &Posting) -> Result<Description<ExpenseKind>, Failure> {
+    /// The description of an expense, before how it was paid.
+    fn description(&self) -> Result<Description<ExpenseKind>, Failure> {
         let counterparty: PlaceId = id_of(&self.place_id, "placeId")?;
         let tag_ids = self.tag_ids.as_deref();
-        let description = annotated(
+        annotated(
             Description::new(counterparty),
             self.note.as_deref(),
             tag_ids,
-        )?;
-        match (&self.method, posting.paid_from().card()) {
-            (Some(method), None) => method.paying(description),
-            (None, Some(_)) => Ok(description),
-            (Some(_), Some(_)) => Err(ErrorCode::MethodNotAccepted.naming("method")),
-            (None, None) => Err(ErrorCode::InvalidRequest.naming("method")),
-        }
+        )
     }
 }
 
@@ -149,7 +109,7 @@ impl RegisterExpenseBody {
     ) -> Result<EntryDetails<ExpenseKind>, Failure> {
         self.unknown.refuse()?;
         let posting = self.posting.posting()?;
-        let description = self.description.description(&posting)?;
+        let description = self.posting.paying(self.description.description()?)?;
         Ok(EntryDetails::new(posting, description))
     }
 }
@@ -161,7 +121,7 @@ impl AmendExpenseBody {
     ) -> Result<EntryDetails<ExpenseKind>, Failure> {
         self.unknown.refuse()?;
         let posting = self.posting.posting()?;
-        let description = self.description.description(&posting)?;
+        let description = self.posting.paying(self.description.description()?)?;
         Ok(EntryDetails::new(posting, description))
     }
 }

@@ -4,7 +4,7 @@ import type { Filters } from "./filters.ts";
 import { queryOf } from "./filters.ts";
 
 type Entry = Schemas["EntryResource"];
-type Transfer = Schemas["TransferResource"] & { readonly kind: "transfer" };
+type Transfer = Schemas["TransferResource"] & { readonly type: "transfer" };
 // What a row of either tab holds.
 type Item = Entry | Transfer;
 
@@ -23,7 +23,7 @@ const pageSize = 50;
 
 const transferOf = (found: Schemas["TransferResource"]): Transfer => ({
   ...found,
-  kind: "transfer",
+  type: "transfer",
 });
 
 async function listTransfers(api: Api, query: object): Promise<Outcome<Page>> {
@@ -49,18 +49,21 @@ function anyEntry(api: Api, tab: Filters["tab"]): Promise<Outcome<Page>> {
     : api.send((http) => http.GET("/entries", { params: { query } }));
 }
 
-async function readEntry(api: Api, { kind, id }: Item): Promise<Outcome<Item>> {
+async function readEntry(
+  api: Api,
+  { type, id }: Pick<Item, "type" | "id">,
+): Promise<Outcome<Item>> {
   const params = { path: { id } };
-  if (kind === "transfer") {
+  if (type === "transfer") {
     const found = await api.send((http) => http.GET("/transfers/{id}", { params }));
     return found.ok ? { ok: true, data: transferOf(found.data) } : found;
   }
-  if (kind === "expense") {
+  if (type === "expense") {
     const found = await api.send((http) => http.GET("/expenses/{id}", { params }));
-    return found.ok ? { ok: true, data: { ...found.data, kind } } : found;
+    return found.ok ? { ok: true, data: { ...found.data, type } } : found;
   }
   const found = await api.send((http) => http.GET("/incomes/{id}", { params }));
-  return found.ok ? { ok: true, data: { ...found.data, kind } } : found;
+  return found.ok ? { ok: true, data: { ...found.data, type } } : found;
 }
 
 const voidPaths = {
@@ -69,9 +72,9 @@ const voidPaths = {
   transfer: "/transfers/{id}/voided",
 } as const;
 
-function voidEntry(api: Api, { kind, id, version }: Item): Promise<Outcome<unknown>> {
+function voidEntry(api: Api, { type, id, version }: Item): Promise<Outcome<unknown>> {
   const params = seenParams({ id, version });
-  return api.send<unknown>((http) => http.PUT(voidPaths[kind], { params }));
+  return api.send<unknown>((http) => http.PUT(voidPaths[type], { params }));
 }
 
 // The entry on screen is not the one the server holds.
@@ -84,10 +87,10 @@ const outdated: ReadonlySet<string> = new Set([
 
 // The account an entry is on, or a transfer leaves; an expense charged on a card has none.
 function accountIdOf(entry: Item): string | undefined {
-  if (entry.kind === "transfer") {
+  if (entry.type === "transfer") {
     return entry.sourceAccountId;
   }
-  if (entry.kind === "income") {
+  if (entry.type === "income") {
     return entry.accountId;
   }
   return entry.paidFrom.type === "account" ? entry.paidFrom.accountId : undefined;

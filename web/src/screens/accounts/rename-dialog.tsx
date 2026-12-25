@@ -26,13 +26,13 @@ interface Props extends Callbacks {
 // answered.
 function useSave({ account, onRenamed }: Props) {
   const api = useApi();
-  return async (name: string, icon: Account["icon"], color: Account["color"]) => {
+  return async (name: string, icon: Account["look"]["icon"], color: Account["look"]["color"]) => {
     let saved = await renameAccount(api, account, name);
-    if (saved.ok && icon !== saved.data.icon) {
+    if (saved.ok && icon !== saved.data.look.icon) {
       onRenamed(saved.data);
       saved = await changeIcon(api, saved.data, icon);
     }
-    if (saved.ok && color !== saved.data.color) {
+    if (saved.ok && color !== saved.data.look.color) {
       onRenamed(saved.data);
       saved = await changeColor(api, saved.data, color);
     }
@@ -45,8 +45,8 @@ function useRename(props: Props) {
   const { t } = useI18n();
   const [name, setName] = useState(account.name);
   // An account without an icon may be at a brand's bank, which is then suggested.
-  const [picked, setPicked] = useState<Picked>(account.icon ?? undefined);
-  const [color, setColor] = useState(account.color);
+  const [picked, setPicked] = useState<Picked>(account.look.icon ?? undefined);
+  const [color, setColor] = useState(account.look.color);
   const [error, setError] = useState<string>();
   const change = useChange(callbacks);
   const save = useSave(props);
@@ -75,10 +75,10 @@ function IconAndName({
         kind="account"
         name={account.bank.name}
         value={picked}
-        fallback={account.bank.icon}
+        fallback={account.bank.look.icon}
         onChange={setPicked}
         color={color}
-        fallbackColor={account.bank.color}
+        fallbackColor={account.bank.look.color}
         onColor={setColor}
       />
       <div class="min-w-0 flex-1">

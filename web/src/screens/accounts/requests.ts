@@ -45,20 +45,19 @@ function createBank(api: Api, body: NewBank): Promise<Outcome<Bank>> {
 
 // What an account is drawn with: its own icon, else its bank's. `null` is the kind's default.
 interface Looks {
-  readonly icon: Account["icon"];
-  readonly color: Account["color"];
+  readonly look: Account["look"];
 }
 
 // An account or a card: its own look, over its bank's.
 type Banked = Looks & { readonly bank: Looks };
 
-function shownIcon({ icon, bank }: Banked): Account["icon"] {
-  return icon ?? bank.icon;
+function shownIcon({ look, bank }: Banked): Account["look"]["icon"] {
+  return look.icon ?? bank.look.icon;
 }
 
 // Its own color; without one, a borrowed bank icon keeps the bank's.
-function shownColor({ icon, color, bank }: Banked): Account["color"] {
-  return color ?? (icon === null ? bank.color : null);
+function shownColor({ look, bank }: Banked): Account["look"]["color"] {
+  return look.color ?? (look.icon === null ? bank.look.color : null);
 }
 
 function openAccount(api: Api, body: NewAccount): Promise<Outcome<Account>> {
@@ -71,7 +70,11 @@ function renameAccount(api: Api, account: Account, name: string): Promise<Outcom
   );
 }
 
-function changeIcon(api: Api, account: Account, icon: Account["icon"]): Promise<Outcome<Account>> {
+function changeIcon(
+  api: Api,
+  account: Account,
+  icon: Account["look"]["icon"],
+): Promise<Outcome<Account>> {
   return api.send((http) =>
     http.PUT("/accounts/{id}/icon", { params: seenParams(account), body: { icon } }),
   );
@@ -80,7 +83,7 @@ function changeIcon(api: Api, account: Account, icon: Account["icon"]): Promise<
 function changeColor(
   api: Api,
   account: Account,
-  color: Account["color"],
+  color: Account["look"]["color"],
 ): Promise<Outcome<Account>> {
   return api.send((http) =>
     http.PUT("/accounts/{id}/color", { params: seenParams(account), body: { color } }),

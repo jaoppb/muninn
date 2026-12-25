@@ -97,7 +97,7 @@ async fn listed(
     for found in page.items() {
         let statement = statement_of(service, owner, found).await?;
         let card = CardFacts::new(statement, balance_of(&refunds, found));
-        items.push(EntryResource::new(found, card));
+        items.push(EntryResource::new(found, card)?);
     }
     Ok(EntryList::new(items, page))
 }

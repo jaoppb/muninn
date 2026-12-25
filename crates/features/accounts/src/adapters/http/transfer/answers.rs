@@ -3,13 +3,13 @@
 use axum::Json;
 use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
-use muninn_shared::http::{MoneyAmount, etag};
+use muninn_shared::http::{MoneyAmount, Timestamp, etag};
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use super::list::cursor;
 use crate::application::TransferPage;
-use crate::domain::{Annotation, Movement, TransferProfile, TransferState};
+use crate::domain::{Annotation, Movement, TransferProfile};
 
 /// What moved, as answered.
 #[derive(Serialize, ToSchema)]
@@ -31,27 +31,14 @@ pub(super) struct AnnotationFields {
     tag_ids: Vec<String>,
 }
 
-/// Serializes the state as the boolean `voided`.
-mod voided_flag {
-    use serde::Serializer;
-
-    use crate::domain::TransferState;
-
-    pub(super) fn serialize<S: Serializer>(
-        state: impl std::borrow::Borrow<TransferState>,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bool(*state.borrow() == TransferState::Voided)
-    }
-}
-
 /// Where the transfer stands.
 #[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct StandingFields {
-    /// A voided transfer keeps its values and moves nothing.
-    #[serde(rename = "voided", serialize_with = "voided_flag::serialize")]
-    #[schema(value_type = bool)]
-    state: TransferState,
+    /// When it was voided, `null` while it counts. A voided transfer keeps its values and moves
+    /// nothing.
+    #[schema(required = true)]
+    voided_at: Option<Timestamp>,
     version: u64,
 }
 
@@ -96,7 +83,7 @@ impl From<&TransferProfile> for TransferResource {
             movement: moved(details.movement()),
             annotation: annotated(details.annotation()),
             standing: StandingFields {
-                state: found.transfer().state(),
+                voided_at: found.voided_at().map(Timestamp::from),
                 version: found.version().get().get(),
             },
         }

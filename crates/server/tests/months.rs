@@ -125,7 +125,7 @@ impl Signed<'_> {
     /// A field of each account of a month, BRL first.
     fn each(&self, month: &str, field: &str) -> Outcome<Vec<Value>> {
         let body = self.get(&format!("/months/{month}"))?;
-        let path = format!("/accounts/0/{field}");
+        let path = format!("/accounts/0/balances/{field}");
         let sections = body.pointer("/currencies").and_then(Value::as_array);
         let sections = sections.ok_or_else(|| format!("{body}"))?;
         Ok(sections
@@ -139,9 +139,8 @@ fn expense((entry, account): (&str, &str), (minor_units, date): (i64, &str)) -> 
     let currency = if account == DOLLARS { "USD" } else { "BRL" };
     let value = json!({"minorUnits": minor_units, "currency": currency});
     json!({"id": entry, "value": value, "date": date,
-        "paidFrom": {"type": "account", "accountId": account},
-        "placeId": PLACE, "tagIds": [TAG],
-        "method": {"type": "pix"}})
+        "paidFrom": {"type": "account", "accountId": account, "method": {"type": "pix"}},
+        "placeId": PLACE, "tagIds": [TAG]})
 }
 
 fn brl(minor_units: i64) -> Value {

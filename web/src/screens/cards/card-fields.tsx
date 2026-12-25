@@ -25,8 +25,8 @@ function faceOf({ values, bank, icon }: CardForm): FilledCard {
     known: bank?.known,
     bank: bank?.name,
     product,
-    icon: icon ?? bank?.icon,
-    color: values.color ?? (icon === null ? bank?.color : null),
+    icon: icon ?? bank?.look.icon,
+    color: values.color ?? (icon === null ? bank?.look.color : null),
     name: values.name,
     lastFour: values.lastFour.length === digits ? values.lastFour : undefined,
     limit: limit === undefined ? undefined : { minorUnits: limit, currency },
@@ -75,10 +75,10 @@ function IconAndName({ state }: { state: CardForm }): VNode {
         kind="card"
         name={bank?.name ?? ""}
         value={values.picked}
-        fallback={bank?.icon}
+        fallback={bank?.look.icon}
         onChange={(picked): void => change("picked", picked)}
         color={values.color}
-        fallbackColor={bank?.color}
+        fallbackColor={bank?.look.color}
         onColor={(color): void => change("color", color)}
       />
       <div class="min-w-0 flex-1">

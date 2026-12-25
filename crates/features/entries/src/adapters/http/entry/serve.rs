@@ -24,7 +24,7 @@ pub(super) trait HttpEntry: SqliteEntryKind {
     type Resource: Serialize;
 
     /// `found`, with its `card` facts when a card paid it.
-    fn resource(found: &EntryProfile<Self>, card: CardFacts) -> Self::Resource;
+    fn resource(found: &EntryProfile<Self>, card: CardFacts) -> Result<Self::Resource, Failure>;
 }
 
 /// The use cases of a kind, over the items `P` of its counterparties.
@@ -55,7 +55,7 @@ where
 {
     let card = facts(service, found).await?;
     let headers = AppendHeaders([(header::ETAG, etag(found.version()))]);
-    Ok((headers, Json(K::resource(found, card))))
+    Ok((headers, Json(K::resource(found, card)?)))
 }
 
 /// The id a body names for the entry it creates.

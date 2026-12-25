@@ -10,6 +10,7 @@ use crate::domain::EntryError;
 #[derive(Clone, Copy)]
 pub(super) struct Counterparty {
     field: &'static str,
+    account: &'static str,
     unknown: ErrorCode,
     archived: ErrorCode,
 }
@@ -19,9 +20,16 @@ impl Counterparty {
     pub(super) const fn new(field: &'static str, unknown: ErrorCode) -> Self {
         Self {
             field,
+            account: "accountId",
             unknown,
             archived: unknown,
         }
+    }
+
+    /// The same, for a kind whose body names its account in `field`.
+    pub(super) const fn account_in(mut self, field: &'static str) -> Self {
+        self.account = field;
+        self
     }
 
     /// The same, answering `code` when it is archived.
@@ -34,10 +42,10 @@ impl Counterparty {
 fn reference(refusal: ReferenceRefusal, counterparty: Counterparty) -> Failure {
     use ReferenceRefusal::{Archived, Currency, Unknown};
     match refusal {
-        Unknown(Reference::Account) => ErrorCode::UnknownAccount.naming("accountId"),
-        Archived(Reference::Account) => ErrorCode::AccountArchived.naming("accountId"),
-        Unknown(Reference::Card) => ErrorCode::UnknownCard.naming("cardId"),
-        Archived(Reference::Card) => ErrorCode::CardArchived.naming("cardId"),
+        Unknown(Reference::Account) => ErrorCode::UnknownAccount.naming(counterparty.account),
+        Archived(Reference::Account) => ErrorCode::AccountArchived.naming(counterparty.account),
+        Unknown(Reference::Card) => ErrorCode::UnknownCard.naming("paidFrom.cardId"),
+        Archived(Reference::Card) => ErrorCode::CardArchived.naming("paidFrom.cardId"),
         Unknown(Reference::Counterparty) => counterparty.unknown.naming(counterparty.field),
         Archived(Reference::Counterparty) => counterparty.archived.naming(counterparty.field),
         Unknown(Reference::Tag) => ErrorCode::UnknownTag.naming("tagIds"),

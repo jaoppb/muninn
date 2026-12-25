@@ -112,6 +112,8 @@ pub enum ErrorCode {
     TooManyTags,
     /// The kind of entry is not paid that way.
     MethodNotAccepted,
+    /// The field belongs to another variant than the one the request states.
+    FieldNotAccepted,
     /// A transfer needs two different accounts.
     SameAccount,
     /// The transfer is voided and takes no change.
@@ -172,7 +174,7 @@ impl ErrorCode {
             Self::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
             Self::InternalError => StatusCode::INTERNAL_SERVER_ERROR,
             Self::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
-            Self::InvalidRequest => StatusCode::BAD_REQUEST,
+            Self::InvalidRequest | Self::FieldNotAccepted => StatusCode::BAD_REQUEST,
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
             Self::RegistrationClosed
             | Self::InvalidSetupToken
@@ -219,7 +221,7 @@ impl ErrorCode {
 }
 
 /// The body of every failed request.
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct ErrorBody {
     /// Why the request failed.
     code: ErrorCode,

@@ -98,10 +98,10 @@ function useLookChange({ calls, words }: Collection, items: Items, run: Run) {
   const api = useApi();
   const refused = useRefused(words, items);
   return async (item: Item, icon: IconKey | null, color: ColorKey | null) => {
-    if (color === item.color) {
+    if (color === item.look.color) {
       return run(calls.changeIcon(api, item, icon), words.iconChanged);
     }
-    if (icon === item.icon) {
+    if (icon === item.look.icon) {
       return run(calls.changeColor(api, item, color), words.iconChanged);
     }
     const redrawn = await calls.changeIcon(api, item, icon);

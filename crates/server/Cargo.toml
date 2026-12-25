@@ -29,6 +29,7 @@ muninn-identity.workspace = true
 muninn-reports.workspace = true
 muninn-shared.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tower-http.workspace = true
@@ -38,6 +39,5 @@ utoipa-axum.workspace = true
 
 [dev-dependencies]
 rusqlite.workspace = true
-serde_json.workspace = true
 tokio = { workspace = true, features = ["io-util"] }
 tower.workspace = true

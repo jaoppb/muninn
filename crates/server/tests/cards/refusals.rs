@@ -12,6 +12,9 @@ use super::{FIRST, HER_INTER, Outcome, SECOND, Signed, edited_values, registrati
 /// An answer, the status and code it must have, and the field it must name.
 type Refusals = Vec<(Answer, u16, &'static str, &'static str)>;
 
+const CLOSING: &str = "cycle.closingDay";
+const DUE: &str = "cycle.dueDay";
+
 /// A registration of a second card with `field` replaced.
 fn registration_with(field: &str, value: Value) -> Value {
     with(registration(SECOND), field, value)
@@ -56,13 +59,8 @@ fn refused_values(ana: &Signed<'_>) -> Outcome<Refusals> {
         ),
         (send("limit", zero)?, 422, "invalid_amount", "limit"),
         (send("limit", unknown)?, 422, "unknown_currency", "limit"),
-        (
-            send("closingDay", json!(0))?,
-            422,
-            "invalid_day",
-            "closingDay",
-        ),
-        (send("dueDay", json!(32))?, 422, "invalid_day", "dueDay"),
+        (send(CLOSING, json!(0))?, 422, "invalid_day", CLOSING),
+        (send(DUE, json!(32))?, 422, "invalid_day", DUE),
     ])
 }
 
@@ -70,18 +68,23 @@ fn refused_values(ana: &Signed<'_>) -> Outcome<Refusals> {
 fn refused_origins(ana: &Signed<'_>) -> Outcome<Refusals> {
     let send = |field, value| ana.register_card(registration_with(field, value));
     Ok(vec![
-        (send("bankId", json!("x"))?, 422, "unknown_bank", "bankId"),
         (
-            send("product", json!("ultravioleta"))?,
+            send("issuer.bankId", json!("x"))?,
             422,
-            "unknown_card_product",
-            "product",
+            "unknown_bank",
+            "issuer.bankId",
         ),
         (
-            send("lastFour", json!("12345"))?,
+            send("issuer.product", json!("ultravioleta"))?,
+            422,
+            "unknown_card_product",
+            "issuer.product",
+        ),
+        (
+            send("issuer.lastFour", json!("12345"))?,
             422,
             "invalid_last_four",
-            "lastFour",
+            "issuer.lastFour",
         ),
     ])
 }
@@ -94,10 +97,10 @@ fn refused_registrations(ana: &Signed<'_>) -> Outcome<Refusals> {
         (send("id", json!("card"))?, 400, "invalid_request", "id"),
         (send("bank", json!("x"))?, 400, "invalid_request", "bank"),
         (
-            send("issuer", json!("x"))?,
+            send("bankId", json!("x"))?,
             400,
             "invalid_request",
-            "issuer",
+            "bankId",
         ),
         (
             send("number", json!("x"))?,
@@ -114,7 +117,7 @@ fn refused_actions(ana: &Signed<'_>) -> Outcome<Refusals> {
     let archive = format!("PUT {FIRST}/archived");
     let dollars = json!({"minorUnits": 1, "currency": "USD"});
     let mismatch = ana.act((&edit, 1), with(edited_values(), "limit", dollars))?;
-    let late = ana.act((&edit, 1), with(edited_values(), "dueDay", json!(32)))?;
+    let late = ana.act((&edit, 1), with(edited_values(), "cycle.dueDay", json!(32)))?;
     let stale = ana.act((&archive, 9), Value::Null)?;
     let unversioned = ana.ask(format!("PUT /cards/{FIRST}/archived"), Value::Null)?;
     ana.act((&archive, 1), Value::Null)?;
@@ -122,7 +125,7 @@ fn refused_actions(ana: &Signed<'_>) -> Outcome<Refusals> {
     let again = ana.act((&archive, 2), Value::Null)?;
     Ok(vec![
         (mismatch, 422, "currency_mismatch", "limit"),
-        (late, 422, "invalid_day", "dueDay"),
+        (late, 422, "invalid_day", "cycle.dueDay"),
         (stale, 412, "precondition_failed", ""),
         (unversioned, 428, "precondition_required", ""),
         (closed, 422, "card_archived", ""),
@@ -157,12 +160,12 @@ fn an_archived_bank_is_kept_by_its_card_and_taken_by_no_other() {
     ana.seen((archive, 1), Value::Null).unwrap();
     let new = ana.register_card(registration(SECOND)).unwrap();
     refused(&new, StatusCode::UNPROCESSABLE_ENTITY, "archived_bank");
-    let kept = with(edited_values(), "bankId", json!(HER_INTER));
-    let kept = with(kept, "product", json!("black"));
+    let kept = with(edited_values(), "issuer.bankId", json!(HER_INTER));
+    let kept = with(kept, "issuer.product", json!("black"));
     let details = format!("PUT {FIRST}/details");
     let edited = ana.act((&details, 1), kept).unwrap();
     assert_eq!(edited.status, StatusCode::OK, "{}", edited.body);
-    assert_eq!(edited.body["bank"]["archivedAt"], WHEN);
+    assert_eq!(edited.body["issuer"]["bank"]["archivedAt"], WHEN);
 }
 
 #[test]

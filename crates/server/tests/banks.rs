@@ -92,7 +92,7 @@ fn a_known_bank_answers_its_icon_key_and_products() {
     let server = frozen(Registration::Closed).unwrap();
     let ana = signed(&server, HER).unwrap();
     let nubank = ana.named("Nubank").unwrap();
-    assert_eq!(nubank["icon"], "brand-nubank");
+    assert_eq!(nubank["look"]["icon"], "brand-nubank");
     assert_eq!(nubank["known"], "nubank");
     assert_eq!(nubank["archivedAt"], Value::Null);
     assert_eq!(nubank["version"], 1);
@@ -106,7 +106,7 @@ fn a_known_bank_without_card_products_answers_none() {
     let ana = signed(&server, HER).unwrap();
     let wise = ana.named("Wise").unwrap();
     assert_eq!(
-        (&wise["icon"], &wise["products"]),
+        (&wise["look"]["icon"], &wise["products"]),
         (&json!("brand-wise"), &json!([]))
     );
 }
@@ -141,7 +141,7 @@ fn a_bank_is_renamed_redrawn_archived_and_brought_back() {
     assert_eq!(renamed.body["known"], "nubank");
     let body = json!({"icon": null});
     let drawn = ana.act((&format!("PUT {bank}/icon"), 2), body).unwrap();
-    assert_eq!(drawn.body["icon"], Value::Null, "{}", drawn.body);
+    assert_eq!(drawn.body["look"]["icon"], Value::Null, "{}", drawn.body);
     let archived = ana.act((&format!("PUT {bank}/archived"), 3), Value::Null);
     assert_eq!(archived.unwrap().body["archivedAt"], WHEN);
     let restored = ana.act((&format!("DELETE {bank}/archived"), 4), Value::Null);
@@ -166,7 +166,7 @@ fn a_refused_creation_answers_a_stable_code() {
         (json!({"id": MINE, "name": "Two"}), 409, "already_exists"),
         (json!({"id": OTHER, "name": " "}), 422, "invalid_name"),
         (
-            json!({"id": OTHER, "name": "x", "icon": "no"}),
+            json!({"id": OTHER, "name": "x", "look": {"icon": "no"}}),
             422,
             "unknown_icon",
         ),

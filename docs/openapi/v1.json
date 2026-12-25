@@ -9529,92 +9529,6 @@
   },
   "components": {
     "schemas": {
-      "AccountBankResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/LookResource",
-            "description": "The icon is what an account with none of its own is drawn as."
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "name",
-              "archivedAt"
-            ],
-            "properties": {
-              "archivedAt": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/Timestamp",
-                    "description": "When it was archived, `null` while it is not. An archived bank takes no new account."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            }
-          }
-        ],
-        "description": "The bank an account is held at."
-      },
-      "AccountBody": {
-        "type": "object",
-        "description": "The new user's id, sign-in name and password.",
-        "required": [
-          "id",
-          "email",
-          "password"
-        ],
-        "properties": {
-          "email": {
-            "type": "string",
-            "description": "The sign-in name."
-          },
-          "id": {
-            "type": "string",
-            "description": "A UUID v7 the client chose."
-          },
-          "password": {
-            "type": "string",
-            "description": "12 to 128 characters, different from the email."
-          }
-        }
-      },
-      "AccountLabels": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/LookResource"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "name",
-              "bank"
-            ],
-            "properties": {
-              "bank": {
-                "$ref": "#/components/schemas/AccountBankResource"
-              },
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            }
-          }
-        ],
-        "description": "Which account it is."
-      },
       "AccountList": {
         "type": "object",
         "description": "A page of accounts, newest first.",
@@ -9639,38 +9553,17 @@
         }
       },
       "AccountResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/AccountLabels"
-          },
-          {
-            "$ref": "#/components/schemas/AccountStanding"
-          },
-          {
-            "type": "object",
-            "required": [
-              "opening",
-              "balance"
-            ],
-            "properties": {
-              "balance": {
-                "$ref": "#/components/schemas/MoneyAmount",
-                "description": "The opening balance and every entry from the opening date on."
-              },
-              "opening": {
-                "$ref": "#/components/schemas/OpeningBalance"
-              }
-            }
-          }
-        ],
-        "description": "A bank account."
-      },
-      "AccountStanding": {
         "type": "object",
-        "description": "Where the account stands.",
+        "description": "A bank account.",
         "required": [
+          "id",
+          "name",
+          "bank",
+          "look",
           "archivedAt",
-          "version"
+          "version",
+          "opening",
+          "balance"
         ],
         "properties": {
           "archivedAt": {
@@ -9684,6 +9577,25 @@
               }
             ]
           },
+          "balance": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The opening balance and every entry from the opening date on."
+          },
+          "bank": {
+            "$ref": "#/components/schemas/RecordRef"
+          },
+          "id": {
+            "type": "string"
+          },
+          "look": {
+            "$ref": "#/components/schemas/LookResource"
+          },
+          "name": {
+            "type": "string"
+          },
+          "opening": {
+            "$ref": "#/components/schemas/OpeningBalance"
+          },
           "version": {
             "type": "integer",
             "format": "int64",
@@ -9692,78 +9604,33 @@
         }
       },
       "AmendExpenseBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/ChargeInput"
-          },
-          {
-            "$ref": "#/components/schemas/DescriptionInput"
-          }
-        ],
-        "description": "The new values of an expense. They replace all the old ones."
-      },
-      "AmendIncomeBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PostingInput"
-          },
-          {
-            "$ref": "#/components/schemas/IncomeDescriptionInput"
-          }
-        ],
-        "description": "The new values of an income. They replace all the old ones."
-      },
-      "AmendRefundBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/ValuesInput"
-          }
-        ],
-        "description": "The new values of a refund. They replace all the old ones."
-      },
-      "AmendTransferBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MovementInput"
-          },
-          {
-            "$ref": "#/components/schemas/AnnotationInput"
-          }
-        ],
-        "description": "The new values of a transfer. They replace all the old ones."
-      },
-      "AnnotationFields": {
         "type": "object",
-        "description": "What explains it, as answered.",
+        "description": "The new values of an expense. They replace all the old ones.",
         "required": [
-          "note",
-          "tagIds"
+          "value",
+          "date",
+          "paidFrom",
+          "placeId"
         ],
         "properties": {
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
           },
-          "tagIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "AnnotationInput": {
-        "type": "object",
-        "description": "What explains a transfer, as sent.",
-        "properties": {
           "note": {
             "type": [
               "string",
               "null"
             ],
             "description": "Up to 500 characters; absent for none."
+          },
+          "paidFrom": {
+            "$ref": "#/components/schemas/PaidFromInput",
+            "description": "The bank account or credit card that paid."
+          },
+          "placeId": {
+            "type": "string",
+            "description": "Where it was made."
           },
           "tagIds": {
             "type": [
@@ -9774,31 +9641,165 @@
               "type": "string"
             },
             "description": "Up to 20 tags; absent for none."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of the account or card."
           }
         }
       },
-      "BankIdentity": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/LookResource"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "name"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            }
-          }
+      "AmendIncomeBody": {
+        "type": "object",
+        "description": "The new values of an income. They replace all the old ones.",
+        "required": [
+          "value",
+          "date",
+          "accountId",
+          "sourceId",
+          "method"
         ],
-        "description": "Which bank it is."
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "The bank account that paid or received."
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethodInput",
+            "description": "How it was paid."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Who paid it."
+          },
+          "tagIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 20 tags; absent for none."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of the account."
+          }
+        }
+      },
+      "AmendRefundBody": {
+        "type": "object",
+        "description": "The new values of a refund. They replace all the old ones.",
+        "required": [
+          "value",
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, on or after the purchase."
+          },
+          "installmentRefund": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentRefundKey",
+                "description": "What it does to installments that are not on closed statements. Without it, a new refund\ntakes the card's and an amended one keeps its own."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of the purchase."
+          }
+        }
+      },
+      "AmendTransferBody": {
+        "type": "object",
+        "description": "The new values of a transfer. They replace all the old ones.",
+        "required": [
+          "sourceAccountId",
+          "destinationAccountId",
+          "value",
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "destinationAccountId": {
+            "type": "string",
+            "description": "The account it enters, another one."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "sourceAccountId": {
+            "type": "string",
+            "description": "The account the money leaves."
+          },
+          "tagIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 20 tags; absent for none."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of both accounts."
+          }
+        }
+      },
+      "AmountsResource": {
+        "type": "object",
+        "description": "What a statement adds up to.",
+        "required": [
+          "total",
+          "paid",
+          "outstanding"
+        ],
+        "properties": {
+          "outstanding": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "What is left to pay or carry."
+          },
+          "paid": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The purchases and the carried line, less refunds and carried credit. Below zero when\nthose exceed them: then nothing is paid and the next statement gets the difference."
+          }
+        }
       },
       "BankList": {
         "type": "object",
@@ -9823,48 +9824,15 @@
           }
         }
       },
-      "BankOrigin": {
-        "type": "object",
-        "description": "What a bank has from the catalogue of the known ones.",
-        "required": [
-          "known",
-          "products"
-        ],
-        "properties": {
-          "known": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The key of the known bank it was made from, `null` for one the person typed."
-          },
-          "products": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CardProductResource"
-            },
-            "description": "The card products it issues, empty for a bank the person typed."
-          }
-        }
-      },
       "BankResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/BankIdentity"
-          },
-          {
-            "$ref": "#/components/schemas/BankOrigin"
-          },
-          {
-            "$ref": "#/components/schemas/BankStanding"
-          }
-        ],
-        "description": "A bank."
-      },
-      "BankStanding": {
         "type": "object",
-        "description": "Where the bank stands.",
+        "description": "A bank.",
         "required": [
+          "id",
+          "name",
+          "look",
+          "known",
+          "products",
           "archivedAt",
           "version"
         ],
@@ -9880,6 +9848,29 @@
               }
             ]
           },
+          "id": {
+            "type": "string"
+          },
+          "known": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key of the known bank it was made from, `null` for one the person typed."
+          },
+          "look": {
+            "$ref": "#/components/schemas/LookResource"
+          },
+          "name": {
+            "type": "string"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardProductResource"
+            },
+            "description": "The card products it issues, empty for a bank the person typed."
+          },
           "version": {
             "type": "integer",
             "format": "int64",
@@ -9887,69 +9878,7 @@
           }
         }
       },
-      "CardBankResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/LookResource"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "name",
-              "archivedAt"
-            ],
-            "properties": {
-              "archivedAt": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/Timestamp",
-                    "description": "When it was archived, `null` while it is not."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            }
-          }
-        ],
-        "description": "The bank of a card, as it is now."
-      },
-      "CardIdentity": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/LookResource",
-            "description": "What a card with no icon of its own is drawn as; without it, the bank's."
-          },
-          {
-            "$ref": "#/components/schemas/CardIssue"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "name"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            }
-          }
-        ],
-        "description": "Which card it is."
-      },
-      "CardIssue": {
+      "CardIssuer": {
         "type": "object",
         "description": "Where the card is from.",
         "required": [
@@ -9959,7 +9888,8 @@
         ],
         "properties": {
           "bank": {
-            "$ref": "#/components/schemas/CardBankResource"
+            "$ref": "#/components/schemas/RecordRef",
+            "description": "As it is now."
           },
           "lastFour": {
             "type": [
@@ -10037,38 +9967,57 @@
           }
         }
       },
-      "CardResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CardIdentity"
-          },
-          {
-            "$ref": "#/components/schemas/CardTerms"
-          },
-          {
-            "$ref": "#/components/schemas/CardStanding"
-          },
-          {
-            "type": "object",
-            "required": [
-              "availableLimit"
-            ],
-            "properties": {
-              "availableLimit": {
-                "$ref": "#/components/schemas/MoneyAmount",
-                "description": "The limit less every purchase on the card; below zero when they exceed it."
-              }
-            }
-          }
-        ],
-        "description": "A credit card."
-      },
-      "CardStanding": {
+      "CardRef": {
         "type": "object",
-        "description": "Where the card stands.",
+        "description": "A card: what it is called, as it is now, and its bank.",
         "required": [
+          "id",
+          "name",
+          "look",
           "archivedAt",
-          "version"
+          "bank"
+        ],
+        "properties": {
+          "archivedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was archived, `null` while it is not."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bank": {
+            "$ref": "#/components/schemas/RecordRef"
+          },
+          "id": {
+            "type": "string"
+          },
+          "look": {
+            "$ref": "#/components/schemas/LookResource"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its current name."
+          }
+        }
+      },
+      "CardResource": {
+        "type": "object",
+        "description": "A credit card.",
+        "required": [
+          "id",
+          "name",
+          "look",
+          "issuer",
+          "limit",
+          "cycle",
+          "installmentRefund",
+          "archivedAt",
+          "version",
+          "availableLimit"
         ],
         "properties": {
           "archivedAt": {
@@ -10082,6 +10031,33 @@
               }
             ]
           },
+          "availableLimit": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The limit less every purchase on the card; below zero when they exceed it."
+          },
+          "cycle": {
+            "$ref": "#/components/schemas/CycleResource"
+          },
+          "id": {
+            "type": "string"
+          },
+          "installmentRefund": {
+            "$ref": "#/components/schemas/InstallmentRefundKey",
+            "description": "What a refund of an installment purchase does unless the refund says."
+          },
+          "issuer": {
+            "$ref": "#/components/schemas/CardIssuer"
+          },
+          "limit": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "look": {
+            "$ref": "#/components/schemas/LookResource",
+            "description": "What a card with no icon of its own is drawn as; without it, the bank's."
+          },
+          "name": {
+            "type": "string"
+          },
           "version": {
             "type": "integer",
             "format": "int64",
@@ -10089,32 +10065,21 @@
           }
         }
       },
-      "CardTerms": {
+      "CarriedResource": {
         "type": "object",
-        "description": "The limit and the statement days.",
+        "description": "What a statement receives from the one before.",
         "required": [
-          "limit",
-          "closingDay",
-          "dueDay",
-          "installmentRefund"
+          "line",
+          "credit"
         ],
         "properties": {
-          "closingDay": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
+          "credit": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The credit left over, zero without one."
           },
-          "dueDay": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
-          },
-          "installmentRefund": {
-            "$ref": "#/components/schemas/InstallmentRefundKey",
-            "description": "What a refund of an installment purchase does unless the refund says."
-          },
-          "limit": {
-            "$ref": "#/components/schemas/MoneyAmount"
+          "line": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The line carried, zero without one."
           }
         }
       },
@@ -10300,85 +10265,6 @@
         },
         "additionalProperties": false
       },
-      "ChargeFields": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Charged"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "value",
-              "date"
-            ],
-            "properties": {
-              "date": {
-                "type": "string",
-                "description": "`YYYY-MM-DD`."
-              },
-              "id": {
-                "type": "string"
-              },
-              "value": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              }
-            }
-          }
-        ],
-        "description": "What moves money on an expense."
-      },
-      "ChargeInput": {
-        "type": "object",
-        "description": "What moves money on an expense, as sent.",
-        "required": [
-          "value",
-          "date",
-          "paidFrom"
-        ],
-        "properties": {
-          "date": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`."
-          },
-          "paidFrom": {
-            "$ref": "#/components/schemas/PaidFromInput",
-            "description": "The bank account or credit card that paid."
-          },
-          "value": {
-            "$ref": "#/components/schemas/MoneyInput",
-            "description": "Above zero, in the currency of the account or card."
-          }
-        }
-      },
-      "Charged": {
-        "type": "object",
-        "description": "What paid and the statement it is on.",
-        "required": [
-          "paidFrom",
-          "statementClosingDate",
-          "statementMonth"
-        ],
-        "properties": {
-          "paidFrom": {
-            "$ref": "#/components/schemas/PaidFromBody"
-          },
-          "statementClosingDate": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The closing date of the card statement it is on, `null` for one paid from an account."
-          },
-          "statementMonth": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "`YYYY-MM`, the month that statement is called by, `null` as its closing date is."
-          }
-        }
-      },
       "Color": {
         "type": "string",
         "description": "A preset color.",
@@ -10415,29 +10301,20 @@
           "name"
         ],
         "properties": {
-          "color": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Color"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
+          },
+          "look": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookInput",
+                "description": "What to draw the bank with."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -10454,29 +10331,20 @@
           "name"
         ],
         "properties": {
-          "color": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Color"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
+          },
+          "look": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookInput",
+                "description": "What to draw it with."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -10493,29 +10361,20 @@
           "name"
         ],
         "properties": {
-          "color": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Color"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
+          },
+          "look": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookInput",
+                "description": "What to draw it with."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -10532,29 +10391,20 @@
           "name"
         ],
         "properties": {
-          "color": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Color"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
+          },
+          "look": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookInput",
+                "description": "What to draw it with."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -10563,108 +10413,44 @@
         },
         "additionalProperties": false
       },
-      "CurrencyTotals": {
+      "CycleInput": {
         "type": "object",
-        "description": "What a currency adds up to, every entry once.",
+        "description": "The nominal statement days, as sent.",
         "required": [
-          "currency",
-          "income",
-          "expenses",
-          "net"
+          "closingDay",
+          "dueDay"
         ],
         "properties": {
-          "currency": {
-            "type": "string",
-            "description": "An ISO 4217 code."
+          "closingDay": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1 to 31. The last day of a month that lacks it."
           },
-          "expenses": {
-            "$ref": "#/components/schemas/MoneyAmount"
-          },
-          "income": {
-            "$ref": "#/components/schemas/MoneyAmount"
-          },
-          "net": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "Income less expenses."
+          "dueDay": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1 to 31. The last day of a month that lacks it."
           }
-        }
+        },
+        "additionalProperties": false
       },
-      "DescriptionFields": {
+      "CycleResource": {
         "type": "object",
-        "description": "What explains it.",
+        "description": "The nominal days the statements of a card are dated by.",
         "required": [
-          "placeId",
-          "note",
-          "tagIds",
-          "method"
+          "closingDay",
+          "dueDay"
         ],
         "properties": {
-          "method": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/PaymentMethodBody",
-                "description": "`null` for an entry recorded before methods."
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "closingDay": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "placeId": {
-            "type": "string"
-          },
-          "tagIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "DescriptionInput": {
-        "type": "object",
-        "description": "What explains an expense, as sent.",
-        "required": [
-          "placeId"
-        ],
-        "properties": {
-          "method": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/PaymentMethodInput",
-                "description": "How an account paid. Required for one, refused for a card."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Up to 500 characters; absent for none."
-          },
-          "placeId": {
-            "type": "string",
-            "description": "Where it was made."
-          },
-          "tagIds": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Up to 20 tags; absent for none."
+          "dueDay": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -10683,38 +10469,28 @@
         "additionalProperties": false
       },
       "EditCardBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/LabelsInput"
-          },
-          {
-            "$ref": "#/components/schemas/EditTerms"
-          }
-        ],
-        "description": "Every editable value of a card."
-      },
-      "EditTerms": {
         "type": "object",
-        "description": "The limit and days a card should have.",
+        "description": "Every editable value of a card.",
         "required": [
+          "name",
+          "issuer",
           "limit",
-          "closingDay",
-          "dueDay"
+          "cycle"
         ],
         "properties": {
-          "closingDay": {
-            "type": "integer",
-            "format": "int64",
-            "description": "1 to 31. The last day of a month that lacks it."
+          "cycle": {
+            "$ref": "#/components/schemas/CycleInput"
           },
-          "dueDay": {
-            "type": "integer",
-            "format": "int64",
-            "description": "1 to 31. The last day of a month that lacks it."
+          "issuer": {
+            "$ref": "#/components/schemas/IssuerInput"
           },
           "limit": {
             "$ref": "#/components/schemas/MoneyAmount",
             "description": "Above zero, in the card's currency."
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 100 characters, not holding a card number."
           }
         }
       },
@@ -10744,53 +10520,168 @@
       "EntryResource": {
         "oneOf": [
           {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExpenseResource",
-                "description": "An expense."
-              },
-              {
-                "type": "object",
-                "required": [
-                  "kind"
-                ],
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "expense"
-                    ]
-                  }
-                }
-              }
-            ],
-            "description": "An expense."
+            "$ref": "#/components/schemas/EntryResourceExpense"
           },
           {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/IncomeResource",
-                "description": "An income."
-              },
-              {
-                "type": "object",
-                "required": [
-                  "kind"
-                ],
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "income"
-                    ]
-                  }
-                }
-              }
-            ],
-            "description": "An income."
+            "$ref": "#/components/schemas/EntryResourceIncome"
           }
         ],
-        "description": "An expense or an income, as `kind` says."
+        "description": "An expense or an income, as `type` says.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "expense": "#/components/schemas/EntryResourceExpense",
+            "income": "#/components/schemas/EntryResourceIncome"
+          }
+        }
+      },
+      "EntryResourceExpense": {
+        "type": "object",
+        "description": "An expense.",
+        "required": [
+          "id",
+          "value",
+          "date",
+          "paidFrom",
+          "placeId",
+          "note",
+          "tagIds",
+          "voidedAt",
+          "version",
+          "type"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paidFrom": {
+            "$ref": "#/components/schemas/PaidFromBody"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense"
+            ]
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "EntryResourceIncome": {
+        "type": "object",
+        "description": "An income.",
+        "required": [
+          "id",
+          "value",
+          "date",
+          "accountId",
+          "sourceId",
+          "note",
+          "tagIds",
+          "method",
+          "voidedAt",
+          "version",
+          "type"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethodBody",
+                "description": "`null` for an entry recorded before methods."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "income"
+            ]
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "ErrorBody": {
         "type": "object",
@@ -10870,6 +10761,7 @@
           "invalid_note",
           "too_many_tags",
           "method_not_accepted",
+          "field_not_accepted",
           "same_account",
           "transfer_voided",
           "unknown_icon",
@@ -10898,21 +10790,65 @@
         ]
       },
       "ExpenseResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/ChargeFields"
-          },
-          {
-            "$ref": "#/components/schemas/DescriptionFields"
-          },
-          {
-            "$ref": "#/components/schemas/StandingFields"
-          },
-          {
-            "$ref": "#/components/schemas/RefundBalanceFields"
-          }
+        "type": "object",
+        "description": "An expense.",
+        "required": [
+          "id",
+          "value",
+          "date",
+          "paidFrom",
+          "placeId",
+          "note",
+          "tagIds",
+          "voidedAt",
+          "version"
         ],
-        "description": "An expense."
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paidFrom": {
+            "$ref": "#/components/schemas/PaidFromBody"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "Health": {
         "type": "object",
@@ -11019,16 +10955,32 @@
           "brand-xp"
         ]
       },
-      "IncomeDescriptionFields": {
+      "IncomeResource": {
         "type": "object",
-        "description": "What explains it.",
+        "description": "An income.",
         "required": [
+          "id",
+          "value",
+          "date",
+          "accountId",
           "sourceId",
           "note",
           "tagIds",
-          "method"
+          "method",
+          "voidedAt",
+          "version"
         ],
         "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "id": {
+            "type": "string"
+          },
           "method": {
             "oneOf": [
               {
@@ -11054,57 +11006,27 @@
             "items": {
               "type": "string"
             }
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
-      },
-      "IncomeDescriptionInput": {
-        "type": "object",
-        "description": "What explains an income, as sent.",
-        "required": [
-          "sourceId",
-          "method"
-        ],
-        "properties": {
-          "method": {
-            "$ref": "#/components/schemas/PaymentMethodInput",
-            "description": "How it was paid."
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Up to 500 characters; absent for none."
-          },
-          "sourceId": {
-            "type": "string",
-            "description": "Who paid it."
-          },
-          "tagIds": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Up to 20 tags; absent for none."
-          }
-        }
-      },
-      "IncomeResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PostingFields"
-          },
-          {
-            "$ref": "#/components/schemas/IncomeDescriptionFields"
-          },
-          {
-            "$ref": "#/components/schemas/StandingFields"
-          }
-        ],
-        "description": "An income."
       },
       "InstallmentRefundKey": {
         "type": "string",
@@ -11138,11 +11060,51 @@
           }
         }
       },
-      "LabelsInput": {
+      "InstallmentsBody": {
         "type": "object",
-        "description": "What a card is called and where it is from, as sent.",
+        "description": "How many installments a purchase was made in.",
         "required": [
-          "name",
+          "count",
+          "cancelledAfter"
+        ],
+        "properties": {
+          "cancelledAfter": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The installments that stayed after the rest were cancelled, `null` without that. The\nvalue is then what they add up to.",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "InstallmentsInput": {
+        "type": "object",
+        "description": "How many consecutive statements a purchase is split over, as sent.",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 24.",
+            "maximum": 24,
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "IssuerInput": {
+        "type": "object",
+        "description": "Where a card is from, as sent.",
+        "required": [
           "bankId"
         ],
         "properties": {
@@ -11157,10 +11119,6 @@
             ],
             "description": "The last 4 digits of the card's number. The number itself is never taken."
           },
-          "name": {
-            "type": "string",
-            "description": "1 to 100 characters, not holding a card number."
-          },
           "product": {
             "type": [
               "string",
@@ -11168,44 +11126,8 @@
             ],
             "description": "The key of a card product of that bank."
           }
-        }
-      },
-      "Lines": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Received"
-          },
-          {
-            "type": "object",
-            "required": [
-              "purchases",
-              "refunds",
-              "payments"
-            ],
-            "properties": {
-              "payments": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/PaymentResource"
-                }
-              },
-              "purchases": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/PurchaseResource"
-                },
-                "description": "The installments billed; one wholly cancelled by a refund is not listed."
-              },
-              "refunds": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/RefundLineResource"
-                }
-              }
-            }
-          }
-        ],
-        "description": "What a statement is made of."
+        },
+        "additionalProperties": false
       },
       "LocaleTag": {
         "type": "string",
@@ -11214,6 +11136,33 @@
           "en",
           "pt-BR"
         ]
+      },
+      "LookInput": {
+        "type": "object",
+        "description": "How a new record should look, as sent. Without a key, the default.",
+        "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Icon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "LookResource": {
         "type": "object",
@@ -11290,19 +11239,25 @@
         "additionalProperties": false
       },
       "MonthAccount": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthLabel"
+        "type": "object",
+        "description": "One bank account in the month.",
+        "required": [
+          "account",
+          "totals",
+          "balances"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/RecordRef"
           },
-          {
+          "balances": {
+            "$ref": "#/components/schemas/MonthBalances"
+          },
+          "totals": {
             "$ref": "#/components/schemas/MonthTotals",
             "description": "Every entry dated in the month, those before the opening date included."
-          },
-          {
-            "$ref": "#/components/schemas/MonthBalances"
           }
-        ],
-        "description": "One bank account in the month."
+        }
       },
       "MonthBalances": {
         "type": "object",
@@ -11342,19 +11297,19 @@
         "required": [
           "tags",
           "untagged",
-          "tagsOverlap"
+          "overlap"
         ],
         "properties": {
+          "overlap": {
+            "type": "boolean",
+            "description": "Some entry has several tags and counts in each, so the tags add up to more than the month."
+          },
           "tags": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MonthTag"
             },
             "description": "The tags with entries in the month, newest first."
-          },
-          "tagsOverlap": {
-            "type": "boolean",
-            "description": "Some entry has several tags and counts in each, so the tags add up to more than the month."
           },
           "untagged": {
             "$ref": "#/components/schemas/MonthTotals",
@@ -11363,123 +11318,113 @@
         }
       },
       "MonthCard": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthLabel"
-          },
-          {
-            "type": "object",
-            "required": [
-              "bank",
-              "amount"
-            ],
-            "properties": {
-              "amount": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              },
-              "bank": {
-                "$ref": "#/components/schemas/MonthLabel"
-              }
-            }
-          }
+        "type": "object",
+        "description": "What one card charges on statements due in the month.",
+        "required": [
+          "card",
+          "amount"
         ],
-        "description": "What went to one card."
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "card": {
+            "$ref": "#/components/schemas/CardRef"
+          }
+        }
       },
       "MonthCurrency": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CurrencyTotals"
+        "type": "object",
+        "description": "The month in one currency.",
+        "required": [
+          "currency",
+          "totals",
+          "accounts",
+          "cardDue",
+          "statementsDue",
+          "transfers",
+          "byCard",
+          "byMethod",
+          "leftAccounts",
+          "byTag"
+        ],
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthAccount"
+            },
+            "description": "Newest first."
           },
-          {
+          "byCard": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthCard"
+            },
+            "description": "What was spent by card, purchases by their date and carried interest; the largest first."
+          },
+          "byMethod": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthMethodAmount"
+            },
+            "description": "What was spent by method, the largest first."
+          },
+          "byTag": {
             "$ref": "#/components/schemas/MonthByTag"
           },
-          {
-            "type": "object",
-            "description": "The accounts of a currency and its card charges due.",
-            "required": [
-              "accounts",
-              "cardDue"
-            ],
-            "properties": {
-              "accounts": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/MonthAccount"
-                },
-                "description": "Newest first."
-              },
-              "cardDue": {
-                "$ref": "#/components/schemas/MonthDue"
-              }
-            }
+          "cardDue": {
+            "$ref": "#/components/schemas/MonthDue"
           },
-          {
-            "$ref": "#/components/schemas/MonthDetail"
-          }
-        ],
-        "description": "The month in one currency."
-      },
-      "MonthDetail": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthListed"
+          "currency": {
+            "type": "string",
+            "description": "An ISO 4217 code."
           },
-          {
-            "type": "object",
-            "required": [
-              "byCard",
-              "byMethod",
-              "leftAccounts"
-            ],
-            "properties": {
-              "byCard": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/MonthCard"
-                },
-                "description": "What was spent by card, purchases by their date and carried interest; the largest first."
-              },
-              "byMethod": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/MonthMethodAmount"
-                },
-                "description": "What was spent by method, the largest first."
-              },
-              "leftAccounts": {
-                "$ref": "#/components/schemas/MonthLeft"
-              }
-            }
+          "leftAccounts": {
+            "$ref": "#/components/schemas/MonthLeft"
+          },
+          "statementsDue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthStatement"
+            },
+            "description": "The statements due in the month, soonest first."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/MonthSums"
+          },
+          "transfers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthTransfer"
+            },
+            "description": "Newest first."
           }
-        ],
-        "description": "The blocks of one currency."
+        }
       },
       "MonthDue": {
-        "allOf": [
-          {
+        "type": "object",
+        "description": "The card installments on statements due in the month, those of earlier purchases included,\nwithout carried amounts or interest. It is in no other total and moves no balance.",
+        "required": [
+          "total",
+          "cards",
+          "byTag"
+        ],
+        "properties": {
+          "byTag": {
             "$ref": "#/components/schemas/MonthDueByTag"
           },
-          {
-            "type": "object",
-            "required": [
-              "total",
-              "cards"
-            ],
-            "properties": {
-              "cards": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/MonthDueCard"
-                },
-                "description": "Newest card first."
-              },
-              "total": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              }
-            }
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthCard"
+            },
+            "description": "Newest card first."
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyAmount"
           }
-        ],
-        "description": "The card installments on statements due in the month, those of earlier purchases included,\nwithout carried amounts or interest. It is in no other total and moves no balance."
+        }
       },
       "MonthDueByTag": {
         "type": "object",
@@ -11487,130 +11432,33 @@
         "required": [
           "tags",
           "untagged",
-          "tagsOverlap"
+          "overlap"
         ],
         "properties": {
+          "overlap": {
+            "type": "boolean",
+            "description": "Some purchase has several tags and counts in each."
+          },
           "tags": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MonthDueTag"
+              "$ref": "#/components/schemas/MonthTagAmount"
             },
             "description": "Newest tag first."
-          },
-          "tagsOverlap": {
-            "type": "boolean",
-            "description": "Some purchase has several tags and counts in each."
           },
           "untagged": {
             "$ref": "#/components/schemas/MoneyAmount"
           }
         }
       },
-      "MonthDueCard": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthLabel"
-          },
-          {
-            "type": "object",
-            "required": [
-              "bank",
-              "amount"
-            ],
-            "properties": {
-              "amount": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              },
-              "bank": {
-                "$ref": "#/components/schemas/MonthLabel"
-              }
-            }
-          }
-        ],
-        "description": "What one card charges on statements due in the month."
-      },
-      "MonthDueTag": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthLabel"
-          },
-          {
-            "type": "object",
-            "required": [
-              "amount"
-            ],
-            "properties": {
-              "amount": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              }
-            }
-          }
-        ],
-        "description": "What the purchases with one tag charge on statements due in the month."
-      },
-      "MonthLabel": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/LookResource"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "name",
-              "archivedAt"
-            ],
-            "properties": {
-              "archivedAt": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/Timestamp",
-                    "description": "When it was archived, `null` while it is not."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string",
-                "description": "Its current name."
-              }
-            }
-          }
-        ],
-        "description": "A tag, an account, a card or a bank."
-      },
       "MonthLeft": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthLeftBy"
-          },
-          {
-            "$ref": "#/components/schemas/MonthLeftByTag"
-          },
-          {
-            "type": "object",
-            "required": [
-              "total"
-            ],
-            "properties": {
-              "total": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              }
-            }
-          }
-        ],
-        "description": "What left the bank accounts in the month: the expenses paid from them by their date, and the\nstatement payments by the payment date."
-      },
-      "MonthLeftBy": {
         "type": "object",
+        "description": "What left the bank accounts in the month: the expenses paid from them by their date, and the\nstatement payments by the payment date.",
         "required": [
           "byCard",
-          "byMethod"
+          "byMethod",
+          "total",
+          "byTag"
         ],
         "properties": {
           "byCard": {
@@ -11626,6 +11474,12 @@
               "$ref": "#/components/schemas/MonthMethodAmount"
             },
             "description": "All of it by method, statement payments as `credit_card`; the largest first."
+          },
+          "byTag": {
+            "$ref": "#/components/schemas/MonthLeftByTag"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyAmount"
           }
         }
       },
@@ -11634,9 +11488,13 @@
         "required": [
           "tags",
           "untagged",
-          "tagsOverlap"
+          "overlap"
         ],
         "properties": {
+          "overlap": {
+            "type": "boolean",
+            "description": "Some part has several tags and counts in each."
+          },
           "tags": {
             "type": "array",
             "items": {
@@ -11644,35 +11502,8 @@
             },
             "description": "All of it by tag, a payment divided over what its statement holds; newest tag first."
           },
-          "tagsOverlap": {
-            "type": "boolean",
-            "description": "Some part has several tags and counts in each."
-          },
           "untagged": {
             "$ref": "#/components/schemas/MoneyAmount"
-          }
-        }
-      },
-      "MonthListed": {
-        "type": "object",
-        "required": [
-          "statementsDue",
-          "transfers"
-        ],
-        "properties": {
-          "statementsDue": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MonthStatement"
-            },
-            "description": "The statements due in the month, soonest first."
-          },
-          "transfers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MonthTransfer"
-            },
-            "description": "Newest first."
           }
         }
       },
@@ -11712,6 +11543,24 @@
           }
         }
       },
+      "MonthPeriod": {
+        "type": "object",
+        "description": "The days whose purchases a statement holds.",
+        "required": [
+          "firstDay",
+          "closingDate"
+        ],
+        "properties": {
+          "closingDate": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, which identifies the statement."
+          },
+          "firstDay": {
+            "type": "string",
+            "description": "The closing date before it, `YYYY-MM-DD`."
+          }
+        }
+      },
       "MonthResource": {
         "type": "object",
         "description": "A month, one section per currency.",
@@ -11733,63 +11582,22 @@
         }
       },
       "MonthStatement": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthStatementCard"
-          },
-          {
-            "$ref": "#/components/schemas/MonthStatementDates"
-          },
-          {
-            "$ref": "#/components/schemas/MonthStatementOwed"
-          },
-          {
-            "type": "object",
-            "required": [
-              "status"
-            ],
-            "properties": {
-              "status": {
-                "$ref": "#/components/schemas/MonthStatementStatus"
-              }
-            }
-          }
-        ],
-        "description": "A statement that falls due in the month."
-      },
-      "MonthStatementCard": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthStatementName"
-          },
-          {
-            "type": "object",
-            "required": [
-              "cardId",
-              "bank"
-            ],
-            "properties": {
-              "bank": {
-                "$ref": "#/components/schemas/MonthLabel"
-              },
-              "cardId": {
-                "type": "string"
-              }
-            }
-          }
-        ]
-      },
-      "MonthStatementDates": {
         "type": "object",
+        "description": "A statement that falls due in the month.",
         "required": [
-          "closingDate",
+          "period",
+          "dueDate",
           "month",
-          "dueDate"
+          "card",
+          "status",
+          "amounts"
         ],
         "properties": {
-          "closingDate": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`, which identifies the statement."
+          "amounts": {
+            "$ref": "#/components/schemas/MonthStatementAmounts"
+          },
+          "card": {
+            "$ref": "#/components/schemas/CardRef"
           },
           "dueDate": {
             "type": "string",
@@ -11798,50 +11606,29 @@
           "month": {
             "type": "string",
             "description": "`YYYY-MM`, the month the statement is called by."
+          },
+          "period": {
+            "$ref": "#/components/schemas/MonthPeriod"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MonthStatementStatus"
           }
         }
       },
-      "MonthStatementName": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/LookResource"
-          },
-          {
-            "type": "object",
-            "required": [
-              "name",
-              "archivedAt"
-            ],
-            "properties": {
-              "archivedAt": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/Timestamp",
-                    "description": "When it was archived, `null` while it is not."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "name": {
-                "type": "string"
-              }
-            }
-          }
-        ],
-        "description": "The current name, icon and color of the card, and when it was archived."
-      },
-      "MonthStatementOwed": {
+      "MonthStatementAmounts": {
         "type": "object",
         "required": [
           "total",
+          "paid",
           "outstanding"
         ],
         "properties": {
           "outstanding": {
             "$ref": "#/components/schemas/MoneyAmount",
             "description": "What is still to pay or carry."
+          },
+          "paid": {
+            "$ref": "#/components/schemas/MoneyAmount"
           },
           "total": {
             "$ref": "#/components/schemas/MoneyAmount"
@@ -11858,35 +11645,58 @@
           "paid"
         ]
       },
-      "MonthTag": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthLabel"
+      "MonthSums": {
+        "type": "object",
+        "description": "What a currency adds up to, every entry once.",
+        "required": [
+          "income",
+          "expenses",
+          "net"
+        ],
+        "properties": {
+          "expenses": {
+            "$ref": "#/components/schemas/MoneyAmount"
           },
-          {
+          "income": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "net": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "Income less expenses."
+          }
+        }
+      },
+      "MonthTag": {
+        "type": "object",
+        "description": "The entries with one tag.",
+        "required": [
+          "tag",
+          "totals"
+        ],
+        "properties": {
+          "tag": {
+            "$ref": "#/components/schemas/RecordRef"
+          },
+          "totals": {
             "$ref": "#/components/schemas/MonthTotals"
           }
-        ],
-        "description": "The entries with one tag."
+        }
       },
       "MonthTagAmount": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthLabel"
-          },
-          {
-            "type": "object",
-            "required": [
-              "amount"
-            ],
-            "properties": {
-              "amount": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              }
-            }
-          }
+        "type": "object",
+        "description": "What counted in one tag.",
+        "required": [
+          "tag",
+          "amount"
         ],
-        "description": "What counted in one tag."
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/RecordRef"
+          }
+        }
       },
       "MonthTotals": {
         "type": "object",
@@ -11905,97 +11715,48 @@
         }
       },
       "MonthTransfer": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MonthTransferEnds"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "date",
-              "amount"
-            ],
-            "properties": {
-              "amount": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              },
-              "date": {
-                "type": "string"
-              },
-              "id": {
-                "type": "string"
-              }
-            }
-          }
-        ],
-        "description": "A transfer of the month. It is never income or expense."
-      },
-      "MonthTransferEnds": {
         "type": "object",
+        "description": "A transfer of the month. It is never income or expense.",
         "required": [
-          "from",
-          "to"
-        ],
-        "properties": {
-          "from": {
-            "$ref": "#/components/schemas/MonthLabel"
-          },
-          "to": {
-            "$ref": "#/components/schemas/MonthLabel"
-          }
-        }
-      },
-      "MovementFields": {
-        "type": "object",
-        "description": "What moved, as answered.",
-        "required": [
-          "sourceAccountId",
-          "destinationAccountId",
-          "value",
-          "date"
+          "source",
+          "destination",
+          "id",
+          "date",
+          "value"
         ],
         "properties": {
           "date": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`."
-          },
-          "destinationAccountId": {
             "type": "string"
           },
-          "sourceAccountId": {
+          "destination": {
+            "$ref": "#/components/schemas/RecordRef"
+          },
+          "id": {
             "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RecordRef"
           },
           "value": {
             "$ref": "#/components/schemas/MoneyAmount"
           }
         }
       },
-      "MovementInput": {
+      "NeighboursResource": {
         "type": "object",
-        "description": "The accounts, value and day of a transfer, as sent.",
+        "description": "The months of the statements around one.",
         "required": [
-          "sourceAccountId",
-          "destinationAccountId",
-          "value",
-          "date"
+          "previousMonth",
+          "nextMonth"
         ],
         "properties": {
-          "date": {
+          "nextMonth": {
             "type": "string",
-            "description": "`YYYY-MM-DD`."
+            "description": "`YYYY-MM`, of the statement after, which a rest is carried to."
           },
-          "destinationAccountId": {
+          "previousMonth": {
             "type": "string",
-            "description": "The account it enters, another one."
-          },
-          "sourceAccountId": {
-            "type": "string",
-            "description": "The account the money leaves."
-          },
-          "value": {
-            "$ref": "#/components/schemas/MoneyInput",
-            "description": "Above zero, in the currency of both accounts."
+            "description": "`YYYY-MM`, of the statement before, which what is carried comes from."
           }
         }
       },
@@ -12003,9 +11764,9 @@
         "type": "object",
         "description": "A new bank account.",
         "required": [
-          "id",
           "name",
           "bankId",
+          "id",
           "opening"
         ],
         "properties": {
@@ -12013,29 +11774,20 @@
             "type": "string",
             "description": "The id of one of the person's active banks."
           },
-          "color": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Color"
-              }
-            ]
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Icon"
-              }
-            ]
-          },
           "id": {
             "type": "string",
             "description": "A UUID v7 the client chose."
+          },
+          "look": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookInput",
+                "description": "What to draw the account with."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -12044,8 +11796,7 @@
           "opening": {
             "$ref": "#/components/schemas/OpeningInput"
           }
-        },
-        "additionalProperties": false
+        }
       },
       "OpeningBalance": {
         "type": "object",
@@ -12088,119 +11839,160 @@
       "PaidFromBody": {
         "oneOf": [
           {
-            "type": "object",
-            "required": [
-              "accountId",
-              "type"
-            ],
-            "properties": {
-              "accountId": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "account"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaidFromBodyAccount"
           },
           {
-            "type": "object",
-            "required": [
-              "cardId",
-              "installments",
-              "cancelledAfter",
-              "type"
-            ],
-            "properties": {
-              "cancelledAfter": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int32",
-                "description": "The installments that stayed after the rest were cancelled, `null` without that. The\nvalue is then what they add up to.",
-                "minimum": 0
-              },
-              "cardId": {
-                "type": "string"
-              },
-              "installments": {
-                "type": "integer",
-                "format": "int32",
-                "description": "The number of installments the purchase was made in.",
-                "minimum": 0
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "credit_card"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaidFromBodyCreditCard"
           }
         ],
-        "description": "What paid an expense."
+        "description": "What paid an expense.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "account": "#/components/schemas/PaidFromBodyAccount",
+            "credit_card": "#/components/schemas/PaidFromBodyCreditCard"
+          }
+        }
+      },
+      "PaidFromBodyAccount": {
+        "type": "object",
+        "required": [
+          "accountId",
+          "method",
+          "type"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethodBody",
+                "description": "`null` for an expense recorded before methods."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "account"
+            ]
+          }
+        }
+      },
+      "PaidFromBodyCreditCard": {
+        "type": "object",
+        "required": [
+          "cardId",
+          "installments",
+          "statement",
+          "refunds",
+          "type"
+        ],
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "installments": {
+            "$ref": "#/components/schemas/InstallmentsBody"
+          },
+          "refunds": {
+            "$ref": "#/components/schemas/RefundBalanceResource"
+          },
+          "statement": {
+            "$ref": "#/components/schemas/StatementRef"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "credit_card"
+            ]
+          }
+        }
       },
       "PaidFromInput": {
         "oneOf": [
           {
-            "type": "object",
-            "description": "A bank account, whose balance the expense lowers.",
-            "required": [
-              "accountId",
-              "type"
-            ],
-            "properties": {
-              "accountId": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "account"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaidFromInputAccount"
           },
           {
-            "type": "object",
-            "description": "A credit card, whose limit the expense uses. No balance changes.",
-            "required": [
-              "cardId",
-              "type"
-            ],
-            "properties": {
-              "cardId": {
-                "type": "string"
-              },
-              "installments": {
-                "type": "integer",
-                "format": "int32",
-                "description": "How many consecutive statements the purchase is split over, 1 to 24; 1 when absent.",
-                "maximum": 24,
-                "minimum": 1
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "credit_card"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaidFromInputCreditCard"
           }
         ],
-        "description": "What paid an expense, as sent."
+        "description": "What paid an expense, as sent.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "account": "#/components/schemas/PaidFromInputAccount",
+            "credit_card": "#/components/schemas/PaidFromInputCreditCard"
+          }
+        }
       },
-      "PaidInput": {
+      "PaidFromInputAccount": {
         "type": "object",
-        "description": "What is paid and carried, in the card's currency.",
+        "description": "A bank account, whose balance the expense lowers.",
         "required": [
+          "accountId",
+          "method",
+          "type"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethodInput",
+            "description": "How the account paid."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "account"
+            ]
+          }
+        }
+      },
+      "PaidFromInputCreditCard": {
+        "type": "object",
+        "description": "A credit card, whose limit the expense uses. No balance changes.",
+        "required": [
+          "cardId",
+          "type"
+        ],
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "installments": {
+            "$ref": "#/components/schemas/InstallmentsInput",
+            "description": "1 installment when absent."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "credit_card"
+            ]
+          }
+        }
+      },
+      "PayStatementBody": {
+        "type": "object",
+        "description": "A payment of a statement.",
+        "required": [
+          "id",
+          "accountId",
           "amount",
           "date"
         ],
         "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "The bank account that pays."
+          },
           "amount": {
             "$ref": "#/components/schemas/MoneyAmount",
             "description": "Above zero, at most what is outstanding."
@@ -12219,31 +12011,6 @@
           "date": {
             "type": "string",
             "description": "The day it is paid, `YYYY-MM-DD`, not before the closing date."
-          }
-        }
-      },
-      "PayStatementBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PayingInput"
-          },
-          {
-            "$ref": "#/components/schemas/PaidInput"
-          }
-        ],
-        "description": "A payment of a statement."
-      },
-      "PayingInput": {
-        "type": "object",
-        "description": "Which payment, from which account.",
-        "required": [
-          "id",
-          "accountId"
-        ],
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "description": "The bank account that pays."
           },
           "id": {
             "type": "string",
@@ -12254,178 +12021,248 @@
       "PaymentMethodBody": {
         "oneOf": [
           {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "pix"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodBodyPix"
           },
           {
-            "type": "object",
-            "required": [
-              "dueDate",
-              "type"
-            ],
-            "properties": {
-              "dueDate": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "`YYYY-MM-DD`, `null` when not said."
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "boleto"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodBodyBoleto"
           },
           {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "debit"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodBodyDebit"
           },
           {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "cash"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodBodyCash"
           },
           {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "ted"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodBodyTed"
           }
         ],
-        "description": "How an entry was paid."
+        "description": "How an entry was paid.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "boleto": "#/components/schemas/PaymentMethodBodyBoleto",
+            "cash": "#/components/schemas/PaymentMethodBodyCash",
+            "debit": "#/components/schemas/PaymentMethodBodyDebit",
+            "pix": "#/components/schemas/PaymentMethodBodyPix",
+            "ted": "#/components/schemas/PaymentMethodBodyTed"
+          }
+        }
+      },
+      "PaymentMethodBodyBoleto": {
+        "type": "object",
+        "required": [
+          "dueDate",
+          "type"
+        ],
+        "properties": {
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`YYYY-MM-DD`, `null` when not said."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boleto"
+            ]
+          }
+        }
+      },
+      "PaymentMethodBodyCash": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "cash"
+            ]
+          }
+        }
+      },
+      "PaymentMethodBodyDebit": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "debit"
+            ]
+          }
+        }
+      },
+      "PaymentMethodBodyPix": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "pix"
+            ]
+          }
+        }
+      },
+      "PaymentMethodBodyTed": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ted"
+            ]
+          }
+        }
       },
       "PaymentMethodInput": {
         "oneOf": [
           {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "pix"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodInputPix"
           },
           {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "dueDate": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "`YYYY-MM-DD`; absent for none."
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "boleto"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodInputBoleto"
           },
           {
-            "type": "object",
-            "description": "Expenses only.",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "debit"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodInputDebit"
           },
           {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "cash"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodInputCash"
           },
           {
-            "type": "object",
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "ted"
-                ]
-              }
-            }
+            "$ref": "#/components/schemas/PaymentMethodInputTed"
           }
         ],
-        "description": "How an entry was paid, as sent. Only a boleto may hold a due date."
+        "description": "How an entry was paid, as sent. Only a boleto may hold a due date.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "boleto": "#/components/schemas/PaymentMethodInputBoleto",
+            "cash": "#/components/schemas/PaymentMethodInputCash",
+            "debit": "#/components/schemas/PaymentMethodInputDebit",
+            "pix": "#/components/schemas/PaymentMethodInputPix",
+            "ted": "#/components/schemas/PaymentMethodInputTed"
+          }
+        }
       },
-      "PaymentName": {
+      "PaymentMethodInputBoleto": {
         "type": "object",
-        "description": "Which payment, and the account it left.",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`YYYY-MM-DD`; absent for none."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boleto"
+            ]
+          }
+        }
+      },
+      "PaymentMethodInputCash": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "cash"
+            ]
+          }
+        }
+      },
+      "PaymentMethodInputDebit": {
+        "type": "object",
+        "description": "Expenses only.",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "debit"
+            ]
+          }
+        }
+      },
+      "PaymentMethodInputPix": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "pix"
+            ]
+          }
+        }
+      },
+      "PaymentMethodInputTed": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ted"
+            ]
+          }
+        }
+      },
+      "PaymentResource": {
+        "type": "object",
+        "description": "A payment of a statement.",
         "required": [
           "id",
-          "accountId"
+          "accountId",
+          "amount",
+          "date",
+          "carried"
         ],
         "properties": {
           "accountId": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "carried": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoneyAmount",
+                "description": "The line it put on the next statement, `null` when it carried nothing."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
             "type": "string"
           },
           "id": {
@@ -12433,39 +12270,23 @@
           }
         }
       },
-      "PaymentResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PaymentName"
-          },
-          {
-            "type": "object",
-            "required": [
-              "amount",
-              "date"
-            ],
-            "properties": {
-              "amount": {
-                "$ref": "#/components/schemas/MoneyAmount"
-              },
-              "carried": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/MoneyAmount",
-                    "description": "The line it put on the next statement, `null` when it carried nothing."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "date": {
-                "type": "string"
-              }
-            }
-          }
+      "PeriodResource": {
+        "type": "object",
+        "description": "The days whose purchases a statement holds.",
+        "required": [
+          "firstDay",
+          "closingDate"
         ],
-        "description": "A payment of a statement."
+        "properties": {
+          "closingDate": {
+            "type": "string",
+            "description": "The closing date, which identifies the statement. A purchase on it is on the next one."
+          },
+          "firstDay": {
+            "type": "string",
+            "description": "The closing date before it, `YYYY-MM-DD`, by the days in force for this statement."
+          }
+        }
       },
       "PlaceList": {
         "type": "object",
@@ -12496,8 +12317,7 @@
         "required": [
           "id",
           "name",
-          "icon",
-          "color",
+          "look",
           "archivedAt",
           "version"
         ],
@@ -12513,28 +12333,11 @@
               }
             ]
           },
-          "color": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Color"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "id": {
             "type": "string"
+          },
+          "look": {
+            "$ref": "#/components/schemas/LookResource"
           },
           "name": {
             "type": "string"
@@ -12546,63 +12349,32 @@
           }
         }
       },
-      "PostingFields": {
+      "PurchaseResource": {
         "type": "object",
-        "description": "What moves the balance.",
+        "description": "The installment of a purchase that is on a statement.",
         "required": [
-          "id",
-          "value",
-          "date",
-          "accountId"
-        ],
-        "properties": {
-          "accountId": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`."
-          },
-          "id": {
-            "type": "string"
-          },
-          "value": {
-            "$ref": "#/components/schemas/MoneyAmount"
-          }
-        }
-      },
-      "PostingInput": {
-        "type": "object",
-        "description": "What moves the balance, as sent.",
-        "required": [
-          "value",
-          "date",
-          "accountId"
-        ],
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "description": "The bank account that paid or received."
-          },
-          "date": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`."
-          },
-          "value": {
-            "$ref": "#/components/schemas/MoneyInput",
-            "description": "Above zero, in the currency of the account."
-          }
-        }
-      },
-      "PurchaseAbout": {
-        "type": "object",
-        "description": "Where a purchase was made and what was said about it.",
-        "required": [
+          "amount",
+          "refunds",
           "installment",
           "placeId",
-          "tagIds"
+          "note",
+          "tagIds",
+          "id",
+          "date"
         ],
         "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "What this installment adds to the statement."
+          },
+          "date": {
+            "type": "string",
+            "description": "The day of the purchase."
+          },
+          "id": {
+            "type": "string",
+            "description": "The expense."
+          },
           "installment": {
             "$ref": "#/components/schemas/InstallmentResource"
           },
@@ -12615,6 +12387,10 @@
           "placeId": {
             "type": "string"
           },
+          "refunds": {
+            "$ref": "#/components/schemas/RefundBalanceResource",
+            "description": "Of the whole purchase."
+          },
           "tagIds": {
             "type": "array",
             "items": {
@@ -12623,130 +12399,116 @@
           }
         }
       },
-      "PurchaseResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PurchaseSums"
-          },
-          {
-            "$ref": "#/components/schemas/PurchaseAbout"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "date"
-            ],
-            "properties": {
-              "date": {
-                "type": "string",
-                "description": "The day of the purchase."
-              },
-              "id": {
-                "type": "string",
-                "description": "The expense."
-              }
-            }
-          }
-        ],
-        "description": "The installment of a purchase that is on a statement."
-      },
-      "PurchaseSums": {
+      "RecordRef": {
         "type": "object",
-        "description": "What a purchase line adds up to.",
+        "description": "A record as another answer shows it.",
         "required": [
-          "amount",
+          "id",
+          "name",
+          "look",
+          "archivedAt"
+        ],
+        "properties": {
+          "archivedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was archived, `null` while it is not."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "look": {
+            "$ref": "#/components/schemas/LookResource"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its current name."
+          }
+        }
+      },
+      "RefundBalanceResource": {
+        "type": "object",
+        "description": "What was refunded of a card purchase, always of the whole purchase.",
+        "required": [
           "refunded",
           "refundable"
+        ],
+        "properties": {
+          "refundable": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "What a refund of it would be accepted for now: its value less `refunded`, zero once voided."
+          },
+          "refunded": {
+            "$ref": "#/components/schemas/MoneyAmount",
+            "description": "The sum of its refunds that count."
+          }
+        }
+      },
+      "RefundLineResource": {
+        "type": "object",
+        "description": "What a refund of a purchase puts on a statement.",
+        "required": [
+          "id",
+          "expenseId",
+          "date",
+          "amount",
+          "credit"
         ],
         "properties": {
           "amount": {
             "$ref": "#/components/schemas/MoneyAmount",
-            "description": "What this installment adds to the statement."
+            "description": "The whole refund."
           },
-          "refundable": {
+          "credit": {
             "$ref": "#/components/schemas/MoneyAmount",
-            "description": "What a refund of the whole purchase would be accepted for now."
+            "description": "What it takes off this statement's total: the rest came off installments."
           },
-          "refunded": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "The sum of the refunds of the whole purchase that count."
-          }
-        }
-      },
-      "Received": {
-        "type": "object",
-        "description": "What a statement receives from the one before, and what the ones around it are called.",
-        "required": [
-          "carriedCredit",
-          "carried",
-          "previousMonth",
-          "nextMonth"
-        ],
-        "properties": {
-          "carried": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "The line carried, zero without one."
-          },
-          "carriedCredit": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "The credit left over, zero without one."
-          },
-          "nextMonth": {
-            "type": "string",
-            "description": "`YYYY-MM`, the month of the statement after, which a rest is carried to."
-          },
-          "previousMonth": {
-            "type": "string",
-            "description": "`YYYY-MM`, the month of the statement before, which these come from."
-          }
-        }
-      },
-      "RefundBalanceFields": {
-        "type": "object",
-        "description": "What was refunded of a card purchase.",
-        "required": [
-          "refunded",
-          "refundable"
-        ],
-        "properties": {
-          "refundable": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/MoneyAmount",
-                "description": "What a refund of it would be accepted for now: `value` less `refunded`, zero once voided,\n`null` for one paid from an account."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "refunded": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/MoneyAmount",
-                "description": "The sum of its refunds that count, `null` for one paid from an account."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "RefundFields": {
-        "type": "object",
-        "description": "What it says.",
-        "required": [
-          "value",
-          "date",
-          "installmentRefund",
-          "note"
-        ],
-        "properties": {
           "date": {
             "type": "string",
             "description": "`YYYY-MM-DD`."
+          },
+          "expenseId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "RefundResource": {
+        "type": "object",
+        "description": "A refund of a card purchase.",
+        "required": [
+          "id",
+          "expenseId",
+          "cardId",
+          "value",
+          "date",
+          "installmentRefund",
+          "note",
+          "statement",
+          "voidedAt",
+          "version"
+        ],
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "expenseId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
           },
           "installmentRefund": {
             "$ref": "#/components/schemas/InstallmentRefundKey"
@@ -12757,212 +12519,79 @@
               "null"
             ]
           },
+          "statement": {
+            "$ref": "#/components/schemas/StatementRef",
+            "description": "The statement it is on: that of its date, or of the day it was recorded when the former\nhad closed by then."
+          },
           "value": {
             "$ref": "#/components/schemas/MoneyAmount"
-          }
-        }
-      },
-      "RefundIdentity": {
-        "type": "object",
-        "description": "Which refund it is and of what.",
-        "required": [
-          "id",
-          "expenseId",
-          "cardId"
-        ],
-        "properties": {
-          "cardId": {
-            "type": "string"
-          },
-          "expenseId": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          }
-        }
-      },
-      "RefundLineResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/RefundName"
-          },
-          {
-            "type": "object",
-            "required": [
-              "date",
-              "amount",
-              "credit"
-            ],
-            "properties": {
-              "amount": {
-                "$ref": "#/components/schemas/MoneyAmount",
-                "description": "The whole refund."
-              },
-              "credit": {
-                "$ref": "#/components/schemas/MoneyAmount",
-                "description": "What it takes off this statement's total: the rest came off installments."
-              },
-              "date": {
-                "type": "string",
-                "description": "`YYYY-MM-DD`."
-              }
-            }
-          }
-        ],
-        "description": "What a refund of a purchase puts on a statement."
-      },
-      "RefundName": {
-        "type": "object",
-        "description": "Which refund, of which purchase.",
-        "required": [
-          "id",
-          "expenseId"
-        ],
-        "properties": {
-          "expenseId": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          }
-        }
-      },
-      "RefundResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/RefundIdentity"
-          },
-          {
-            "$ref": "#/components/schemas/RefundFields"
-          },
-          {
-            "$ref": "#/components/schemas/RefundStanding"
-          }
-        ],
-        "description": "A refund of a card purchase."
-      },
-      "RefundStanding": {
-        "type": "object",
-        "description": "Where it stands.",
-        "required": [
-          "statementClosingDate",
-          "statementMonth",
-          "voided",
-          "version"
-        ],
-        "properties": {
-          "statementClosingDate": {
-            "type": "string",
-            "description": "The closing date of the statement it is on: that of its date, or of the day it was\nrecorded when the former had closed by then."
-          },
-          "statementMonth": {
-            "type": "string",
-            "description": "`YYYY-MM`, the month that statement is called by."
           },
           "version": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
           },
-          "voided": {
-            "type": "boolean",
-            "description": "A voided refund counts nowhere."
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided refund counts nowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
       "RegisterBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/AccountBody"
-          },
-          {
-            "type": "object",
-            "required": [
-              "locale"
-            ],
-            "properties": {
-              "locale": {
-                "$ref": "#/components/schemas/LocaleTag",
-                "description": "The person's language."
-              },
-              "setupToken": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Needed only while no user exists."
-              }
-            }
-          }
-        ],
-        "description": "A new user. The JSON is flat; unknown fields are refused."
-      },
-      "RegisterCardBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/RegisterHead"
-          },
-          {
-            "$ref": "#/components/schemas/LabelsInput"
-          },
-          {
-            "$ref": "#/components/schemas/RegisterTerms"
-          }
-        ],
-        "description": "A new credit card."
-      },
-      "RegisterExpenseBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/ChargeInput"
-          },
-          {
-            "$ref": "#/components/schemas/DescriptionInput"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "A UUID v7 the client chose."
-              }
-            }
-          }
-        ],
-        "description": "A new expense."
-      },
-      "RegisterHead": {
         "type": "object",
-        "description": "Which card a registration makes, and how it looks.",
+        "description": "A new user. The JSON is flat; unknown fields are refused.",
         "required": [
-          "id"
+          "id",
+          "email",
+          "password",
+          "locale"
         ],
         "properties": {
-          "color": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Color",
-                "description": "What to tint the card with. Without it, none."
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "email": {
+            "type": "string",
+            "description": "The sign-in name."
           },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon",
-                "description": "What to draw the card with. Without it, the default."
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "id": {
+            "type": "string",
+            "description": "A UUID v7 the client chose."
+          },
+          "locale": {
+            "$ref": "#/components/schemas/LocaleTag",
+            "description": "The person's language."
+          },
+          "password": {
+            "type": "string",
+            "description": "12 to 128 characters, different from the email."
+          },
+          "setupToken": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Needed only while no user exists."
+          }
+        }
+      },
+      "RegisterCardBody": {
+        "type": "object",
+        "description": "A new credit card.",
+        "required": [
+          "id",
+          "name",
+          "issuer",
+          "limit",
+          "cycle"
+        ],
+        "properties": {
+          "cycle": {
+            "$ref": "#/components/schemas/CycleInput"
           },
           "id": {
             "type": "string",
@@ -12978,104 +12607,231 @@
                 "type": "null"
               }
             ]
-          }
-        }
-      },
-      "RegisterIncomeBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PostingInput"
           },
-          {
-            "$ref": "#/components/schemas/IncomeDescriptionInput"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "A UUID v7 the client chose."
-              }
-            }
-          }
-        ],
-        "description": "A new income."
-      },
-      "RegisterRefundBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/ValuesInput"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "expenseId"
-            ],
-            "properties": {
-              "expenseId": {
-                "type": "string",
-                "description": "The card purchase it refunds."
-              },
-              "id": {
-                "type": "string",
-                "description": "A UUID v7 the client chose."
-              }
-            }
-          }
-        ],
-        "description": "A new refund of a card purchase."
-      },
-      "RegisterTerms": {
-        "type": "object",
-        "description": "The limit and nominal statement days of a new card.",
-        "required": [
-          "limit",
-          "closingDay",
-          "dueDay"
-        ],
-        "properties": {
-          "closingDay": {
-            "type": "integer",
-            "format": "int64",
-            "description": "1 to 31. The last day of a month that lacks it."
-          },
-          "dueDay": {
-            "type": "integer",
-            "format": "int64",
-            "description": "1 to 31. The last day of a month that lacks it."
+          "issuer": {
+            "$ref": "#/components/schemas/IssuerInput"
           },
           "limit": {
             "$ref": "#/components/schemas/MoneyInput",
             "description": "Above zero."
+          },
+          "look": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookInput",
+                "description": "What to draw the card with. Without it, the default and no color."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 100 characters, not holding a card number."
+          }
+        }
+      },
+      "RegisterExpenseBody": {
+        "type": "object",
+        "description": "A new expense.",
+        "required": [
+          "value",
+          "date",
+          "paidFrom",
+          "placeId",
+          "id"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "id": {
+            "type": "string",
+            "description": "A UUID v7 the client chose."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "paidFrom": {
+            "$ref": "#/components/schemas/PaidFromInput",
+            "description": "The bank account or credit card that paid."
+          },
+          "placeId": {
+            "type": "string",
+            "description": "Where it was made."
+          },
+          "tagIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 20 tags; absent for none."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of the account or card."
+          }
+        }
+      },
+      "RegisterIncomeBody": {
+        "type": "object",
+        "description": "A new income.",
+        "required": [
+          "value",
+          "date",
+          "accountId",
+          "sourceId",
+          "method",
+          "id"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "The bank account that paid or received."
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "id": {
+            "type": "string",
+            "description": "A UUID v7 the client chose."
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethodInput",
+            "description": "How it was paid."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Who paid it."
+          },
+          "tagIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 20 tags; absent for none."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of the account."
+          }
+        }
+      },
+      "RegisterRefundBody": {
+        "type": "object",
+        "description": "A new refund of a card purchase.",
+        "required": [
+          "value",
+          "date",
+          "id",
+          "expenseId"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, on or after the purchase."
+          },
+          "expenseId": {
+            "type": "string",
+            "description": "The card purchase it refunds."
+          },
+          "id": {
+            "type": "string",
+            "description": "A UUID v7 the client chose."
+          },
+          "installmentRefund": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstallmentRefundKey",
+                "description": "What it does to installments that are not on closed statements. Without it, a new refund\ntakes the card's and an amended one keeps its own."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of the purchase."
           }
         }
       },
       "RegisterTransferBody": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MovementInput"
-          },
-          {
-            "$ref": "#/components/schemas/AnnotationInput"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "A UUID v7 the client chose."
-              }
-            }
-          }
+        "type": "object",
+        "description": "A new transfer.",
+        "required": [
+          "sourceAccountId",
+          "destinationAccountId",
+          "value",
+          "date",
+          "id"
         ],
-        "description": "A new transfer."
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "destinationAccountId": {
+            "type": "string",
+            "description": "The account it enters, another one."
+          },
+          "id": {
+            "type": "string",
+            "description": "A UUID v7 the client chose."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "sourceAccountId": {
+            "type": "string",
+            "description": "The account the money leaves."
+          },
+          "tagIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 20 tags; absent for none."
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyInput",
+            "description": "Above zero, in the currency of both accounts."
+          }
+        }
       },
       "RegistrationResource": {
         "type": "object",
@@ -13233,8 +12989,7 @@
         "required": [
           "id",
           "name",
-          "icon",
-          "color",
+          "look",
           "archivedAt",
           "version"
         ],
@@ -13250,28 +13005,11 @@
               }
             ]
           },
-          "color": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Color"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "id": {
             "type": "string"
+          },
+          "look": {
+            "$ref": "#/components/schemas/LookResource"
           },
           "name": {
             "type": "string"
@@ -13280,25 +13018,6 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0
-          }
-        }
-      },
-      "StandingFields": {
-        "type": "object",
-        "description": "Where the entry stands.",
-        "required": [
-          "voided",
-          "version"
-        ],
-        "properties": {
-          "version": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "voided": {
-            "type": "boolean",
-            "description": "A voided entry keeps its values and counts nowhere."
           }
         }
       },
@@ -13325,65 +13044,127 @@
           }
         }
       },
-      "StatementResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/StatementSummaryResource"
-          },
-          {
-            "$ref": "#/components/schemas/Lines"
-          },
-          {
-            "type": "object",
-            "required": [
-              "suggestedAccountId",
-              "version"
-            ],
-            "properties": {
-              "suggestedAccountId": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "The account to suggest for paying: the one that paid this card most."
-              },
-              "version": {
-                "type": "integer",
-                "format": "int64",
-                "minimum": 0
-              }
-            }
-          }
+      "StatementRef": {
+        "type": "object",
+        "description": "A statement of a card, by what identifies it and what it is called.",
+        "required": [
+          "closingDate",
+          "month"
         ],
-        "description": "One statement in full."
+        "properties": {
+          "closingDate": {
+            "type": "string",
+            "description": "The closing date, which identifies it."
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`, the month it is called by."
+          }
+        }
+      },
+      "StatementResource": {
+        "type": "object",
+        "description": "One statement in full.",
+        "required": [
+          "dueDate",
+          "month",
+          "period",
+          "status",
+          "amounts",
+          "carried",
+          "neighbours",
+          "purchases",
+          "refunds",
+          "payments",
+          "suggestedAccountId",
+          "version"
+        ],
+        "properties": {
+          "amounts": {
+            "$ref": "#/components/schemas/AmountsResource"
+          },
+          "carried": {
+            "$ref": "#/components/schemas/CarriedResource"
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`: that of its normal due day, by the card's days when it was made."
+          },
+          "neighbours": {
+            "$ref": "#/components/schemas/NeighboursResource"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentResource"
+            }
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodResource"
+          },
+          "purchases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseResource"
+            },
+            "description": "The installments billed; one wholly cancelled by a refund is not listed."
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundLineResource"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "suggestedAccountId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The account to suggest for paying: the one that paid this card most."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
       },
       "StatementSummaryResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Sums"
-          },
-          {
-            "type": "object",
-            "required": [
-              "closingDate",
-              "dueDate",
-              "status"
-            ],
-            "properties": {
-              "closingDate": {
-                "type": "string",
-                "description": "The closing date, which identifies the statement."
-              },
-              "dueDate": {
-                "type": "string"
-              },
-              "status": {
-                "$ref": "#/components/schemas/Status"
-              }
-            }
-          }
+        "type": "object",
+        "description": "A statement of a card.",
+        "required": [
+          "dueDate",
+          "month",
+          "period",
+          "status",
+          "amounts"
         ],
-        "description": "A statement of a card."
+        "properties": {
+          "amounts": {
+            "$ref": "#/components/schemas/AmountsResource"
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`: that of its normal due day, by the card's days when it was made."
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodResource"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        }
       },
       "Status": {
         "type": "string",
@@ -13394,33 +13175,6 @@
           "partly_paid",
           "paid"
         ]
-      },
-      "Sums": {
-        "type": "object",
-        "description": "The sums of a statement, and the month it is called by.",
-        "required": [
-          "month",
-          "total",
-          "paid",
-          "outstanding"
-        ],
-        "properties": {
-          "month": {
-            "type": "string",
-            "description": "`YYYY-MM`: that of its normal due day, by the card's days when it was made."
-          },
-          "outstanding": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "What is left to pay or carry."
-          },
-          "paid": {
-            "$ref": "#/components/schemas/MoneyAmount"
-          },
-          "total": {
-            "$ref": "#/components/schemas/MoneyAmount",
-            "description": "The purchases and the carried line, less refunds and carried credit. Below zero when\nthose exceed them: then nothing is paid and the next statement gets the difference."
-          }
-        }
       },
       "TagList": {
         "type": "object",
@@ -13451,8 +13205,7 @@
         "required": [
           "id",
           "name",
-          "icon",
-          "color",
+          "look",
           "archivedAt",
           "version"
         ],
@@ -13468,28 +13221,11 @@
               }
             ]
           },
-          "color": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Color"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "icon": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Icon"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "id": {
             "type": "string"
+          },
+          "look": {
+            "$ref": "#/components/schemas/LookResource"
           },
           "name": {
             "type": "string"
@@ -13530,29 +13266,65 @@
         }
       },
       "TransferResource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MovementFields"
-          },
-          {
-            "$ref": "#/components/schemas/AnnotationFields"
-          },
-          {
-            "$ref": "#/components/schemas/StandingFields"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              }
-            }
-          }
+        "type": "object",
+        "description": "A transfer.",
+        "required": [
+          "sourceAccountId",
+          "destinationAccountId",
+          "value",
+          "date",
+          "note",
+          "tagIds",
+          "voidedAt",
+          "version",
+          "id"
         ],
-        "description": "A transfer."
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "destinationAccountId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceAccountId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "value": {
+            "$ref": "#/components/schemas/MoneyAmount"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "voidedAt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When it was voided, `null` while it counts. A voided entry keeps its values and counts\nnowhere."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "UserResource": {
         "type": "object",
@@ -13577,42 +13349,6 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0
-          }
-        }
-      },
-      "ValuesInput": {
-        "type": "object",
-        "description": "The values of a refund, as sent.",
-        "required": [
-          "value",
-          "date"
-        ],
-        "properties": {
-          "date": {
-            "type": "string",
-            "description": "`YYYY-MM-DD`, on or after the purchase."
-          },
-          "installmentRefund": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/InstallmentRefundKey",
-                "description": "What it does to installments that are not on closed statements. Without it, a new refund\ntakes the card's and an amended one keeps its own."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Up to 500 characters; absent for none."
-          },
-          "value": {
-            "$ref": "#/components/schemas/MoneyInput",
-            "description": "Above zero, in the currency of the purchase."
           }
         }
       }

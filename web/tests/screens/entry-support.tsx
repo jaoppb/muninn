@@ -1,5 +1,6 @@
 import { configure, fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { account } from "./accounts-support.tsx";
+import { looked } from "./look.ts";
 import { answer, open, type Reply, type Routes, signedIn, status } from "./support.tsx";
 
 // Role queries are slow in jsdom: on a loaded machine the default second is too short.
@@ -10,7 +11,8 @@ const savings = account("b", "Poupança");
 
 const page = (items: unknown[]) => answer({ items, next: null });
 
-const named = (id: string, name: string) => ({ id, name, archivedAt: null, version: 1 });
+const named = (id: string, name: string) =>
+  looked({ id, name, archivedAt: null, version: 1 }) as unknown as Stocked;
 
 const plain = (text: string): string =>
   text

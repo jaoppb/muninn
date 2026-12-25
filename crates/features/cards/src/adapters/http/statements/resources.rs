@@ -8,15 +8,35 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 use super::payment_lines::PaymentResource;
+use super::purchase_lines::PurchaseResource;
 use super::refund_lines::RefundLineResource;
 use super::standing::Status;
-use crate::application::{StatementDetail, StatementPage, StatementPurchase, StatementSummary};
+use crate::application::{StatementDetail, StatementPage, StatementSummary};
 
-/// The sums of a statement, and the month it is called by.
+/// The days whose purchases a statement holds.
 #[derive(Serialize, ToSchema)]
-pub(super) struct Sums {
+pub(super) struct PeriodResource {
+    /// The closing date before it, `YYYY-MM-DD`, by the days in force for this statement.
+    #[serde(rename = "firstDay")]
+    first: String,
+    /// The closing date, which identifies the statement. A purchase on it is on the next one.
+    #[serde(rename = "closingDate")]
+    closing: String,
+}
+
+/// When a statement is due, and the month it is called by.
+#[derive(Serialize, ToSchema)]
+pub(super) struct DueResource {
+    /// `YYYY-MM-DD`.
+    #[serde(rename = "dueDate")]
+    due: String,
     /// `YYYY-MM`: that of its normal due day, by the card's days when it was made.
     month: String,
+}
+
+/// What a statement adds up to.
+#[derive(Serialize, ToSchema)]
+pub(super) struct AmountsResource {
     /// The purchases and the carried line, less refunds and carried credit. Below zero when
     /// those exceed them: then nothing is paid and the next statement gets the difference.
     total: MoneyAmount,
@@ -27,25 +47,28 @@ pub(super) struct Sums {
 
 /// A statement of a card.
 #[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
 pub(super) struct StatementSummaryResource {
-    /// The closing date, which identifies the statement.
-    closing_date: String,
-    due_date: String,
-    status: Status,
+    period: PeriodResource,
     #[serde(flatten)]
-    sums: Sums,
+    due: DueResource,
+    status: Status,
+    amounts: AmountsResource,
 }
 
 impl From<StatementSummary> for StatementSummaryResource {
     fn from(summary: StatementSummary) -> Self {
-        let balance = summary.balance();
+        let (dates, balance) = (summary.dates(), summary.balance());
         Self {
-            closing_date: summary.dates().closing().to_string(),
-            due_date: summary.dates().due().to_string(),
+            period: PeriodResource {
+                first: dates.opening().to_string(),
+                closing: dates.closing().to_string(),
+            },
+            due: DueResource {
+                due: dates.due().to_string(),
+                month: dates.month().to_string(),
+            },
             status: summary.status().into(),
-            sums: Sums {
-                month: summary.dates().month().to_string(),
+            amounts: AmountsResource {
                 total: balance.total().into(),
                 paid: balance.paid().into(),
                 outstanding: balance.outstanding().into(),
@@ -54,89 +77,31 @@ impl From<StatementSummary> for StatementSummaryResource {
     }
 }
 
-/// Which installment of how many.
+/// What a statement receives from the one before.
 #[derive(Serialize, ToSchema)]
-pub(super) struct InstallmentResource {
-    /// From 1.
-    number: u16,
-    /// The number the purchase was made in.
-    #[serde(rename = "of")]
-    total: u16,
-}
-
-/// The installment of a purchase that is on a statement.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct PurchaseResource {
-    /// The expense.
-    #[serde(rename = "id")]
-    expense_id: String,
-    /// The day of the purchase.
-    date: String,
-    #[serde(flatten)]
-    sums: PurchaseSums,
-    #[serde(flatten)]
-    detail: PurchaseAbout,
-}
-
-/// What a purchase line adds up to.
-#[derive(Serialize, ToSchema)]
-pub(super) struct PurchaseSums {
-    /// What this installment adds to the statement.
-    amount: MoneyAmount,
-    /// The sum of the refunds of the whole purchase that count.
-    refunded: MoneyAmount,
-    /// What a refund of the whole purchase would be accepted for now.
-    refundable: MoneyAmount,
-}
-
-/// Where a purchase was made and what was said about it.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct PurchaseAbout {
-    installment: InstallmentResource,
-    place_id: String,
-    note: Option<String>,
-    tag_ids: Vec<String>,
-}
-
-impl From<&StatementPurchase> for PurchaseResource {
-    fn from(found: &StatementPurchase) -> Self {
-        let (purchase, installment) = (found.purchase(), found.installment());
-        let detail = purchase.detail();
-        Self {
-            expense_id: purchase.expense_id().to_string(),
-            date: purchase.date().to_string(),
-            sums: PurchaseSums {
-                amount: installment.amount().into(),
-                refunded: purchase.refunded().into(),
-                refundable: purchase.refundable().into(),
-            },
-            detail: PurchaseAbout {
-                installment: InstallmentResource {
-                    number: installment.number().get(),
-                    total: purchase.plan().count().get(),
-                },
-                place_id: detail.place().to_string(),
-                note: detail.note().map(|note| note.as_str().to_owned()),
-                tag_ids: detail.tags().iter().map(ToString::to_string).collect(),
-            },
-        }
-    }
-}
-
-/// What a statement receives from the one before, and what the ones around it are called.
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct Received {
-    /// The credit left over, zero without one.
-    carried_credit: MoneyAmount,
+pub(super) struct CarriedResource {
     /// The line carried, zero without one.
-    carried: MoneyAmount,
-    /// `YYYY-MM`, the month of the statement before, which these come from.
-    previous_month: String,
-    /// `YYYY-MM`, the month of the statement after, which a rest is carried to.
-    next_month: String,
+    line: MoneyAmount,
+    /// The credit left over, zero without one.
+    credit: MoneyAmount,
+}
+
+/// The months of the statements around one.
+#[derive(Serialize, ToSchema)]
+pub(super) struct NeighboursResource {
+    /// `YYYY-MM`, of the statement before, which what is carried comes from.
+    #[serde(rename = "previousMonth")]
+    previous: String,
+    /// `YYYY-MM`, of the statement after, which a rest is carried to.
+    #[serde(rename = "nextMonth")]
+    next: String,
+}
+
+/// What a statement receives, and what the ones around it are called.
+#[derive(Serialize, ToSchema)]
+pub(super) struct Received {
+    carried: CarriedResource,
+    neighbours: NeighboursResource,
 }
 
 /// What a statement is made of.
@@ -175,10 +140,14 @@ impl From<&StatementDetail> for StatementResource {
                 purchases: lines.purchases().iter().map(Into::into).collect(),
                 refunds: lines.refunds().iter().map(Into::into).collect(),
                 received: Received {
-                    carried_credit: lines.carried_credit().into(),
-                    carried: lines.carried().into(),
-                    previous_month: view.neighbours().previous().to_string(),
-                    next_month: view.neighbours().next().to_string(),
+                    carried: CarriedResource {
+                        line: lines.carried().into(),
+                        credit: lines.carried_credit().into(),
+                    },
+                    neighbours: NeighboursResource {
+                        previous: view.neighbours().previous().to_string(),
+                        next: view.neighbours().next().to_string(),
+                    },
                 },
                 payments: lines.payments().iter().map(Into::into).collect(),
             },

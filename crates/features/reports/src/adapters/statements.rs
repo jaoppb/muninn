@@ -169,8 +169,10 @@ impl Told<'_> {
         let due = set.or_else(|| self.history.due_after(closing));
         let due = due.ok_or(Unreadable::NoDueDate)?;
         let month = self.history.month_of(closing);
-        let dates = Dates::new(closing, due, month.ok_or(Unreadable::NoDueDate)?);
-        let owed = Owed::new(balance.total(), balance.outstanding());
+        let opening = self.history.opening_of(closing);
+        let dates = Dates::new(closing, due, month.ok_or(Unreadable::NoDueDate)?)
+            .opening_on(opening.ok_or(Unreadable::NoDueDate)?);
+        let owed = Owed::new(balance.total(), balance.outstanding()).having_paid(balance.paid());
         Ok(StatementDue::new(
             dates,
             owed,

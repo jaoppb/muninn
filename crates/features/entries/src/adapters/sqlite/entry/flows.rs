@@ -25,7 +25,7 @@ impl SqliteFlows {
 const SUM: &str = "SELECT COALESCE(SUM(CASE kind WHEN 'income' THEN minor_units
         ELSE -minor_units END), 0)
     FROM entries_entries
-    WHERE owner_id = ?1 AND account_id = ?2 AND date >= ?3 AND currency = ?4 AND voided = 0";
+    WHERE owner_id = ?1 AND account_id = ?2 AND date >= ?3 AND currency = ?4 AND voided_at IS NULL";
 
 fn sum(connection: &Connection, query: FlowQuery) -> rusqlite::Result<i64> {
     let row = params![
@@ -59,9 +59,9 @@ impl SqliteCardCharges {
 
 const CHARGED: &str = "SELECT
     (SELECT COALESCE(SUM(minor_units), 0) FROM entries_entries
-        WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided = 0)
+        WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided_at IS NULL)
     - (SELECT COALESCE(SUM(minor_units), 0) FROM entries_refunds
-        WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided = 0)";
+        WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided_at IS NULL)";
 
 fn charged(connection: &Connection, query: CardQuery) -> rusqlite::Result<i64> {
     let row = params![
@@ -74,7 +74,7 @@ fn charged(connection: &Connection, query: CardQuery) -> rusqlite::Result<i64> {
 
 fn bought(connection: &Connection, query: CardQuery) -> rusqlite::Result<Vec<CardCharge>> {
     let asked = format!(
-        "{SELECT} WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided = 0
+        "{SELECT} WHERE owner_id = ?1 AND card_id = ?2 AND currency = ?3 AND voided_at IS NULL
          ORDER BY date DESC, entry_id DESC"
     );
     let row = params![

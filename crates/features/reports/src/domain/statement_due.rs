@@ -19,6 +19,7 @@ pub enum Status {
 /// When a statement closes and is due, and the month it is named by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Dates {
+    opening: CalendarDate,
     closing: CalendarDate,
     due: CalendarDate,
     month: Month,
@@ -29,6 +30,7 @@ impl Dates {
     #[must_use]
     pub const fn new(closing: CalendarDate, due: CalendarDate, month: Month) -> Self {
         Self {
+            opening: closing,
             closing,
             due,
             month,
@@ -39,6 +41,19 @@ impl Dates {
     #[must_use]
     pub const fn month(&self) -> Month {
         self.month
+    }
+
+    /// The same, taking purchases from `opening` on.
+    #[must_use]
+    pub const fn opening_on(mut self, opening: CalendarDate) -> Self {
+        self.opening = opening;
+        self
+    }
+
+    /// The first day: the closing date before it.
+    #[must_use]
+    pub const fn opening(&self) -> CalendarDate {
+        self.opening
     }
 
     /// The closing date.
@@ -58,6 +73,7 @@ impl Dates {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Owed {
     total: Money,
+    paid: Money,
     outstanding: Money,
 }
 
@@ -65,7 +81,24 @@ impl Owed {
     /// `total`, of which `outstanding` is left.
     #[must_use]
     pub const fn new(total: Money, outstanding: Money) -> Self {
-        Self { total, outstanding }
+        Self {
+            total,
+            paid: Money::new(0, total.currency()),
+            outstanding,
+        }
+    }
+
+    /// The same, with `paid` on it.
+    #[must_use]
+    pub const fn having_paid(mut self, paid: Money) -> Self {
+        self.paid = paid;
+        self
+    }
+
+    /// What was paid on it.
+    #[must_use]
+    pub const fn paid(&self) -> Money {
+        self.paid
     }
 
     /// Purchases and carried line.

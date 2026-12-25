@@ -23,7 +23,7 @@ type PayForm = ReturnType<typeof usePayForm>;
 function Fields({ state, props }: { state: PayForm; props: Props }): VNode {
   const { t } = useI18n();
   const { values, errors, change, part, form } = state;
-  const { currency } = props.seen.statement.total;
+  const { currency } = props.seen.statement.amounts.total;
   const money = (minorUnits: number | undefined) =>
     minorUnits === undefined ? undefined : { minorUnits, currency };
   return (

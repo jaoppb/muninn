@@ -5,7 +5,8 @@ use axum::http::header;
 use axum::response::{AppendHeaders, IntoResponse};
 use muninn_core::money::Money;
 use muninn_shared::http::{
-    ColorKey, ErrorCode, Failure, IconKey, LookResource, MoneyAmount, MoneyInput, Timestamp, etag,
+    ColorKey, ErrorCode, Failure, IconKey, LookResource, MoneyAmount, MoneyInput, RecordRef,
+    Timestamp, etag,
 };
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -69,33 +70,16 @@ pub(super) struct ChangeAccountColorBody {
     pub(super) color: Option<String>,
 }
 
-/// The bank an account is held at.
-#[derive(Serialize, ToSchema)]
-pub(super) struct AccountBankResource {
-    #[serde(rename = "id")]
-    bank_id: String,
-    name: String,
-    /// The icon is what an account with none of its own is drawn as.
-    #[serde(flatten)]
-    look: LookResource,
-    /// When it was archived, `null` while it is not. An archived bank takes no new account.
-    #[serde(rename = "archivedAt")]
-    #[schema(required = true)]
-    archived_at: Option<Timestamp>,
-}
-
-impl From<&LinkedBank> for AccountBankResource {
-    fn from(bank: &LinkedBank) -> Self {
-        Self {
-            bank_id: bank.bank_id().to_string(),
-            name: bank.title().as_str().to_owned(),
-            look: bank.look().into(),
-            archived_at: match bank.state() {
-                BankState::Active => None,
-                BankState::Archived(since) => Some(since.into()),
-            },
-        }
-    }
+/// The bank an account is held at. Its icon is what an account with none of its own is drawn
+/// as, and an archived bank takes no new account.
+fn bank_ref(bank: &LinkedBank) -> RecordRef {
+    let name = bank.title().as_str().to_owned();
+    let since = match bank.state() {
+        BankState::Active => None,
+        BankState::Archived(since) => Some(since.into()),
+    };
+    let found = RecordRef::new(bank.bank_id().to_string(), name, bank.look().into());
+    found.archived_since(since)
 }
 
 /// Which account it is.
@@ -104,8 +88,7 @@ pub(super) struct AccountLabels {
     #[serde(rename = "id")]
     account_id: String,
     name: String,
-    bank: AccountBankResource,
-    #[serde(flatten)]
+    bank: RecordRef,
     look: LookResource,
 }
 
@@ -140,7 +123,7 @@ impl From<&AccountBalance> for AccountResource {
             labels: AccountLabels {
                 account_id: profile.key().account_id().to_string(),
                 name: details.name().as_str().to_owned(),
-                bank: found.bank().into(),
+                bank: bank_ref(found.bank()),
                 look: details.look().into(),
             },
             opening: OpeningBalance {

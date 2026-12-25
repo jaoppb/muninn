@@ -75,7 +75,7 @@ describe("the icon of an account", () => {
     ["brand-itau", "brand-itau"],
     [null, "bank"],
   ])("draws the icon %j of an account, not one guessed from its name", async (icon, drawn) => {
-    const { container } = visit({ [listKey]: page([{ ...main, icon }]) });
+    const { container } = visit({ [listKey]: page([{ ...main, look: { icon, color: null } }]) });
 
     await screen.findByText("Conta corrente");
 
@@ -83,7 +83,7 @@ describe("the icon of an account", () => {
   });
 
   it("draws the icon of its bank for an account with none", async () => {
-    const at = { ...main, bank: { ...main.bank, icon: "brand-nubank" } };
+    const at = { ...main, bank: { ...main.bank, look: { icon: "brand-nubank", color: null } } };
     const { container } = visit({ [listKey]: page([at]) });
 
     await screen.findByText("Conta corrente");

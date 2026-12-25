@@ -222,10 +222,12 @@ impl<R: Transfers, A: Accounts, T: TagStandings> TransferBook<R, A, T> {
         let Current { profile, request } = current;
         let transfer = profile.transfer().clone().after(&event)?;
         let change = self.change(request, event);
+        let voided = matches!(change.event(), TransferEvent::Voided);
+        let since = voided.then(|| change.context().occurred_at());
         let expected = ExpectedVersion::Exact(profile.version());
         self.transfers.write(change.expecting(expected)).await?;
         let version = profile.version().advanced_by(1);
         let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
-        Ok(TransferProfile::new(profile.key(), transfer, version))
+        Ok(TransferProfile::new(profile.key(), transfer, version).since(since))
     }
 }

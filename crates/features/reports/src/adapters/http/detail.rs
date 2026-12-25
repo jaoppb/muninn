@@ -4,18 +4,10 @@ use muninn_shared::http::MoneyAmount;
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use super::due::{MonthCard, MonthTagAmount, card_amount, tag_amount};
 use super::listed::{MonthStatement, MonthTransfer};
-use super::wire::{MonthLabel, bank_label, label, overlap_flag};
+use super::wire::overlap_flag;
 use crate::domain::{CardAmount, Detail, Left, Method, MethodAmount, Overlap, TagAmount};
-
-/// What went to one card.
-#[derive(Serialize, ToSchema)]
-pub(super) struct MonthCard {
-    #[serde(flatten)]
-    label: MonthLabel,
-    bank: MonthLabel,
-    amount: MoneyAmount,
-}
 
 /// How money was paid.
 #[derive(Serialize, ToSchema)]
@@ -38,14 +30,6 @@ pub(super) struct MonthMethodAmount {
     amount: MoneyAmount,
 }
 
-/// What counted in one tag.
-#[derive(Serialize, ToSchema)]
-pub(super) struct MonthTagAmount {
-    #[serde(flatten)]
-    label: MonthLabel,
-    amount: MoneyAmount,
-}
-
 /// What left the bank accounts in the month: the expenses paid from them by their date, and the
 /// statement payments by the payment date.
 #[derive(Serialize, ToSchema)]
@@ -53,7 +37,7 @@ pub(super) struct MonthLeft {
     total: MoneyAmount,
     #[serde(flatten)]
     paid_by: MonthLeftBy,
-    #[serde(flatten)]
+    #[serde(rename = "byTag")]
     by_tag: MonthLeftByTag,
 }
 
@@ -73,7 +57,7 @@ pub(super) struct MonthLeftByTag {
     tags: Vec<MonthTagAmount>,
     untagged: MoneyAmount,
     /// Some part has several tags and counts in each.
-    #[serde(rename = "tagsOverlap", serialize_with = "overlap_flag")]
+    #[serde(serialize_with = "overlap_flag")]
     #[schema(value_type = bool)]
     overlap: Overlap,
 }
@@ -104,12 +88,7 @@ pub(super) struct MonthListed {
 
 impl From<&CardAmount> for MonthCard {
     fn from(row: &CardAmount) -> Self {
-        let card = row.card();
-        Self {
-            label: label(card.card_id().to_string(), card.label()),
-            bank: bank_label(card),
-            amount: row.amount().into(),
-        }
+        card_amount(row.card(), row.amount())
     }
 }
 
@@ -136,11 +115,7 @@ impl From<&MethodAmount> for MonthMethodAmount {
 
 impl From<&TagAmount> for MonthTagAmount {
     fn from(row: &TagAmount) -> Self {
-        let tag = row.tag();
-        Self {
-            label: label(tag.tag_id().to_string(), tag.label()),
-            amount: row.amount().into(),
-        }
+        tag_amount(row.tag(), row.amount())
     }
 }
 

@@ -20,10 +20,10 @@ function useCatalog(state: EntryForm, catalog: "places" | "sources" | "tags") {
 
 const leading = {
   place: (item: Named): VNode => (
-    <ItemIcon kind="place" icon={item.icon} color={item.color} size="cell" />
+    <ItemIcon kind="place" icon={item.look?.icon} color={item.look?.color} size="cell" />
   ),
   source: (item: Named): VNode => (
-    <ItemIcon kind="source" icon={item.icon} color={item.color} size="cell" />
+    <ItemIcon kind="source" icon={item.look?.icon} color={item.look?.color} size="cell" />
   ),
 };
 

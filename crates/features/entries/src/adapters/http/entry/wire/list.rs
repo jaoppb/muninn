@@ -1,5 +1,6 @@
 //! The JSON of a page of entries of both kinds.
 
+use muninn_shared::http::Failure;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -7,9 +8,9 @@ use super::{CardFacts, ExpenseResource, IncomeResource};
 use crate::adapters::http::entry::cursor;
 use crate::application::{EntryPage, ListedEntry};
 
-/// An expense or an income, as `kind` says.
+/// An expense or an income, as `type` says.
 #[derive(Serialize, ToSchema)]
-#[serde(tag = "kind", rename_all = "lowercase")]
+#[serde(tag = "type", rename_all = "lowercase")]
 pub(in crate::adapters::http::entry) enum EntryResource {
     /// An expense.
     Expense(ExpenseResource),
@@ -19,11 +20,14 @@ pub(in crate::adapters::http::entry) enum EntryResource {
 
 impl EntryResource {
     /// `listed`, with its `card` facts when a card paid it.
-    pub(in crate::adapters::http::entry) fn new(listed: &ListedEntry, card: CardFacts) -> Self {
-        match listed {
-            ListedEntry::Expense(found) => Self::Expense(ExpenseResource::new(found, card)),
+    pub(in crate::adapters::http::entry) fn new(
+        listed: &ListedEntry,
+        card: CardFacts,
+    ) -> Result<Self, Failure> {
+        Ok(match listed {
+            ListedEntry::Expense(found) => Self::Expense(ExpenseResource::new(found, card)?),
             ListedEntry::Income(found) => Self::Income(found.into()),
-        }
+        })
     }
 }
 

@@ -35,9 +35,9 @@ fn write(error: &WriteError) -> Failure {
 
 fn bank(problem: BankProblem) -> Failure {
     match problem {
-        BankProblem::Unknown => ErrorCode::UnknownBank.naming("bankId"),
-        BankProblem::Archived => ErrorCode::ArchivedBank.naming("bankId"),
-        BankProblem::Product => ErrorCode::UnknownCardProduct.naming("product"),
+        BankProblem::Unknown => ErrorCode::UnknownBank.naming("issuer.bankId"),
+        BankProblem::Archived => ErrorCode::ArchivedBank.naming("issuer.bankId"),
+        BankProblem::Product => ErrorCode::UnknownCardProduct.naming("issuer.product"),
     }
 }
 

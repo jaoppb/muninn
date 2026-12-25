@@ -62,10 +62,13 @@ fn a_purchase_refunded_after_an_early_payment_leaves_a_credit() {
 fn due_in_march(her: &Signed<'_>) -> Outcome<[Value; 2]> {
     let month = "/months/2026-03";
     Ok([
-        her.value(month, "/currencies/0/statementsDue/0/total/minorUnits")?,
         her.value(
             month,
-            "/currencies/0/statementsDue/0/outstanding/minorUnits",
+            "/currencies/0/statementsDue/0/amounts/total/minorUnits",
+        )?,
+        her.value(
+            month,
+            "/currencies/0/statementsDue/0/amounts/outstanding/minorUnits",
         )?,
     ])
 }

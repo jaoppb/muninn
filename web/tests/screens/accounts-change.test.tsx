@@ -5,7 +5,7 @@ import { account, dialog, listKey, main, page, press, type, visit } from "./acco
 import { answer, refusal } from "./support.tsx";
 
 const invalid = 422;
-const branded = { ...main, icon: "brand-nubank" };
+const branded = { ...main, look: { icon: "brand-nubank", color: null } };
 
 beforeEach(() => {
   localStorage.clear();

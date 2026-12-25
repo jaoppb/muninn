@@ -11,6 +11,7 @@ use crate::domain::{Balance, Payment, StatementStatus};
 /// When a statement closed or closes, when it is due and the month it is named by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StatementDates {
+    opening: CalendarDate,
     closing: CalendarDate,
     due: CalendarDate,
     month: Month,
@@ -19,10 +20,23 @@ pub struct StatementDates {
 impl StatementDates {
     pub(super) const fn new(closing: CalendarDate, due: CalendarDate, month: Month) -> Self {
         Self {
+            opening: closing,
             closing,
             due,
             month,
         }
+    }
+
+    /// The same, taking purchases from `opening` on.
+    pub(super) const fn opening_on(mut self, opening: CalendarDate) -> Self {
+        self.opening = opening;
+        self
+    }
+
+    /// The first day: the closing date before it.
+    #[must_use]
+    pub const fn opening(&self) -> CalendarDate {
+        self.opening
     }
 
     /// The month the statement is named by.

@@ -74,9 +74,12 @@ describe("the entries list", () => {
 
 describe("an expense charged on a card", () => {
   const carded = expense("1", {
-    paidFrom: { type: "credit_card", cardId: "c" },
-    statementClosingDate: "2027-01-10",
-    statementMonth: "2027-01",
+    paidFrom: {
+      type: "credit_card",
+      cardId: "c",
+      installments: { count: 1, cancelledAfter: null },
+      statement: { closingDate: "2027-01-10", month: "2027-01" },
+    },
   });
 
   it("is named as such and can be amended and voided", async () => {
@@ -179,7 +182,10 @@ describe("the pages and rows of the entries", () => {
   });
 
   it("offers no action on a voided entry", async () => {
-    show({ "GET /entries": listed([income("2", { voided: true })]) }, "/entries?state=all");
+    show(
+      { "GET /entries": listed([income("2", { voidedAt: "2026-12-20T12:00:00.000Z" })]) },
+      "/entries?state=all",
+    );
 
     await screen.findByText("Voided");
 
@@ -251,9 +257,9 @@ describe("the icons of the rows", () => {
 
   it("draws the chosen icon of the place, source, tags and account, else the default", async () => {
     show({
-      "GET /accounts": page([{ ...main, icon: "wallet" }]),
-      "GET /places": page([{ ...bakery, icon: "bakery" }]),
-      "GET /tags": page([{ ...market, icon: "supermarket" }]),
+      "GET /accounts": page([{ ...main, look: { icon: "wallet", color: null } }]),
+      "GET /places": page([{ ...bakery, look: { icon: "bakery", color: null } }]),
+      "GET /tags": page([{ ...market, look: { icon: "supermarket", color: null } }]),
     });
 
     const [spent, earned] = await screen.findAllByRole("listitem");
@@ -263,7 +269,7 @@ describe("the icons of the rows", () => {
   });
 
   it("draws the icon of its bank for an account with none, in rows and filter", async () => {
-    const at = { ...main, bank: { ...main.bank, icon: "brand-nubank" } };
+    const at = { ...main, bank: { ...main.bank, look: { icon: "brand-nubank", color: null } } };
     show({ "GET /accounts": page([at]) });
     const [spent] = await screen.findAllByRole("listitem");
 

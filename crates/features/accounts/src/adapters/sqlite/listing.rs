@@ -15,7 +15,7 @@ const WHERE: &str = "WHERE owner_id = ?1
     AND (?5 IS NULL OR EXISTS (SELECT 1 FROM accounts_transfer_tags AS tagged
         WHERE tagged.transfer_id = transfers.transfer_id
         AND tagged.tag_id IN (SELECT value FROM json_each(?5))))
-    AND (?6 IS NULL OR voided = ?6)
+    AND (?6 IS NULL OR (voided_at IS NOT NULL) = ?6)
     AND (?7 IS NULL OR instr(note_key, ?7) > 0)
     AND (?8 IS NULL OR (date, transfer_id) < (?8, ?9))
     ORDER BY date DESC, transfer_id DESC LIMIT ?10";

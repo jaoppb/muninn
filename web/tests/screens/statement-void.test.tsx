@@ -16,6 +16,7 @@ const payment = (more: Record<string, unknown> = {}) => ({
   accountId: "a",
   amount: reais(50_000),
   date: "2026-11-23",
+  carried: null,
   ...more,
 });
 
@@ -29,7 +30,7 @@ beforeEach(() => {
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 async function voiding(routes = {}, more: Record<string, unknown> = {}) {
-  const app = stated({ [statementKey(november.closingDate)]: paid(more), ...routes });
+  const app = stated({ [statementKey(november.period.closingDate)]: paid(more), ...routes });
   const name = "Actions for Conta corrente";
   fireEvent.click(await screen.findByRole("button", { name }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Void" }));

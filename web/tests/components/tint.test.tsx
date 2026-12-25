@@ -79,7 +79,10 @@ describe("a tinted tag chip", () => {
 });
 
 const account = (icon: string | null, color: string | null): Account =>
-  ({ icon, color, bank: { icon: "bank", color: "green" } }) as unknown as Account;
+  ({
+    look: { icon, color },
+    bank: { look: { icon: "bank", color: "green" } },
+  }) as unknown as Account;
 
 describe("the color an account is drawn with", () => {
   it.each([

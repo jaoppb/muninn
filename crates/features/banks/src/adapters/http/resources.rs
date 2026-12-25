@@ -34,7 +34,6 @@ pub(super) struct BankIdentity {
     #[serde(rename = "id")]
     bank_id: String,
     name: String,
-    #[serde(flatten)]
     look: LookResource,
 }
 

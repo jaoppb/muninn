@@ -20,7 +20,7 @@ interface Props {
 
 // The entries have no currency filter: its accounts stand for it.
 function narrowing({ section, several }: Props): readonly string[] {
-  return several ? section.accounts.map((account) => account.id) : [];
+  return several ? section.accounts.map((row) => row.account.id) : [];
 }
 
 function CurrencyName({ section }: { section: Currency }): VNode {

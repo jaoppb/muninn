@@ -14,28 +14,31 @@ import type { Names } from "./use-names.ts";
 
 type Named = Names["places"][number];
 
+// A tag as its chip draws it.
+const chipOf = ({ name, look }: Named) => ({ name, icon: look?.icon, color: look?.color });
+
 function rowOf(entry: Entry, names: Names, onCard: string): Row {
   const itemIn = (list: readonly Named[], id: string): Named | undefined =>
     list.find((item) => item.id === id);
   const who =
-    entry.kind === "expense"
+    entry.type === "expense"
       ? itemIn(names.places, entry.placeId)
       : itemIn(names.sources, entry.sourceId);
   const accountId = accountIdOf(entry);
   const account = names.accounts.find((held) => held.id === accountId);
   return {
-    kind: entry.kind,
+    kind: entry.type,
     date: entry.date,
     name: who?.name ?? "",
-    icon: who?.icon,
-    color: who?.color,
+    icon: who?.look?.icon,
+    color: who?.look?.color,
     account: accountId === undefined ? onCard : (account?.name ?? ""),
     accountIcon: account === undefined ? undefined : shownIcon(account),
     accountColor: account === undefined ? undefined : shownColor(account),
     onCard: accountId === undefined,
-    tags: entry.tagIds.flatMap((id) => itemIn(names.tags, id) ?? []),
+    tags: entry.tagIds.flatMap((id) => itemIn(names.tags, id) ?? []).map(chipOf),
     amount: entry.value,
-    voided: entry.voided,
+    voided: entry.voidedAt !== null,
   };
 }
 
@@ -50,9 +53,11 @@ function transferRowOf(transfer: Transfer, names: Names) {
     date: transfer.date,
     from: side(transfer.sourceAccountId),
     to: side(transfer.destinationAccountId),
-    tags: transfer.tagIds.flatMap((id) => names.tags.find((tag) => tag.id === id) ?? []),
+    tags: transfer.tagIds
+      .flatMap((id) => names.tags.find((tag) => tag.id === id) ?? [])
+      .map(chipOf),
     amount: transfer.value,
-    voided: transfer.voided,
+    voided: transfer.voidedAt !== null,
   };
 }
 
@@ -66,7 +71,7 @@ interface Props {
 
 // A voided entry accepts no further change.
 function actionsOf(entry: Item, choices: Choices, t: ReturnType<typeof useI18n>["t"]) {
-  if (entry.voided) {
+  if (entry.voidedAt !== null) {
     return [];
   }
   const amend = { label: t("entries.amend"), onSelect: () => choices.onAmend(entry) };
@@ -81,7 +86,7 @@ function Rows({ items, transfers, names, choices }: Props): VNode {
       <TableHeader transfers={transfers} />
       <ul>
         {items.map((entry) =>
-          entry.kind === "transfer" ? (
+          entry.type === "transfer" ? (
             <TransferRow
               key={`transfer:${entry.id}`}
               transfer={transferRowOf(entry, names)}
@@ -89,7 +94,7 @@ function Rows({ items, transfers, names, choices }: Props): VNode {
             />
           ) : (
             <EntryRow
-              key={`${entry.kind}:${entry.id}`}
+              key={`${entry.type}:${entry.id}`}
               entry={rowOf(entry, names, t("entries.credit_card"))}
               actions={actionsOf(entry, choices, t)}
             />

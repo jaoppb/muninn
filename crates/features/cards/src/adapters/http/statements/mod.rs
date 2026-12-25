@@ -4,6 +4,7 @@ mod actions;
 mod extract;
 mod handlers;
 mod payment_lines;
+mod purchase_lines;
 mod refund_lines;
 mod refusal;
 mod resources;

@@ -36,7 +36,8 @@ async function find(api: Api, { cardId, closing }: Asked): Promise<Found | undef
   if (!(statements.ok && places.ok && accounts.ok)) {
     return;
   }
-  const listed = statements.data.find((one) => one.closingDate === closing)?.closingDate;
+  const listed = statements.data.find((one) => one.period.closingDate === closing)?.period
+    .closingDate;
   const wanted = listed ?? firstShown(statements.data);
   if (wanted === undefined) {
     return;

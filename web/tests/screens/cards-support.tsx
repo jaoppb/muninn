@@ -1,5 +1,6 @@
 import { configure, fireEvent, screen, within } from "@testing-library/preact";
 import { account } from "./accounts-support.tsx";
+import { looked } from "./look.ts";
 import { answer, open, type Routes, signedIn } from "./support.tsx";
 
 // Role queries are slow in jsdom: on a loaded machine the default second is too short.
@@ -8,8 +9,7 @@ configure({ asyncUtilTimeout: 4000 });
 const nubank = {
   id: "n1",
   name: "Nubank",
-  icon: "brand-nubank",
-  color: null,
+  look: { icon: "brand-nubank", color: null },
   archivedAt: null,
   version: 1,
   known: "nubank",
@@ -22,22 +22,25 @@ const nubank = {
 const reais = (minorUnits: number) => ({ minorUnits, currency: "BRL" });
 
 function card(id: string, name: string, more: Record<string, unknown> = {}) {
-  return {
+  const {
+    product = { key: "ultravioleta", name: "Ultravioleta" },
+    lastFour = "4821",
+    closingDay = 23,
+    dueDay = 30,
+    ...rest
+  } = more;
+  const bank = looked({ id: "n1", name: "Nubank", icon: "brand-nubank", archivedAt: null });
+  return looked({
     id,
     name,
-    icon: null,
-    color: null,
-    bank: { id: "n1", name: "Nubank", icon: "brand-nubank", color: null, archivedAt: null },
-    product: { key: "ultravioleta", name: "Ultravioleta" },
-    lastFour: "4821",
+    issuer: { bank, product, lastFour },
     limit: reais(500_000),
     availableLimit: reais(430_010),
-    closingDay: 23,
-    dueDay: 30,
+    cycle: { closingDay, dueDay },
     archivedAt: null,
     version: 1,
-    ...more,
-  };
+    ...rest,
+  });
 }
 
 const ana = card("c1", "Nubank da Ana");

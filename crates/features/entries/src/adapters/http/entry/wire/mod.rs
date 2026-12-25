@@ -5,10 +5,12 @@ mod expense;
 mod income;
 mod list;
 mod method;
+mod paid_body;
+mod paid_from;
 
 use muninn_core::calendar::CalendarDate;
 use muninn_core::money::Money;
-use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput};
+use muninn_shared::http::{ErrorCode, Failure, MoneyAmount, MoneyInput, Timestamp};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use utoipa::ToSchema;
@@ -16,8 +18,8 @@ use utoipa::ToSchema;
 use super::super::wire::item_id;
 use crate::application::CardStatement;
 use crate::domain::{
-    AccountId, Amount, Description, EntryKind, EntryProfile, EntryState, Note, Posting,
-    RefundBalance, TagId, TagSet,
+    AccountId, Amount, Description, EntryKind, EntryProfile, Note, Posting, RefundBalance, TagId,
+    TagSet,
 };
 
 use charge::{ChargeFields, ChargeInput};
@@ -71,27 +73,14 @@ pub(super) struct PostingFields {
     account_id: String,
 }
 
-/// Serializes the state as the boolean `voided`.
-mod voided_flag {
-    use serde::Serializer;
-
-    use crate::domain::EntryState;
-
-    pub(super) fn serialize<S: Serializer>(
-        state: impl std::borrow::Borrow<EntryState>,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bool(*state.borrow() == EntryState::Voided)
-    }
-}
-
 /// Where the entry stands.
 #[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct StandingFields {
-    /// A voided entry keeps its values and counts nowhere.
-    #[serde(rename = "voided", serialize_with = "voided_flag::serialize")]
-    #[schema(value_type = bool)]
-    state: EntryState,
+    /// When it was voided, `null` while it counts. A voided entry keeps its values and counts
+    /// nowhere.
+    #[schema(required = true)]
+    voided_at: Option<Timestamp>,
     version: u64,
 }
 
@@ -113,7 +102,7 @@ impl<K: EntryKind> From<&EntryProfile<K>> for PostingFields {
 impl<K: EntryKind> From<&EntryProfile<K>> for StandingFields {
     fn from(found: &EntryProfile<K>) -> Self {
         Self {
-            state: found.entry().state(),
+            voided_at: found.voided_at().map(Timestamp::from),
             version: found.version().get().get(),
         }
     }
@@ -128,6 +117,13 @@ impl Unknown {
     fn refuse(&self) -> Result<(), Failure> {
         let first = self.0.keys().next();
         first.map_or(Ok(()), |name| Err(ErrorCode::InvalidRequest.naming(name)))
+    }
+
+    /// The same for the fields of the object `parent`.
+    fn refuse_in(&self, parent: &str) -> Result<(), Failure> {
+        let first = self.0.keys().next();
+        let refused = |name| ErrorCode::InvalidRequest.naming(&format!("{parent}.{name}"));
+        first.map_or(Ok(()), |name| Err(refused(name)))
     }
 }
 

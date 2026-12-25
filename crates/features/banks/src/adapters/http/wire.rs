@@ -4,7 +4,7 @@ use axum::Json;
 use axum::extract::rejection::JsonRejection;
 use muninn_core::Uuid;
 use muninn_core::text::SearchKey;
-use muninn_shared::http::{ColorKey, ErrorCode, Failure, IconKey, color, icon};
+use muninn_shared::http::{ColorKey, ErrorCode, Failure, IconKey, LookInput};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 
@@ -20,10 +20,8 @@ pub(super) struct CreateBankBody {
     bank_id: String,
     /// 1 to 50 characters, unique ignoring case, accents and extra spaces.
     name: String,
-    #[schema(value_type = Option<IconKey>)]
-    icon: Option<String>,
-    #[schema(value_type = Option<ColorKey>)]
-    color: Option<String>,
+    /// What to draw the bank with.
+    look: Option<LookInput>,
 }
 
 /// A bank to create, read from its body.
@@ -48,8 +46,11 @@ impl CreateBankBody {
         let parsed =
             bank_id(&self.bank_id).filter(|found| Uuid::from(*found).get_version_num() == 7);
         let bank_id = parsed.ok_or_else(|| ErrorCode::InvalidRequest.naming("id"))?;
-        let label = BankLabel::new(name(&self.name)?, icon(self.icon.as_deref())?);
-        let label = label.tinted(color(self.color.as_deref())?);
+        let asked = self.look.as_ref();
+        let drawn = asked.map(LookInput::icon).transpose()?.flatten();
+        let label = BankLabel::new(name(&self.name)?, drawn);
+        let tinted = asked.map(LookInput::color).transpose()?.flatten();
+        let label = label.tinted(tinted);
         Ok(NewBank { bank_id, label })
     }
 }

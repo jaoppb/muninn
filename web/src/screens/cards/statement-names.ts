@@ -11,7 +11,7 @@ function firstShown(statements: readonly Summary[]): string | undefined {
   const oldest = [...statements].reverse();
   const owing = oldest.find(({ status }) => status === "closed" || status === "partly_paid");
   const current = oldest.find(({ status }) => status === "open");
-  return (owing ?? current ?? statements[0])?.closingDate;
+  return (owing ?? current ?? statements[0])?.period.closingDate;
 }
 
 export { firstShown, monthName };

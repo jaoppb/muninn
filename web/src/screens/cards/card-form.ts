@@ -40,7 +40,7 @@ const blamed: ReadonlyMap<string, FieldName> = new Map([
 // The banks offered: the active ones, and the one the card already has.
 function useOffered({ card, banks: every }: Settings) {
   const banks = useBanks();
-  const own = every?.find((bank) => bank.id === card?.bank.id);
+  const own = every?.find((bank) => bank.id === card?.issuer.bank.id);
   const missing = own !== undefined && !banks.banks.some((bank) => bank.id === own.id);
   return missing ? { ...banks, banks: [...banks.banks, own] } : banks;
 }
@@ -50,19 +50,23 @@ function useOffered({ card, banks: every }: Settings) {
 function useSave(settings: Settings) {
   const api = useApi();
   const [id] = useState(() => uuidV7());
-  return async (values: Values, bankId: string, icon: Card["icon"]): Promise<Outcome<Card>> => {
+  return async (
+    values: Values,
+    bankId: string,
+    icon: Card["look"]["icon"],
+  ): Promise<Outcome<Card>> => {
     const { card, onProgress } = settings;
     const { color } = values;
     const terms = termsOf(values, bankId);
     if (card === undefined) {
-      return await registerCard(api, { id, ...terms, icon, color });
+      return await registerCard(api, { id, ...terms, look: { icon, color } });
     }
     let saved = await editCard(api, card, terms);
-    if (saved.ok && icon !== saved.data.icon) {
+    if (saved.ok && icon !== saved.data.look.icon) {
       onProgress?.(saved.data);
       saved = await changeCardIcon(api, saved.data, icon);
     }
-    if (saved.ok && color !== saved.data.color) {
+    if (saved.ok && color !== saved.data.look.color) {
       onProgress?.(saved.data);
       saved = await changeCardColor(api, saved.data, color);
     }

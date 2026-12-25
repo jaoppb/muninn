@@ -208,10 +208,12 @@ where
         let Current { profile, request } = current;
         let entry = profile.entry().clone().after(&event)?;
         let change = self.change(request, event);
+        let voided = matches!(change.event(), EntryEvent::Voided);
+        let since = voided.then(|| change.context().occurred_at());
         let expected = ExpectedVersion::Exact(profile.version());
         self.entries.write(change.expecting(expected)).await?;
         let version = profile.version().advanced_by(1);
         let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
-        Ok(EntryProfile::new(profile.key(), entry, version))
+        Ok(EntryProfile::new(profile.key(), entry, version).since(since))
     }
 }

@@ -55,11 +55,8 @@ where
         let current = self.current(key).await?;
         let version = current.stream().version();
         let version = version.ok_or(RefundRefusal::Unknown)?;
-        Ok(RefundProfile::new(
-            current.purchase(),
-            current.refund().clone(),
-            version,
-        ))
+        let found = RefundProfile::new(current.purchase(), current.refund().clone(), version);
+        Ok(found.since(current.stream().voided().time_of(key.refund_id())))
     }
 
     /// The statement the refund is on.

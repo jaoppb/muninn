@@ -1,5 +1,12 @@
-//! The HTTP API as served and as documented: one router yields both, so a route registered with
-//! `routes!` cannot be missing from the document. `just openapi` commits it (ADR 0017).
+//! The HTTP API as served and as documented.
+//!
+//! One router yields both, so a route registered with `routes!` cannot be missing from the
+//! document. `just openapi` commits it (ADR 0017), with the shapes of ADR 0018.
+
+mod flat;
+mod shaped;
+mod unions;
+mod walk;
 
 use muninn_accounts::adapters::http as accounts;
 use muninn_banks::adapters::http as banks;
@@ -60,8 +67,9 @@ pub fn api() -> OpenApiRouter<AppState> {
 /// # Errors
 ///
 /// When the document cannot be written as JSON.
-pub fn document() -> Result<String, impl std::error::Error> {
+pub fn document() -> Result<String, serde_json::Error> {
     let mut openapi = api().into_openapi();
+    shaped::shape(&mut openapi)?;
     open_error_codes(&mut openapi);
     openapi.servers = Some(vec![Server::new(API_BASE)]);
     openapi.to_pretty_json()

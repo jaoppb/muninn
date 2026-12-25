@@ -7,6 +7,7 @@ import { IconSelect } from "../../components/organisms/icon-select.tsx";
 import type { IconOption } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { type Account, shownColor, shownIcon } from "../accounts/requests.ts";
+import { bankedOf } from "../cards/requests.ts";
 import { destinations, payers } from "./draft.ts";
 import { methodsFor } from "./method.ts";
 import type { EntryForm } from "./use-entry-form.ts";
@@ -105,7 +106,14 @@ function PaidWithCard({ state }: { state: EntryForm }): VNode {
   const options: IconOption[] = cards.map((one) => ({
     value: one.id,
     label: one.name,
-    icon: <ItemIcon kind="card" icon={shownIcon(one)} color={shownColor(one)} size="cell" />,
+    icon: (
+      <ItemIcon
+        kind="card"
+        icon={shownIcon(bankedOf(one))}
+        color={shownColor(bankedOf(one))}
+        size="cell"
+      />
+    ),
   }));
   return (
     <IconSelect

@@ -24,6 +24,7 @@ pub(super) struct PaymentResource {
     amount: MoneyAmount,
     date: String,
     /// The line it put on the next statement, `null` when it carried nothing.
+    #[schema(required = true)]
     carried: Option<MoneyAmount>,
 }
 
