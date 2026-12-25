@@ -2,7 +2,7 @@
 
 use std::error::Error;
 
-use axum::http::{Method, StatusCode};
+use axum::http::StatusCode;
 use muninn_shared::config::Registration;
 use serde_json::{Value, json};
 
@@ -12,8 +12,7 @@ pub mod support;
 
 mod refusals;
 
-use support::http::{Answer, ORIGIN, Sent, send, send_if_match};
-use support::raw::{self, Raw};
+use support::http::{Answer, Sent, send, send_if_match};
 use support::server::{HER, HER_INTER, HIM, PASSWORD, Person, Server, WHEN, frozen, refused};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -78,25 +77,6 @@ impl Signed<'_> {
     fn act(&self, asked: (&str, u64), body: Value) -> Outcome<Answer> {
         let (method, path) = asked.0.split_once(' ').ok_or("no method")?;
         self.seen((format!("{method} /cards/{path}"), asked.1), body)
-    }
-
-    /// `act` stating the version in `If-Match`.
-    fn matching(&self, asked: (&str, &str), body: &Value) -> Outcome<(StatusCode, Value)> {
-        let (path, tag) = asked;
-        let request = Raw {
-            line: (Method::PUT, format!("/api/v1/cards/{path}").leak()),
-            headers: vec![
-                ("content-type", "application/json".to_owned()),
-                ("origin", ORIGIN.to_owned()),
-                ("cookie", self.cookie.clone()),
-                ("x-csrf-token", self.csrf.clone()),
-                ("if-match", tag.to_owned()),
-            ],
-            body: body.to_string(),
-            peer: "127.0.0.1:1000",
-        };
-        let answer = raw::answer(&self.server.app, request)?;
-        Ok((answer.status, answer.body))
     }
 }
 

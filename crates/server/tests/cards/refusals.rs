@@ -1,10 +1,11 @@
 //! Every refusal of `/cards` answers a stable code and names the field at fault.
 
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
 use muninn_shared::config::Registration;
 use serde_json::{Value, json};
 
-use super::support::http::Answer;
+use super::support::http::{Answer, ORIGIN};
+use super::support::raw::{self, Raw};
 use super::support::server::{HER, WHEN, frozen, refused};
 use super::{FIRST, HER_INTER, Outcome, SECOND, Signed, edited_values, registration, signed, with};
 
@@ -14,6 +15,31 @@ type Refusals = Vec<(Answer, u16, &'static str, &'static str)>;
 /// A registration of a second card with `field` replaced.
 fn registration_with(field: &str, value: Value) -> Value {
     with(registration(SECOND), field, value)
+}
+
+impl Signed<'_> {
+    /// `act` stating the version in `If-Match`.
+    pub(crate) fn matching(
+        &self,
+        asked: (&str, &str),
+        body: &Value,
+    ) -> Outcome<(StatusCode, Value)> {
+        let (path, tag) = asked;
+        let request = Raw {
+            line: (Method::PUT, format!("/api/v1/cards/{path}").leak()),
+            headers: vec![
+                ("content-type", "application/json".to_owned()),
+                ("origin", ORIGIN.to_owned()),
+                ("cookie", self.cookie.clone()),
+                ("x-csrf-token", self.csrf.clone()),
+                ("if-match", tag.to_owned()),
+            ],
+            body: body.to_string(),
+            peer: "127.0.0.1:1000",
+        };
+        let answer = raw::answer(&self.server.app, request)?;
+        Ok((answer.status, answer.body))
+    }
 }
 
 fn refused_values(ana: &Signed<'_>) -> Outcome<Refusals> {
