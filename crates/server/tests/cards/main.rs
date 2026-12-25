@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 #[path = "../support/mod.rs"]
 pub mod support;
 
+mod products;
 mod refusals;
 
 use support::http::{Answer, Sent, send, send_if_match};
