@@ -15,7 +15,15 @@ const bare =
 
 const card = "rounded-lg border border-border-default p-4";
 
-// A floating list or menu.
-const popup = "motion-enter absolute z-10 rounded-md border bg-bg-surface p-1";
+// A sheet on the bottom edge: as tall as its content, never closer than 48px to the top.
+const sheet =
+  "mx-0 mt-auto mb-0 h-fit max-h-[calc(100dvh-3rem)] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-lg";
 
-export { bare, card, control, focusRing, frame, popup };
+// A popup in the top layer, where `usePopover` puts it.
+const floating =
+  "motion-enter fixed inset-auto top-(--popup-top) left-(--popup-left) m-0 max-h-(--popup-max) overflow-y-auto text-text-primary";
+
+// The box of a floating list or menu.
+const popup = `${floating} rounded-md border bg-bg-surface p-1`;
+
+export { bare, card, control, floating, focusRing, frame, popup, sheet };

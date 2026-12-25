@@ -52,7 +52,7 @@ function Weekdays(): VNode {
             key={day}
             scope="col"
             abbr={formatCalendarDate(day, locale, { weekday: "long" })}
-            class="h-8 w-10 text-label text-text-secondary"
+            class="h-8 w-10 text-label max-md:w-11 text-text-secondary"
           >
             {formatCalendarDate(day, locale, { weekday: "narrow" })}
           </th>
@@ -79,7 +79,7 @@ function Day({
   return (
     <button
       type="button"
-      class={`size-10 cursor-pointer rounded-sm border text-body aria-[current=date]:border-accent-graphic ${selected ? "" : "border-transparent"} ${selected ? "bg-accent-solid text-accent-on" : "text-text-primary hover:bg-bg-subtle"} ${focusRing}`}
+      class={`size-10 max-md:size-11 cursor-pointer rounded-sm border text-body aria-[current=date]:border-accent-graphic ${selected ? "" : "border-transparent"} ${selected ? "bg-accent-solid text-accent-on" : "text-text-primary hover:bg-bg-subtle"} ${focusRing}`}
       data-date={date}
       tabIndex={focused ? 0 : -1}
       aria-label={formatCalendarDate(date, locale, { dateStyle: "full" })}
@@ -112,7 +112,7 @@ function Calendar({ value, onSelect, focusOnOpen = false }: Props): VNode {
     }
   }, [focused]);
   return (
-    <div class="motion-enter inline-flex flex-col gap-2 rounded-md border border-border-default bg-bg-surface p-3">
+    <div class="motion-enter inline-flex flex-col gap-2 rounded-md border border-border-default bg-bg-surface p-3 max-md:self-center max-md:border-0 max-md:p-0">
       <div class="flex items-center justify-between">
         <IconButton
           icon="chevron-left"
@@ -138,7 +138,7 @@ function Calendar({ value, onSelect, focusOnOpen = false }: Props): VNode {
           {monthWeeks(month).map((week) => (
             <tr key={week.find((day) => day !== undefined)}>
               {week.map((day, index) => (
-                <td key={day ?? headers[index]} class="size-10 p-0">
+                <td key={day ?? headers[index]} class="size-10 p-0 max-md:size-11">
                   {day === undefined ? null : (
                     <Day
                       date={day}

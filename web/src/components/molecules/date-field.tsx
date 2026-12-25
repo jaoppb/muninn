@@ -1,11 +1,12 @@
 import type { VNode } from "preact";
-import { useEffect, useRef } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
 import { formatTypedDate, parseTypedDate } from "../../i18n/date.ts";
 import { IconButton } from "../atoms/icon-button.tsx";
 import { Calendar } from "../organisms/calendar.tsx";
-import { bare, control } from "../shared/classes.ts";
+import { Popup } from "../organisms/popup.tsx";
+import { bare, control, floating } from "../shared/classes.ts";
 import { useDisclosure } from "../shared/use-dismiss.ts";
+import { useNarrow } from "../shared/use-narrow.ts";
 import { useTypedText } from "../shared/use-typed-text.ts";
 import type { ControlProps } from "../types.ts";
 import { FieldShell } from "./field-shell.tsx";
@@ -22,8 +23,7 @@ interface Props {
   // Under the field while nothing is wrong with it.
   help?: string | undefined;
   disabled?: boolean;
-  // The edge of the field the calendar lines up with: `start` in a column at the left of a dialog,
-  // which would cut off a calendar reaching past it.
+  // The edge of the field the calendar lines up with: `start` in a column at the left of a dialog.
   align?: "start" | "end";
 }
 
@@ -57,23 +57,15 @@ function Input({ described, ...props }: Props & { described: ControlProps }): VN
   );
 }
 
-// A dialog scrolls, and would leave the lower weeks of the calendar out of sight.
-function useShown(open: boolean) {
-  const shown = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (open) {
-      shown.current?.scrollIntoView?.({ block: "nearest" });
-    }
-  }, [open]);
-  return shown;
-}
+// The calendar draws its own box.
+const calendarBox = `${floating} border-0 bg-transparent p-0`;
 
 // Typed in the locale's order, or picked from the calendar.
 function DateField(props: Props): VNode {
   const { label, value, onChange, onText, error, help, disabled = false, align = "end" } = props;
   const { t } = useI18n();
   const popup = useDisclosure();
-  const shown = useShown(popup.open);
+  const narrow = useNarrow();
   return (
     <FieldShell label={label} error={error} help={help}>
       {(described): VNode => (
@@ -90,11 +82,10 @@ function DateField(props: Props): VNode {
             />
           </div>
           {popup.open ? (
-            <dialog
-              ref={shown}
-              open={true}
-              aria-label={t("date.calendar")}
-              class={`absolute top-full z-10 m-0 mt-1 bg-transparent p-0 ${align === "start" ? "right-auto left-0" : "right-0 ml-auto"}`}
+            <Popup
+              title={narrow ? label : t("date.calendar")}
+              onClose={popup.close}
+              box={{ class: calendarBox, align, fit: "move", dialog: true }}
             >
               <Calendar
                 value={value}
@@ -105,7 +96,7 @@ function DateField(props: Props): VNode {
                   popup.close();
                 }}
               />
-            </dialog>
+            </Popup>
           ) : null}
         </div>
       )}

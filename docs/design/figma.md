@@ -141,6 +141,14 @@ The language switch is the user menu (signed in, see Sign out, menu open) and th
 
 Every dialog at 390 is a bottom sheet over the dimmed page (#189). The frame is 844 high; it is taller when the content does not fit 48px below the top, to show everything the sheet scrolls.
 
+## Phone sheets
+
+Below 768px the calendar, the row menu, and the open list of the icon select and of the multiple choice are bottom sheets over the dimmed page or dialog (#212). Every sheet has the header of a dialog sheet: a title (the row's name, or the field's label) and a 44px close button. Its targets are at least 44px high.
+
+- `Action menu` `22:127` is a set (`215:2631`) with `Layout=Menu` and `Layout=Sheet` (`215:2614`). The 390 row menu frames use the sheet.
+- `Calendar` `80:445` has `Layout=Popover` and `Layout=Sheet` (`215:2798`), with 44px days.
+- The lists have no component: see `212:123607` (icon select), `215:122981` (payment method) and `51:2609` (multiple choice).
+
 ## Screen frames
 
 ### Access (page `7:72`)
@@ -229,15 +237,15 @@ Every dialog at 390 is a bottom sheet over the dimmed page (#189). The frame is 
 | filled | `29:203` | `29:328` |
 | place create | `31:2131` | `31:2154` |
 | tag create | `29:392` | `29:524` |
-| date picker | `29:595` | `29:815` |
+| date picker | `29:595` | `212:123877` |
 | loading | `29:2546` | `29:2660` |
 | submitting | `29:1102` | `29:1223` |
 | field errors | `29:1289` | `29:1396` |
 | server error | `29:1450` | `29:1571` |
 | saved and add another | `29:1639` | `29:1751` |
 | no account | `29:1810` | `29:1878` |
-| payment method open | `140:11424` | `140:11673` |
-| paid with open | `105:5730` | `105:5899` |
+| payment method open | `140:11424` | `215:122981` |
+| paid with open | `105:5730` | `212:123607` |
 | card, one payment | `105:5967` | `105:6113` |
 | card, 3 installments | `105:6185` | `105:6333` |
 | no card | `140:10873` | `140:11009` |

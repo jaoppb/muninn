@@ -78,6 +78,7 @@ interface Combobox {
   listId: string;
   input: InputHTMLAttributes<HTMLInputElement>;
   pick: (choice: Choice) => void;
+  close: () => void;
 }
 
 interface State {
@@ -195,6 +196,7 @@ function useCombobox(settings: Settings): Combobox {
     failed,
     listId,
     pick,
+    close,
     input: inputProps(
       { keys, open, listId, current: failed ? "retry" : active },
       {

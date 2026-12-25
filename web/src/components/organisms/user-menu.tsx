@@ -1,4 +1,5 @@
-import type { VNode } from "preact";
+import type { ComponentChildren, VNode } from "preact";
+import { useRef } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
 import { useTheme } from "../../theme/context.ts";
 import { themes } from "../../theme/theme.ts";
@@ -7,8 +8,9 @@ import { Icon } from "../atoms/icon.tsx";
 import { IconButton } from "../atoms/icon-button.tsx";
 import { Alert } from "../molecules/alert.tsx";
 import { SegmentedToggle } from "../molecules/segmented-toggle.tsx";
-import { focusRing } from "../shared/classes.ts";
+import { floating, focusRing } from "../shared/classes.ts";
 import { useDisclosure } from "../shared/use-dismiss.ts";
+import { usePopover } from "../shared/use-popover.ts";
 
 interface Props {
   email: string;
@@ -79,6 +81,30 @@ function UserMenu(props: Props): VNode {
   );
 }
 
+interface PanelProps {
+  align: "start" | "end";
+  onClose: () => void;
+  children: ComponentChildren;
+}
+
+// The menu over the page, a sidebar or a top bar: the same at every width.
+function Panel({ align, onClose, children }: PanelProps): VNode {
+  const { t } = useI18n();
+  const panel = useRef<HTMLDivElement>(null);
+  usePopover(panel, { open: true, align, fit: "move", onHidden: onClose });
+  return (
+    <div
+      ref={panel}
+      popover="manual"
+      role="dialog"
+      aria-label={t("menu.open")}
+      class={`${floating} border-0 bg-transparent p-0`}
+    >
+      {children}
+    </div>
+  );
+}
+
 // The user menu behind its button: the email row of the sidebar, or the icon of the top bar.
 function UserMenuButton({ place, ...menu }: Props & { place: "sidebar" | "top-bar" }): VNode {
   const { t } = useI18n();
@@ -100,13 +126,9 @@ function UserMenuButton({ place, ...menu }: Props & { place: "sidebar" | "top-ba
         </button>
       )}
       {popup.open ? (
-        <dialog
-          open={true}
-          aria-label={t("menu.open")}
-          class={`motion-enter absolute z-10 m-0 bg-transparent p-0 ${place === "top-bar" ? "top-full right-0 left-auto" : "bottom-full left-0"}`}
-        >
+        <Panel align={place === "top-bar" ? "end" : "start"} onClose={popup.close}>
           <UserMenu {...menu} onNavigate={popup.close} />
-        </dialog>
+        </Panel>
       ) : null}
     </div>
   );

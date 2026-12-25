@@ -241,7 +241,7 @@ Screen frames, each state as `1440` then `390` wide:
 - **Open account** (section `24:2197`): pristine `24:2198` `24:2306`; submitting `24:2350` `24:2461`; field errors `24:2508` `24:2616`; server error `24:2660` `24:2772`.
 - **Rename account** (section `24:2820`): pristine `24:2821` `24:2904`; submitting `24:2923` `24:3009`; field error `24:3031` `24:3114`; server error `24:3133` `24:3220`.
 - **Archive account** (section `24:3243`): confirm `24:3244` `24:3324`; submitting `24:3340` `24:3422`; server error `24:3440` `24:3524`.
-- **Add expense** (section `29:29`): pristine `29:30` `29:148`; filled `29:203` `29:328`; place create `31:2131` `31:2154`; tag create `29:392` `29:524`; date picker `29:595` `29:815`; loading `29:2546` `29:2660`; submitting `29:1102` `29:1223`; field errors `29:1289` `29:1396`; server error `29:1450` `29:1571`; saved and add another `29:1639` `29:1751`; no account `29:1810` `29:1878`; payment method open `140:11424` `140:11673`; paid with open `105:5730` `105:5899`; card, one payment `105:5967` `105:6113`; card, 3 installments `105:6185` `105:6333`; no card `140:10873` `140:11009`.
+- **Add expense** (section `29:29`): pristine `29:30` `29:148`; filled `29:203` `29:328`; place create `31:2131` `31:2154`; tag create `29:392` `29:524`; date picker `29:595` `212:123877`; loading `29:2546` `29:2660`; submitting `29:1102` `29:1223`; field errors `29:1289` `29:1396`; server error `29:1450` `29:1571`; saved and add another `29:1639` `29:1751`; no account `29:1810` `29:1878`; payment method open `140:11424` `215:122981`; paid with open `105:5730` `212:123607`; card, one payment `105:5967` `105:6113`; card, 3 installments `105:6185` `105:6333`; no card `140:10873` `140:11009`.
 - **Add transfer** (section `29:29`): pristine `140:9730` `140:9850`; filled `140:9931` `140:10074`; submitting `140:10178` `140:10321`; field errors `140:10425` `140:10541`; server error `140:10618` `140:10765`.
 - **Add income** (section `29:1894`): pristine `29:1895` `29:2001`; filled `29:2055` `29:2161`; source create `31:2463` `31:2486`; field errors `29:2215` `29:2321`; saved and add another `29:2375` `29:2486`; payment method open `212:38479` `212:38655`.
 - **Entries list** (section `33:2`): default `33:3` `33:135`; loading `33:234` `33:335`; empty `33:395` `33:466`; no matches `33:504` `33:573`; error `33:611` `33:682`; showing voided `33:720` `33:858`; row menu `33:961` `33:1085`; amended toast `33:1176` `33:1301`; voided toast `33:1392` `33:1531`.
@@ -342,6 +342,10 @@ Components are built from scratch in Figma and grouped by Atomic Design layer: a
 ### Buttons
 
 Primary, secondary, ghost and danger, 40px high. Try again is always primary, in state panels and inline. Each has default, hover, focus (2px `accent-graphic` outline), disabled (45% opacity) and loading states. Icon buttons are 32px, or 44px for touch.
+
+### Popups
+
+Menus, the calendar and the lists lie over the page or dialog, whole: they never change its height or its scrolling and are never cut off by it. A popup opens below its button, or above when only there does it fit; when neither fits, a list shrinks and scrolls, and the calendar and menus move inside the window. It follows its button on scroll and closes once the button is out of sight. Below 768px the calendar, the row menu (`Action menu` `Layout=Sheet`, `215:2614`) and the open list of an icon select (`212:123607`, `215:122981`) or of a multiple choice (`51:2609`) are bottom sheets, over a dialog's own sheet when opened from one. The search lists of places, sources and tags stay by their input. Each sheet has the header of a dialog sheet, a title (the row's name or the field's label) and a 44px close button, and targets at least 44px high; Escape and a press outside close it too.
 
 ### Chips
 
