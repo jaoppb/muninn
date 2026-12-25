@@ -21,7 +21,9 @@ fn generated() -> Outcome<Value> {
 }
 
 fn schemas(document: &Value) -> BTreeMap<&str, &Value> {
-    let all = document["components"]["schemas"].as_object();
+    let all = document
+        .pointer("/components/schemas")
+        .and_then(Value::as_object);
     let each = all.into_iter().flatten();
     each.map(|(name, schema)| (name.as_str(), schema)).collect()
 }
@@ -39,7 +41,7 @@ fn walk(value: &Value) -> Vec<&Value> {
 }
 
 fn target(value: &Value) -> Option<&str> {
-    value["$ref"].as_str()?.rsplit('/').next()
+    value.get("$ref")?.as_str()?.rsplit('/').next()
 }
 
 /// The names of the schemas that `roots` hold, directly or through others.
@@ -48,24 +50,22 @@ fn reached<'a>(document: &'a Value, roots: Vec<&'a Value>) -> BTreeSet<&'a str> 
     let mut found = BTreeSet::new();
     let mut waiting = roots;
     while let Some(next) = waiting.pop() {
-        for name in walk(next).into_iter().filter_map(target) {
-            if found.insert(name) {
-                waiting.extend(all.get(name));
-            }
-        }
+        let names = walk(next).into_iter().filter_map(target);
+        let new: Vec<_> = names.filter(|name| found.insert(*name)).collect();
+        waiting.extend(new.into_iter().filter_map(|name| all.get(name)));
     }
     found
 }
 
 /// The schemas some answer holds.
 fn answered(document: &Value) -> BTreeSet<&str> {
-    let operations = walk(&document["paths"]).into_iter();
+    let operations = document.get("paths").into_iter().flat_map(walk);
     let responses = operations.filter_map(|value| value.get("responses"));
     reached(document, responses.collect())
 }
 
 fn is_null(schema: &Value) -> bool {
-    schema["type"] == "null"
+    schema.get("type").is_some_and(|kind| kind == "null")
 }
 
 #[test]
@@ -79,23 +79,23 @@ fn no_schema_is_made_of_parts() {
     }
 }
 
+/// The unions of `document`, which leaves out a value or `null`.
+fn unions(document: &Value) -> Vec<(&Value, &Vec<Value>)> {
+    let each = walk(document).into_iter();
+    let unions = each.filter_map(|value| Some((value, value.get("oneOf")?.as_array()?)));
+    let nullable = |variants: &[Value]| variants.len() == 2 && variants.iter().any(is_null);
+    unions.filter(|(_, variants)| !nullable(variants)).collect()
+}
+
 #[test]
 fn every_union_is_discriminated_by_type() {
     let document = generated().unwrap();
-    for value in walk(&document) {
-        let Some(variants) = value.get("oneOf").and_then(Value::as_array) else {
-            continue;
-        };
-        if variants.len() == 2 && variants.iter().any(is_null) {
-            continue;
-        }
+    for (value, variants) in unions(&document) {
         assert_eq!(value["discriminator"]["propertyName"], "type", "{value}");
         let mapped = value["discriminator"]["mapping"].as_object().unwrap();
         let mapped: BTreeSet<_> = mapped.values().filter_map(Value::as_str).collect();
-        let listed: BTreeSet<_> = variants
-            .iter()
-            .filter_map(|one| one["$ref"].as_str())
-            .collect();
+        let listed = variants.iter().filter_map(|one| one["$ref"].as_str());
+        let listed: BTreeSet<_> = listed.collect();
         assert_eq!(
             listed.len(),
             variants.len(),
@@ -105,21 +105,32 @@ fn every_union_is_discriminated_by_type() {
     }
 }
 
+/// The properties of every object inside `schema` that are not in its `required`.
+fn optional(schema: &Value) -> Vec<&str> {
+    let objects = walk(schema).into_iter();
+    let objects = objects.filter_map(|value| Some((value, value.get("properties")?.as_object()?)));
+    let optional = objects.flat_map(|(value, properties)| {
+        let required = value
+            .get("required")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let names = properties.keys().map(String::as_str);
+        names.filter(move |name| !required.iter().any(|one| one == name))
+    });
+    optional.collect()
+}
+
 #[test]
 fn an_answer_holds_every_field_of_its_shape() {
     let document = generated().unwrap();
     let all = schemas(&document);
     for name in answered(&document) {
-        for value in walk(all[name]) {
-            let Some(properties) = value.get("properties").and_then(Value::as_object) else {
-                continue;
-            };
-            let required = value["required"].as_array().cloned().unwrap_or_default();
-            for property in properties.keys() {
-                let listed = required.iter().any(|one| one == property);
-                assert!(listed, "{name}.{property} may be absent");
-            }
-        }
+        assert_eq!(
+            optional(all[name]),
+            Vec::<&str>::new(),
+            "{name} may leave fields out"
+        );
     }
 }
 
@@ -130,34 +141,47 @@ fn may_hold_a_look(name: &str) -> bool {
     setting || name.starts_with("Look")
 }
 
+/// The names of the properties of every object inside `schema`.
+fn properties(schema: &Value) -> Vec<&str> {
+    let objects = walk(schema).into_iter();
+    let objects = objects.filter_map(|value| value.get("properties")?.as_object());
+    let names = objects.flat_map(serde_json::Map::keys);
+    names.map(String::as_str).collect()
+}
+
+fn is_misnamed(name: &str, property: &str) -> bool {
+    let look = ["icon", "color"].contains(&property) && !may_hold_a_look(name);
+    look || ["voided", "kind"].contains(&property)
+}
+
 #[test]
 fn a_look_and_a_state_have_one_name() {
     let document = generated().unwrap();
     for (name, schema) in schemas(&document) {
-        let properties = walk(schema)
-            .into_iter()
-            .filter_map(|value| value.get("properties")?.as_object());
-        for property in properties.flat_map(serde_json::Map::keys) {
-            assert!(
-                !["voided", "kind"].contains(&property.as_str()),
-                "{name}.{property}"
-            );
-            let look = ["icon", "color"].contains(&property.as_str());
-            assert!(
-                !look || may_hold_a_look(name),
-                "{name}.{property} is outside look"
-            );
-        }
+        let named = properties(schema).into_iter();
+        let misnamed: Vec<_> = named.filter(|one| is_misnamed(name, one)).collect();
+        assert_eq!(misnamed, Vec::<&str>::new(), "{name}");
     }
 }
 
 /// The fields of the object `schema` names.
 fn fields_of<'a>(all: &BTreeMap<&str, &'a Value>, schema: &'a Value) -> Option<Vec<&'a str>> {
     let named = target(schema).and_then(|name| all.get(name).copied());
-    let properties = named.unwrap_or(schema)["properties"].as_object()?;
+    let properties = named.unwrap_or(schema).get("properties")?.as_object()?;
     let mut fields: Vec<_> = properties.keys().map(String::as_str).collect();
     fields.sort_unstable();
     Some(fields)
+}
+
+/// The properties inside `schema` that show a record in another shape than its own.
+fn misshapen<'a>(all: &BTreeMap<&str, &Value>, schema: &'a Value) -> Vec<&'a str> {
+    let wrong = RECORDS.iter().filter(|(property, shape)| {
+        let mut held = walk(schema)
+            .into_iter()
+            .filter_map(|value| value.get("properties")?.get(property));
+        held.any(|found| fields_of(all, found).as_deref() != Some(*shape))
+    });
+    wrong.map(|(property, _)| *property).collect()
 }
 
 #[test]
@@ -165,14 +189,7 @@ fn a_record_shown_inside_another_has_one_shape() {
     let document = generated().unwrap();
     let all = schemas(&document);
     for name in answered(&document) {
-        for (property, shape) in RECORDS {
-            let held = walk(all[name])
-                .into_iter()
-                .filter_map(|value| value.get("properties")?.get(property));
-            for schema in held {
-                let fields = fields_of(&all, schema);
-                assert_eq!(fields.as_deref(), Some(shape), "{name}.{property}");
-            }
-        }
+        let wrong: Vec<_> = misshapen(&all, all[name]);
+        assert_eq!(wrong, Vec::<&str>::new(), "{name}");
     }
 }
