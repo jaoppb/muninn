@@ -112,7 +112,7 @@ function CardThumbnail(props: CardLook): VNode {
       {bank !== undefined && mark === undefined ? (
         <ItemIcon kind="card" icon={icon} color={color} size="inline" />
       ) : null}
-      {mark === undefined ? null : <CardMark mark={mark} class="h-3.5 w-7" />}
+      {mark === undefined ? null : <CardMark mark={mark} class="h-3.5 w-7" small={true} />}
     </span>
   );
 }

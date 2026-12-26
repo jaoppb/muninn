@@ -106,6 +106,8 @@ For income methods (#213), `Payment icon` and `Payment option` gained Payroll (`
 
 For #230 only the horizontal gap of the grids in `Icon picker` (`131:1656`) changed, so the icons reach both edges: 9px in the popover variants and 10px in the sheet variants. In `Change icon dialog` (`131:2252`) the dialog (`131:1674`) holds 9 columns, and the grids of its sheet (`131:1963`, picker `131:1974`) use 10.33px to hold 7. The rows stay 8px apart.
 
+For the Itaú faces (#224), `Credit card` `67:1222` (Itaú, Personnalité) and its `Card thumbnail` `69:1591` gained a thin orange line under the mark (`218:7677`, 2px; `218:7678`, 1px), with clipping off on the frames around it (`67:1223`, `69:1423`, `69:1424`, `69:1635`). The white back of the Itaú mark (`69:1416`, `69:1645`) was widened past every letter. The web draws the line 1px under the mark, not 3px: its mark sits 2px lower on the card, and so the line also shows on a card behind another.
+
 ## States per screen
 
 States are drawn where they can happen.
