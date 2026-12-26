@@ -4,6 +4,7 @@
   --ink: #ffffff;
   --mark: var(--ink);
   --mark-back: none;
+  --mark-line: none;
   --edge: transparent;
   --fill: #3e3e43;
   color: var(--ink);
@@ -44,6 +45,7 @@
 }
 
 .card-face[data-face="personnalite"] {
+  --mark-line: #ff5500;
   --fill: repeating-linear-gradient(90deg, #0b1545 0 0.5rem, #1a2457 0.5rem 0.5625rem);
   --edge: #373c52;
 }
