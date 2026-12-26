@@ -17,7 +17,7 @@ const text: [string, string[]][] = [
   ["text-primary", [...surfaces, "bg-subtle", "danger-subtle", "accent-subtle"]],
   ["text-secondary", [...surfaces, "bg-subtle"]],
   ["text-inverse", ["bg-inverse"]],
-  ["accent-text", [...surfaces, "accent-subtle"]],
+  ["accent-text", [...surfaces, "bg-subtle", "accent-subtle"]],
   ["accent-on", ["accent-solid", "accent-hover"]],
   ["danger-on", ["danger-solid", "danger-hover"]],
   ["danger-solid", surfaces],

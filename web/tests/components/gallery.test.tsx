@@ -35,8 +35,11 @@ describe("every component in every variant", () => {
   it("offers nothing that the keyboard cannot reach", () => {
     const { container } = show(<Gallery />);
 
+    // A control hidden from assistive technology only repeats for the pointer what a key does,
+    // such as the arrow of a search field.
     const unreachable = [...container.querySelectorAll("button, a, input, select")].filter(
-      (element) => element.getAttribute("tabindex") === "-1",
+      (element) =>
+        element.getAttribute("tabindex") === "-1" && element.getAttribute("aria-hidden") !== "true",
     );
 
     expect(unreachable).toEqual([]);

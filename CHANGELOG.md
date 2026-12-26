@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Fixed
 
+- In the web app, the options of the select lists show which one the pointer is on, and a method or account list marks the chosen one; the arrow of the bank, place, source and tag fields opens and closes their list, and the list follows the arrow keys (#222, #235)
 - In the web app, the icon grid fills the popover, the Change icon dialog and the phone sheet, with as many columns as fit, and the up and down arrow keys follow those rows (#230, #233)
 - In the web app, the card no longer shows through the letters of the Itaú mark on the orange Itaú card and its thumbnail, and the Personnalité card has the thin orange line under its mark (#224, #234)
 - In the web app, the sidebar's Add button stands apart from the navigation below it (#214, #218)

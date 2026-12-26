@@ -1,9 +1,9 @@
 import type { VNode } from "preact";
 import { useState } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
-import { Icon } from "../atoms/icon.tsx";
 import { FieldShell } from "../molecules/field-shell.tsx";
 import { bare, control } from "../shared/classes.ts";
+import { ListArrow } from "../shared/list-arrow.tsx";
 import { OptionList } from "../shared/option-list.tsx";
 import { SearchFailed } from "../shared/search-failed.tsx";
 import {
@@ -80,7 +80,7 @@ function EntityPicker(props: Props): VNode {
                 combobox.setQuery(event.currentTarget.value);
               }}
             />
-            <Icon name="chevron-down" />
+            <ListArrow combobox={combobox} disabled={disabled} />
           </div>
           <OptionList
             combobox={combobox}

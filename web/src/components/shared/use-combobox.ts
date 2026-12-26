@@ -79,6 +79,8 @@ interface Combobox {
   input: InputHTMLAttributes<HTMLInputElement>;
   pick: (choice: Choice) => void;
   close: () => void;
+  // Opens the list or closes it, keeping the text.
+  toggle: () => void;
 }
 
 interface State {
@@ -197,6 +199,7 @@ function useCombobox(settings: Settings): Combobox {
     listId,
     pick,
     close,
+    toggle: (): void => setState({ ...state, open: !open }),
     input: inputProps(
       { keys, open, listId, current: failed ? "retry" : active },
       {

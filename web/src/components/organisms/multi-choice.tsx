@@ -26,7 +26,7 @@ function Choices({ label, options, selected, onChange }: Omit<Props, "summary">)
   return (
     <fieldset
       ref={group}
-      class="m-0 flex flex-col border-0 px-1 py-0 max-md:p-0 max-md:[&_label]:min-h-11"
+      class="m-0 flex flex-col border-0 p-0 [&_label]:rounded-sm [&_label]:hover:bg-bg-subtle max-md:[&_label]:min-h-11 md:[&_label]:px-1"
     >
       <legend class="sr-only">{label}</legend>
       {options.map((option) => (

@@ -4,6 +4,7 @@ import { Glyph } from "../atoms/item-icon.tsx";
 import { TagChip } from "../atoms/tag-chip.tsx";
 import { FieldShell } from "../molecules/field-shell.tsx";
 import { bare, frame } from "../shared/classes.ts";
+import { ListArrow } from "../shared/list-arrow.tsx";
 import { OptionList } from "../shared/option-list.tsx";
 import { SearchFailed } from "../shared/search-failed.tsx";
 import { type Choice, type Named, type Search, useCombobox } from "../shared/use-combobox.ts";
@@ -68,6 +69,7 @@ function TagPicker(props: Props): VNode {
                 combobox.input.onKeyDown?.(event);
               }}
             />
+            <ListArrow combobox={combobox} disabled={disabled} />
           </div>
           <OptionList
             combobox={combobox}
