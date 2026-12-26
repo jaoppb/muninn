@@ -6,6 +6,8 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ## [Unreleased]
 
+## [0.2.0-rc.2] - 2026-12-26
+
 ### Fixed
 
 - In the web app, the options of the select lists show which one the pointer is on, and a method or account list marks the chosen one; the arrow of the bank, place, source and tag fields opens and closes their list, and the list follows the arrow keys (#222, #235)
@@ -151,6 +153,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - The API's base path is defined once in the server's code; no request or response changes (#95, #105)
 - The OpenAPI document states the API base once, in a `servers` entry `/api/v1`, with every path relative to it; request URLs are unchanged, but a client generated from the document has to take the base from that entry (#96, #109)
 
-[Unreleased]: https://github.com/jaoppb/muninn/compare/v0.2.0-rc.1...HEAD
+[Unreleased]: https://github.com/jaoppb/muninn/compare/v0.2.0-rc.2...HEAD
+[0.2.0-rc.2]: https://github.com/jaoppb/muninn/compare/v0.2.0-rc.1...v0.2.0-rc.2
 [0.2.0-rc.1]: https://github.com/jaoppb/muninn/compare/v0.1.0...v0.2.0-rc.1
 [0.1.0]: https://github.com/jaoppb/muninn/compare/v0.0.0...v0.1.0
