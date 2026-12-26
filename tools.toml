@@ -43,7 +43,7 @@ items = [
 unmanaged = "error"
 items = [
     { title = "v0.1.0", description = "MVP: sign in, keep bank accounts, register tagged expenses and incomes, and see the month, in English and Brazilian Portuguese", state = "closed" },
-    { title = "v0.2.0", description = "Credit cards: cards, faturas, installments, transfers and payment methods", state = "open" },
+    { title = "v0.2.0", description = "Credit cards: cards, faturas, installments, transfers and payment methods", state = "closed" },
     { title = "v0.3.0", description = "Recurrence: weekly and monthly expenses and incomes, with upcoming occurrences", state = "open" },
     { title = "v0.4.0", description = "Insight: fine-grained reports, projections from recurrences, and exports", state = "open" },
     { title = "v0.5.0", description = "Trust: second factor, history view, backups and account deletion", state = "open" },
