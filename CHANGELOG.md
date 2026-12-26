@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Fixed
 
+- In the web app, the icon grid fills the popover, the Change icon dialog and the phone sheet, with as many columns as fit, and the up and down arrow keys follow those rows (#230, #233)
 - In the web app, the card no longer shows through the letters of the Itaú mark on the orange Itaú card and its thumbnail, and the Personnalité card has the thin orange line under its mark (#224, #234)
 - In the web app, the sidebar's Add button stands apart from the navigation below it (#214, #218)
 - In the web app, menus, the calendar and lists lie over the page or dialog instead of being cut off by it or making it grow and scroll, and on narrow screens the calendar, row menu, select and multiple choice open as bottom sheets (#212, #221)

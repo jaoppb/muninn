@@ -132,6 +132,10 @@ describe("the keyboard in the icon picker", () => {
 
   it("moves with the arrows without choosing", () => {
     openPicker();
+    // jsdom lays nothing out: seven columns, as the popover holds.
+    for (const grid of picker().querySelectorAll<HTMLElement>("[data-grid]")) {
+      grid.style.gridTemplateColumns = "40px ".repeat(7).trim();
+    }
     option("Default").focus();
 
     press("ArrowDown");
