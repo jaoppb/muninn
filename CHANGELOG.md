@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Fixed
 
+- In the web app, the card no longer shows through the letters of the Itaú mark on the orange Itaú card and its thumbnail, and the Personnalité card has the thin orange line under its mark (#224, #234)
 - In the web app, the sidebar's Add button stands apart from the navigation below it (#214, #218)
 - In the web app, menus, the calendar and lists lie over the page or dialog instead of being cut off by it or making it grow and scroll, and on narrow screens the calendar, row menu, select and multiple choice open as bottom sheets (#212, #221)
 - An income can be saved without knowing how it was paid: `method` is optional on `POST` and `PUT /incomes`, and the web app starts every new income on "Not informed". Incomes can also be paid by **Payroll** ("Folha de pagamento", `method.type` `payroll`), which expenses refuse. **Upgrading needs `muninn read-models rebuild --all`**, and v0.2.0-rc.1 cannot read the data afterwards: back up first, since going back means restoring that backup (#213, #220)
