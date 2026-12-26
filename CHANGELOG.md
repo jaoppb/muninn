@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Fixed
 
+- In the web app, the options of the select lists show which one the pointer is on, and a method or account list marks the chosen one; the arrow of the bank, place, source and tag fields opens and closes their list, and the list follows the arrow keys (#222, #235)
 - In the web app, the icon grid fills the popover, the Change icon dialog and the phone sheet, with as many columns as fit, and the up and down arrow keys follow those rows (#230, #233)
 - In the web app, the sidebar's Add button stands apart from the navigation below it (#214, #218)
 - In the web app, menus, the calendar and lists lie over the page or dialog instead of being cut off by it or making it grow and scroll, and on narrow screens the calendar, row menu, select and multiple choice open as bottom sheets (#212, #221)
