@@ -1,6 +1,6 @@
 # 0014. A client-rendered web app, embedded in the server
 
-- Status: Accepted
+- Status: Superseded by [0019](0019-server-rendered-pages.md)
 - Date: 2026-12-22
 
 ## Context
