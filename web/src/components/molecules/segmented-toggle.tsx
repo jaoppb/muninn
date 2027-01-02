@@ -8,6 +8,8 @@ interface Props<Value extends string> {
   hideLabel?: boolean;
   // The smaller segments of the user menu.
   compact?: boolean;
+  // Segments of at least 44px on a phone.
+  touch?: boolean;
   options: readonly Segment<Value>[];
   value: Value;
   onChange: (value: Value) => void;
@@ -16,6 +18,7 @@ interface Props<Value extends string> {
 // Native radios: one tab stop, arrows move the choice.
 function SegmentedToggle<Value extends string>(props: Props<Value>): VNode {
   const { label, hideLabel = false, compact = false, options, value, onChange } = props;
+  const height = props.touch === true ? "max-md:min-h-11 max-md:items-center" : "";
   const size = compact ? "px-2 py-1 text-label" : "px-4 py-2 text-body-strong";
   const name = useId();
   return (
@@ -25,7 +28,7 @@ function SegmentedToggle<Value extends string>(props: Props<Value>): VNode {
         {options.map((option) => (
           <label
             key={option.value}
-            class={`flex flex-1 cursor-pointer justify-center rounded-sm border ${size} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-graphic ${option.value === value ? "border-border-control bg-bg-surface text-text-primary" : "border-transparent text-text-secondary"}`}
+            class={`flex flex-1 cursor-pointer justify-center rounded-sm border ${size} ${height} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-graphic ${option.value === value ? "border-border-control bg-bg-surface text-text-primary" : "border-transparent text-text-secondary"}`}
           >
             <input
               type="radio"

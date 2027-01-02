@@ -5,9 +5,8 @@ import { useSession } from "../session/context.ts";
 import { destination, paths, sectionOf } from "../session/destination.ts";
 import type { Session } from "../session/session.ts";
 import { Loading, Unreachable } from "./boot.tsx";
+import { DeferredAccess } from "./deferred-access.tsx";
 import { Shell } from "./shell.tsx";
-import { SignInScreen } from "./sign-in.tsx";
-import { SignUpScreen } from "./sign-up.tsx";
 
 type Known = Extract<Session, { status: "anonymous" | "signedIn" }>;
 
@@ -45,7 +44,7 @@ function Page({ session }: { session: Known }): VNode | null {
   if (session.status === "signedIn") {
     return <Shell section={sectionOf(path) ?? "month"} email={session.user.email} />;
   }
-  return path === paths.signUp ? <SignUpScreen /> : <SignInScreen />;
+  return <DeferredAccess signUp={path === paths.signUp} />;
 }
 
 function Screens(): VNode {

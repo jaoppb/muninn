@@ -5,12 +5,13 @@ import { useLocation } from "preact-iso";
 import { Alert } from "../../components/molecules/alert.tsx";
 import { SegmentedToggle } from "../../components/molecules/segmented-toggle.tsx";
 import { useI18n } from "../../i18n/context.ts";
+import { EntriesSkeletons } from "../loading/skeletons.tsx";
 import { Dialogs } from "./dialogs.tsx";
 import { NextPage, Rows } from "./entry-list.tsx";
 import { FilterBar } from "./filter-bar.tsx";
 import { cleared, type Filters, hrefOf, readFilters, switchTab } from "./filters.ts";
 import type { Choices, Item } from "./requests.ts";
-import { Empty, Failed, Skeletons } from "./states.tsx";
+import { Empty, Failed } from "./states.tsx";
 import { useDialogs } from "./use-dialogs.ts";
 import { type Listing, useEntries } from "./use-entries.ts";
 import { type Names, useNames } from "./use-names.ts";
@@ -50,7 +51,7 @@ function Body({ entries, names, choices, onAdd, onClear, tab }: BodyProps): VNod
     return <Failed tab={tab} onRetry={retry} />;
   }
   if (listing.status === "loading" || known.status !== "ready") {
-    return <Skeletons />;
+    return <EntriesSkeletons />;
   }
   if (listing.items.length === 0) {
     return <Empty tab={tab} recorded={listing.recorded} onAdd={onAdd} onClear={onClear} />;

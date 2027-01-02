@@ -2,6 +2,7 @@
 // (see account.ts), and what the last saved entry used.
 import { isLocale, type Locale } from "../i18n/locale.ts";
 import { isTheme, type Theme } from "../theme/theme.ts";
+import { isPrefetch, type Prefetch } from "./prefetch.ts";
 
 // The method of the last saved expense. An income remembers none.
 interface Methods {
@@ -19,6 +20,7 @@ interface Preferences {
   theme?: Theme;
   // The choices that belong to an account: never uploaded to another one.
   owned?: Name[];
+  prefetch?: Prefetch;
   // The bank account of the last saved entry.
   account?: string;
   // The card of the last expense on a card.
@@ -75,6 +77,9 @@ function parse(text: string): Preferences {
   }
   if ("owned" in value) {
     preferences.owned = ownedOf(value.owned);
+  }
+  if ("prefetch" in value && isPrefetch(value.prefetch)) {
+    preferences.prefetch = value.prefetch;
   }
   if ("account" in value && typeof value.account === "string") {
     preferences.account = value.account;

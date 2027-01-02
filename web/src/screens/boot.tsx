@@ -35,22 +35,33 @@ function Loading(): VNode {
   );
 }
 
-function Unreachable({ onRetry }: { onRetry: () => void }): VNode {
-  const { t } = useI18n();
+interface FailureProps {
+  title: string;
+  body: string;
+  onRetry: () => void;
+}
+
+function Failure({ title, body, onRetry }: FailureProps): VNode {
   return (
     <main class="relative flex min-h-dvh flex-col items-center justify-center gap-8 overflow-hidden p-4">
       <Backdrop />
       <LogoMark class="relative size-24 md:size-32" />
       <div class="relative w-full max-w-100">
-        <StatePanel
-          kind="error"
-          title={t("error.unknown")}
-          body={t("error.internal_error")}
-          action={{ onSelect: onRetry }}
-        />
+        <StatePanel kind="error" title={title} body={body} action={{ onSelect: onRetry }} />
       </div>
     </main>
   );
 }
 
-export { Loading, Unreachable };
+function Unreachable({ onRetry }: { onRetry: () => void }): VNode {
+  const { t } = useI18n();
+  return <Failure title={t("error.unknown")} body={t("error.internal_error")} onRetry={onRetry} />;
+}
+
+// A screen that could not be fetched.
+function LoadFailed({ onRetry }: { onRetry: () => void }): VNode {
+  const { t } = useI18n();
+  return <Failure title={t("load.page_title")} body={t("load.body")} onRetry={onRetry} />;
+}
+
+export { LoadFailed, Loading, Unreachable };

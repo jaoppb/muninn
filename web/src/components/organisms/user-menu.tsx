@@ -1,13 +1,11 @@
 import type { ComponentChildren, VNode } from "preact";
 import { useRef } from "preact/hooks";
 import { useI18n } from "../../i18n/context.ts";
-import { useTheme } from "../../theme/context.ts";
-import { themes } from "../../theme/theme.ts";
 import { Button } from "../atoms/button.tsx";
 import { Icon } from "../atoms/icon.tsx";
 import { IconButton } from "../atoms/icon-button.tsx";
 import { Alert } from "../molecules/alert.tsx";
-import { SegmentedToggle } from "../molecules/segmented-toggle.tsx";
+import { PreferenceToggles } from "../molecules/preference-toggles.tsx";
 import { floating, focusRing } from "../shared/classes.ts";
 import { useDisclosure } from "../shared/use-dismiss.ts";
 import { usePopover } from "../shared/use-popover.ts";
@@ -19,59 +17,43 @@ interface Props {
   signOutFailed?: boolean;
   // The Organize section, linked where the navigation does not show it.
   organizeHref?: string | undefined;
+  // The same for the Settings screen.
+  settingsHref?: string | undefined;
   onNavigate?: () => void;
 }
 
-function OrganizeLink({ href, onNavigate }: { href: string; onNavigate: () => void }): VNode {
-  const { t } = useI18n();
+interface MenuLinkProps {
+  href: string;
+  label: string;
+  onNavigate: () => void;
+}
+
+function MenuLink({ href, label, onNavigate }: MenuLinkProps): VNode {
   return (
     <a
       href={href}
       class={`inline-flex h-10 items-center justify-center rounded-md text-body-strong text-accent-text hover:bg-accent-subtle ${focusRing}`}
       onClick={onNavigate}
     >
-      {t("nav.organize")}
+      {label}
     </a>
-  );
-}
-
-function Choices(): VNode {
-  const { locale, setLocale, t } = useI18n();
-  const { theme, setTheme } = useTheme();
-  return (
-    <>
-      <SegmentedToggle
-        label={t("menu.language")}
-        compact={true}
-        value={locale}
-        onChange={setLocale}
-        options={[
-          { value: "en", label: t("menu.english") },
-          { value: "pt-BR", label: t("menu.portuguese") },
-        ]}
-      />
-      <SegmentedToggle
-        label={t("menu.theme")}
-        compact={true}
-        value={theme}
-        onChange={setTheme}
-        options={themes.map((value) => ({ value, label: t(`menu.${value}`) }))}
-      />
-    </>
   );
 }
 
 // Language, theme and sign out.
 function UserMenu(props: Props): VNode {
   const { email, onSignOut, signingOut = false, signOutFailed = false } = props;
-  const { organizeHref, onNavigate = (): void => undefined } = props;
+  const { organizeHref, settingsHref, onNavigate = (): void => undefined } = props;
   const { t } = useI18n();
   return (
     <div class="flex w-65 flex-col gap-3 rounded-lg border border-border-control bg-bg-surface p-3">
       <p class="break-all text-label text-text-secondary">{email}</p>
-      <Choices />
+      <PreferenceToggles compact={true} />
       {organizeHref === undefined ? null : (
-        <OrganizeLink href={organizeHref} onNavigate={onNavigate} />
+        <MenuLink href={organizeHref} label={t("nav.organize")} onNavigate={onNavigate} />
+      )}
+      {settingsHref === undefined ? null : (
+        <MenuLink href={settingsHref} label={t("nav.settings")} onNavigate={onNavigate} />
       )}
       {signOutFailed ? <Alert kind="error" message={t("menu.sign_out_failed")} /> : null}
       <Button variant="ghost" block={true} loading={signingOut} onClick={onSignOut}>

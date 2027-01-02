@@ -3,10 +3,11 @@ import type { VNode } from "preact";
 import { uuidV7 } from "../../api/uuid.ts";
 import { LinkTabs } from "../../components/molecules/link-tabs.tsx";
 import { useI18n } from "../../i18n/context.ts";
+import { ItemsSkeletons } from "../loading/skeletons.tsx";
 import { useFollowed, useKeptFocus } from "../use-page.ts";
 import type { Choices, Collection } from "./collection.ts";
 import { Dialogs } from "./dialogs.tsx";
-import { Empty, Failed, ItemSet, Skeletons } from "./listing.tsx";
+import { Empty, Failed, ItemSet } from "./listing.tsx";
 import { useChanges, useOverlay } from "./use-changes.ts";
 import { type Items, useItems } from "./use-items.ts";
 
@@ -19,7 +20,7 @@ interface BodyProps {
 function Body({ collection, items, choices }: BodyProps): VNode {
   const { listing, load } = items;
   if (listing.status === "loading") {
-    return <Skeletons />;
+    return <ItemsSkeletons />;
   }
   if (listing.status === "failed") {
     return <Failed collection={collection} onRetry={load} />;

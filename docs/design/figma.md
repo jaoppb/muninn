@@ -25,6 +25,7 @@ There is one frame per screen state and width. `en` / `pt-BR` and light / dark a
 | Organize | `145:8` |
 | Reports | `150:47810`, user menu |
 | Security | `150:37542` |
+| Settings | `292:51157` |
 | Cards and due dates (draft) | `77:4464` |
 
 ## Foundations
@@ -149,6 +150,8 @@ For the shared form and amount changes (#256: #225, #226, #227, #229):
 - `Card short limit` `272:2777` is the limit on a card face, and only there; statement headers keep full amounts. From 100,000 it has at most one decimal, rounded down (`R$100K`, `R$ 150 mil`; `cards/limit/short`). The full limit (`cards/limit/full`) shows in a `Tooltip` on hover and keyboard focus, and by touch in the statement header of the selected card. A screen reader always hears the full amount.
 - Icons added: minus `269:2677` and help `269:2682`.
 
+For loading on first use (#277), `Sidebar` gained the Settings item and a `Current=Settings` variant (`292:2838`), `User menu` an optional Settings row for the narrow screens (`292:2884`, `Show settings`), and `Icon/settings` (`292:2783`) is its navigation icon. The options of the Language and Theme tracks on the phone Settings frames are 44px high.
+
 ## States per screen
 
 States are drawn where they can happen.
@@ -158,6 +161,8 @@ States are drawn where they can happen.
 | Sign up | setup token, setup token wrong, default, submitting, field errors, throttled, server error, registration closed |
 | Sign in | default, submitting, field errors, wrong credentials, throttled, server error, session ended |
 | App start | loading, server unreachable |
+| Load on first use | signed-out screen, load failed; page, load failed; entry dialog, loading and load failed |
+| Settings | default, loading, prefetch menu |
 | Sign out | menu open, signing out, failed, signed out |
 | Accounts list | default, loading, empty, error, card menu, archived card without a menu, opened toast |
 | Open account | pristine, submitting, field errors, server error, institution and date errors |
@@ -287,6 +292,17 @@ The second step of sign in when two-step verification is on (#54).
 | server unreachable | `118:4342` | `118:4371` |
 
 The app loading frames carry the keyframes of the 5.6s loop on their raven, coin, ripple and loader layers.
+
+#### Load on first use frames (section `292:48013`)
+
+The screens and the entry dialog are fetched when first used (#277, ADR 0019). A page loads under its own loading skeleton and a signed-out screen under the app loading frames.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| signed-out screen, load failed | `292:48014` | `292:48063` |
+| page, load failed | `292:48079` | `292:48281` |
+| add entry, loading | `292:48330` | `292:48995` |
+| add entry, load failed | `292:49701` | `292:50286` |
 
 ### Bank accounts (page `7:73`)
 
@@ -943,6 +959,18 @@ Invitations, data export and account deletion (#58).
 | invitation, used or expired | `150:74477` | `150:74498` |
 | delete account, password and code | `154:13560` | `154:13743` |
 | delete account, wrong code | `154:13765` | `154:13957` |
+
+### Settings (page `292:51157`)
+
+#### Settings frames (section `292:51158`)
+
+The choices kept on the device (#277). Language and Theme are also in the user menu.
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| default | `292:51160` | `292:51571` |
+| prefetch menu | `292:51644` | `292:52055` |
+| loading | `292:52128` | `292:52482` |
 
 ## Due dates and benefit account drafts
 

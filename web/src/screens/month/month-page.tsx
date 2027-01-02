@@ -5,10 +5,11 @@ import { useLocation } from "preact-iso";
 import { MonthSwitcher } from "../../components/organisms/month-switcher.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { OpenDialog } from "../accounts/open-dialog.tsx";
+import { MonthSkeletons } from "../loading/skeletons.tsx";
 import { useNotify } from "../use-toasts.ts";
 import { monthAsked, monthHref } from "./links.ts";
 import { Report } from "./report.tsx";
-import { Empty, Failed, Skeletons } from "./states.tsx";
+import { Empty, Failed } from "./states.tsx";
 import { useMonth } from "./use-month.ts";
 
 interface Props {
@@ -26,7 +27,7 @@ interface BodyProps {
 function Body({ month, data, onAdd, onOpenAccount }: BodyProps): VNode {
   const { listing, retry } = data;
   if (listing.status === "loading") {
-    return <Skeletons />;
+    return <MonthSkeletons />;
   }
   if (listing.status === "failed") {
     return <Failed onRetry={retry} />;

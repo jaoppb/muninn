@@ -1,6 +1,10 @@
 import { render } from "@testing-library/preact";
 import { createApi } from "../../src/api/client.ts";
 import { App } from "../../src/app.tsx";
+import { bundled } from "../../src/screens/modules.ts";
+
+// A screen is tested with its parts already fetched; the loading states have tests of their own.
+await Promise.all(Object.values(bundled.chunks).map((chunk) => chunk.load()));
 
 const status = { ok: 200, created: 201, unauthorized: 401, forbidden: 403, conflict: 409 } as const;
 

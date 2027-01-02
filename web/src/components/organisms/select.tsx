@@ -18,6 +18,7 @@ interface Props {
   // The heading over the options.
   group?: string | undefined;
   error?: string | undefined;
+  help?: string | undefined;
   disabled?: boolean;
 }
 
@@ -64,9 +65,9 @@ function Control(props: Props & { described: ControlProps }): VNode {
 }
 
 function Select(props: Props): VNode {
-  const { label, error } = props;
+  const { label, error, help } = props;
   return (
-    <FieldShell label={label} error={error}>
+    <FieldShell label={label} error={error} help={help}>
       {(described): VNode => <Control {...props} described={described} />}
     </FieldShell>
   );

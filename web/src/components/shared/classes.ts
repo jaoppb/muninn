@@ -26,6 +26,14 @@ const optionState = (active: boolean): string =>
 const sheet =
   "mx-0 mt-auto mb-0 h-fit max-h-[calc(100dvh-3rem)] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-lg";
 
+// A page of the signed-in app, and its title: read out only on a phone, where the top bar shows it.
+const pageFrame = "relative flex min-h-full flex-col gap-3 p-4 md:gap-4 md:p-8";
+const pageTitle =
+  "sr-only text-text-primary outline-none md:not-sr-only md:flex md:min-h-10 md:items-center md:text-title";
+
+// The accounts, and the skeletons they replace.
+const accountsGrid = "grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3";
+
 // A popup in the top layer, where `usePopover` puts it.
 const floating =
   "motion-enter fixed inset-auto top-(--popup-top) left-(--popup-left) m-0 max-h-(--popup-max) overflow-y-auto text-text-primary";
@@ -33,4 +41,17 @@ const floating =
 // The box of a floating list or menu.
 const popup = `${floating} rounded-md border bg-bg-surface p-1`;
 
-export { bare, card, control, floating, focusRing, frame, optionState, popup, sheet };
+export {
+  accountsGrid,
+  bare,
+  card,
+  control,
+  floating,
+  focusRing,
+  frame,
+  optionState,
+  pageFrame,
+  pageTitle,
+  popup,
+  sheet,
+};

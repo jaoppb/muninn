@@ -1,6 +1,6 @@
 // The dialog of an entry or of a refund that is open, if any.
 import type { VNode } from "preact";
-import { EntryDialog } from "../entry/entry-dialog.tsx";
+import { DeferredEntryDialog } from "../deferred-entry-dialog.tsx";
 import { RefundDialog } from "../refunds/refund-dialog.tsx";
 import { VoidRefundDialog } from "../refunds/void-refund-dialog.tsx";
 import type { Done } from "../use-toasts.ts";
@@ -53,7 +53,7 @@ function Amend(props: Props & { open: OfEntry }): VNode {
   const { entry, name } = open;
   const amended = entry.type === "transfer" ? "transfers.amended_toast" : "entries.amended_toast";
   return (
-    <EntryDialog
+    <DeferredEntryDialog
       onClose={dialogs.close}
       onChanged={(): void => undefined}
       amend={{
