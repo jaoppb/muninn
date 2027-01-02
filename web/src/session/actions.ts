@@ -18,11 +18,11 @@ function hasCode(failure: Failure, code: string): boolean {
 function enter(
   api: Api,
   { setSession, setRegistration }: State,
-  { user, csrfToken }: Schemas["SessionResource"],
+  { user, csrfToken, preferences }: Schemas["SessionResource"],
 ): void {
   api.setCsrfToken(csrfToken);
   setRegistration(undefined);
-  setSession({ status: "signedIn", user });
+  setSession({ status: "signedIn", user, preferences });
 }
 
 // Reads who is signed in and keeps the CSRF token of the answer.

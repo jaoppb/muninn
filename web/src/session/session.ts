@@ -10,6 +10,10 @@ type Session =
   | { readonly status: "checking" }
   | { readonly status: "failed" }
   | { readonly status: "anonymous"; readonly notice?: Notice }
-  | { readonly status: "signedIn"; readonly user: Schemas["UserResource"] };
+  | {
+      readonly status: "signedIn";
+      readonly user: Schemas["UserResource"];
+      readonly preferences: Schemas["PreferencesResource"];
+    };
 
 export type { Notice, RegistrationStatus, Session };

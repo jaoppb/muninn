@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { violations } from "../components/support.tsx";
 import { choose, listed, queryOf } from "./entries-support.tsx";
-import { answer, refusal, status, user } from "./support.tsx";
+import { answer, portugueseSession, refusal, status } from "./support.tsx";
 import { inDialog, show, transfer } from "./transfers-support.tsx";
 
 beforeEach(() => {
@@ -107,8 +107,7 @@ describe("the states of the transfers tab", () => {
   });
 
   it("speaks Portuguese", async () => {
-    const session = { user: { ...user, locale: "pt-BR" }, csrfToken: "x" };
-    show({ "GET /sessions/current": answer(session), "GET /transfers": listed([]) });
+    show({ "GET /sessions/current": answer(portugueseSession), "GET /transfers": listed([]) });
 
     expect(
       await screen.findByRole("heading", { name: "Nenhuma transferência ainda" }),

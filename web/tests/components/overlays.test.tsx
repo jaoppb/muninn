@@ -126,7 +126,7 @@ describe("the user menu", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
     await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
-    expect(store.load()).toEqual({ theme: "dark" });
+    expect(store.load()).toEqual({ theme: "dark", owned: [] });
     fireEvent.click(screen.getByRole("radio", { name: "System" }));
 
     await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBeUndefined());
@@ -139,7 +139,7 @@ describe("the user menu", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Português" }));
 
     expect(await screen.findByRole("button", { name: "Sair" })).toBeTruthy();
-    expect(store.load()).toEqual({ theme: "light", locale: "pt-BR" });
+    expect(store.load()).toEqual({ theme: "light", locale: "pt-BR", owned: [] });
   });
 
   it("reports that signing out failed", () => {

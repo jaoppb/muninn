@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
-import { answer, open, refusal, session, signedIn, user } from "./support.tsx";
+import { answer, open, portugueseSession, refusal, signedIn } from "./support.tsx";
 import {
   groceries,
   home,
@@ -77,7 +77,7 @@ describe("the tags screen without a list", () => {
   });
 
   it("speaks the signed-in person's language", async () => {
-    const portuguese = answer({ ...session, user: { ...user, locale: "pt-BR" } });
+    const portuguese = answer(portugueseSession);
     open("/organize/tags", {
       "GET /sessions/current": portuguese,
       [listKey]: page([tag("a", "Água"), works]),

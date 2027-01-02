@@ -7,6 +7,7 @@ import { Sidebar } from "../components/organisms/sidebar.tsx";
 import { UserMenuButton } from "../components/organisms/user-menu.tsx";
 import type { Section } from "../components/shared/navigation.ts";
 import { useI18n } from "../i18n/context.ts";
+import { AccountChoices } from "../preferences/account-choices.tsx";
 import { useSession } from "../session/context.ts";
 import { sectionPaths } from "../session/destination.ts";
 import { AccountsPage } from "./accounts/accounts-page.tsx";
@@ -117,28 +118,30 @@ function Shell({ section, email }: { section: Section; email: string }): VNode {
   const navigation = { current: section, hrefs: sectionPaths, onAdd: open };
   return (
     <NotifyContext.Provider value={toasts.notify}>
-      <div class="flex h-dvh flex-col md:flex-row">
-        <Sidebar {...navigation}>
-          <UserMenuButton place="sidebar" {...menu} />
-        </Sidebar>
-        <TopBar title={t(`nav.${section}`)}>
-          <UserMenuButton place="top-bar" organizeHref={sectionPaths.organize} {...menu} />
-        </TopBar>
-        <main class="min-h-0 flex-1 overflow-auto">
-          <Page section={section} revision={revision} closed={closed} onAdd={open} />
-        </main>
-        <BottomBar {...navigation} />
-        {adding === undefined ? null : (
-          <EntryDialog
-            key={adding}
-            start={start}
-            onClose={(): void => close(adding)}
-            onChanged={changed}
-            toasts={<Toasts {...toasts} inDialog={true} />}
-          />
-        )}
-        <Toasts {...toasts} {...(adding === undefined ? {} : { toast: undefined })} />
-      </div>
+      <AccountChoices>
+        <div class="flex h-dvh flex-col md:flex-row">
+          <Sidebar {...navigation}>
+            <UserMenuButton place="sidebar" {...menu} />
+          </Sidebar>
+          <TopBar title={t(`nav.${section}`)}>
+            <UserMenuButton place="top-bar" organizeHref={sectionPaths.organize} {...menu} />
+          </TopBar>
+          <main class="min-h-0 flex-1 overflow-auto">
+            <Page section={section} revision={revision} closed={closed} onAdd={open} />
+          </main>
+          <BottomBar {...navigation} />
+          {adding === undefined ? null : (
+            <EntryDialog
+              key={adding}
+              start={start}
+              onClose={(): void => close(adding)}
+              onChanged={changed}
+              toasts={<Toasts {...toasts} inDialog={true} />}
+            />
+          )}
+          <Toasts {...toasts} {...(adding === undefined ? {} : { toast: undefined })} />
+        </div>
+      </AccountChoices>
     </NotifyContext.Provider>
   );
 }
