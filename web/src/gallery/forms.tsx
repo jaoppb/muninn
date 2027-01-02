@@ -5,6 +5,7 @@ import { Field } from "../components/molecules/field.tsx";
 import { MoneyInput } from "../components/molecules/money-input.tsx";
 import { SegmentedToggle } from "../components/molecules/segmented-toggle.tsx";
 import { StepperField } from "../components/molecules/stepper-field.tsx";
+import { Tooltip } from "../components/molecules/tooltip.tsx";
 import { EntityPicker } from "../components/organisms/entity-picker.tsx";
 import { Select } from "../components/organisms/select.tsx";
 import { TagPicker } from "../components/organisms/tag-picker.tsx";
@@ -71,17 +72,19 @@ function Inputs({ error, disabled = false, suffix }: (typeof states)[number]): V
 function Count({ error, disabled = false, suffix }: (typeof states)[number]): VNode {
   const [count, setCount] = useState({ last: 3, typed: undefined as string | undefined });
   return (
-    <StepperField
-      label={`Count${suffix}`}
-      {...count}
-      range={{ min: 1, max: 24 }}
-      unit="×"
-      names={{ less: `One less${suffix}`, more: `One more${suffix}` }}
-      onChange={(last, typed) => setCount({ last, typed })}
-      onLeave={() => undefined}
-      error={error}
-      disabled={disabled}
-    />
+    <Tooltip text="Tooltip">
+      <StepperField
+        label={`Count${suffix}`}
+        {...count}
+        range={{ min: 1, max: 24 }}
+        unit="×"
+        names={{ less: `One less${suffix}`, more: `One more${suffix}` }}
+        onChange={(last, typed) => setCount({ last, typed })}
+        onLeave={() => undefined}
+        error={error}
+        disabled={disabled}
+      />
+    </Tooltip>
   );
 }
 

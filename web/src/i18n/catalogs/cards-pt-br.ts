@@ -16,6 +16,7 @@ const cardsPtBr: Translation<typeof cardsEn> = {
   "cards.name": "Nome do cartão",
   "cards.name_placeholder": "ex.: Nubank da Ana",
   "cards.limit": "Limite",
+  "cards.limit_full": "Limite: {amount}",
   "cards.closing_day": "Dia do fechamento",
   "cards.due_day": "Dia do vencimento",
   "cards.days_note": "Os novos dias valem só para as faturas ainda abertas.",

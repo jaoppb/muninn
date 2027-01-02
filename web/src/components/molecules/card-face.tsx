@@ -1,7 +1,7 @@
 // The Figma `Credit card` and `Card thumbnail`: what a card looks like.
-import type { VNode } from "preact";
+import type { ComponentChildren, VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
-import { formatMoney } from "../../i18n/money.ts";
+import { formatMoney, formatShortMoney, type Money, shortened } from "../../i18n/money.ts";
 import { CardMark } from "../atoms/card-mark.tsx";
 import { ItemIcon } from "../atoms/item-icon.tsx";
 import { designOf } from "../shared/card-designs.ts";
@@ -58,7 +58,27 @@ function Top(props: FilledCard): VNode {
   );
 }
 
-function Term({ label, value, end = false }: { label: string; value: string; end?: boolean }) {
+// A screen reader hears the amount whole.
+function Limit({ limit }: { limit: Money }): VNode {
+  const { locale } = useI18n();
+  if (!shortened(limit)) {
+    return <>{formatMoney(limit, locale)}</>;
+  }
+  return (
+    <>
+      <span aria-hidden="true">{formatShortMoney(limit, locale)}</span>
+      <span class="sr-only">{formatMoney(limit, locale)}</span>
+    </>
+  );
+}
+
+interface TermProps {
+  label: string;
+  value: ComponentChildren;
+  end?: boolean;
+}
+
+function Term({ label, value, end = false }: TermProps) {
   return (
     <span class={`flex flex-col gap-0.5 ${end ? "items-end" : "items-start"}`}>
       <span class="text-label">{label}</span>
@@ -68,14 +88,14 @@ function Term({ label, value, end = false }: { label: string; value: string; end
 }
 
 function Terms({ limit, closingDay, dueDay }: FilledCard): VNode {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const day = (value: number | undefined): string =>
     value === undefined ? blank : t("cards.day", { day: value });
   return (
     <span class="relative flex justify-between gap-3">
       <Term
         label={t("cards.limit")}
-        value={limit === undefined ? blank : formatMoney(limit, locale)}
+        value={limit === undefined ? blank : <Limit limit={limit} />}
       />
       <Term label={t("cards.closes")} value={day(closingDay)} />
       <Term label={t("cards.due")} value={day(dueDay)} end={true} />

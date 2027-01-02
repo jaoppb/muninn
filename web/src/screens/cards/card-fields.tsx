@@ -4,9 +4,11 @@ import { useMemo } from "preact/hooks";
 import { CardFace } from "../../components/molecules/card-face.tsx";
 import { Field } from "../../components/molecules/field.tsx";
 import { MoneyInput } from "../../components/molecules/money-input.tsx";
+import { Tooltip } from "../../components/molecules/tooltip.tsx";
 import { CardOptions } from "../../components/organisms/card-options.tsx";
 import { IconField } from "../../components/organisms/icon-field.tsx";
 import { Select } from "../../components/organisms/select.tsx";
+import { useFullLimit } from "../../components/shared/use-full-limit.ts";
 import type { FilledCard } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { minorDigits } from "../../i18n/currency.ts";
@@ -40,10 +42,13 @@ function LookFields({ state, onCreate }: { state: CardForm; onCreate: (name: str
   const { t } = useI18n();
   const { values, errors, change, changeBank, banks, bank, form } = state;
   const face = faceOf(state);
+  const hint = useFullLimit(face.limit);
   return (
     <div class="flex min-w-0 flex-col gap-3 md:gap-4">
       <figure aria-label={t("cards.preview", { name: values.name })}>
-        <CardFace {...face} />
+        <Tooltip text={hint}>
+          <CardFace {...face} />
+        </Tooltip>
       </figure>
       <BankField
         banks={banks}

@@ -14,6 +14,7 @@ const cardsEn = {
   "cards.name": "Card name",
   "cards.name_placeholder": "e.g. Nubank da Ana",
   "cards.limit": "Limit",
+  "cards.limit_full": "Limit: {amount}",
   "cards.closing_day": "Closing day",
   "cards.due_day": "Due day",
   "cards.days_note": "New days apply only to statements still open.",
