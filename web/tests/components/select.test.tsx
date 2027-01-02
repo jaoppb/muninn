@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/preact";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MultiChoice } from "../../src/components/organisms/multi-choice.tsx";
 import { Select } from "../../src/components/organisms/select.tsx";
 import { currencyOptions } from "../../src/screens/accounts/currencies.ts";
@@ -130,6 +130,30 @@ describe.each([
 
     expect(names()).toHaveLength(1);
     expect(names()[0]).toMatch(found);
+  });
+});
+
+describe("a sheet", () => {
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      addEventListener: (): void => undefined,
+      removeEventListener: (): void => undefined,
+    }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  // jsdom has no layout: what keeps the title in sight is that focusing the list scrolls nothing.
+  it("focuses a long list without scrolling its title out of sight", () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    const { control } = select(many);
+
+    fireEvent.click(control);
+
+    const list = screen.getByRole("listbox");
+    const call = focus.mock.contexts.indexOf(list);
+    expect(focus.mock.calls[call]).toEqual([{ preventScroll: true }]);
+    focus.mockRestore();
   });
 });
 

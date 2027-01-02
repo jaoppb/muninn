@@ -98,7 +98,7 @@ function Listbox(props: Props): VNode {
       role="listbox"
       aria-label={label}
       {...(narrow ? sheetKeys : { tabIndex: -1 })}
-      class={`flex flex-col rounded-sm ${narrow ? "" : "p-2"}`}
+      class={`flex flex-col rounded-sm focus-visible:outline-2 focus-visible:outline-accent-graphic ${narrow ? "" : "p-2"}`}
     >
       <Options {...props} />
     </div>
