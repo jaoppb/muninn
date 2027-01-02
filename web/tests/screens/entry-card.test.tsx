@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
 import { card, page } from "./cards-support.tsx";
 import { choose, expense, listed, show } from "./entries-support.tsx";
+import { choose as chooseOption } from "./select-support.ts";
 import { answer, status } from "./support.tsx";
 import { inDialog, pick } from "./transfers-support.tsx";
 
+const threeTimes = /^3/u;
 const ana = card("c1", "Nubank da Ana", { closingDay: 23, dueDay: 30 });
 const firstOfThree = /First of R\$333\.34, then 2 of R\$333\.33/u;
 const spread = "One on each statement, from December to February.";
@@ -80,7 +82,7 @@ describe("an expense on a card", () => {
     await add();
     await fill("1000.00");
 
-    fireEvent.change(control("Installments"), { target: { value: "3" } });
+    chooseOption(control("Installments"), threeTimes);
 
     expect(inDialog().getByText(firstOfThree)).toBeTruthy();
     expect(inDialog().getByText(spread)).toBeTruthy();
@@ -91,7 +93,7 @@ describe("an expense on a card", () => {
   it("is sent on the card, in installments and with no method", async () => {
     const { sent } = await add();
     await fill("1000.00");
-    fireEvent.change(control("Installments"), { target: { value: "3" } });
+    chooseOption(control("Installments"), threeTimes);
 
     press("Save");
 

@@ -6,7 +6,7 @@ import { Alert } from "../../components/molecules/alert.tsx";
 import { DateField } from "../../components/molecules/date-field.tsx";
 import { MoneyInput } from "../../components/molecules/money-input.tsx";
 import { Dialog, DialogActions } from "../../components/organisms/dialog.tsx";
-import { IconSelect } from "../../components/organisms/icon-select.tsx";
+import { Select } from "../../components/organisms/select.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
 import { shownColor, shownIcon } from "../accounts/requests.ts";
@@ -46,7 +46,7 @@ function Fields({ state, props }: { state: PayForm; props: Props }): VNode {
     minorUnits === undefined ? undefined : { minorUnits, currency };
   return (
     <>
-      <IconSelect
+      <Select
         label={t("entry.account")}
         options={props.accounts.map((account) => ({
           value: account.id,

@@ -6,14 +6,14 @@ import { Alert } from "../../components/molecules/alert.tsx";
 import { DateField } from "../../components/molecules/date-field.tsx";
 import { Field } from "../../components/molecules/field.tsx";
 import { MoneyInput } from "../../components/molecules/money-input.tsx";
-import { Select } from "../../components/molecules/select.tsx";
 import { Dialog, DialogActions } from "../../components/organisms/dialog.tsx";
 import { IconField } from "../../components/organisms/icon-field.tsx";
+import { Select } from "../../components/organisms/select.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { minorDigits } from "../../i18n/currency.ts";
 import { failureMessage } from "../messages.ts";
 import { BankField } from "./bank-field.tsx";
-import { currencies } from "./currencies.ts";
+import { currencyOptions } from "./currencies.ts";
 import { NewBankDialog } from "./new-bank-dialog.tsx";
 import { useOpenForm } from "./open-form.ts";
 import type { Account, Bank } from "./requests.ts";
@@ -74,13 +74,10 @@ function Labels({ state, onCreate }: { state: OpenForm; onCreate: (name: string)
 }
 
 function Opening({ state }: { state: OpenForm }): VNode {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { values, errors, change, changeCurrency, form } = state;
   const { currency, minorUnits, date } = values;
-  const options = useMemo(
-    () => currencies(currency).map((code) => ({ value: code, label: code })),
-    [currency],
-  );
+  const options = useMemo(() => currencyOptions(currency, locale), [currency, locale]);
   return (
     <>
       <Select

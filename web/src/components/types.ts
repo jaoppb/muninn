@@ -14,6 +14,8 @@ interface Side {
 interface Option {
   value: string;
   label: string;
+  // Read before the label, and alone by the closed control: a currency's code.
+  code?: string;
   // Beside the label, where the control draws one.
   icon?: VNode;
 }

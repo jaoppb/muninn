@@ -1,11 +1,14 @@
 import type { VNode } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Checkbox } from "../atoms/checkbox.tsx";
 import { Icon } from "../atoms/icon.tsx";
 import { FieldShell } from "../molecules/field-shell.tsx";
-import { control, popup } from "../shared/classes.ts";
+import { ListSearch, NoResults } from "../molecules/list-search.tsx";
+import { control, floating } from "../shared/classes.ts";
+import { isLong, matching } from "../shared/option-search.ts";
 import { listPlacement } from "../shared/place.ts";
 import { useDisclosure } from "../shared/use-dismiss.ts";
+import { useNarrow } from "../shared/use-narrow.ts";
 import type { Option } from "../types.ts";
 import { Popup } from "./popup.tsx";
 
@@ -18,10 +21,18 @@ interface Props {
   onChange: (selected: readonly string[]) => void;
 }
 
-function Choices({ label, options, selected, onChange }: Omit<Props, "summary">): VNode {
+type ChoicesProps = Omit<Props, "summary"> & {
+  // The search field has the focus instead of the first option.
+  searched: boolean;
+};
+
+function Choices({ label, options, selected, onChange, searched }: ChoicesProps): VNode {
   const group = useRef<HTMLFieldSetElement>(null);
+  const skipped = useRef(searched);
   useEffect(() => {
-    group.current?.querySelector("input")?.focus();
+    if (!skipped.current) {
+      group.current?.querySelector("input")?.focus();
+    }
   }, []);
   return (
     <fieldset
@@ -48,9 +59,45 @@ function Choices({ label, options, selected, onChange }: Omit<Props, "summary">)
 }
 
 const box = {
-  class: `${popup} w-(--popup-width) border-border-control`,
   ...listPlacement,
+  class: `${floating} w-(--popup-width) rounded-md border border-border-control bg-bg-surface`,
 } as const;
+
+// A long list is searched, and takes more height for the field on top.
+const searchedBox = { ...box, cap: 320 } as const;
+
+// What the popup holds. The search starts empty each time it opens.
+function Panel(props: Omit<Props, "summary">): VNode {
+  const narrow = useNarrow();
+  const [query, setQuery] = useState("");
+  const long = isLong(props.options);
+  const found = long ? matching(props.options, query) : props.options;
+  return (
+    <>
+      {long ? (
+        <div class={`sticky top-0 z-10 bg-bg-surface ${narrow ? "pb-2" : "px-2 pt-2"}`}>
+          <ListSearch
+            value={query}
+            onSearch={setQuery}
+            focused={!narrow}
+            // Enter would send the form around the list.
+            input={{
+              onKeyDown: (event): void => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                }
+              },
+            }}
+          />
+        </div>
+      ) : null}
+      <div class={narrow ? "" : "p-1"}>
+        <Choices {...props} options={found} searched={long && !narrow} />
+      </div>
+      {long ? <NoResults shown={found.length === 0} /> : null}
+    </>
+  );
+}
 
 // Reads like a select, and opens a list of checkboxes: any of those checked.
 function MultiChoice({ summary, ...props }: Props): VNode {
@@ -75,8 +122,8 @@ function MultiChoice({ summary, ...props }: Props): VNode {
             <Icon name="chevron-down" />
           </button>
           {menu.open ? (
-            <Popup title={label} onClose={menu.close} box={box}>
-              <Choices {...props} />
+            <Popup title={label} onClose={menu.close} box={isLong(options) ? searchedBox : box}>
+              <Panel {...props} />
             </Popup>
           ) : null}
         </div>

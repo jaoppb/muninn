@@ -16,9 +16,11 @@ import {
   type,
   visit,
 } from "./accounts-support.tsx";
+import { choose, offered } from "./select-support.ts";
 import { answer, refusal, status } from "./support.tsx";
 
 const serverError = 500;
+const yen = /^JPY /u;
 const fullYear = /\/\d{4}$/u;
 const uuidSeven = /^[\da-f]{8}-[\da-f]{4}-7/u;
 const saved = answer(account("n", "Poupança"), status.created);
@@ -31,10 +33,11 @@ describe("opening an account", () => {
   it("starts in BRL at zero today, with every currency to choose", async () => {
     await form();
 
-    const currency = screen.getByLabelText<HTMLSelectElement>("Currency");
+    const currency = screen.getByLabelText<HTMLButtonElement>("Currency");
     expect(currency.value).toBe("BRL");
-    expect(currency.options[1]?.value).toBe("BRL");
-    expect([...currency.options].map((option) => option.value)).toContain("JPY");
+    const codes = offered(currency).map((name) => name.split(" ")[0]);
+    expect(codes[0]).toBe("BRL");
+    expect(codes).toContain("JPY");
     expect(screen.getByLabelText<HTMLInputElement>("Opening balance").value).toBe("0.00");
     expect(screen.getByLabelText<HTMLInputElement>("Opening date").value).toMatch(fullYear);
     expect(await violations(dialog())).toEqual([]);
@@ -82,7 +85,7 @@ describe("an account that cannot be opened yet", () => {
     await form();
     type("Opening balance", "10");
 
-    fireEvent.change(screen.getByLabelText("Currency"), { target: { value: "JPY" } });
+    choose(screen.getByLabelText("Currency"), yen);
 
     expect(screen.getByLabelText<HTMLInputElement>("Opening balance").value).toBe("0");
   });

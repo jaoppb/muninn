@@ -2,7 +2,7 @@
 import type { VNode } from "preact";
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
-import { MonthSwitcher } from "../../components/molecules/month-switcher.tsx";
+import { MonthSwitcher } from "../../components/organisms/month-switcher.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { OpenDialog } from "../accounts/open-dialog.tsx";
 import { useNotify } from "../use-toasts.ts";
