@@ -110,11 +110,25 @@ Muninn reads `MUNINN_*` environment variables and refuses to start when one is i
 | `MUNINN_DATABASE_PATH` | `/var/lib/muninn/data/muninn.db`, by the image | The database file |
 | `MUNINN_MASTER_KEY_FILE` | `/var/lib/muninn/key/master.key`, by the image | The master key; created for an empty database only. A wrong or missing key stops the start |
 | `MUNINN_LISTEN_ADDR` | `0.0.0.0:8080`, by the image | IP address and port |
+| `MUNINN_TIME_ZONE` | `UTC`, by Compose; set it in `deploy/.env` | The [time zone](#time-zone) of people who chose none: an IANA name, such as `America/Sao_Paulo`. An unknown one stops the start |
 | `MUNINN_TRUSTED_PROXIES` | Caddy's address, by Compose | Addresses or CIDR ranges of the reverse proxies whose `X-Forwarded-For` is believed |
 | `MUNINN_REGISTRATION` | `closed`, by Compose | `closed` or `open` |
 | `MUNINN_LOG_FORMAT` | default `human` | `human` or `json` |
 | `MUNINN_LOG` | default `info` | A `tracing` filter, such as `info,muninn=debug` |
 | `MUNINN_REQUEST_ID` | default `generate` | `generate` a request id, or `accept` a UUID sent in `x-request-id` |
+
+## Time zone
+
+A card statement closes at midnight at the start of its closing date, in the time zone of the person whose card it is. A person chooses a zone through the API (`PUT /api/v1/preferences/time-zone`; `GET /api/v1/time-zones` lists the names) or follows the server's `MUNINN_TIME_ZONE`.
+
+Muninn remembers every choice and every default, and a person's today never goes back. This is what a change does to the statements, whether the person changes their own zone or you change the default for those who follow it:
+
+| Change | Last closed statement | Open statement |
+|--------|-----------------------|----------------|
+| To a zone ahead (east) | Stays closed | Closes at once if its closing date has come in the new zone, and at the new zone's midnight otherwise |
+| To a zone behind (west) | Stays closed: nothing reopens | Stays open longer: today stands still until the new zone reaches it, and the statement closes at a midnight of the new zone |
+
+Clearing a choice is a change to the server's default. A new default does not touch people who chose a zone. No stored date changes. A new default applies from the start that first reads it.
 
 ## Volumes
 

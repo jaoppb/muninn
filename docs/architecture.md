@@ -26,6 +26,7 @@ Dependencies point one way: `core <- shared <- features/* <- server`.
 | Slice | Owns |
 |-------|------|
 | `identity` | Users, credentials, sessions |
+| `preferences` | The time zone each person chose, and the server's default |
 | `accounts` | Bank accounts, opening balances, transfers |
 | `banks` | Banks and the catalogue of the known ones, with their card products |
 | `cards` | Credit cards, statements, installments |
@@ -71,7 +72,7 @@ A purchase on a card can be refunded. The refunds of one purchase are one stream
 
 What was paid on a card's statements is one stream per card, `cards.statements`: payments, their voids and due dates set by hand. One stream means that two payments cannot both pay the same rest. A statement is computed from it on each read, with the purchases and the card's history, and nothing of it is stored but `cards.statement_payments`, what each payment took from an account. A closed statement and the one open today take payments. A payment dated before the closing date is dated from the statement's first day up to the day it is recorded, and carries nothing. A later one may carry the rest, with its interest, as a line on the next statement. It is no expense: the purchases already were, and `cards` asks its `PayingAccounts` port, which `crates/server` answers from `accounts`, whether the account can pay. A statement is due on the first due day after it closes, moved past weekends and national banking holidays.
 
-An expense says what paid it, an account or a card. `entries` asks its `CardStandings` port, which `crates/server` answers from `cards`, whether the card takes it and which statement it is on. A statement is named by its closing date and covers the closing date before it up to the day before; it is closed from that day on (UTC), and then nothing that moves money changes on it. The statement is derived from the card's history, not stored on the expense: a new closing day applies to the closing dates after the day it was set.
+An expense says what paid it, an account or a card. `entries` asks its `CardStandings` port, which `crates/server` answers from `cards`, whether the card takes it and which statement it is on. A statement is named by its closing date and covers the closing date before it up to the day before; it is closed from that day on, by the [day of the person](#days-and-time-zones) whose card it is, and then nothing that moves money changes on it. The statement is derived from the card's history, not stored on the expense: a new closing day applies to the closing dates after the day it was set, which the change stores (a change stored before it did counts the UTC day of its instant).
 
 ## Event sourcing
 
@@ -90,6 +91,16 @@ Events are the source of truth for every aggregate (ADR 0002). [`event-store.md`
 
 - Money is an integer number of minor units (centavos) with an ISO 4217 currency. No floating point anywhere: the workspace lints forbid float arithmetic.
 - An entry has a calendar date (the day it counts for) separate from the instant it was recorded. Dates are stored without a time zone; instants are UTC.
+
+### Days and time zones
+
+ADR [0020](adr/0020-a-day-for-each-person.md) records why.
+
+- Time is `jiff`, with the IANA database built into the binary.
+- `preferences` keeps the zone each person chose (`preferences.TimeZoneChosen` and `preferences.TimeZoneCleared`) and every default the server has had, read from `MUNINN_TIME_ZONE` at start.
+- A person's **today** is the latest day they have reached under any zone that has applied to them, so it never goes back. After a move west it stands still until the new zone catches up; after a move east it advances at once.
+- `cards`, `entries` and `reports` each declare their own port for it, which `crates/server` answers from `preferences`.
+- Whether a statement is closed is derived from the history on each read. There is no scheduler and no closing event. Changing a zone changes no stored date.
 
 ## HTTP API
 
