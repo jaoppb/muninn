@@ -13,7 +13,7 @@ use muninn_entries::application::{
 use muninn_entries::domain::{ItemKind, ItemState};
 use muninn_recurrences::adapters::http::RecurrenceService;
 use muninn_recurrences::adapters::sqlite::SqliteRecurrences;
-use muninn_recurrences::adapters::{AnyCatalog, AnyToday};
+use muninn_recurrences::adapters::{AnyCatalog, AnyEntries, AnyToday};
 use muninn_recurrences::application::{
     Availability, Busy, Catalog, Outside, PortError, RecurrenceBook, Standing,
 };
@@ -21,6 +21,7 @@ use muninn_recurrences::domain::Reference;
 use muninn_shared::store::Store;
 
 use crate::app::AppState;
+use crate::confirming::EntryConfirming;
 use crate::days::Calendar;
 use crate::movements::BookStandings;
 
@@ -51,19 +52,36 @@ struct OtherRecords {
     shelves: Shelves,
 }
 
-/// The use cases of recurrences over `store`, asking `payers` about bank accounts and cards.
+/// The other slices, as `recurrences` reaches them.
+#[derive(Debug, Clone)]
+pub(crate) struct Others {
+    payers: BookStandings,
+    entries: EntryConfirming,
+}
+
+impl Others {
+    /// `payers` for bank accounts and cards, `entries` for what confirming registers.
+    pub(crate) const fn new(payers: BookStandings, entries: EntryConfirming) -> Self {
+        Self { payers, entries }
+    }
+}
+
+/// The use cases of recurrences over `store`, asking `others` about bank accounts and cards and
+/// for the entry of a confirmed occurrence.
 pub(crate) fn recurrences(
     store: &Store,
     calendar: &Calendar,
-    payers: BookStandings,
+    others: Others,
 ) -> Arc<RecurrenceService> {
+    let Others { payers, entries } = others;
     let shelves = Shelves {
         places: SqlitePlaces::new(store.clone()),
         sources: SqliteSources::new(store.clone()),
         tags: SqliteTags::new(store.clone()),
     };
     let records = AnyCatalog::new(OtherRecords { payers, shelves });
-    let outside = Outside::new(records, AnyToday::new(calendar.days()));
+    let today = AnyToday::new(calendar.days());
+    let outside = Outside::new(records, today, AnyEntries::new(entries));
     let kept = SqliteRecurrences::new(store.clone());
     Arc::new(RecurrenceBook::new(kept, outside, calendar.clock()))
 }

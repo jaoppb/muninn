@@ -676,6 +676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_upcoming_occurrences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/places": {
         parameters: {
             query?: never;
@@ -907,6 +923,102 @@ export interface paths {
         };
         get?: never;
         put: operations["end_recurrence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_recurrence_occurrences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}/occurrences/{period}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_occurrence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}/occurrences/{period}/adjustment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["adjust_occurrence"];
+        post?: never;
+        delete: operations["unadjust_occurrence"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}/occurrences/{period}/confirmed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["confirm_occurrence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}/occurrences/{period}/skipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["skip_occurrence"];
+        post?: never;
+        delete: operations["undo_occurrence_skip"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}/overdue/skipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["skip_overdue_occurrences"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1361,6 +1473,36 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @description The value, the date or both of one occurrence. At least one is sent. */
+        AdjustBody: {
+            /** @description `YYYY-MM-DD`, any day: the occurrence keeps its period. */
+            date?: string | null;
+            /** @description Above zero, in the currency of the recurrence. */
+            value?: {
+                /** @description An ISO 4217 code; `BRL` when absent. */
+                currency?: string | null;
+                /**
+                 * Format: int64
+                 * @description Centavos, or the minor unit of the currency. May be negative.
+                 */
+                minorUnits: number;
+            } | null;
+        };
+        /** @description The value, the date or both that an occurrence has of its own. */
+        AdjustmentBody: {
+            /** @description `null` when the date is the scheduled one. */
+            date: string | null;
+            /** @description `null` when the value is the one of the recurrence. */
+            value: {
+                /** @description An ISO 4217 code. */
+                currency: string;
+                /**
+                 * Format: int64
+                 * @description Centavos, or the minor unit of the currency. May be negative.
+                 */
+                minorUnits: number;
+            } | null;
+        };
         /** @description The new values of an expense. They replace all the old ones. */
         AmendExpenseBody: {
             /** @description `YYYY-MM-DD`. */
@@ -1569,6 +1711,11 @@ export interface components {
          * @enum {string}
          */
         Color: "red" | "orange" | "amber" | "green" | "teal" | "blue" | "purple" | "pink";
+        /** @description The entry that confirms an occurrence. */
+        ConfirmBody: {
+            /** @description A UUID v7 the client chose. The same one again changes nothing. */
+            entryId: string;
+        };
         /** @description The opening balance and date the account should have had. */
         CorrectOpeningBody: {
             /** @description The opening it should have had. */
@@ -1642,6 +1789,7 @@ export interface components {
             /** @description A UUID v7 the client chose. */
             id: string;
             limit?: components["schemas"]["LimitBody"] | null;
+            occurrencesFrom?: components["schemas"]["ReachName"] | null;
             rule: components["schemas"]["RuleBody"];
             /** @description `YYYY-MM-DD`: the first date is the first one the rule gives on or after it. */
             start: string;
@@ -1728,7 +1876,7 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "field_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "unknown_time_zone" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_date_outside_statement" | "carry_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four" | "unknown_expense" | "expense_voided" | "not_a_card_purchase" | "expense_refunded" | "refund_before_purchase" | "refund_exceeds_purchase" | "refund_voided" | "recurrence_already_paused" | "recurrence_not_paused" | "recurrence_ended" | "starts_before_recurrence" | "recurrence_kind_fixed" | "no_rhythm_to_keep" | "no_recurrence_date";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "field_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "unknown_time_zone" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_date_outside_statement" | "carry_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four" | "unknown_expense" | "expense_voided" | "not_a_card_purchase" | "expense_refunded" | "refund_before_purchase" | "refund_exceeds_purchase" | "refund_voided" | "recurrence_already_paused" | "recurrence_not_paused" | "recurrence_ended" | "starts_before_recurrence" | "recurrence_kind_fixed" | "no_rhythm_to_keep" | "no_recurrence_date" | "occurrence_confirmed" | "occurrence_skipped" | "occurrence_not_skipped" | "overdue_choice_required";
         /** @description An expense. */
         ExpenseResource: {
             /** @description `YYYY-MM-DD`. */
@@ -1747,6 +1895,12 @@ export interface components {
         Health: {
             status: string;
         };
+        /**
+         * @description Whether an entry ever confirmed the occurrence. `had_entry` on a pending one means that
+         *     entry was voided.
+         * @enum {string}
+         */
+        HistoryName: "no_entry" | "had_entry";
         /**
          * @description A preset icon.
          * @enum {string}
@@ -2052,6 +2206,38 @@ export interface components {
             /** @description `YYYY-MM`, of the statement before, which what is carried comes from. */
             previousMonth: string;
         };
+        /** @description Occurrences, oldest first. */
+        OccurrenceList: {
+            items: components["schemas"]["OccurrenceResource"][];
+        };
+        /** @description An occurrence: one date of a recurrence. */
+        OccurrenceResource: {
+            adjustment: components["schemas"]["AdjustmentBody"] | null;
+            /** @description `YYYY-MM-DD`: the adjusted date when there is one, the scheduled one otherwise. */
+            date: string;
+            /** @description The entry that confirms it, `null` unless confirmed. */
+            entryId: string | null;
+            history: components["schemas"]["HistoryName"];
+            /** @description The month (`2027-03`) or ISO week (`2027-W10`) it is the occurrence of. */
+            period: string;
+            recurrenceId: string;
+            /** @description `YYYY-MM-DD`: the date the rule gives. */
+            scheduledDate: string;
+            status: components["schemas"]["OccurrenceStatus"];
+            /** @description The entry it registers, with the adjusted value when there is one. */
+            terms: components["schemas"]["ShownTerms"];
+            /**
+             * Format: int64
+             * @description The version of the recurrence, which `If-Match` states.
+             */
+            version: number;
+        };
+        /**
+         * @description Where an occurrence stands. `overdue` is a pending one whose date is before the person's
+         *     day.
+         * @enum {string}
+         */
+        OccurrenceStatus: "pending" | "overdue" | "confirmed" | "skipped";
         /** @description A new bank account. */
         OpenAccountBody: {
             /** @description The id of one of the person's active banks. */
@@ -2077,6 +2263,11 @@ export interface components {
             /** @description `YYYY-MM-DD`. Entries from this day on change the balance. */
             date: string;
         };
+        /**
+         * @description What becomes of the overdue occurrences of a recurrence that pauses or ends.
+         * @enum {string}
+         */
+        OverdueName: "skip" | "keep";
         /** @description What paid an expense. */
         PaidFromBody: components["schemas"]["PaidFromBodyAccount"] | components["schemas"]["PaidFromBodyCreditCard"];
         PaidFromBodyAccount: {
@@ -2280,6 +2471,11 @@ export interface components {
             refunds: components["schemas"]["RefundBalanceResource"];
             tagIds: string[];
         };
+        /**
+         * @description From which day on the dates of a recurrence are occurrences.
+         * @enum {string}
+         */
+        ReachName: "start" | "today";
         /** @description A record as another answer shows it. */
         RecordRef: {
             archivedAt: components["schemas"]["Timestamp"] | null;
@@ -2706,6 +2902,10 @@ export interface components {
          * @enum {string}
          */
         StatusName: "active" | "paused" | "ended";
+        /** @description What a pause or an end says. The body may be left out when no occurrence is overdue. */
+        StopBody: {
+            overdue?: components["schemas"]["OverdueName"] | null;
+        };
         /** @description A page of tags, newest first. */
         TagList: {
             items: components["schemas"]["TagResource"][];
@@ -6898,6 +7098,56 @@ export interface operations {
             };
         };
     };
+    list_upcoming_occurrences: {
+        parameters: {
+            query?: {
+                /** @description 0 to 366, 30 when absent. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every overdue occurrence, then the pending ones of the days asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OccurrenceList"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_places: {
         parameters: {
             query?: {
@@ -8560,7 +8810,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Left out when no occurrence is overdue */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StopBody"] | null;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -8568,6 +8823,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecurrenceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description `unauthenticated` */
@@ -8599,6 +8863,784 @@ export interface operations {
             };
             /** @description `recurrence_ended` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `overdue_choice_required` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_recurrence_occurrences: {
+        parameters: {
+            query: {
+                /** @description `YYYY-MM-DD`. */
+                from: string;
+                /** @description `YYYY-MM-DD`, less than 1830 days after `from`. */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description The recurrence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pending, confirmed and skipped */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OccurrenceList"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_occurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The recurrence */
+                id: string;
+                /** @description The month (`2027-03`) or ISO week (`2027-W10`) */
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OccurrenceResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    adjust_occurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` of the recurrence last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+                /** @description The month (`2027-03`) or ISO week (`2027-W10`) */
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OccurrenceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `occurrence_confirmed` or `occurrence_skipped` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unknown_currency`, `invalid_amount` or `currency_mismatch` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    unadjust_occurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` of the recurrence last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+                /** @description The month (`2027-03`) or ISO week (`2027-W10`) */
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OccurrenceResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `occurrence_confirmed` or `occurrence_skipped` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    confirm_occurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` of the recurrence last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+                /** @description The month (`2027-03`) or ISO week (`2027-W10`) */
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OccurrenceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `occurrence_confirmed`, `occurrence_skipped` or `already_exists` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description What the entry refuses, with the code an entry gets */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    skip_occurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` of the recurrence last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+                /** @description The month (`2027-03`) or ISO week (`2027-W10`) */
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OccurrenceResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `occurrence_confirmed` or `occurrence_skipped` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    undo_occurrence_skip: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` of the recurrence last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+                /** @description The month (`2027-03`) or ISO week (`2027-W10`) */
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OccurrenceResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `occurrence_not_skipped` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    skip_overdue_occurrences: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` of the recurrence last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrenceResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8657,7 +9699,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Left out when no occurrence is overdue */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StopBody"] | null;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -8665,6 +9712,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecurrenceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description `unauthenticated` */
@@ -8712,8 +9768,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description `unsupported_media_type` */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `overdue_choice_required` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

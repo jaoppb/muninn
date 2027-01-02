@@ -32,6 +32,9 @@ pub enum WriteError {
     /// Someone else changed the item first.
     #[error("it changed meanwhile")]
     Stale,
+    /// Something written or relied on in the same transaction changed first.
+    #[error("what it relies on changed meanwhile")]
+    Moved,
     /// The store.
     #[error(transparent)]
     Port(#[from] PortError),

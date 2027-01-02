@@ -1,7 +1,10 @@
 //! The card purchase being refunded, and the refund as it was read.
 
+use muninn_core::event_store::{Guard, StreamRef};
+
 use super::{RefundRefusal, RefundRequest, RefundStream, RefundValues};
-use crate::domain::{CardId, EntryKey, EntryProfile, ExpenseKind, Refund, RefundId};
+use crate::application::entry::Together;
+use crate::domain::{CardId, Entry, EntryKey, EntryProfile, ExpenseKind, Refund, RefundId};
 
 /// Values proposed for a refund; `except` is the refund being restated.
 #[derive(Clone, Copy)]
@@ -21,19 +24,23 @@ pub(super) struct Appending {
     request: RefundRequest,
     purchase: EntryKey,
     stream: RefundStream,
+    with: Together,
 }
 
 impl Appending {
-    pub(super) const fn new(
-        request: RefundRequest,
-        purchase: EntryKey,
-        stream: RefundStream,
-    ) -> Self {
+    pub(super) fn new(request: RefundRequest, purchase: EntryKey, stream: RefundStream) -> Self {
         Self {
             request,
             purchase,
             stream,
+            with: Together::default(),
         }
+    }
+
+    /// The same, written only while the streams of `guards` are where they were seen.
+    pub(super) fn relying(mut self, guards: impl IntoIterator<Item = Guard>) -> Self {
+        self.with = self.with.guarded(guards);
+        self
     }
 
     pub(super) const fn request(&self) -> RefundRequest {
@@ -47,6 +54,11 @@ impl Appending {
     pub(super) const fn stream(&self) -> &RefundStream {
         &self.stream
     }
+
+    /// What goes in the same transaction.
+    pub(super) fn with(self) -> Together {
+        self.with
+    }
 }
 
 /// A refund as read before a change.
@@ -54,6 +66,7 @@ pub(super) struct Current {
     purchase: EntryKey,
     stream: RefundStream,
     refund: Refund,
+    card: Option<Guard>,
 }
 
 /// A card purchase that can be refunded.
@@ -73,6 +86,13 @@ impl Bought {
 
     pub(super) const fn card(&self) -> CardId {
         self.card
+    }
+
+    /// The purchase's stream as it was read.
+    pub(super) fn guard(&self) -> Guard {
+        let key = self.purchase.key();
+        let stream = StreamRef::<Entry<ExpenseKind>>::new(key.owner(), key.entry_id());
+        Guard::held_at(stream, self.purchase.version())
     }
 
     /// Refuses values the purchase cannot take.
@@ -99,7 +119,14 @@ impl Current {
             purchase,
             stream,
             refund,
+            card: None,
         }
+    }
+
+    /// The same, its statement read from the card's stream as `card` saw it.
+    pub(super) const fn read_at(mut self, card: Option<Guard>) -> Self {
+        self.card = card;
+        self
     }
 
     pub(super) const fn purchase(&self) -> EntryKey {
@@ -116,10 +143,6 @@ impl Current {
 
     pub(super) fn appending(self, request: RefundRequest) -> Appending {
         let current = self;
-        Appending {
-            request,
-            purchase: current.purchase,
-            stream: current.stream,
-        }
+        Appending::new(request, current.purchase, current.stream).relying(current.card)
     }
 }

@@ -33,7 +33,7 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
 }
 
 /// Every path of the API, relative to the base the `servers` entry states.
-const PATHS: [&str; 76] = [
+const PATHS: [&str; 83] = [
     "/accounts",
     "/accounts/{id}",
     "/accounts/{id}/archived",
@@ -72,6 +72,7 @@ const PATHS: [&str; 76] = [
     "/incomes/{id}",
     "/incomes/{id}/voided",
     "/months/{month}",
+    "/occurrences",
     "/places",
     "/places/{id}",
     "/places/{id}/archived",
@@ -86,6 +87,12 @@ const PATHS: [&str; 76] = [
     "/recurrences/{id}",
     "/recurrences/{id}/dates",
     "/recurrences/{id}/ended",
+    "/recurrences/{id}/occurrences",
+    "/recurrences/{id}/occurrences/{period}",
+    "/recurrences/{id}/occurrences/{period}/adjustment",
+    "/recurrences/{id}/occurrences/{period}/confirmed",
+    "/recurrences/{id}/occurrences/{period}/skipped",
+    "/recurrences/{id}/overdue/skipped",
     "/recurrences/{id}/paused",
     "/refunds",
     "/refunds/{id}",
@@ -206,7 +213,8 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     unknown_expense expense_voided not_a_card_purchase expense_refunded refund_before_purchase \
     refund_exceeds_purchase refund_voided recurrence_already_paused recurrence_not_paused
     recurrence_ended starts_before_recurrence recurrence_kind_fixed no_rhythm_to_keep
-    no_recurrence_date";
+    no_recurrence_date occurrence_confirmed occurrence_skipped occurrence_not_skipped
+    overdue_choice_required";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {

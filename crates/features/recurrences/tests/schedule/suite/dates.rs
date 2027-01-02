@@ -3,7 +3,7 @@
 use muninn_core::calendar::Weekday;
 use muninn_recurrences::domain::{EditRequest, Limit, RecurrenceError, RecurrenceStatus, Times};
 
-use super::support::{after, dates, day, declared, monthly, plan, weekly};
+use super::support::{after, dates, day, declared, keeping, monthly, plan, stopped, weekly};
 
 #[test]
 fn a_day_a_month_lacks_falls_on_its_last_day() {
@@ -95,8 +95,8 @@ fn an_end_date_is_included_and_a_count_stops_after_it() {
 fn a_pause_drops_dates_that_do_not_use_up_the_count() {
     let limit = Limit::Times(Times::new(3).unwrap());
     let rent = declared(monthly(1, 10), limit, "2027-01-01");
-    let event = rent.pause(day("2027-02-10"));
-    let paused = after(rent, event);
+    let event = rent.pause(keeping("2027-02-10"));
+    let paused = stopped(rent, event);
 
     assert_eq!(paused.status(), RecurrenceStatus::Paused);
     assert_eq!(paused.next_date(day("2027-02-10")), None);
@@ -113,8 +113,8 @@ fn a_pause_drops_dates_that_do_not_use_up_the_count() {
 #[test]
 fn a_date_dropped_by_a_pause_comes_back_when_resumed_the_same_day() {
     let rent = declared(monthly(1, 10), Limit::Never, "2027-01-01");
-    let event = rent.pause(day("2027-02-10"));
-    let paused = after(rent, event);
+    let event = rent.pause(keeping("2027-02-10"));
+    let paused = stopped(rent, event);
     let event = paused.resume(day("2027-02-10"));
     let resumed = after(paused, event);
 
@@ -127,8 +127,8 @@ fn a_date_dropped_by_a_pause_comes_back_when_resumed_the_same_day() {
 #[test]
 fn an_ended_recurrence_gives_nothing_from_that_day_and_accepts_no_change() {
     let rent = declared(monthly(1, 10), Limit::Never, "2027-01-01");
-    let event = rent.end(day("2027-02-10"));
-    let ended = after(rent, event);
+    let event = rent.end(keeping("2027-02-10"));
+    let ended = stopped(rent, event);
 
     assert_eq!(ended.status(), RecurrenceStatus::Ended);
     assert_eq!(dates(&ended, "2027-01-01", "2027-12-31"), ["2027-01-10"]);

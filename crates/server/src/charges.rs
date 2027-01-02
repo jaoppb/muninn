@@ -4,10 +4,12 @@ use muninn_cards::application::{
     CardRefusal, PortError as CardsPortError, Spending, SpendingQuery,
 };
 use muninn_cards::domain::{
-    CardKey, CardState, CreditCardId, PlaceRef, Purchase, PurchaseDetail, PurchaseId, RefundRef,
-    Refunding, StatementState, TagRef,
+    CardKey, CardProfile, CardState, CreditCard, CreditCardId, PlaceRef, Purchase, PurchaseDetail,
+    PurchaseId, RefundRef, Refunding, StatementState, TagRef,
 };
 use muninn_core::Uuid;
+use muninn_core::calendar::CalendarDate;
+use muninn_core::event_store::{Guard, StreamRef};
 use muninn_core::ids::UserId;
 use muninn_core::money::{InstallmentRefund, Money};
 use muninn_entries::application::{
@@ -100,6 +102,33 @@ fn absent<T>(refusal: CardRefusal) -> Result<Option<T>, EntriesPortError> {
     }
 }
 
+/// The card's stream as `found` read it: its cycle, and so its statements, change only there.
+fn held(found: &CardProfile) -> Guard {
+    let key = found.key();
+    let stream = StreamRef::<CreditCard>::new(key.owner(), key.card_id());
+    Guard::held_at(stream, found.version())
+}
+
+impl BookStandings {
+    /// The statement of a purchase on `date`, with the card read first, so that a cycle edited
+    /// after the read moves the guard.
+    async fn read_statement(
+        &self,
+        key: CardKey,
+        date: CalendarDate,
+    ) -> Result<CardStatement, CardRefusal> {
+        let card = self.cards().get(key).await?;
+        let found = self.cards().statement(key, date).await?;
+        let month = found.month();
+        let found = found.statement();
+        let statement = CardStatement::open(found.closing(), month).seen_at(held(&card));
+        Ok(match found.state() {
+            StatementState::Open => statement,
+            StatementState::Closed => statement.closed(),
+        })
+    }
+}
+
 impl CardStandings for BookStandings {
     async fn card_standing(
         &self,
@@ -112,7 +141,7 @@ impl CardStandings for BookStandings {
             Err(refusal) => return absent(refusal),
         };
         let limit = found.card().details().limit().money();
-        let standing = CardStanding::open(limit.currency());
+        let standing = CardStanding::open(limit.currency()).seen_at(held(&found));
         Ok(Some(match found.card().state() {
             CardState::Open => standing,
             CardState::Archived => standing.archived(),
@@ -137,17 +166,10 @@ impl CardStandings for BookStandings {
         purchase: CardPurchase,
     ) -> Result<Option<CardStatement>, EntriesPortError> {
         let key = card_key(purchase.owner(), purchase.card());
-        let found = self.cards().statement(key, purchase.date()).await;
-        let found = match found {
-            Ok(found) => found,
-            Err(refusal) => return absent(refusal),
-        };
-        let month = found.month();
-        let found = found.statement();
-        let statement = CardStatement::open(found.closing(), month);
-        Ok(Some(match found.state() {
-            StatementState::Open => statement,
-            StatementState::Closed => statement.closed(),
-        }))
+        let read = self.read_statement(key, purchase.date()).await;
+        match read {
+            Ok(statement) => Ok(Some(statement)),
+            Err(refusal) => absent(refusal),
+        }
     }
 }

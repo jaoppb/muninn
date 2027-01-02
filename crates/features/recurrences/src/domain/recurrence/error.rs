@@ -1,5 +1,7 @@
 //! What a recurrence refuses.
 
+use muninn_core::occurrence::Refusal;
+
 /// A history that cannot be folded, or a change the recurrence refuses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum RecurrenceError {
@@ -30,4 +32,36 @@ pub enum RecurrenceError {
     /// A rule that has no date left on the calendar.
     #[error("the rule gives no date")]
     NoDate,
+    /// A week or month the recurrence gives no occurrence.
+    #[error("it has no such occurrence")]
+    NoOccurrence,
+    /// A change to an occurrence an entry confirms.
+    #[error("the occurrence is confirmed")]
+    OccurrenceConfirmed,
+    /// A change to a skipped occurrence.
+    #[error("the occurrence is skipped")]
+    OccurrenceSkipped,
+    /// Taking back a skip that is not there.
+    #[error("the occurrence is not skipped")]
+    OccurrenceNotSkipped,
+    /// Voiding an entry that does not confirm the occurrence.
+    #[error("that entry does not confirm the occurrence")]
+    OccurrenceNotConfirmed,
+    /// Pausing or ending with overdue occurrences, without saying what happens to them.
+    #[error("it has overdue occurrences to skip or keep")]
+    OverdueChoiceRequired,
+    /// A value for an occurrence in another currency than its recurrence's.
+    #[error("the value is in another currency")]
+    AdjustedCurrency,
+}
+
+impl From<Refusal> for RecurrenceError {
+    fn from(refusal: Refusal) -> Self {
+        match refusal {
+            Refusal::Confirmed => Self::OccurrenceConfirmed,
+            Refusal::Skipped => Self::OccurrenceSkipped,
+            Refusal::NotSkipped => Self::OccurrenceNotSkipped,
+            Refusal::NotConfirmed => Self::OccurrenceNotConfirmed,
+        }
+    }
 }

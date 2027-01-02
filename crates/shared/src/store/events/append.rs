@@ -5,6 +5,8 @@ use muninn_core::event_store::{AppendError, Cause, StreamVersion};
 use muninn_core::ids::UserId;
 use rusqlite::{Connection, OptionalExtension as _, Transaction, TransactionBehavior, params};
 
+use super::head::owned_head;
+
 use super::batch::{Batch, Target};
 use super::codec::EncodedEvent;
 use super::position_for;
@@ -12,15 +14,10 @@ use super::record::{
     Envelope, EventHeader, EventKind, StoredEvent, StoredPayload, StreamName, StreamPosition,
     Written,
 };
-use super::row::{PAYLOAD_SCHEME, version_at};
+use super::row::PAYLOAD_SCHEME;
 use crate::store::Store;
 use crate::store::keys::{SecretKey, UserKeyError, find_or_create};
 use crate::store::read_models::apply_appended;
-
-struct Head {
-    owner: String,
-    version: StreamVersion,
-}
 
 fn storage(error: impl Into<Cause>) -> AppendError {
     AppendError::Storage(error.into())
@@ -39,6 +36,10 @@ impl Work {
     pub(super) const fn new(batch: Batch, also: Also) -> Self {
         Self { batch, also }
     }
+
+    pub(super) const fn target(&self) -> Target {
+        self.batch.target()
+    }
 }
 
 pub(super) fn append(
@@ -46,14 +47,28 @@ pub(super) fn append(
     store: &Store,
     work: Work,
 ) -> Result<StreamVersion, AppendError> {
+    let transaction = begin(connection).map_err(storage)?;
+    let version = write(&transaction, store, work)?;
+    transaction.commit().map_err(storage)?;
+    Ok(version)
+}
+
+/// The one write transaction of an append.
+pub(super) fn begin(connection: &mut Connection) -> rusqlite::Result<Transaction<'_>> {
+    connection.transaction_with_behavior(TransactionBehavior::Immediate)
+}
+
+/// Writes the events of `work`, its read models and what accompanies it, inside `transaction`.
+pub(super) fn write(
+    transaction: &Transaction<'_>,
+    store: &Store,
+    work: Work,
+) -> Result<StreamVersion, AppendError> {
     let Work { batch, also } = work;
-    let transaction = connection
-        .transaction_with_behavior(TransactionBehavior::Immediate)
-        .map_err(storage)?;
-    let position = position(&transaction, &batch)?;
-    let key = user_key(&transaction, store, batch.target().owner())?;
+    let position = position(transaction, &batch)?;
+    let key = user_key(transaction, store, batch.target().owner())?;
     let writer = Writer {
-        transaction: &transaction,
+        transaction,
         store,
         key,
         stamp: Stamp {
@@ -62,25 +77,19 @@ pub(super) fn append(
         },
     };
     let written = writer.insert_all(position)?;
-    apply_appended(&transaction, store.read_models(), written.events()).map_err(storage)?;
-    also(&transaction).map_err(storage)?;
-    let version = written.version();
-    transaction.commit().map_err(storage)?;
-    Ok(version)
+    apply_appended(transaction, store.read_models(), written.events()).map_err(storage)?;
+    also(transaction).map_err(storage)?;
+    Ok(written.version())
 }
 
 /// Where the stream is, after checking that it is the owner's and where the caller expects.
 fn position(transaction: &Transaction<'_>, batch: &Batch) -> Result<u64, AppendError> {
-    let head = head(transaction, batch.target()).map_err(storage)?;
-    let owner = batch.target().owner().to_string();
-    if head.as_ref().is_some_and(|head| head.owner != owner) {
-        return Err(AppendError::NotFound);
-    }
+    let head = owned_head(transaction, batch.target())?;
     // A destroyed key fails the append whatever version was expected.
     let destroyed = transaction
         .query_row(
             "SELECT 1 FROM user_keys WHERE user_id = ?1 AND destroyed_at IS NOT NULL",
-            [owner],
+            [batch.target().owner().to_string()],
             |_| Ok(()),
         )
         .optional()
@@ -88,20 +97,7 @@ fn position(transaction: &Transaction<'_>, batch: &Batch) -> Result<u64, AppendE
     if destroyed.is_some() {
         return Err(AppendError::KeyDestroyed);
     }
-    position_for(head.map(|head| head.version), batch.expected())
-}
-
-fn head(transaction: &Transaction<'_>, target: Target) -> rusqlite::Result<Option<Head>> {
-    let query = "SELECT owner_id, version FROM events
-                 WHERE stream_type = ?1 AND stream_id = ?2 ORDER BY version DESC LIMIT 1";
-    let stream = params![target.stream_type(), target.stream_id().to_string()];
-    let read = |row: &rusqlite::Row<'_>| {
-        Ok(Head {
-            owner: row.get(0)?,
-            version: version_at(row, 1)?,
-        })
-    };
-    transaction.query_row(query, stream, read).optional()
+    position_for(head, batch.expected())
 }
 
 fn user_key(

@@ -7,17 +7,18 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use muninn_core::calendar::Instant;
 use muninn_core::event_store::{
-    Aggregate as _, AppendError, Cause, EventStream as _, ExpectedVersion, LoadError, LoadedStream,
-    NonEmpty, StreamRef, StreamWrite,
+    Aggregate as _, AppendError, AtomicAppend as _, AtomicError, Cause, EventStream as _,
+    ExpectedVersion, LoadError, LoadedStream, NonEmpty, StreamRef, StreamWrite,
 };
 use muninn_core::ids::UserId;
 use muninn_core::money::Money;
-use muninn_shared::store::events::MemoryEventStream;
+use muninn_shared::store::events::{MemoryEventStream, MemoryStore};
 
+use super::atomic::{Unwritten, unwritten};
 use super::memory_refunds::MemoryRefunds;
 use crate::application::{
     AccountFlows, EntryChange, EntryRepository, FlowQuery, PortError, RefundChange,
-    RefundRepository, RefundStream, WriteError,
+    RefundRepository, RefundStream, Together, WriteError,
 };
 use crate::domain::{
     Entry, EntryEvent, EntryId, EntryKey, EntryKind, EntryProfile, EntryState, ExpenseKind,
@@ -40,10 +41,19 @@ pub type MemoryIncomes = MemoryEntries<IncomeKind>;
 
 impl<K: EntryKind> Default for MemoryEntries<K> {
     fn default() -> Self {
+        Self::within(&MemoryStore::default())
+    }
+}
+
+impl<K: EntryKind> MemoryEntries<K> {
+    /// Entries whose events are in `store`, so that they are written with, and can rely on,
+    /// what else is in it.
+    #[must_use]
+    pub fn within(store: &MemoryStore) -> Self {
         Self {
-            events: MemoryEventStream::default(),
+            events: store.events(),
             registered: Arc::default(),
-            refunds: MemoryRefunds::default(),
+            refunds: MemoryRefunds::within(store),
             voided: Arc::default(),
         }
     }
@@ -137,6 +147,14 @@ fn refused(expected: ExpectedVersion, error: AppendError) -> WriteError {
     }
 }
 
+fn unwritten_as(expected: ExpectedVersion, error: AtomicError) -> WriteError {
+    match unwritten(error) {
+        Unwritten::Own(error) => refused(expected, error),
+        Unwritten::Moved => WriteError::Moved,
+        Unwritten::Store(cause) => PortError::Failed(cause).into(),
+    }
+}
+
 impl<K: EntryKind> EntryRepository for MemoryEntries<K> {
     type Kind = K;
 
@@ -152,13 +170,15 @@ impl<K: EntryKind> EntryRepository for MemoryEntries<K> {
         }
     }
 
-    async fn write(&self, change: EntryChange<K>) -> Result<(), WriteError> {
+    async fn write(&self, change: EntryChange<K>, with: Together) -> Result<(), WriteError> {
         let key = change.key();
         let events = NonEmpty::new(change.event().clone());
         let write = StreamWrite::new(change.expected(), events, change.context());
         let stream = StreamRef::new(key.owner(), key.entry_id());
-        let appended = self.events.append(stream, write).await;
-        appended.map_err(|error| refused(change.expected(), error))?;
+        let staged = self.events.stage(stream, write);
+        let entry = staged.map_err(|error| refused(change.expected(), error))?;
+        let appended = self.events.store().append(with.after(entry)).await;
+        appended.map_err(|error| unwritten_as(change.expected(), error))?;
         let voided = matches!(change.event(), EntryEvent::Voided);
         let since = voided.then(|| (key.entry_id(), change.context().occurred_at()));
         self.voided().extend(since);
@@ -189,8 +209,8 @@ impl<K: EntryKind> RefundRepository for MemoryEntries<K> {
         ready(Ok(self.refunds.purchase_of(refund_id)))
     }
 
-    async fn record(&self, change: RefundChange) -> Result<(), WriteError> {
-        self.refunds.record(change).await
+    async fn record(&self, change: RefundChange, with: Together) -> Result<(), WriteError> {
+        self.refunds.record(change, with).await
     }
 }
 

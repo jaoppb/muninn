@@ -46,7 +46,16 @@ impl ErrorCode {
             | RecurrenceAlreadyPaused
             | RecurrenceNotPaused
             | RecurrenceEnded => StatusCode::CONFLICT,
+            other if other.is_settled_occurrence() => StatusCode::CONFLICT,
             _ => StatusCode::UNPROCESSABLE_ENTITY,
         }
+    }
+
+    /// Whether it refuses a change for where an occurrence stands.
+    const fn is_settled_occurrence(self) -> bool {
+        matches!(
+            self,
+            Self::OccurrenceConfirmed | Self::OccurrenceSkipped | Self::OccurrenceNotSkipped
+        )
     }
 }

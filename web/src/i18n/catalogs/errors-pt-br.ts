@@ -89,6 +89,12 @@ const errorsPtBr = {
   "error.no_rhythm_to_keep":
     "Regras semanais e mensais não têm ritmo em comum para manter. Recomece a partir do novo dia.",
   "error.no_recurrence_date": "Esta regra não gera nenhuma data.",
+  "error.occurrence_confirmed":
+    "Esta ocorrência já foi confirmada. Anule o lançamento dela para mudá-la.",
+  "error.occurrence_skipped": "Esta ocorrência foi pulada. Desfaça o pulo para mudá-la.",
+  "error.occurrence_not_skipped": "Esta ocorrência não foi pulada.",
+  "error.overdue_choice_required":
+    "Esta recorrência tem ocorrências atrasadas. Escolha se elas são puladas ou mantidas.",
 } as const;
 
 export { errorsPtBr };

@@ -25,6 +25,9 @@ The words below are Muninn's domain language. Code, documentation, the API and b
 | Recurrence | Recorrência | A rule that produces an expected entry every N weeks or every N months |
 | Occurrence | Ocorrência | One expected entry of a recurrence, pending until confirmed. It is identified by its recurrence and its period |
 | Period | Período | The month or ISO week an occurrence belongs to |
+| Overdue | Atrasada | A pending occurrence whose date is before the person's today |
+| Adjustment | Ajuste | The value and date a person gives one pending occurrence in place of the scheduled ones |
+| Skip | Pular | To settle an occurrence without an entry |
 | Projection | Projeção | The expected income, expenses and balances of future months |
 | Shared account | Conta compartilhada | An account several people record on |
 | Time zone | Fuso horário | The IANA zone a person's days are counted in: their own choice, or the server's default |

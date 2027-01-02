@@ -3,10 +3,11 @@
 use std::future::Future;
 
 use muninn_core::calendar::CalendarDate;
-use muninn_core::event_store::{EventContext, ExpectedVersion};
+use muninn_core::event_store::{EventContext, ExpectedVersion, Guard};
 use muninn_core::ids::UserId;
 use muninn_core::money::{Currency, Money};
 
+use super::Together;
 use crate::application::{PortError, RefundRepository, WriteError};
 use crate::domain::{AccountId, EntryEvent, EntryId, EntryKey, EntryKind, EntryProfile};
 
@@ -74,10 +75,12 @@ pub trait EntryRepository: RefundRepository {
         entry_id: EntryId,
     ) -> impl Future<Output = Result<Option<EntryProfile<Self::Kind>>, PortError>> + Send;
 
-    /// Appends the event, unless the id is taken or the stream moved.
+    /// Appends the event and `with` in one transaction, unless the id is taken, the stream
+    /// moved or something of `with` did: then nothing is written.
     fn write(
         &self,
         change: EntryChange<Self::Kind>,
+        with: Together,
     ) -> impl Future<Output = Result<(), WriteError>> + Send;
 }
 
@@ -86,6 +89,7 @@ pub trait EntryRepository: RefundRepository {
 pub struct AccountStanding {
     currency: Currency,
     availability: Availability,
+    guard: Option<Guard>,
 }
 
 /// Whether an account takes new entries.
@@ -102,7 +106,22 @@ impl AccountStanding {
         Self {
             currency,
             availability: Availability::Open,
+            guard: None,
         }
+    }
+
+    /// The same account, seen where `guard` says: what relies on this standing is written only
+    /// while its stream is still there.
+    #[must_use]
+    pub const fn seen_at(mut self, guard: Guard) -> Self {
+        self.guard = Some(guard);
+        self
+    }
+
+    /// Where its stream was when it was looked at, when the slice that owns it says.
+    #[must_use]
+    pub const fn guard(self) -> Option<Guard> {
+        self.guard
     }
 
     /// The same account, archived.

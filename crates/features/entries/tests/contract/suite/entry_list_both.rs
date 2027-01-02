@@ -22,6 +22,7 @@ use muninn_entries::domain::{
 };
 use muninn_shared::clock::ManualClock;
 use muninn_shared::ids::UuidV7Ids;
+use muninn_shared::store::events::MemoryStore;
 
 use super::entry_accounts::Accounts;
 use super::entry_behaviours::edit;
@@ -176,12 +177,19 @@ where
 }
 
 pub(super) fn memory_both() -> MemoryBoth {
+    let events = MemoryStore::default();
     let shared = Shared {
-        tags: MemoryTags::default(),
+        tags: MemoryTags::within(&events),
         accounts: Accounts::default(),
     };
-    let (expenses, incomes) = (MemoryExpenses::default(), MemoryIncomes::default());
-    let (places, sources) = (MemoryPlaces::default(), MemorySources::default());
+    let (expenses, incomes) = (
+        MemoryExpenses::within(&events),
+        MemoryIncomes::within(&events),
+    );
+    let (places, sources) = (
+        MemoryPlaces::within(&events),
+        MemorySources::within(&events),
+    );
     let listing = MemoryListing::new(expenses.clone(), incomes.clone())
         .naming(places.clone(), sources.clone());
     Both {

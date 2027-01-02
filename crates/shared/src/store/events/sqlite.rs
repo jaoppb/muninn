@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use muninn_core::Uuid;
 use muninn_core::event_store::{
-    Aggregate, AppendError, Cause, EventStream, LoadError, LoadedStream, StreamRef, StreamVersion,
-    StreamWrite,
+    Aggregate, AppendError, Cause, EventStream, LoadError, LoadedStream, Part, StreamRef,
+    StreamVersion, StreamWrite,
 };
 
 use super::append::{Also, Work, append};
@@ -156,5 +156,10 @@ impl<A: Aggregate, C: EventCodec<A::Event>> EventStream<A> for SqliteEventStream
     ) -> Result<StreamVersion, AppendError> {
         self.append_with(stream, Accompanied::new(write, |_| Ok(())))
             .await
+    }
+
+    fn stage(&self, stream: StreamRef<A>, write: StreamWrite<A>) -> Result<Part, AppendError> {
+        let batch = self.batch(stream, &write).map_err(AppendError::Storage)?;
+        Ok(Part::new(Work::new(batch, Box::new(|_| Ok(())))))
     }
 }

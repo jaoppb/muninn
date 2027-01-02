@@ -2,6 +2,7 @@
 
 use std::error::Error;
 
+use muninn_core::event_store::Cause;
 use muninn_shared::http::{ErrorCode, Failure, Precondition};
 
 use crate::application::{PortError, RecurrenceRefusal, ReferenceRefusal, WriteError};
@@ -26,11 +27,49 @@ fn state(error: RecurrenceError) -> Failure {
         RecurrenceError::FlowChanged => (ErrorCode::RecurrenceKindFixed, Some("terms.type")),
         RecurrenceError::NoRhythmToKeep => (ErrorCode::NoRhythmToKeep, Some("rhythm")),
         RecurrenceError::NoDate => (ErrorCode::NoRecurrenceDate, Some("rule")),
-        RecurrenceError::Undeclared | RecurrenceError::DeclaredTwice => {
-            (ErrorCode::InternalError, None)
-        }
+        other => return occurrence(other),
     };
     field.map_or_else(|| code.into(), |field| code.naming(field))
+}
+
+/// The answer to what an occurrence refuses. A recurrence that was never declared, or an entry
+/// voided for an occurrence it does not confirm, cannot come from a request.
+fn occurrence(error: RecurrenceError) -> Failure {
+    match error {
+        RecurrenceError::NoOccurrence => ErrorCode::NotFound.into(),
+        RecurrenceError::OccurrenceConfirmed => ErrorCode::OccurrenceConfirmed.into(),
+        RecurrenceError::OccurrenceSkipped => ErrorCode::OccurrenceSkipped.into(),
+        RecurrenceError::OccurrenceNotSkipped => ErrorCode::OccurrenceNotSkipped.into(),
+        RecurrenceError::OverdueChoiceRequired => {
+            ErrorCode::OverdueChoiceRequired.naming("overdue")
+        }
+        RecurrenceError::AdjustedCurrency => ErrorCode::CurrencyMismatch.naming("value"),
+        _ => ErrorCode::InternalError.into(),
+    }
+}
+
+/// An entry that its own rules refuse, with the answer they give. `crates/server` gives it as
+/// the cause of a refused confirmation, so that the answer is the one the entry would get.
+#[derive(Debug, thiserror::Error)]
+#[error("the entry is refused")]
+pub struct EntryRefused(Failure);
+
+impl EntryRefused {
+    /// The refusal that answers `failure`.
+    #[must_use]
+    pub const fn new(failure: Failure) -> Self {
+        Self(failure)
+    }
+}
+
+/// The answer the entries gave, returned as it is.
+fn entry(cause: &Cause) -> Failure {
+    let refused = cause.downcast_ref::<EntryRefused>();
+    let answer = refused.map(|found| found.0.clone());
+    answer.unwrap_or_else(|| {
+        tracing::error!(cause = %cause, "an entry was refused without an answer");
+        ErrorCode::InternalError.into()
+    })
 }
 
 /// The field of the terms that names a record, and the codes for it.
@@ -102,6 +141,8 @@ pub(super) fn refusal(error: &RecurrenceRefusal) -> Failure {
         RecurrenceRefusal::Method(_) => ErrorCode::MethodNotAccepted.naming("terms.method"),
         RecurrenceRefusal::Write(error) => write(error),
         RecurrenceRefusal::Port(error) => port(error),
+        RecurrenceRefusal::EntryTaken => ErrorCode::AlreadyExists.naming("entryId"),
+        RecurrenceRefusal::Entry(cause) => entry(cause),
     }
 }
 

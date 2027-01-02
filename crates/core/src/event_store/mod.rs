@@ -2,6 +2,7 @@
 //! and storage live in `muninn-shared`.
 
 mod aggregate;
+mod atomic;
 mod context;
 mod error;
 mod non_empty;
@@ -10,6 +11,7 @@ mod stream;
 mod version;
 
 pub use aggregate::{Aggregate, AggregateId};
+pub use atomic::{AtomicAppend, AtomicError, AtomicWrite, Guard, Part, PartIndex};
 pub use context::EventContext;
 pub use error::{AppendError, Cause, LoadError};
 pub use non_empty::NonEmpty;

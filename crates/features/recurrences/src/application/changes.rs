@@ -1,7 +1,7 @@
 //! The changes of a declared recurrence.
 
 use muninn_core::calendar::CalendarDate;
-use muninn_core::event_store::{Aggregate as _, ExpectedVersion};
+use muninn_core::event_store::{Aggregate as _, ExpectedVersion, NonEmpty};
 
 use super::references::Asked;
 use super::{
@@ -9,14 +9,43 @@ use super::{
     RecurrenceView, Recurrences as _, Today as _, WriteError,
 };
 use crate::domain::{
-    EditRequest, Plan, Recurrence, RecurrenceError, RecurrenceEvent, RecurrenceProfile, Version,
+    EditRequest, Overdue, Plan, Recurrence, RecurrenceError, RecurrenceEvent, RecurrenceProfile,
+    Stop, Version,
 };
 
+/// What pausing and ending have in common.
+type Stopping = fn(&Recurrence, Stop) -> Result<NonEmpty<RecurrenceEvent>, RecurrenceError>;
+
 /// A recurrence and what is about to happen to it.
-struct Happening {
+pub(super) struct Happening {
     current: RecurrenceProfile,
-    event: RecurrenceEvent,
-    today: CalendarDate,
+    events: NonEmpty<RecurrenceEvent>,
+}
+
+impl Happening {
+    pub(super) const fn new(current: RecurrenceProfile, events: NonEmpty<RecurrenceEvent>) -> Self {
+        Self { current, events }
+    }
+
+    /// The recurrence after the events, at the version they leave it.
+    pub(super) fn after(&self) -> Result<RecurrenceProfile, RecurrenceRefusal> {
+        let before = self.current.recurrence().clone();
+        let mut events = self.events.iter();
+        let recurrence =
+            events.try_fold(before, |state, event| Recurrence::apply(Some(state), event))?;
+        let count = u64::try_from(self.events.iter().count()).ok();
+        let version = count.and_then(|count| self.current.version().advanced_by(count));
+        let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
+        Ok(RecurrenceProfile::new(
+            self.current.key(),
+            recurrence,
+            version,
+        ))
+    }
+
+    pub(super) fn into_events(self) -> NonEmpty<RecurrenceEvent> {
+        self.events
+    }
 }
 
 impl<P: RecurrenceBookPorts> RecurrenceBook<P> {
@@ -38,24 +67,25 @@ impl<P: RecurrenceBookPorts> RecurrenceBook<P> {
         asked.check(self.outside().catalog()).await?;
         let today = self.outside().today().today(owner).await?;
         let event = current.recurrence().edit(edit)?;
-        let happening = Happening {
-            current,
-            event,
-            today,
-        };
-        self.record(change, happening).await
+        let happening = Happening::new(current, NonEmpty::new(event));
+        let profile = self.record(change, happening).await?;
+        Ok(RecurrenceView::seen_on(profile, today))
     }
 
-    /// Stops the dates from the person's day on.
+    /// Stops the dates from the person's day on. `overdue` says what happens to the overdue
+    /// occurrences, and has to when there is any.
     ///
     /// # Errors
     ///
-    /// When there is no such recurrence, it changed meanwhile, is paused or has ended.
+    /// When there is no such recurrence, it changed meanwhile, is paused, has ended or has
+    /// overdue occurrences and no choice for them.
     pub async fn pause(
         &self,
         change: RecurrenceChange,
+        overdue: Option<Overdue>,
     ) -> Result<RecurrenceView, RecurrenceRefusal> {
-        self.decide(change, Recurrence::pause).await
+        self.stop(change, stopping(Recurrence::pause, overdue))
+            .await
     }
 
     /// Gives dates again from the person's day on.
@@ -67,36 +97,51 @@ impl<P: RecurrenceBookPorts> RecurrenceBook<P> {
         &self,
         change: RecurrenceChange,
     ) -> Result<RecurrenceView, RecurrenceRefusal> {
-        self.decide(change, Recurrence::resume).await
+        let current = self.current(change).await?;
+        let today = self.day_of(&current).await?;
+        let event = current.recurrence().resume(today)?;
+        let happening = Happening::new(current, NonEmpty::new(event));
+        let profile = self.record(change, happening).await?;
+        Ok(RecurrenceView::seen_on(profile, today))
     }
 
-    /// Stops the dates from the person's day on, for good.
+    /// Stops the dates from the person's day on, for good. `overdue` as in [`Self::pause`].
     ///
     /// # Errors
     ///
-    /// When there is no such recurrence, it changed meanwhile or has ended.
-    pub async fn end(&self, change: RecurrenceChange) -> Result<RecurrenceView, RecurrenceRefusal> {
-        self.decide(change, Recurrence::end).await
-    }
-
-    async fn decide(
+    /// When there is no such recurrence, it changed meanwhile, has ended or has overdue
+    /// occurrences and no choice for them.
+    pub async fn end(
         &self,
         change: RecurrenceChange,
-        decision: fn(&Recurrence, CalendarDate) -> Result<RecurrenceEvent, RecurrenceError>,
+        overdue: Option<Overdue>,
+    ) -> Result<RecurrenceView, RecurrenceRefusal> {
+        self.stop(change, stopping(Recurrence::end, overdue)).await
+    }
+
+    async fn stop(
+        &self,
+        change: RecurrenceChange,
+        stopping: impl FnOnce(&Recurrence, CalendarDate) -> StopResult + Send,
     ) -> Result<RecurrenceView, RecurrenceRefusal> {
         let current = self.current(change).await?;
-        let today = self.outside().today().today(current.key().owner()).await?;
-        let event = decision(current.recurrence(), today)?;
-        let happening = Happening {
-            current,
-            event,
-            today,
-        };
-        self.record(change, happening).await
+        let today = self.day_of(&current).await?;
+        let events = stopping(current.recurrence(), today)?;
+        let profile = self.record(change, Happening::new(current, events)).await?;
+        Ok(RecurrenceView::seen_on(profile, today))
+    }
+
+    /// The day of the person who has `current`.
+    pub(super) async fn day_of(
+        &self,
+        current: &RecurrenceProfile,
+    ) -> Result<CalendarDate, RecurrenceRefusal> {
+        let today = self.outside().today();
+        Ok(today.today(current.key().owner()).await?)
     }
 
     /// The recurrence, if it is still at the version the person saw.
-    async fn current(
+    pub(super) async fn current(
         &self,
         change: RecurrenceChange,
     ) -> Result<RecurrenceProfile, RecurrenceRefusal> {
@@ -106,24 +151,26 @@ impl<P: RecurrenceBookPorts> RecurrenceBook<P> {
         Ok(profile)
     }
 
-    async fn record(
+    /// Appends the events and gives the recurrence as they leave it.
+    pub(super) async fn record(
         &self,
         change: RecurrenceChange,
         happening: Happening,
-    ) -> Result<RecurrenceView, RecurrenceRefusal> {
-        let Happening {
-            current,
-            event,
-            today,
-        } = happening;
-        let state = Some(current.recurrence().clone());
-        let recurrence = Recurrence::apply(state, &event)?;
-        let write = self.change(change.request(), event);
+    ) -> Result<RecurrenceProfile, RecurrenceRefusal> {
+        let profile = happening.after()?;
+        let write = self.change(change.request(), happening.into_events());
         let expected = ExpectedVersion::Exact(change.seen());
         self.store().write(write.expecting(expected)).await?;
-        let version = change.seen().advanced_by(1);
-        let version = version.ok_or_else(|| PortError::Failed("the stream is full".into()))?;
-        let profile = RecurrenceProfile::new(current.key(), recurrence, version);
-        Ok(RecurrenceView::seen_on(profile, today))
+        Ok(profile)
     }
+}
+
+type StopResult = Result<NonEmpty<RecurrenceEvent>, RecurrenceError>;
+
+/// `decision` on a day, with the choice for the overdue occurrences.
+fn stopping(
+    decision: Stopping,
+    overdue: Option<Overdue>,
+) -> impl FnOnce(&Recurrence, CalendarDate) -> StopResult + Send {
+    move |recurrence, today| decision(recurrence, Stop::from_day(today).with(overdue))
 }

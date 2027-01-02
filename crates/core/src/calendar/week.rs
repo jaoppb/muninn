@@ -1,6 +1,7 @@
 //! Days of the week and ISO weeks, which start on a Monday.
 
 use std::fmt;
+use std::str::FromStr;
 
 use super::CalendarDate;
 
@@ -50,6 +51,11 @@ impl Weekday {
     }
 }
 
+/// The text is not an ISO week written `YYYY-Www`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("a week is written YYYY-Www")]
+pub struct InvalidWeek;
+
 /// One ISO week, Monday to Sunday, written `YYYY-Www`. It is held as its Monday.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Week(CalendarDate);
@@ -78,5 +84,25 @@ impl Week {
 impl fmt::Display for Week {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.write_iso_week(formatter)
+    }
+}
+
+/// The week numbered `week` of the ISO year `year`. The fourth of January is always in week 1.
+fn numbered(year: &str, week: &str) -> Option<Week> {
+    let fourth = CalendarDate::new(year.parse().ok()?, 1, 4).ok()?;
+    let weeks: i32 = week.parse::<u8>().ok()?.into();
+    let days = weeks.checked_sub(1)?.checked_mul(7)?;
+    Week::containing(fourth).monday().add_days(days).map(Week)
+}
+
+impl FromStr for Week {
+    type Err = InvalidWeek;
+
+    fn from_str(text: &str) -> Result<Self, InvalidWeek> {
+        let parts = text.split_once("-W");
+        let found = parts.and_then(|(year, week)| numbered(year, week));
+        found
+            .filter(|week| week.to_string() == text)
+            .ok_or(InvalidWeek)
     }
 }

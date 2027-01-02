@@ -66,6 +66,12 @@ pub enum RecurrenceRefusal {
     /// The change was not stored.
     #[error(transparent)]
     Write(#[from] WriteError),
+    /// The id given to the entry of an occurrence is in use.
+    #[error("the id of the entry is taken")]
+    EntryTaken,
+    /// The rules of entries refuse the entry of an occurrence. The cause says how to answer.
+    #[error("the entry is refused")]
+    Entry(#[source] Cause),
     /// The store.
     #[error(transparent)]
     Port(#[from] PortError),

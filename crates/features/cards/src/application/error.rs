@@ -29,6 +29,9 @@ pub enum WriteError {
     /// Someone else changed the card first.
     #[error("the card changed meanwhile")]
     Stale,
+    /// Something the change relied on, which another slice owns, changed first.
+    #[error("what the change relied on changed meanwhile")]
+    Moved,
     /// The store.
     #[error(transparent)]
     Port(#[from] PortError),

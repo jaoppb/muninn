@@ -1,7 +1,8 @@
 //! [`Ledgers`] over the event stream, and [`AccountPayments`] over the read model.
 
 use muninn_core::event_store::{
-    AppendError, EventStream as _, ExpectedVersion, LoadError, NonEmpty, StreamRef, StreamWrite,
+    AppendError, AtomicAppend as _, AtomicError, AtomicWrite, EventStream as _, ExpectedVersion,
+    Guard, LoadError, NonEmpty, StreamRef, StreamWrite,
 };
 use muninn_core::money::Money;
 
@@ -36,16 +37,22 @@ impl Ledgers for SqliteCards {
         Ok(LedgerStream::new(ledger, Some(version)))
     }
 
-    async fn record(&self, change: LedgerChange) -> Result<(), WriteError> {
+    async fn record(&self, change: LedgerChange, relied: Option<Guard>) -> Result<(), WriteError> {
         let key = change.key();
         let events = NonEmpty::new(*change.event());
         let write = StreamWrite::new(change.expected(), events, change.context());
         let stream = StreamRef::new(key.owner(), key.card_id());
         let ledgers = self.store().events::<Ledger, _>(LedgerCodec);
-        let appended = ledgers.append(stream, write).await;
-        appended
-            .map(drop)
-            .map_err(|error| refused(change.expected(), error))
+        let staged = ledgers.stage(stream, write);
+        let staged = staged.map_err(|error| refused(change.expected(), error))?;
+        let appended = self
+            .store()
+            .append(AtomicWrite::new(staged).guarded(relied));
+        appended.await.map(drop).map_err(|error| match error {
+            AtomicError::Part { error, .. } => refused(change.expected(), error),
+            AtomicError::Guard { .. } => WriteError::Moved,
+            AtomicError::Storage(cause) => port_error(cause).into(),
+        })
     }
 }
 

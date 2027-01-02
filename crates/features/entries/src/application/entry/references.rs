@@ -3,12 +3,13 @@
 
 use std::fmt;
 
+use muninn_core::event_store::{Guard, StreamRef};
 use muninn_core::ids::UserId;
 
 use super::{AccountStanding, AccountStandings, CardStandings, Reference, ReferenceRefusal};
 use crate::application::{EntryRefusal, ItemRepository};
 use crate::domain::{
-    CounterpartyId, EntryDetails, EntryKind, ItemKind, ItemState, PaidFrom, TagId, TagKind,
+    CounterpartyId, EntryDetails, EntryKind, Item, ItemKind, ItemState, PaidFrom, TagId, TagKind,
 };
 
 /// Where the references of entries are looked up.
@@ -69,20 +70,26 @@ where
         &self.accounts
     }
 
-    /// Refuses what the entry cannot point at.
-    pub(super) async fn check<K>(&self, proposed: Proposed<'_, K>) -> Result<(), EntryRefusal>
+    /// Refuses what the entry cannot point at. Gives where each record it looked at was: the
+    /// entry is written only while they are all still there.
+    pub(super) async fn check<K>(
+        &self,
+        proposed: &Proposed<'_, K>,
+    ) -> Result<Vec<Guard>, EntryRefusal>
     where
         K: EntryKind<Counterparty = P::Kind>,
     {
-        self.paid_from(&proposed).await?;
-        self.counterparty(&proposed).await?;
-        self.tagged(&proposed).await
+        let paid_from = self.paid_from(proposed).await?;
+        let counterparty = self.counterparty(proposed).await?;
+        let mut guards = self.tagged(proposed).await?;
+        guards.extend(paid_from.into_iter().chain(counterparty));
+        Ok(guards)
     }
 
     async fn paid_from<K: EntryKind>(
         &self,
         proposed: &Proposed<'_, K>,
-    ) -> Result<(), EntryRefusal> {
+    ) -> Result<Option<Guard>, EntryRefusal> {
         let (owner, source) = (proposed.owner, proposed.details.posting().paid_from());
         let standing = match source {
             PaidFrom::Account(account) => self.accounts.standing(owner, account).await?,
@@ -92,13 +99,15 @@ where
             PaidFrom::Account(_) => Reference::Account,
             PaidFrom::CreditCard(_) => Reference::Card,
         };
-        Ok(accepts(
-            standing.ok_or(ReferenceRefusal::Unknown(reference))?,
-            proposed,
-        )?)
+        let standing = standing.ok_or(ReferenceRefusal::Unknown(reference))?;
+        accepts(standing, proposed)?;
+        Ok(standing.guard())
     }
 
-    async fn counterparty<K>(&self, proposed: &Proposed<'_, K>) -> Result<(), EntryRefusal>
+    async fn counterparty<K>(
+        &self,
+        proposed: &Proposed<'_, K>,
+    ) -> Result<Option<Guard>, EntryRefusal>
     where
         K: EntryKind<Counterparty = P::Kind>,
     {
@@ -110,7 +119,10 @@ where
         usable(&self.counterparties, proposed.owner, asked).await
     }
 
-    async fn tagged<K: EntryKind>(&self, proposed: &Proposed<'_, K>) -> Result<(), EntryRefusal> {
+    async fn tagged<K: EntryKind>(
+        &self,
+        proposed: &Proposed<'_, K>,
+    ) -> Result<Vec<Guard>, EntryRefusal> {
         all_usable(&self.tags, proposed.owner, added(proposed).collect()).await
     }
 }
@@ -120,11 +132,12 @@ async fn all_usable<T: ItemRepository<Kind = TagKind>>(
     items: &T,
     owner: UserId,
     tags: Vec<TagId>,
-) -> Result<(), EntryRefusal> {
+) -> Result<Vec<Guard>, EntryRefusal> {
+    let mut guards = Vec::new();
     for tag in tags {
-        usable(items, owner, Some(Asked::new(tag, Reference::Tag))).await?;
+        guards.extend(usable(items, owner, Some(Asked::new(tag, Reference::Tag))).await?);
     }
-    Ok(())
+    Ok(guards)
 }
 
 /// Refuses an account or card the entry starts to use after it was archived, and one in
@@ -168,20 +181,22 @@ impl<I> Asked<I> {
     }
 }
 
-/// Refuses unless `owner` has the item and it is active. Nothing asked is nothing to refuse.
+/// Refuses unless `owner` has the item and it is active, and gives where the item was. Nothing
+/// asked is nothing to refuse.
 async fn usable<R: ItemRepository>(
     items: &R,
     owner: UserId,
     asked: Option<Asked<<R::Kind as ItemKind>::ItemId>>,
-) -> Result<(), EntryRefusal> {
+) -> Result<Option<Guard>, EntryRefusal> {
     let Some(asked) = asked else {
-        return Ok(());
+        return Ok(None);
     };
     let found = items.by_id(asked.item_id).await?;
     let own = muninn_core::ownership::owned_by(found, owner);
     let item = own.ok_or(ReferenceRefusal::Unknown(asked.reference))?;
     let active = item.state() == ItemState::Active;
-    Ok(active
-        .then_some(())
-        .ok_or(ReferenceRefusal::Archived(asked.reference))?)
+    let active = active.then_some(());
+    active.ok_or(ReferenceRefusal::Archived(asked.reference))?;
+    let stream = StreamRef::<Item<R::Kind>>::new(owner, asked.item_id);
+    Ok(Some(Guard::held_at(stream, item.version())))
 }

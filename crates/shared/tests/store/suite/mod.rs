@@ -1,4 +1,5 @@
 mod accompanied;
+mod atomic;
 mod contract;
 mod encryption;
 mod models;

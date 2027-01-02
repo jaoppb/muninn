@@ -28,7 +28,7 @@ fn state(error: CardError) -> Failure {
 fn write(error: &WriteError) -> Failure {
     match error {
         WriteError::IdTaken => ErrorCode::AlreadyExists.naming("id"),
-        WriteError::Stale => ErrorCode::VersionConflict.into(),
+        WriteError::Stale | WriteError::Moved => ErrorCode::VersionConflict.into(),
         WriteError::Port(error) => port(error),
     }
 }

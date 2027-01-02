@@ -1,7 +1,7 @@
 //! The repository over the event store and the index.
 
 use muninn_core::Uuid;
-use muninn_core::event_store::{Cause, EventStream as _, NonEmpty, StreamRef, StreamWrite};
+use muninn_core::event_store::{Cause, EventStream as _, Part, StreamRef, StreamWrite};
 use muninn_core::ids::UserId;
 use muninn_shared::store::Store;
 use muninn_shared::store::events::SqliteEventStream;
@@ -50,6 +50,24 @@ fn select_ids(
     let row = params![owner.to_string(), cursor, query.reach()];
     let found = statement.query_map(row, |row| row.get(0))?;
     found.collect()
+}
+
+fn select_all(connection: &Connection, owner: UserId) -> rusqlite::Result<Vec<String>> {
+    let sql = "SELECT recurrence_id FROM recurrences_index
+               WHERE owner_id = ?1 ORDER BY recurrence_id";
+    let mut statement = connection.prepare(sql)?;
+    let found = statement.query_map(params![owner.to_string()], |row| row.get(0))?;
+    found.collect()
+}
+
+/// What the store is asked to append for `change`.
+fn staged(change: &RecurrenceWrite) -> StreamWrite<Recurrence> {
+    StreamWrite::new(change.expected(), change.events().clone(), change.context())
+}
+
+const fn stream(change: &RecurrenceWrite) -> StreamRef<Recurrence> {
+    let key = change.key();
+    StreamRef::new(key.owner(), key.recurrence_id())
 }
 
 fn key(owner: UserId, text: &str) -> Result<RecurrenceKey, PortError> {
@@ -104,13 +122,22 @@ impl Recurrences for SqliteRecurrences {
         loaded(self, owner, ids).await
     }
 
+    async fn all(&self, owner: UserId) -> Result<Vec<RecurrenceProfile>, PortError> {
+        let found = self.0.call(move |connection| select_all(connection, owner));
+        let ids = found.await.map_err(port_error)?;
+        loaded(self, owner, ids).await
+    }
+
     async fn write(&self, change: RecurrenceWrite) -> Result<(), WriteError> {
-        let key = change.key();
-        let stream = StreamRef::new(key.owner(), key.recurrence_id());
-        let events = NonEmpty::new(change.event().clone());
-        let write = StreamWrite::new(change.expected(), events, change.context());
-        let appended = self.streams().append(stream, write).await;
+        let streams = self.streams();
+        let appended = streams.append(stream(&change), staged(&change));
         let refused = |error| stored::refused(change.expected(), error, port_error);
-        appended.map(drop).map_err(refused)
+        appended.await.map(drop).map_err(refused)
+    }
+
+    fn stage(&self, change: RecurrenceWrite) -> Result<Part, WriteError> {
+        let streams = self.streams();
+        let part = streams.stage(stream(&change), staged(&change));
+        part.map_err(|error| stored::refused(change.expected(), error, port_error))
     }
 }

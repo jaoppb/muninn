@@ -7,6 +7,7 @@ use muninn_core::money::InstallmentCount;
 use super::EntryBook;
 use crate::application::entry::{
     AccountStandings, CardPurchase, CardStandings, CardStatement, EntryRefusal, EntryRepository,
+    Ties,
 };
 use crate::application::{ItemRepository, RefundStream};
 use crate::domain::{
@@ -111,13 +112,14 @@ async fn kept<C: CardStandings, K: EntryKind>(
     Ok(())
 }
 
-impl<R, P, T, A> EntryBook<R, P, T, A>
+impl<R, P, T, A, V> EntryBook<R, P, T, A, V>
 where
     R: EntryRepository,
     R::Kind: EntryKind<Counterparty = P::Kind>,
     P: ItemRepository,
     T: ItemRepository<Kind = TagKind>,
     A: AccountStandings + CardStandings,
+    V: Ties,
 {
     /// The statement a card entry of `owner` is on, `None` otherwise.
     ///

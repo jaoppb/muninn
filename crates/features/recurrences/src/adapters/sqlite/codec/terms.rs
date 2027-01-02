@@ -10,9 +10,28 @@ use crate::domain::{Amount, Method, Payment, PlaceId, Spending, TagId, TagSet, T
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct MoneyV1 {
+pub(super) struct MoneyV1 {
     minor_units: i64,
     currency: String,
+}
+
+impl From<Amount> for MoneyV1 {
+    fn from(amount: Amount) -> Self {
+        let money = amount.money();
+        Self {
+            minor_units: money.minor_units(),
+            currency: money.currency().code().to_owned(),
+        }
+    }
+}
+
+impl TryFrom<MoneyV1> for Amount {
+    type Error = Cause;
+
+    fn try_from(record: MoneyV1) -> Result<Self, Cause> {
+        let currency = record.currency.parse()?;
+        Ok(Self::new(Money::new(record.minor_units, currency))?)
+    }
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize)]
@@ -72,11 +91,11 @@ enum PaymentV1 {
     },
 }
 
-fn text(found: impl Into<Uuid>) -> String {
+pub(super) fn text(found: impl Into<Uuid>) -> String {
     found.into().to_string()
 }
 
-fn parsed<T: From<Uuid>>(text: &str) -> Result<T, Cause> {
+pub(super) fn parsed<T: From<Uuid>>(text: &str) -> Result<T, Cause> {
     Ok(T::from(Uuid::parse_str(text)?))
 }
 
@@ -160,12 +179,8 @@ pub(super) struct TermsV1 {
 
 impl From<&Terms> for TermsV1 {
     fn from(terms: &Terms) -> Self {
-        let money = terms.value().money();
         Self {
-            value: MoneyV1 {
-                minor_units: money.minor_units(),
-                currency: money.currency().code().to_owned(),
-            },
+            value: terms.value().into(),
             payment: terms.payment().into(),
             note: terms.note().map(|note| note.as_str().to_owned()),
             tag_ids: terms.tags().iter().map(text).collect(),
@@ -177,8 +192,7 @@ impl TryFrom<TermsV1> for Terms {
     type Error = Cause;
 
     fn try_from(record: TermsV1) -> Result<Self, Cause> {
-        let currency = record.value.currency.parse()?;
-        let value = Amount::new(Money::new(record.value.minor_units, currency))?;
+        let value = Amount::try_from(record.value)?;
         let note = record.note.map(|text| Note::parse(&text)).transpose()?;
         let ids = record.tag_ids.iter().map(|tag| parsed::<TagId>(tag));
         let tags = TagSet::new(ids.collect::<Result<Vec<_>, _>>()?)?;

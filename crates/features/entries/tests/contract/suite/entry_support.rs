@@ -23,6 +23,7 @@ use muninn_entries::domain::{
 };
 use muninn_shared::clock::ManualClock;
 use muninn_shared::ids::UuidV7Ids;
+use muninn_shared::store::events::MemoryStore;
 use muninn_shared::store::read_models::ReadModels;
 use muninn_shared::store::{Sources, Store, StoreSettings};
 
@@ -73,22 +74,24 @@ where
 }
 
 pub(super) fn memory() -> Memory {
-    let entries = MemoryExpenses::default();
+    let store = MemoryStore::default();
+    let entries = MemoryExpenses::within(&store);
     world(Parts {
         flows: entries.clone(),
         entries,
-        places: MemoryPlaces::default(),
-        tags: MemoryTags::default(),
+        places: MemoryPlaces::within(&store),
+        tags: MemoryTags::within(&store),
     })
 }
 
 pub(super) fn memory_incomes() -> MemoryIn {
-    let entries = MemoryIncomes::default();
+    let store = MemoryStore::default();
+    let entries = MemoryIncomes::within(&store);
     world(Parts {
         flows: entries.clone(),
         entries,
-        places: MemorySources::default(),
-        tags: MemoryTags::default(),
+        places: MemorySources::within(&store),
+        tags: MemoryTags::within(&store),
     })
 }
 

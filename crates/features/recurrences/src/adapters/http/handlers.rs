@@ -19,7 +19,7 @@ use crate::application::RecurrenceView;
 type Service = State<Arc<RecurrenceService>>;
 
 /// What was read of a request, or the refusal of all of it.
-fn read<T, R>(found: Result<T, R>) -> Result<T, Failure> {
+pub(super) fn read<T, R>(found: Result<T, R>) -> Result<T, Failure> {
     found.map_err(|_| ErrorCode::InvalidRequest.into())
 }
 

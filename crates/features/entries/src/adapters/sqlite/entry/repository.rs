@@ -1,14 +1,16 @@
 //! [`EntryRepository`] over the read model and the event stream.
 
 use muninn_core::event_store::{
-    AppendError, EventStream as _, ExpectedVersion, NonEmpty, StreamRef, StreamWrite,
+    AppendError, AtomicAppend as _, AtomicError, EventStream as _, ExpectedVersion, NonEmpty,
+    StreamRef, StreamWrite,
 };
 use rusqlite::{Connection, OptionalExtension as _};
 
 use super::row::{SELECT, profile};
 use super::{SqliteEntries, SqliteEntryKind};
+use crate::adapters::atomic::{Unwritten, unwritten};
 use crate::adapters::sqlite::port_error;
-use crate::application::{EntryChange, EntryRepository, PortError, WriteError};
+use crate::application::{EntryChange, EntryRepository, PortError, Together, WriteError};
 use crate::domain::{Entry, EntryId, EntryProfile};
 
 fn select<K: SqliteEntryKind>(
@@ -30,6 +32,14 @@ fn refused(expected: ExpectedVersion, error: AppendError) -> WriteError {
     }
 }
 
+fn unwritten_as(expected: ExpectedVersion, error: AtomicError) -> WriteError {
+    match unwritten(error) {
+        Unwritten::Own(error) => refused(expected, error),
+        Unwritten::Moved => WriteError::Moved,
+        Unwritten::Store(cause) => port_error(cause).into(),
+    }
+}
+
 impl<K: SqliteEntryKind> EntryRepository for SqliteEntries<K> {
     type Kind = K;
 
@@ -40,15 +50,15 @@ impl<K: SqliteEntryKind> EntryRepository for SqliteEntries<K> {
         found.await.map_err(port_error)
     }
 
-    async fn write(&self, change: EntryChange<K>) -> Result<(), WriteError> {
+    async fn write(&self, change: EntryChange<K>, with: Together) -> Result<(), WriteError> {
         let key = change.key();
         let events = NonEmpty::new(change.event().clone());
         let write = StreamWrite::new(change.expected(), events, change.context());
         let stream = StreamRef::new(key.owner(), key.entry_id());
         let entries = self.store.events::<Entry<K>, _>(K::Codec::default());
-        let appended = entries.append(stream, write).await;
-        appended
-            .map(drop)
-            .map_err(|error| refused(change.expected(), error))
+        let staged = entries.stage(stream, write);
+        let entry = staged.map_err(|error| refused(change.expected(), error))?;
+        let appended = self.store.append(with.after(entry)).await;
+        appended.map_err(|error| unwritten_as(change.expected(), error))
     }
 }

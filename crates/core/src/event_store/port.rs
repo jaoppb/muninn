@@ -3,7 +3,7 @@
 use std::future::Future;
 
 use super::{
-    Aggregate, AppendError, LoadError, LoadedStream, StreamRef, StreamVersion, StreamWrite,
+    Aggregate, AppendError, LoadError, LoadedStream, Part, StreamRef, StreamVersion, StreamWrite,
 };
 
 /// Loads and appends the streams of one aggregate. Implementations report a stream owned by
@@ -21,4 +21,12 @@ pub trait EventStream<A: Aggregate>: Send + Sync {
         stream: StreamRef<A>,
         write: StreamWrite<A>,
     ) -> impl Future<Output = Result<StreamVersion, AppendError>> + Send;
+
+    /// Stages the write of one stream for [`AtomicAppend`](super::AtomicAppend). Nothing is
+    /// written, and the stream is only checked, when the append runs.
+    ///
+    /// # Errors
+    ///
+    /// [`AppendError::Storage`] when the events cannot be prepared.
+    fn stage(&self, stream: StreamRef<A>, write: StreamWrite<A>) -> Result<Part, AppendError>;
 }

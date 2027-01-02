@@ -9,6 +9,7 @@ pub mod ids;
 pub mod locale;
 pub mod look;
 pub mod money;
+pub mod occurrence;
 pub mod ownership;
 #[cfg(feature = "testing")]
 pub mod testing;

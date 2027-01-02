@@ -18,10 +18,11 @@ use muninn_shared::store::Store;
 use crate::app::AppState;
 use crate::bank_directory::BookBanks;
 use crate::charges::EntrySpending;
+use crate::confirming::{EntryConfirming, LateRecurrences};
 use crate::days::Calendar;
-use crate::entries::Entries;
+use crate::entries::{Around, Entries};
 use crate::movements::{BookPayers, BookStandings};
-use crate::recurrences::recurrences;
+use crate::recurrences::{Others, recurrences};
 
 /// The cards and their statements.
 #[derive(Debug, Clone)]
@@ -56,9 +57,14 @@ impl Records {
         let paying = AnyPayingAccounts::new(BookPayers::new(Arc::clone(accounts)));
         let statements = StatementBook::new(Arc::clone(&cards), paying);
         let statements = Arc::new(statements);
+        let late = LateRecurrences::default();
+        let entries = Entries::new(store, calendar, Around::new(payers.clone(), late.clone()));
+        let others = Others::new(payers, EntryConfirming::new(&entries));
+        let recurrences = recurrences(store, calendar, others);
+        late.bind(Arc::clone(&recurrences));
         Self {
-            recurrences: recurrences(store, calendar, payers.clone()),
-            entries: Entries::new(store, calendar, payers),
+            recurrences,
+            entries,
             cards: CardBooks { cards, statements },
             banks: Arc::new(banks),
         }
