@@ -65,9 +65,9 @@ checksum = "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7"
 
 [[package]]
 name = "arch-lint"
-version = "0.13.1"
+version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01bef2555b2be404411ff3a1c3997a415048b4546edd0f93b3ec7759d717ae35"
+checksum = "0da6b3857f8818a3b8ab9a9be2bfa65256ee796966f6271271b24f07c68ab4f6"
 dependencies = [
  "arch-lint-core",
  "arch-lint-macros",
@@ -83,9 +83,9 @@ dependencies = [
 
 [[package]]
 name = "arch-lint-core"
-version = "0.13.1"
+version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04913c02d68f45c2b05b2c5507c2f6fe30eacafcbf66e2dc7fd12a3fb34f3f60"
+checksum = "4f07ead6a37f0ced7d564a619dc5e6fc9966413f32dc6a9926a005b3b5a2dc17"
 dependencies = [
  "glob",
  "ignore",
@@ -103,9 +103,9 @@ dependencies = [
 
 [[package]]
 name = "arch-lint-macros"
-version = "0.13.1"
+version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "45cfeba24b4f39840724a25174d987ee366d257ecd39afa19bcbbb3aec64567b"
+checksum = "5def131cfcea374b73508bdf8b664072d99e9d69315abf91cb4e5bb900ca8aaf"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -114,9 +114,9 @@ dependencies = [
 
 [[package]]
 name = "arch-lint-rules"
-version = "0.13.1"
+version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "76ce36f2181b228aff43b1eab589e5ebcb4d880972ac6fd52e9a916d77afbbb0"
+checksum = "2e98a8386c41ec07f1c621cdc2b56cd22cfbaa2440ae737c6c7de35307e308b5"
 dependencies = [
  "arch-lint-core",
  "proc-macro2",
@@ -1898,22 +1898,23 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.21"
+version = "2.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
+checksum = "ea02127266918ef4da7ab8c4599b7fbd21e7bc6627fc2454b9834b3a17cfb7c6"
 dependencies = [
  "thiserror-impl",
 ]
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.21"
+version = "2.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
+checksum = "8affb847cf9e2042115052c2c7103652ebffd3a83225849e2434b0266e7a0e1f"
 dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+ "unicode-ident",
 ]
 
 [[package]]
@@ -1944,9 +1945,9 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tokio"
-version = "1.54.2"
+version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
+checksum = "a24fcb985fb3225094813ef0a31bf46ac93c9cae3c875f0930cf111b55c347ec"
 dependencies = [
  "bytes",
  "libc",
@@ -1955,7 +1956,7 @@ dependencies = [
  "signal-hook-registry",
  "socket2",
  "tokio-macros",
- "windows-sys 0.61.2",
+ "windows-link 0.101.0",
 ]
 
 [[package]]
@@ -2246,9 +2247,9 @@ dependencies = [
 
 [[package]]
 name = "uuid"
-version = "1.29.3"
+version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
 dependencies = [
  "getrandom",
  "js-sys",
