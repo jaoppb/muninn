@@ -39,6 +39,11 @@
       }
     },
     {
+      // Translated words trip the entropy heuristic; a catalog holds only on-screen text.
+      "includes": ["src/i18n/catalogs/**"],
+      "linter": { "rules": { "security": { "noSecrets": "off" } } }
+    },
+    {
       // Code that runs in Node, never in the browser.
       "includes": ["scripts/**", "tests/**", "tools/**"],
       "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }

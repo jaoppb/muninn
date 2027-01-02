@@ -1,54 +1,9 @@
 // The month with nothing to show: loading, failed and empty.
 import type { VNode } from "preact";
-import { LoadingRegion, SkeletonCard, SkeletonRow } from "../../components/atoms/skeleton.tsx";
 import { StatePanel } from "../../components/organisms/state-panel.tsx";
-import { card } from "../../components/shared/classes.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { formatCalendarDate } from "../../i18n/date.ts";
 import { Panel } from "../accounts/listing.tsx";
-
-// As many as the frames draw: three rows below 768px, two columns of four from there up.
-const rows = ["1", "2", "3", "4"];
-const narrowRows = 3;
-
-function Rows({ class: extra }: { class: string }): VNode {
-  return (
-    <div class={`${card} flex-col gap-3 bg-bg-surface ${extra}`}>
-      {rows.map((row, index) => (
-        <div key={row} class={index < narrowRows ? "" : "hidden md:block"}>
-          <SkeletonRow />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Skeletons(): VNode {
-  return (
-    <LoadingRegion>
-      <div class="grid gap-3 lg:grid-cols-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-      </div>
-      <div class="grid gap-3 lg:grid-cols-3">
-        <Rows class="flex" />
-        <Rows class="hidden md:flex" />
-        <Rows class="hidden md:flex" />
-      </div>
-      <div class="h-11 w-58 rounded-md bg-bg-subtle motion-safe:animate-pulse" />
-      <div class="grid gap-3 lg:grid-cols-3">
-        <Rows class="flex" />
-        <Rows class="hidden md:flex" />
-        <Rows class="hidden md:flex" />
-      </div>
-      <div class="grid gap-3 md:grid-cols-2">
-        <Rows class="flex" />
-        <Rows class="hidden md:flex" />
-      </div>
-    </LoadingRegion>
-  );
-}
 
 function Failed({ onRetry }: { onRetry: () => void }): VNode {
   const { t } = useI18n();
@@ -96,4 +51,4 @@ function Empty({ month, noAccount, onAdd, onOpenAccount }: EmptyProps): VNode {
   );
 }
 
-export { Empty, Failed, Skeletons };
+export { Empty, Failed };

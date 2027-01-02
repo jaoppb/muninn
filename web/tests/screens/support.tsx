@@ -1,6 +1,10 @@
 import { render } from "@testing-library/preact";
 import { createApi } from "../../src/api/client.ts";
 import { App } from "../../src/app.tsx";
+import { bundled, type Modules } from "../../src/screens/modules.ts";
+
+// A screen is tested with its parts already fetched; the loading states have tests of their own.
+await Promise.all(Object.values(bundled.chunks).map((chunk) => chunk.load()));
 
 const status = { ok: 200, created: 201, unauthorized: 401, forbidden: 403, conflict: 409 } as const;
 
@@ -57,7 +61,7 @@ function keyOf({ method, url }: Request): string {
 }
 
 // The app over a server that answers from `routes`, opened at `path`.
-function open(path: string, routes: Routes) {
+function open(path: string, routes: Routes, modules: Modules = bundled) {
   globalThis.history.pushState(null, "", path);
   const requests: Request[] = [];
   const api = createApi({
@@ -78,7 +82,7 @@ function open(path: string, routes: Routes) {
     },
   });
   const sent = (key: string) => requests.filter((request) => keyOf(request) === key);
-  return { ...render(<App api={api} />), requests, sent };
+  return { ...render(<App api={api} modules={modules} />), requests, sent };
 }
 
 export {

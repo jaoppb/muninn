@@ -20,6 +20,7 @@ const sectionPaths: Readonly<Record<Section, string>> = {
   accounts: "/accounts",
   cards: "/cards",
   organize: organizePaths.tags,
+  settings: "/settings",
 };
 
 interface Visit {

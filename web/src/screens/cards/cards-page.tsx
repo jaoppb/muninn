@@ -4,13 +4,14 @@ import { useLocation } from "preact-iso";
 import { Button } from "../../components/atoms/button.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { sectionPaths } from "../../session/destination.ts";
+import { CardsSkeletons } from "../loading/skeletons.tsx";
 import { useFollowed, useKeptFocus } from "../use-page.ts";
 import { Actions, Archived, Stack } from "./card-list.tsx";
 import { Dialogs } from "./dialogs.tsx";
 import { columns } from "./layout.ts";
 import type { Card } from "./requests.ts";
 import { StatementPanel } from "./statement-panel.tsx";
-import { Empty, Failed, Skeletons } from "./states.tsx";
+import { Empty, Failed } from "./states.tsx";
 import { useCards } from "./use-cards.ts";
 import { type Open, useOverlay } from "./use-overlay.ts";
 
@@ -89,7 +90,7 @@ function CardsPage({ revision }: { revision: number }): VNode {
   const banks = listing.status === "ready" ? listing.banks : [];
   const body = (): VNode => {
     if (listing.status !== "ready") {
-      return listing.status === "loading" ? <Skeletons /> : <Failed onRetry={cards.load} />;
+      return listing.status === "loading" ? <CardsSkeletons /> : <Failed onRetry={cards.load} />;
     }
     return listing.cards.length === 0 ? (
       <Empty onAdd={(): void => overlay.setDialog({ kind: "add" })} />

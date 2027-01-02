@@ -176,6 +176,7 @@ describe("the data and navigation", () => {
       accounts: "/accounts",
       cards: "/cards",
       organize: "/organize",
+      settings: "/settings",
     };
     show(<BottomBar current="entries" hrefs={hrefs} onAdd={nothing} />);
 

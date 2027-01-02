@@ -1,5 +1,5 @@
 // The "Add entry" and "Amend entry" frames: one dialog for both kinds, a sheet below 768px.
-import type { ComponentChildren, VNode } from "preact";
+import type { VNode } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Button } from "../../components/atoms/button.tsx";
 import { Alert } from "../../components/molecules/alert.tsx";
@@ -12,7 +12,9 @@ import type { Kind } from "./draft.ts";
 import { EntryFields, KindToggle } from "./entry-fields.tsx";
 import { lacking } from "./lacking.ts";
 import { NoAccount } from "./no-account.tsx";
+import type { EntryDialogProps } from "./props.ts";
 import { Held, RefundButton } from "./refunded-parts.tsx";
+import { titleOf } from "./title.ts";
 import type { Amending } from "./use-amend.ts";
 import { type EntryForm, useEntryForm } from "./use-entry-form.ts";
 
@@ -98,22 +100,11 @@ function useNextEntry(state: EntryForm, count: number): void {
   }, [count, busy, ref]);
 }
 
-interface Props {
-  readonly onClose: () => void;
-  // Balances may have moved.
-  readonly onChanged: () => void;
-  readonly toasts?: ComponentChildren;
-  // The entry to amend; a new one is added without it.
-  readonly amend?: Amending;
-  // The kind a new entry starts on.
-  readonly start?: Kind;
-}
-
-interface BodyProps extends Props {
+interface BodyProps extends EntryDialogProps {
   readonly onOpenAccount: (kind: Kind) => void;
 }
 
-function useForm({ onClose, onChanged, amend, start }: Props): EntryForm {
+function useForm({ onClose, onChanged, amend, start }: EntryDialogProps): EntryForm {
   const notify = useNotify();
   const [count, setCount] = useState(0);
   const state = useEntryForm(
@@ -159,13 +150,6 @@ function Form({ state, onClose, amend }: FormProps): VNode {
   );
 }
 
-function titleOf(amend: Amending | undefined) {
-  if (amend === undefined) {
-    return "entry.title";
-  }
-  return amend.entry.type === "transfer" ? "transfers.amend_title" : "entries.amend_title";
-}
-
 // Over the form, outside it: its own form must not be nested.
 function Creating({ state }: { state: EntryForm }): VNode | null {
   const { dialog, close, created } = state.creating;
@@ -205,7 +189,7 @@ function EntryBody(props: BodyProps): VNode {
 }
 
 // With no account to use, opening one comes first; then the form returns on the same kind.
-function EntryDialog(props: Props): VNode {
+function EntryDialog(props: EntryDialogProps): VNode {
   const [opening, setOpening] = useState(false);
   const [start, setStart] = useState(props.start);
   const opened = (): void => {

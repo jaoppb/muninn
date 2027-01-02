@@ -1,29 +1,12 @@
 // The items as rows, active ones first, with the states that have no row.
 import type { VNode } from "preact";
 import { Button } from "../../components/atoms/button.tsx";
-import { LoadingRegion, SkeletonRow } from "../../components/atoms/skeleton.tsx";
 import { ItemRow } from "../../components/organisms/item-row.tsx";
 import { StatePanel } from "../../components/organisms/state-panel.tsx";
 import type { Action } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { Panel } from "../accounts/listing.tsx";
 import type { Choices, Collection, Item } from "./collection.ts";
-
-// As many as the frames draw: six from 768px up, five below.
-const bones = ["1", "2", "3", "4", "5", "6"];
-const narrowBones = 5;
-
-function Skeletons(): VNode {
-  return (
-    <LoadingRegion>
-      {bones.map((bone, index) => (
-        <div key={bone} class={index < narrowBones ? "" : "hidden md:block"}>
-          <SkeletonRow />
-        </div>
-      ))}
-    </LoadingRegion>
-  );
-}
 
 function Failed({ collection, onRetry }: { collection: Collection; onRetry: () => void }): VNode {
   const { t } = useI18n();
@@ -116,4 +99,4 @@ function ItemSet(props: Omit<RowsProps, "label">): VNode {
   );
 }
 
-export { Empty, Failed, ItemSet, Skeletons };
+export { Empty, Failed, ItemSet };

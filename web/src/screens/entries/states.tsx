@@ -1,26 +1,9 @@
 // The list with nothing to show: loading, failed and empty.
 import type { VNode } from "preact";
-import { LoadingRegion, SkeletonRow } from "../../components/atoms/skeleton.tsx";
 import { StatePanel } from "../../components/organisms/state-panel.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { Panel } from "../accounts/listing.tsx";
 import type { Filters } from "./filters.ts";
-
-// As many as the frames draw: seven from 768px up, six below.
-const bones = ["1", "2", "3", "4", "5", "6", "7"];
-const narrowBones = 6;
-
-function Skeletons(): VNode {
-  return (
-    <LoadingRegion>
-      {bones.map((bone, index) => (
-        <div key={bone} class={index < narrowBones ? "" : "hidden md:block"}>
-          <SkeletonRow />
-        </div>
-      ))}
-    </LoadingRegion>
-  );
-}
 
 type Tab = Filters["tab"];
 
@@ -79,4 +62,4 @@ function Empty({ tab, recorded, onAdd, onClear }: EmptyProps): VNode {
   );
 }
 
-export { Empty, Failed, Skeletons };
+export { Empty, Failed };

@@ -10,14 +10,11 @@ import { useI18n } from "../i18n/context.ts";
 import { AccountChoices } from "../preferences/account-choices.tsx";
 import { useSession } from "../session/context.ts";
 import { sectionPaths } from "../session/destination.ts";
-import { AccountsPage } from "./accounts/accounts-page.tsx";
-import { CardsPage } from "./cards/cards-page.tsx";
-import { EntriesPage } from "./entries/entries-page.tsx";
+import { DeferredEntryDialog } from "./deferred-entry-dialog.tsx";
+import { DeferredPage } from "./deferred-page.tsx";
 import type { Kind } from "./entry/draft.ts";
-import { EntryDialog } from "./entry/entry-dialog.tsx";
-import { MonthPage } from "./month/month-page.tsx";
-import { OrganizePage } from "./organize/organize-page.tsx";
 import { Toasts } from "./toasts.tsx";
+import { usePrefetch } from "./use-prefetch.ts";
 import { NotifyContext, useToasts } from "./use-toasts.ts";
 
 function useSignOut() {
@@ -84,35 +81,12 @@ function useAdding() {
   return { adding, start, revision, closed, open, close, changed };
 }
 
-interface PageProps {
-  section: Section;
-  revision: number;
-  closed: number;
-  onAdd: () => void;
-}
-
-function Page({ section, revision, closed, onAdd }: PageProps): VNode {
-  if (section === "organize") {
-    return <OrganizePage revision={revision + closed} />;
-  }
-  if (section === "month") {
-    return <MonthPage revision={revision} onAdd={onAdd} />;
-  }
-  if (section === "cards") {
-    return <CardsPage revision={revision} />;
-  }
-  return section === "accounts" ? (
-    <AccountsPage revision={revision} />
-  ) : (
-    <EntriesPage revision={revision} onAdd={onAdd} />
-  );
-}
-
 // The signed-in frame: navigation around the page of a section.
 function Shell({ section, email }: { section: Section; email: string }): VNode {
   const { t } = useI18n();
   const menu = { email, ...useSignOut() };
   useRevalidation(section);
+  usePrefetch();
   const { adding, start, revision, closed, open, close, changed } = useAdding();
   const toasts = useToasts();
   const navigation = { current: section, hrefs: sectionPaths, onAdd: open };
@@ -124,14 +98,19 @@ function Shell({ section, email }: { section: Section; email: string }): VNode {
             <UserMenuButton place="sidebar" {...menu} />
           </Sidebar>
           <TopBar title={t(`nav.${section}`)}>
-            <UserMenuButton place="top-bar" organizeHref={sectionPaths.organize} {...menu} />
+            <UserMenuButton
+              place="top-bar"
+              organizeHref={sectionPaths.organize}
+              settingsHref={sectionPaths.settings}
+              {...menu}
+            />
           </TopBar>
           <main class="min-h-0 flex-1 overflow-auto">
-            <Page section={section} revision={revision} closed={closed} onAdd={open} />
+            <DeferredPage section={section} revision={revision} closed={closed} onAdd={open} />
           </main>
           <BottomBar {...navigation} />
           {adding === undefined ? null : (
-            <EntryDialog
+            <DeferredEntryDialog
               key={adding}
               start={start}
               onClose={(): void => close(adding)}

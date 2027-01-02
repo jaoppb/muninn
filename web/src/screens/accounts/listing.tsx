@@ -1,31 +1,12 @@
 // The accounts as cards, open ones first, with the states that have no card.
 import type { VNode } from "preact";
 import { Button } from "../../components/atoms/button.tsx";
-import { LoadingRegion, SkeletonCard } from "../../components/atoms/skeleton.tsx";
 import { AccountCard } from "../../components/molecules/account-card.tsx";
 import { StatePanel } from "../../components/organisms/state-panel.tsx";
+import { accountsGrid } from "../../components/shared/classes.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { type Account, shownColor, shownIcon } from "./requests.ts";
 import type { Choices } from "./use-overlay.ts";
-
-const grid = "grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3";
-// As many as the frames draw: six from 768px up, four below.
-const bones = ["1", "2", "3", "4", "5", "6"];
-const narrowBones = 4;
-
-function Skeletons(): VNode {
-  return (
-    <LoadingRegion>
-      <div class={grid}>
-        {bones.map((bone, index) => (
-          <div key={bone} class={index < narrowBones ? "" : "hidden md:block"}>
-            <SkeletonCard />
-          </div>
-        ))}
-      </div>
-    </LoadingRegion>
-  );
-}
 
 // The empty and error states sit in the middle of a wide page.
 function Panel({ children }: { children: VNode }): VNode {
@@ -91,7 +72,7 @@ function Card({ account, choices }: { account: Account; choices: Choices }): VNo
 
 function Cards({ accounts, choices }: { accounts: readonly Account[]; choices: Choices }): VNode {
   return (
-    <ul class={grid}>
+    <ul class={accountsGrid}>
       {accounts.map((account) => (
         <Card key={account.id} account={account} choices={choices} />
       ))}
@@ -127,4 +108,4 @@ function AccountSet(props: { accounts: readonly Account[]; choices: Choices }): 
   );
 }
 
-export { AccountSet, Empty, Failed, Panel, Skeletons };
+export { AccountSet, Empty, Failed, Panel };

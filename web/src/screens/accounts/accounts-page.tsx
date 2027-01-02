@@ -1,16 +1,17 @@
 // The bank accounts page: the list, its dialogs and what they report.
 import type { VNode } from "preact";
 import { useI18n } from "../../i18n/context.ts";
+import { AccountsSkeletons } from "../loading/skeletons.tsx";
 import { useFollowed, useKeptFocus } from "../use-page.ts";
 import { Dialogs } from "./dialogs.tsx";
-import { AccountSet, Empty, Failed, Skeletons } from "./listing.tsx";
+import { AccountSet, Empty, Failed } from "./listing.tsx";
 import { useAccounts } from "./use-accounts.ts";
 import { type Choices, useOverlay } from "./use-overlay.ts";
 
 function Body(props: { accounts: ReturnType<typeof useAccounts>; choices: Choices }): VNode {
   const { listing, load } = props.accounts;
   if (listing.status === "loading") {
-    return <Skeletons />;
+    return <AccountsSkeletons />;
   }
   if (listing.status === "failed") {
     return <Failed onRetry={load} />;

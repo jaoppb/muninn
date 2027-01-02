@@ -27,6 +27,7 @@ const hrefs = {
   accounts: "#accounts",
   cards: "#cards",
   organize: "#organize",
+  settings: "#settings",
 };
 const brl = (minorUnits: number) => ({ minorUnits, currency: "BRL" });
 const expense: Entry = {
