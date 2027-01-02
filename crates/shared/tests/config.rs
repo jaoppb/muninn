@@ -191,3 +191,16 @@ fn registration_is_closed_unless_set_to_open() {
         invalid("MUNINN_REGISTRATION", InvalidValue::Registration)
     );
 }
+
+#[test]
+fn the_default_time_zone_is_utc_unless_a_known_zone_is_named() {
+    let unset = load(&[]).unwrap().unwrap();
+    assert_eq!(unset.identity().time_zone().name(), "UTC");
+    let named = load(&[("MUNINN_TIME_ZONE", "America/Sao_Paulo")]);
+    let named = named.unwrap().unwrap();
+    assert_eq!(named.identity().time_zone().name(), "America/Sao_Paulo");
+    assert_eq!(
+        refusal("MUNINN_TIME_ZONE", "Mars/Olympus"),
+        invalid("MUNINN_TIME_ZONE", InvalidValue::TimeZone)
+    );
+}
