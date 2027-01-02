@@ -20,11 +20,12 @@ There is one frame per screen state and width. `en` / `pt-BR` and light / dark a
 | Bank accounts | `7:73` |
 | Add entry | `7:74` |
 | Entries | `7:75` |
-| Month | `7:76` |
+| Month | `7:76`, untagged, archived and not opened |
 | Cards | `100:15346` |
 | Organize | `145:8` |
-| Reports | `150:47810` |
+| Reports | `150:47810`, user menu |
 | Security | `150:37542` |
+| Cards and due dates (draft) | `77:4464` |
 
 ## Foundations
 
@@ -138,12 +139,13 @@ States are drawn where they can happen.
 |--------|--------|
 | Sign up | setup token, setup token wrong, default, submitting, field errors, throttled, server error, registration closed |
 | Sign in | default, submitting, field errors, wrong credentials, throttled, server error, session ended |
+| App start | loading, server unreachable |
 | Sign out | menu open, signing out, failed, signed out |
 | Accounts list | default, loading, empty, error, card menu, archived card without a menu, opened toast |
-| Open account | pristine, submitting, field errors, server error |
-| Rename account | pristine, submitting, field error, server error |
-| Archive account | confirm, submitting, server error |
-| Add expense | pristine, filled, place create, tag create, date picker, loading, submitting, field errors, server error, saved and add another, no account, payment method open, paid with open, card in one payment, card in installments, no card, boleto with due date |
+| Open account | pristine, submitting, field errors, server error, institution and date errors |
+| Rename account | pristine, submitting, field error, server error, changed elsewhere |
+| Archive account | confirm, submitting, server error, changed elsewhere |
+| Add expense | pristine, filled, place create, tag create, date picker, loading, submitting, field errors, server error, saved and add another, no account, payment method open, paid with open, card in one payment, card in installments, no card, boleto with due date, load failed |
 | Add transfer | pristine, filled, submitting, field errors, server error, two accounts needed |
 | Add income | pristine, filled, source create, field errors, saved and add another, payment method open |
 | Entries list | default, loading, empty, no matches, error, showing voided, row menu, amended toast, voided toast, account choices, all time, date range, loading more, load more failed, voided elsewhere |
@@ -192,6 +194,13 @@ Below 768px the calendar, the row menu, and the open list of the icon select and
 
 ## Screen frames
 
+- One section per screen or flow, with a plain name and no issue numbers, filled with dark blue `#252a37`.
+- The sections of a page form one column, in the order a person meets them.
+- A frame is named `<screen> / <state> / <width>`. The states of one screen sit together, four states per row in the order default, loading, empty, errors, menus, toasts, and the widths of one state side by side.
+- Every state is drawn at 1440, 1024, 768 and 390, and a later issue draws each new state at all four, in the section of its screen. A new screen or flow gets a new section in that column.
+- Only one issue at a time edits the Figma file.
+- An obsolete frame is deleted, not archived, and its id is removed from this document and `DESIGN.md`. A named version of the file is saved first.
+
 ### Access (page `7:72`)
 
 #### Sign up frames (section `16:13`)
@@ -206,7 +215,6 @@ Below 768px the calendar, the row menu, and the open list of the icon select and
 | throttled | `16:349` | `16:372` |
 | server error | `16:414` | `16:436` |
 | registration closed | `16:478` | `16:486` |
-| default, Light, en | `89:1919` | `89:1952` |
 
 #### Sign in frames (section `16:508`)
 
@@ -219,7 +227,6 @@ Below 768px the calendar, the row menu, and the open list of the icon select and
 | throttled | `16:775` | `16:797` |
 | server error | `16:839` | `16:861` |
 | session ended | `16:903` | `16:926` |
-| default, Light, en | `85:1349` | `85:1381` |
 
 #### Sign out frames (section `16:968`)
 
@@ -239,7 +246,6 @@ Passkeys (#64) have no release yet: the button is not on the sign in frames abov
 | default | `90:1731` | `90:1788` |
 | waiting | `88:4649` | `88:4709` |
 | failed | `88:4683` | `88:4742` |
-| default, Light, en | `90:1744` | `90:1801` |
 
 #### Sign in with a code frames (section `150:56400`)
 
@@ -253,7 +259,15 @@ The second step of sign in when two-step verification is on (#54).
 | throttled | `150:56641` | `150:56684` |
 | recovery code | `150:56727` | `150:56766` |
 | recovery code used | `150:56805` | `150:56844` |
-| default, Light, en | `150:56883` | `150:56922` |
+
+#### App start frames (section `257:32105`)
+
+| State | 1440 | 390 |
+|-------|------|-----|
+| app loading (animated) | `118:4298` | `118:4320` |
+| server unreachable | `118:4342` | `118:4371` |
+
+The app loading frames carry the keyframes of the 5.6s loop on their raven, coin, ripple and loader layers.
 
 ### Bank accounts (page `7:73`)
 
@@ -277,6 +291,7 @@ The second step of sign in when two-step verification is on (#54).
 | submitting | `24:2350` | `24:2461` |
 | field errors | `24:2508` | `24:2616` |
 | server error | `24:2660` | `24:2772` |
+| institution and date errors | `118:6222` | `118:6375` |
 
 #### Rename account frames (section `24:2820`)
 
@@ -286,6 +301,7 @@ The second step of sign in when two-step verification is on (#54).
 | submitting | `24:2923` | `24:3009` |
 | field error | `24:3031` | `24:3114` |
 | server error | `24:3133` | `24:3220` |
+| changed elsewhere | `118:5958` | `118:6071` |
 
 #### Archive account frames (section `24:3243`)
 
@@ -294,6 +310,7 @@ The second step of sign in when two-step verification is on (#54).
 | confirm | `24:3244` | `24:3324` |
 | submitting | `24:3340` | `24:3422` |
 | server error | `24:3440` | `24:3524` |
+| changed elsewhere | `118:6094` | `118:6203` |
 
 #### Renewing account frames (section `154:9`)
 
@@ -302,7 +319,6 @@ A benefit account whose balance goes back to a fixed amount every month. No issu
 | State | 1440 | 390 |
 |-------|------|-----|
 | accounts list, renewing account | `150:48511` | `150:49060` |
-| accounts list, renewing account, Light, en | `150:48613` | `150:49114` |
 | open account, renewing | `150:48713` | `150:49167` |
 
 ### Add entry (page `7:74`)
@@ -327,6 +343,7 @@ A benefit account whose balance goes back to a fixed amount every month. No issu
 | card, one payment | `105:5967` | `105:6113` |
 | card, 3 installments | `105:6185` | `105:6333` |
 | no card | `140:10873` | `140:11009` |
+| load failed | `118:11229` | `118:11381` |
 
 #### Add transfer frames (section `29:29`)
 
@@ -351,13 +368,13 @@ A benefit account whose balance goes back to a fixed amount every month. No issu
 
 #### Boleto due date and two accounts needed frames (section `154:8`, page `7:74`)
 
-The optional due date a boleto shows in Add entry and Amend entry, and the Transfer segment of a person with no two accounts in one currency (#168). Unlike the other sections, each state also has a copy set to Light and `en`.
+The optional due date a boleto shows in Add entry and Amend entry, and the Transfer segment of a person with no two accounts in one currency (#168).
 
-| State | 1440 | 390 | 1440, Light, en | 390, Light, en |
-|-------|------|-----|-----------------|----------------|
-| add expense, boleto with due date | `150:48196` | `150:48873` | `154:25418` | `154:25443` |
-| amend expense, boleto with due date | `171:34453` | `171:34722` | `171:34807` | `171:35076` |
-| add transfer, two accounts needed | `150:48321` | `150:48953` | `154:25459` | `154:25472` |
+| State | 1440 | 390 |
+| ------- | ------ | ----- |
+| add expense, boleto with due date | `150:48196` | `150:48873` |
+| amend expense, boleto with due date | `171:34453` | `171:34722` |
+| add transfer, two accounts needed | `150:48321` | `150:48953` |
 
 ### Entries (page `7:75`)
 
@@ -376,6 +393,10 @@ At 1440 the filters are one line, in the Entries list and Transfers frames: the 
 | row menu | `33:961` | `33:1085` |
 | amended toast | `33:1176` | `33:1301` |
 | voided toast | `33:1392` | `33:1531` |
+| all time | n/a | `119:20467` |
+| date range | n/a | `119:20510` |
+| loading more | n/a | `119:20553` |
+| load more failed | n/a | `119:20650` |
 
 #### Filters frames (section `33:1636`)
 
@@ -391,6 +412,8 @@ At 1440 the filters are one line, in the Entries list and Transfers frames: the 
 | submitting | `33:1935` | `33:2120` |
 | field errors | `33:2184` | `33:2363` |
 | server error | `33:2424` | `33:2607` |
+| load failed | n/a | `119:20120` |
+| income, prefilled | n/a | `119:20188` |
 
 #### Void entry frames (section `33:2672`)
 
@@ -399,6 +422,7 @@ At 1440 the filters are one line, in the Entries list and Transfers frames: the 
 | confirm | `33:2673` | `33:2806` |
 | submitting | `33:2822` | `33:2958` |
 | server error | `33:2976` | `33:3113` |
+| already voided, income | n/a | `119:20448` |
 
 #### Entries additions frames
 
@@ -441,7 +465,7 @@ The offer to restore an archived place, source or tag in the create dialog, and 
 | archived name, restore offered | `178:12441` | `178:12638` |
 | place search failed | `178:12668` | `178:12837` |
 
-Since #129 every screen draws accounts, cards, places, sources and tags with their icon, and the account and card dialogs have the icon button beside the name. The frames labelled v0.1.0 were updated in place too: the look v0.1.0 shipped is in the file's version history.
+Since #129 every screen draws accounts, cards, places, sources and tags with their icon, and the account and card dialogs have the icon button beside the name. The look v0.1.0 shipped is in the file's version history.
 
 #### Transfers frames (section `140:20476`, page `7:75`)
 
@@ -480,7 +504,6 @@ The third tab of Entries (#46): the occurrences to confirm, then the recurrences
 | recurrences, error | `150:52176` | `150:52721` |
 | recurrences, row menu, active | `150:83438` | `150:84283` |
 | recurrences, row menu, paused | `150:83847` | `150:84607` |
-| recurrences, default, Light, en | `150:84248` | `150:84923` |
 | occurrences, nothing upcoming | `150:85062` | `150:85870` |
 
 #### Declare, edit and end a recurrence frames (section `150:75872`)
@@ -521,7 +544,6 @@ Opened from the row menu, also of a voided entry (#56).
 | entry registered, amended and voided | `150:61324` | `150:61441` |
 | loading | `150:61536` | `150:61591` |
 | error | `150:61624` | `150:61671` |
-| entry registered, amended and voided, Light, en | `150:61696` | `150:61813` |
 
 ### Month (page `7:76`)
 
@@ -540,16 +562,10 @@ Opened from the row menu, also of a voided entry (#56).
 | Nubank selected | `100:14155` | `100:14479` |
 | nothing due | `106:6369` | `106:6689` |
 | no card yet | `106:7014` | `106:7323` |
+| occurrences to confirm | `150:85285` | `150:86036` |
+| untagged, archived and not opened | `241:15771` | `241:17449` |
 
 The loading frames (`35:1110`, `35:1197`) hold a skeleton for the v0.2.0 blocks (#40): the `Spent or left` bar (`168:139` wide, `168:140` narrow) and the cards of by card, by method and transfers, a row of three in `150:48495` (wide) and three stacked in `150:49055` (narrow: `150:49056`, `168:141`, `168:145`).
-
-#### Occurrences to confirm frames (section `154:10`)
-
-The default month with occurrences waiting (#46).
-
-| State | 1440 | 390 |
-|-------|------|-----|
-| occurrences to confirm | `150:85285` | `150:86036` |
 
 ### Cards (page `100:15346`)
 
@@ -564,7 +580,6 @@ The default month with occurrences waiting (#46).
 | empty | `95:5537` | `95:5620` |
 | error | `95:5703` | `95:5785` |
 | loading | `96:5824` | `96:5942` |
-| default, Light, en | `96:6034` | `96:6075` |
 | empty statement | `104:4406` | `104:4912` |
 
 #### Edit and archive card frames (section `108:1745`)
@@ -698,7 +713,7 @@ The management screens, one tab each for tags, places and sources (#117). Create
 | archived row menu | `145:1222` | `145:1379` |
 | archived toast | `145:1504` | `145:1659` |
 | action failed toast | `145:1781` | `145:1936` |
-| user menu, Organize entry | n/a | `145:2058` |
+| user menu | `264:41657` | `145:2058` |
 
 #### Tags dialogs frames (section `145:7717`)
 
@@ -790,9 +805,8 @@ The first tab of Reports (#51).
 | error | `150:59390` | `150:59941` |
 | loading | `150:59477` | `150:60008` |
 | grouping open | `150:59583` | `150:60095` |
-| default, Light, en | `150:59713` | `150:60184` |
 | filters | `150:60295` | `150:60388` |
-| user menu | n/a | `150:60456` |
+| user menu | `264:11942` | `150:60456` |
 
 #### Drill-down and CSV export frames (section `150:69491`)
 
@@ -817,7 +831,6 @@ The second tab of Reports (#52).
 |-------|------|-----|
 | default | `150:82485` | `150:82940` |
 | balance below zero | `150:82716` | `150:83185` |
-| default, Light, en | `150:91642` | `150:92322` |
 | sources of a month | `150:91816` | `150:92536` |
 | nothing to project | `150:91970` | `150:92618` |
 | loading | `150:92083` | `150:92702` |
@@ -843,7 +856,6 @@ The page and its passkeys. Passkeys (#64) have no release yet; the page itself c
 | add passkey, failed | `112:5501` | `112:5619` |
 | remove passkey | `112:5651` | `112:5701` |
 | passkey added | `112:5716` | `112:5843` |
-| default, Light, en | `112:5808` | `112:5922` |
 
 #### Change password frames (section `150:52782`)
 
@@ -898,7 +910,6 @@ Invitations, data export and account deletion (#58).
 | State | 1440 | 390 |
 |-------|------|-----|
 | security with invitations and data, default | `150:72247` | `150:72391` |
-| security with invitations and data, default, Light, en | `150:72524` | `150:72580` |
 | invitation, created | `150:72636` | `150:72752` |
 | invitation, link copied | `150:72857` | `150:72978` |
 | export data, preparing | `150:73087` | `150:73185` |
@@ -914,85 +925,10 @@ Invitations, data export and account deletion (#58).
 | delete account, password and code | `154:13560` | `154:13743` |
 | delete account, wrong code | `154:13765` | `154:13957` |
 
-## States as shipped in v0.1.0 (#122)
+## Due dates and benefit account drafts
 
-Each of these pages has a section named `v0.1.0 states (#122)` with the states that shipped without a frame.
+The page `Cards and due dates (draft)` (`77:4464`) keeps the section `Due dates and benefit account examples` (`261:58977`), examples that no screen is built from: `63:333`, `74:2986`, `75:3366`, `76:4089`, `76:2989` and `73:1761`.
 
-The Month, Add expense and Amend expense frames above also hold the later card design (due dates, "Paid with"). The `v0.1.0` frames below hold the screen states v0.1.0 shipped. All frames use the file's current look, with the item icons of #129, not the colours, type or letter tiles of the v0.1.0 release.
+## Widths between the frames
 
-"above" means the frame is in the tables above.
-
-### Access (section `118:4297`)
-
-| State | 1440 | 390 |
-|-------|------|-----|
-| app loading (animated) | `118:4298` | `118:4320` |
-| server unreachable | `118:4342` | `118:4371` |
-
-The app loading frames carry the keyframes of the 5.6s loop on their raven, coin, ripple and loader layers.
-
-### Bank accounts (section `118:5587`)
-
-| State | 1440 | 390 |
-|-------|------|-----|
-| renamed toast | `118:5588` | `118:5683` |
-| archived toast | `118:5773` | `118:5868` |
-| rename, changed elsewhere | `118:5958` | `118:6071` |
-| archive, changed elsewhere | `118:6094` | `118:6203` |
-| open account, institution and date errors | `118:6222` | `118:6375` |
-
-### Add expense (section `118:8982`)
-
-| State | 1440 | 390 |
-|-------|------|-----|
-| pristine | `118:8983` | `118:9115` |
-| filled | `118:9171` | `118:9313` |
-| place create | `118:9379` | `118:9528` |
-| tag create | `118:9601` | `118:9750` |
-| date picker | `118:9823` | `118:10064` |
-| loading | `118:10229` | `118:10361` |
-| submitting | `118:10417` | `118:10560` |
-| field errors | `118:10627` | `118:10759` |
-| server error | `118:10815` | `118:10961` |
-| saved and add another | `118:11031` | `118:11168` |
-| load failed | `118:11229` | `118:11381` |
-| name already in use | `118:11454` | `118:11602` |
-
-### Month (section `119:8826`)
-
-| State | 1440 | 390 |
-|-------|------|-----|
-| default | `119:8827` | `119:9219` |
-| income by tag | `119:9621` | `119:9989` |
-| previous month | `119:10367` | `119:10768` |
-| two currencies | `119:11179` | `119:11655` |
-| loading | `119:12159` | `119:12320` |
-| empty month | `119:12402` | `119:12453` |
-| no account yet | `119:12498` | `119:12549` |
-| error | `119:12594` | `119:12644` |
-| untagged, archived and not opened | `119:12688` | `119:13089` |
-
-### Entries (section `119:18595`)
-
-| State | 1440 | 390 |
-|-------|------|-----|
-| amend expense, prefilled | `119:18596` | `119:18795` |
-| amend expense, submitting | `119:18856` | `119:19056` |
-| amend expense, field errors | `119:19118` | `119:19317` |
-| amend expense, server error | `119:19378` | `119:19581` |
-| amend expense, changed elsewhere | `119:19646` | `119:19849` |
-| amend expense, load failed | `119:19914` | `119:20120` |
-| amend income | `119:20249` | `119:20188` |
-| void already voided, income | above | `119:20448` |
-| all time | above | `119:20467` |
-| date range | above | `119:20510` |
-| loading more | above | `119:20553` |
-| load more failed | above | `119:20650` |
-
-### Widths between the frames
-
-| Screen | Width | Node | Layout |
-|--------|-------|------|--------|
-| Entries list | 1024 | `119:20747` | the filters wrap onto a second line |
-| Entries list | 768 | `119:20885` | the rows are stacked |
-| Month | 768 | `119:13500` | the totals and the accounts are stacked |
+The app switches layout at 768 (`md`), 1024 (`lg`) and 1280 (`xl`). Every state is drawn at 1440, 1024, 768 and 390. The 1024 and 768 frames sit in the same row as the 1440 and 390 ones, named `<screen> / <state> / <width>`; the tables above list the 1440 and 390 ids only. Below 768 a dialog is a phone sheet, so the sheet states are drawn at 390 only.
