@@ -10,6 +10,8 @@ use super::{ACCOUNT, Outcome, Signed};
 
 #[cfg(test)]
 mod occurrences;
+#[cfg(test)]
+mod zones;
 
 /// The entry that confirms first.
 const PAID: &str = "0198c0de-0000-7000-8000-0000000000f1";
