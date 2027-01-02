@@ -10,7 +10,7 @@ use muninn_accounts::application::{AccountBook, Neighbours};
 use muninn_cards::adapters::sqlite::SqliteCards;
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::sqlite::SqliteFlows;
-use muninn_identity::adapters::http::Service;
+use muninn_identity::adapters::http::{Service, SharedPreferences};
 use muninn_identity::adapters::sqlite::SqliteIdentity;
 use muninn_identity::adapters::{Argon2Hasher, OsSecrets};
 use muninn_identity::application::{
@@ -31,6 +31,7 @@ use crate::days::Calendar;
 use crate::entries::Entries;
 use crate::money_views::MoneyViews;
 use crate::movements::{CardPayments, EntryMovements};
+use crate::preferences::SessionView;
 use crate::transfers::transfers;
 
 /// The password pepper port over the store's subkey (ADR 0010).
@@ -83,6 +84,10 @@ impl AppState {
         &self.records
     }
 
+    pub(crate) fn shared_preferences(&self) -> Arc<PreferenceService> {
+        Arc::clone(&self.people.preferences)
+    }
+
     pub(crate) fn shared_identity(&self) -> Arc<Service> {
         Arc::clone(&self.people.identity)
     }
@@ -103,6 +108,12 @@ impl FromRef<AppState> for Arc<Service> {
 impl FromRef<AppState> for Arc<PreferenceService> {
     fn from_ref(state: &AppState) -> Self {
         Self::clone(&state.people.preferences)
+    }
+}
+
+impl FromRef<AppState> for SharedPreferences {
+    fn from_ref(state: &AppState) -> Self {
+        Arc::new(SessionView::new(state.shared_preferences()))
     }
 }
 

@@ -1,6 +1,9 @@
 //! Preferences on SQLite: the event codec, the read model, its tables and the repository.
 
 mod codec;
+mod display;
+mod display_codec;
+mod display_read_model;
 mod preferences;
 mod read_model;
 
@@ -9,6 +12,8 @@ use muninn_shared::store::Store;
 use muninn_shared::store::migrations::{Migration, SliceMigrations};
 
 pub use codec::{EVENT_TYPES, PreferenceCodec};
+pub use display_codec::{DISPLAY_EVENT_TYPES, DisplayCodec};
+pub use display_read_model::DisplayReadModel;
 pub use read_model::PreferencesReadModel;
 
 use crate::application::{Busy, PortError};
@@ -16,7 +21,10 @@ use crate::application::{Busy, PortError};
 /// The slice's tables.
 pub const MIGRATIONS: SliceMigrations = SliceMigrations::new(
     "preferences",
-    &[Migration::new(1, include_str!("0001_preferences.sql"))],
+    &[
+        Migration::new(1, include_str!("0001_preferences.sql")),
+        Migration::new(2, include_str!("0002_display.sql")),
+    ],
 );
 
 /// Preferences in the database of the event store.

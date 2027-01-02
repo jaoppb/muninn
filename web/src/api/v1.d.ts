@@ -780,6 +780,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your language, theme and time zone. */
+        get: operations["read_preferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preferences/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose your language. */
+        put: operations["choose_locale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preferences/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose your theme. */
+        put: operations["choose_theme"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/preferences/time-zone": {
         parameters: {
             query?: never;
@@ -1498,6 +1549,16 @@ export interface components {
         ChangeIconBody: {
             icon: components["schemas"]["Icon"] | null;
         };
+        /** @description The language to use. */
+        ChooseLocaleBody: {
+            /** @description The language. */
+            chosen: components["schemas"]["LocaleTag"];
+        };
+        /** @description The theme to use. */
+        ChooseThemeBody: {
+            /** @description The theme. */
+            chosen: components["schemas"]["ThemeTag"];
+        };
         /** @description The zone to follow. */
         ChooseTimeZoneBody: {
             /** @description A name of the IANA time zone database, aliases included, like `America/Sao_Paulo`. */
@@ -1780,6 +1841,17 @@ export interface components {
             type: "until";
             /** @description `YYYY-MM-DD`. */
             until: string;
+        };
+        /** @description A person's language. */
+        LocalePreferenceResource: {
+            chosen: components["schemas"]["LocaleTag"] | null;
+            /** @description The language they are shown: the chosen one, or the one they registered with. */
+            effective: components["schemas"]["LocaleTag"];
+            /**
+             * Format: int64
+             * @description 0 before the first choice.
+             */
+            version: number;
         };
         /**
          * @description The person's language.
@@ -2187,6 +2259,12 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @description Everything a person keeps about how the app behaves for them. */
+        PreferencesResource: {
+            locale: components["schemas"]["LocalePreferenceResource"];
+            theme: components["schemas"]["ThemePreferenceResource"];
+            timeZone: components["schemas"]["TimeZonePreferenceResource"];
+        };
         /** @description The installment of a purchase that is on a statement. */
         PurchaseResource: {
             /** @description What this installment adds to the statement. */
@@ -2502,6 +2580,7 @@ export interface components {
         SessionResource: {
             /** @description Sent back in the `X-CSRF-Token` header of every `POST`, `PUT`, `PATCH` and `DELETE`. */
             csrfToken: string;
+            preferences: components["schemas"]["PreferencesResource"];
             user: components["schemas"]["UserResource"];
         };
         /** @description The entry each date registers, every field of it. */
@@ -2690,6 +2769,22 @@ export interface components {
                 minorUnits: number;
             };
         };
+        /** @description A person's theme. */
+        ThemePreferenceResource: {
+            chosen: components["schemas"]["ThemeTag"] | null;
+            /** @description The theme they are shown: the chosen one, or `system`. */
+            effective: components["schemas"]["ThemeTag"];
+            /**
+             * Format: int64
+             * @description 0 before the first choice.
+             */
+            version: number;
+        };
+        /**
+         * @description The colors the app is shown in.
+         * @enum {string}
+         */
+        ThemeTag: "light" | "dark" | "system";
         /** @description A page of time zone names, A to Z. */
         TimeZoneList: {
             items: string[];
@@ -7579,6 +7674,242 @@ export interface operations {
             };
             /** @description `invalid_name` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The preferences as they are now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    choose_locale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseLocaleBody"];
+            };
+        };
+        responses: {
+            /** @description The language as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalePreferenceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    choose_theme: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version seen, quoted */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseThemeBody"];
+            };
+        };
+        responses: {
+            /** @description The theme as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemePreferenceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_failed` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

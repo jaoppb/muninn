@@ -54,8 +54,8 @@ impl Choosing {
 
 /// The preference use cases. Each is about the acting person only.
 pub struct PreferenceBook<R> {
-    preferences: R,
-    clock: Arc<dyn Clock>,
+    pub(super) preferences: R,
+    pub(super) clock: Arc<dyn Clock>,
 }
 
 impl<R> fmt::Debug for PreferenceBook<R> {

@@ -9,6 +9,7 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use muninn_identity::adapters::http::{Service, admit_registration, authenticate, clearing_cookie};
 use muninn_identity::application::Live;
+use muninn_preferences::adapters::http::RegisteredLocale;
 use muninn_shared::http::{API_BASE, Actor, ClientAddress, ErrorCode, Failure};
 
 use crate::edge::Edge;
@@ -141,7 +142,9 @@ async fn admit(gate: &Gate, request: &mut Request) -> Result<(), Failure> {
     }
     let live = signed_in(gate, &asked, &headers).await?;
     let actor = Actor::new(live.user().user_id());
+    let registered = RegisteredLocale::new(live.user().registered().locale());
     request.extensions_mut().insert(actor);
+    request.extensions_mut().insert(registered);
     request.extensions_mut().insert(live);
     Ok(())
 }

@@ -8,9 +8,11 @@ use std::sync::Arc;
 use muninn_core::calendar::{Instant, TimeZone};
 use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_preferences::adapters::memory::InMemoryPreferences;
-use muninn_preferences::adapters::sqlite::{MIGRATIONS, PreferencesReadModel, SqlitePreferences};
-use muninn_preferences::application::{Choosing, PreferenceBook, Preferences};
-use muninn_preferences::domain::ZoneSettings;
+use muninn_preferences::adapters::sqlite::{
+    DisplayReadModel, MIGRATIONS, PreferencesReadModel, SqlitePreferences,
+};
+use muninn_preferences::application::{Choosing, Picking, PreferenceBook, Preferences};
+use muninn_preferences::domain::{Display, DisplayEvent, ZoneSettings};
 use muninn_shared::clock::ManualClock;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::read_models::ReadModels;
@@ -71,6 +73,21 @@ pub(super) async fn days<R: Preferences, const N: usize>(
     Ok(days)
 }
 
+/// Makes the choice of `event` from the version there is now.
+pub(super) async fn pick<R: Preferences>(
+    world: &World<R>,
+    actor: UserId,
+    event: DisplayEvent,
+) -> Outcome<Display> {
+    let seen = world.book.display(actor).await?.version_of(event);
+    let asked = picking(actor, event).having_seen(seen);
+    Ok(world.book.pick(asked).await?)
+}
+
+pub(super) fn picking(actor: UserId, event: DisplayEvent) -> Picking {
+    Picking::new(actor, UuidV7Ids.generate(), event)
+}
+
 pub(super) fn asking(actor: UserId, zone: Option<TimeZone>) -> Choosing {
     Choosing::new(actor, UuidV7Ids.generate(), zone)
 }
@@ -97,7 +114,11 @@ async fn opened(root: PathBuf) -> Outcome<Store> {
     tokio::fs::create_dir_all(&root).await?;
     let settings = StoreSettings::new(root.join("muninn.db"), root.join("master.key"))
         .with_migrations(MIGRATIONS)
-        .with_read_models(ReadModels::default().with(PreferencesReadModel)?);
+        .with_read_models(
+            ReadModels::default()
+                .with(PreferencesReadModel)?
+                .with(DisplayReadModel)?,
+        );
     let store = Store::open(settings, Sources::default())
         .await?
         .store()

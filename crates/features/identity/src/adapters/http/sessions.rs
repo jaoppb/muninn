@@ -1,15 +1,13 @@
 //! `POST /sessions`, `GET` and `DELETE /sessions/current`.
 
-use std::sync::Arc;
-
 use axum::Json;
+use axum::extract::Extension;
 use axum::extract::rejection::JsonRejection;
-use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{AppendHeaders, IntoResponse, Response};
 use muninn_shared::http::{API_BASE, ClientAddress, ErrorBody, ErrorCode, Failure};
 
-use super::Service;
+use super::answer::SessionAnswer;
 use super::cookie;
 use super::refusal::{refusal, refused};
 use super::wire::{SessionResource, SignInBody};
@@ -33,22 +31,20 @@ use crate::domain::{ClientKey, Proposal};
     )
 )]
 pub(super) async fn sign_in(
-    State(service): State<Arc<Service>>,
+    session: SessionAnswer,
     Extension(client): Extension<ClientAddress>,
     body: Result<Json<SignInBody>, JsonRejection>,
 ) -> Result<impl IntoResponse, Failure> {
     let Json(body) = body.map_err(|_| Failure::from(ErrorCode::InvalidRequest))?;
     let key = ClientKey::new(client.network());
     let attempt = Attempt::new(body.email, Proposal::new(body.password), key);
-    let signed_in = service.sign_in(attempt).await;
+    let signed_in = session.service.sign_in(attempt).await;
     let signed_in = signed_in.map_err(|error| refused(&error, client))?;
     let headers = AppendHeaders([
         (header::LOCATION, format!("{API_BASE}/sessions/current")),
         (header::SET_COOKIE, cookie::holding(signed_in.token())),
     ]);
-    let csrf = service.masked(signed_in.csrf());
-    let csrf = csrf.map_err(|error| refusal(&error))?;
-    let session = SessionResource::new(signed_in.user(), csrf);
+    let session = session.answer(signed_in.user(), signed_in.csrf()).await?;
     Ok((StatusCode::CREATED, headers, Json(session)))
 }
 
@@ -63,12 +59,11 @@ pub(super) async fn sign_in(
     )
 )]
 pub(super) async fn current(
-    State(service): State<Arc<Service>>,
+    session: SessionAnswer,
     Extension(live): Extension<Live>,
 ) -> Result<Json<SessionResource>, Failure> {
-    let csrf = service.masked(live.session().csrf());
-    let csrf = csrf.map_err(|error| refusal(&error))?;
-    Ok(Json(SessionResource::new(live.user(), csrf)))
+    let session = session.answer(live.user(), live.session().csrf()).await?;
+    Ok(Json(session))
 }
 
 /// An answer that also makes the browser drop its cookie.
@@ -91,19 +86,20 @@ fn dropping_cookie(answer: impl IntoResponse) -> Response {
     )
 )]
 pub(super) async fn sign_out(
-    State(service): State<Arc<Service>>,
+    session: SessionAnswer,
     Extension(live): Extension<Live>,
     headers: HeaderMap,
 ) -> Response {
     let Some(token) = cookie::token(&headers) else {
         return dropping_cookie(ErrorCode::Unauthenticated);
     };
-    let csrf = match service.masked(live.session().csrf()) {
-        Ok(csrf) => csrf,
-        Err(error) => return refusal(&error).into_response(),
+    let ended = session.answer(live.user(), live.session().csrf()).await;
+    let ended = match ended {
+        Ok(ended) => ended,
+        Err(failure) => return failure.into_response(),
     };
-    match service.sign_out(&token).await {
-        Ok(user) => dropping_cookie(Json(SessionResource::new(&user, csrf))),
+    match session.service.sign_out(&token).await {
+        Ok(_) => dropping_cookie(Json(ended)),
         Err(error @ IdentityError::Unauthenticated) => dropping_cookie(refusal(&error)),
         Err(error) => refusal(&error).into_response(),
     }

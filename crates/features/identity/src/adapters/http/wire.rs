@@ -1,41 +1,13 @@
 //! The JSON of requests and responses.
 
+use muninn_shared::http::{LocaleTag, PreferencesResource};
 use serde::de::{DeserializeOwned, Error as _};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use utoipa::ToSchema;
 
 use crate::application::RegistrationStatus;
-use crate::domain::{Locale, UserProfile};
-
-/// The person's language.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
-pub(super) enum LocaleTag {
-    /// English.
-    #[serde(rename = "en")]
-    English,
-    /// Brazilian Portuguese.
-    #[serde(rename = "pt-BR")]
-    PtBr,
-}
-
-impl From<LocaleTag> for Locale {
-    fn from(tag: LocaleTag) -> Self {
-        match tag {
-            LocaleTag::English => Self::English,
-            LocaleTag::PtBr => Self::PtBr,
-        }
-    }
-}
-
-impl From<Locale> for LocaleTag {
-    fn from(locale: Locale) -> Self {
-        match locale {
-            Locale::English => Self::English,
-            Locale::PtBr => Self::PtBr,
-        }
-    }
-}
+use crate::domain::UserProfile;
 
 /// The new user's id, sign-in name and password.
 #[derive(Deserialize, ToSchema)]
@@ -109,6 +81,12 @@ pub(super) struct UserResource {
     version: u64,
 }
 
+impl UserResource {
+    fn showing(self, locale: LocaleTag) -> Self {
+        Self { locale, ..self }
+    }
+}
+
 impl From<&UserProfile> for UserResource {
     fn from(user: &UserProfile) -> Self {
         Self {
@@ -127,14 +105,22 @@ pub(super) struct SessionResource {
     /// Sent back in the `X-CSRF-Token` header of every `POST`, `PUT`, `PATCH` and `DELETE`.
     #[serde(rename = "csrfToken")]
     csrf_token: String,
+    preferences: PreferencesResource,
 }
 
 impl SessionResource {
-    /// `csrf_token` is the masked text of the token, made for this answer.
-    pub(super) fn new(user: &UserProfile, csrf_token: String) -> Self {
+    /// `csrf_token` is the masked text of the token, made for this answer. The user's
+    /// `locale` is the one they are shown, not the one they registered with.
+    pub(super) fn new(
+        user: &UserProfile,
+        csrf_token: String,
+        preferences: PreferencesResource,
+    ) -> Self {
+        let shown = preferences.locale().effective();
         Self {
-            user: user.into(),
+            user: UserResource::from(user).showing(shown),
             csrf_token,
+            preferences,
         }
     }
 }

@@ -8,9 +8,10 @@ use muninn_core::ids::UserId;
 use rusqlite::types::Type;
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
+use super::display::select_display;
 use super::{PreferenceCodec, SqlitePreferences, port_error};
-use crate::application::{ChoiceWrite, PortError, Preferences, WriteError};
-use crate::domain::{Choice, ChoiceChange, DefaultChange, TimeZonePreference};
+use crate::application::{ChoiceWrite, DisplayWrite, PortError, Preferences, WriteError};
+use crate::domain::{Choice, ChoiceChange, DefaultChange, Display, TimeZonePreference};
 
 fn invalid(
     column: usize,
@@ -72,7 +73,7 @@ fn insert_default(connection: &Connection, change: &DefaultChange) -> rusqlite::
     Ok(())
 }
 
-fn refused(error: AppendError) -> WriteError {
+pub(super) fn refused(error: AppendError) -> WriteError {
     match error {
         AppendError::VersionConflict { .. } | AppendError::NotFound => WriteError::Stale,
         other => port_error(other).into(),
@@ -98,6 +99,15 @@ impl Preferences for SqlitePreferences {
     async fn choices(&self, owner: UserId) -> Result<Vec<ChoiceChange>, PortError> {
         self.run(move |connection| select_choices(connection, owner))
             .await
+    }
+
+    async fn display(&self, owner: UserId) -> Result<Display, PortError> {
+        self.run(move |connection| select_display(connection, owner))
+            .await
+    }
+
+    async fn pick(&self, change: DisplayWrite) -> Result<(), WriteError> {
+        self.append_display(change).await
     }
 
     async fn defaults(&self) -> Result<Vec<DefaultChange>, PortError> {
