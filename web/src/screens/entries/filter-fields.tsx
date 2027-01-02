@@ -2,21 +2,19 @@
 import type { VNode } from "preact";
 import { Checkbox } from "../../components/atoms/checkbox.tsx";
 import { ItemIcon } from "../../components/atoms/item-icon.tsx";
-import { Select } from "../../components/molecules/select.tsx";
+import { MonthSwitcher } from "../../components/organisms/month-switcher.tsx";
 import { MultiChoice } from "../../components/organisms/multi-choice.tsx";
-import type { Option } from "../../components/types.ts";
+import { Select } from "../../components/organisms/select.tsx";
 import { useI18n } from "../../i18n/context.ts";
-import { addMonths, formatShortMonth, formatTypedDate, monthOf } from "../../i18n/date.ts";
+import { formatTypedDate } from "../../i18n/date.ts";
 import { shownColor, shownIcon } from "../accounts/requests.ts";
 import { recordedMethods } from "../entry/method.ts";
-import { currentMonth, type Filters, periodOf, withPeriod } from "./filters.ts";
+import { type Filters, periodOf, withPeriod } from "./filters.ts";
 import type { Names } from "./use-names.ts";
 
 // Side by side from 768px up, sharing what the search leaves: one line at 1440, where a long value is
 // cut off rather than wrapped.
 const column = "md:min-w-28 md:max-w-72 md:flex-1";
-const monthsAhead = 12;
-const monthsBack = 24;
 const monthPattern = /^\d{4}-\d{2}$/u;
 
 interface Props {
@@ -26,38 +24,21 @@ interface Props {
   onChange: (filters: Filters) => void;
 }
 
-// Newest first; a month the address asks for outside the range is listed too.
-function months(selected: string): string[] {
-  const first = `${currentMonth()}-01`;
-  const listed = Array.from({ length: monthsAhead + monthsBack + 1 }, (_, index) =>
-    monthOf(addMonths(first, monthsAhead - index)),
-  );
-  const extra = monthPattern.test(selected) && !listed.includes(selected);
-  return extra ? [...listed, selected].sort().reverse() : listed;
-}
-
+// A month, all of time, or a range of dates that the address asked for.
 function Period({ filters, onChange }: Props): VNode {
   const { locale, t } = useI18n();
   const selected = periodOf(filters);
   const typed = (date: string | undefined): string =>
     date === undefined ? "…" : formatTypedDate(date, locale);
-  const range: Option[] =
-    selected === "range"
-      ? [{ value: "range", label: `${typed(filters.from)} – ${typed(filters.to)}` }]
-      : [];
-  const options = [
-    ...range,
-    { value: "all", label: t("entries.all_time") },
-    ...months(selected).map((month) => ({ value: month, label: formatShortMonth(month, locale) })),
-  ];
-  return (
-    <Select
-      label={t("entries.period")}
-      options={options}
-      value={selected}
-      onChange={(period): void => onChange(withPeriod(filters, period))}
-    />
-  );
+  const shared = {
+    onChange: (month: string): void => onChange(withPeriod(filters, month)),
+    onAllTime: (): void => onChange(withPeriod(filters, "all")),
+  };
+  if (monthPattern.test(selected)) {
+    return <MonthSwitcher month={selected} {...shared} />;
+  }
+  const range = `${typed(filters.from)} – ${typed(filters.to)}`;
+  return <MonthSwitcher reads={selected === "all" ? t("entries.all_time") : range} {...shared} />;
 }
 
 function Accounts({ filters, names, onChange }: Props): VNode {
@@ -148,7 +129,7 @@ function FilterFields(props: Props): VNode {
   const { filters, onChange } = props;
   return (
     <>
-      <div class={column}>
+      <div class="shrink-0">
         <Period {...props} />
       </div>
       <div class={column}>

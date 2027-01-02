@@ -3,7 +3,7 @@ import type { VNode } from "preact";
 import { ItemIcon } from "../../components/atoms/item-icon.tsx";
 import { PaymentIcon } from "../../components/atoms/payment-icon.tsx";
 import { DateField } from "../../components/molecules/date-field.tsx";
-import { IconSelect } from "../../components/organisms/icon-select.tsx";
+import { Select } from "../../components/organisms/select.tsx";
 import type { IconOption } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { type Account, shownColor, shownIcon } from "../accounts/requests.ts";
@@ -34,7 +34,7 @@ function Method({ state }: { state: EntryForm }): VNode {
   const income = kind === "income";
   const options = income ? [notInformed(t("method.not_informed")), ...methods] : methods;
   return (
-    <IconSelect
+    <Select
       label={t("entry.method")}
       options={options}
       value={method ?? (income ? "none" : "")}
@@ -95,7 +95,7 @@ function AccountSelect({ state, accounts, chosen, ...props }: AccountProps): VNo
     ),
   }));
   return (
-    <IconSelect
+    <Select
       {...props}
       options={
         loading ? [{ value: "loading", label: t("common.loading"), icon: <span /> }] : options
@@ -126,7 +126,7 @@ function PaidWithCard({ state }: { state: EntryForm }): VNode {
     ),
   }));
   return (
-    <IconSelect
+    <Select
       label={t("entry.paid_with")}
       group={t("nav.cards")}
       options={options}

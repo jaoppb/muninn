@@ -65,7 +65,7 @@ describe("amending an entry", () => {
     });
 
     const form = await amend("Empresa Ltda");
-    expect(form.getByLabelText<HTMLSelectElement>("Account").value).toBe("z");
+    expect(form.getByLabelText<HTMLButtonElement>("Account").value).toBe("z");
     fireEvent.click(form.getByRole("button", { name: "Save" }));
 
     await closed();

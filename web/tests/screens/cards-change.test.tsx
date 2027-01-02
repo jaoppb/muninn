@@ -114,7 +114,7 @@ describe("changing a card", () => {
     });
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     await screen.findByRole("dialog", { name: "Edit card" });
-    expect(within(dialog()).getByLabelText<HTMLSelectElement>("Currency").disabled).toBe(true);
+    expect(within(dialog()).getByLabelText<HTMLButtonElement>("Currency").disabled).toBe(true);
     within(dialog()).getByText("New days apply only to statements still open.");
     type("Card name", "Roxinho");
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { offeredCurrencies } from "../../src/api/currencies.ts";
 import { form } from "./accounts-open-support.tsx";
 import { card, dialog, page, press, type, visit } from "./cards-support.tsx";
+import { offered } from "./select-support.ts";
 import { refusal } from "./support.tsx";
 
 const listed = ["BRL", ...offeredCurrencies.filter((code) => code !== "BRL")];
@@ -15,10 +16,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const options = (): string[] =>
-  [...screen.getByLabelText<HTMLSelectElement>("Currency").options]
-    .map((option) => option.value)
-    .filter((value) => value !== "");
+const options = (): (string | undefined)[] =>
+  offered(screen.getByLabelText("Currency")).map((name) => name.split(" ")[0]);
 
 async function addCard(routes = {}): Promise<void> {
   visit(routes);
@@ -51,7 +50,7 @@ describe("the currencies offered", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     await screen.findByRole("dialog", { name: "Edit card" });
 
-    expect(within(dialog()).getByLabelText<HTMLSelectElement>("Currency").value).toBe("XAU");
+    expect(within(dialog()).getByLabelText<HTMLButtonElement>("Currency").value).toBe("XAU");
   });
 });
 

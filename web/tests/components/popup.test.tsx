@@ -7,8 +7,8 @@ import { DateField } from "../../src/components/molecules/date-field.tsx";
 import { ActionMenu } from "../../src/components/organisms/action-menu.tsx";
 import { Dialog } from "../../src/components/organisms/dialog.tsx";
 import { EntityPicker } from "../../src/components/organisms/entity-picker.tsx";
-import { IconSelect } from "../../src/components/organisms/icon-select.tsx";
 import { MultiChoice } from "../../src/components/organisms/multi-choice.tsx";
+import { Select } from "../../src/components/organisms/select.tsx";
 import { UserMenuButton } from "../../src/components/organisms/user-menu.tsx";
 import { show, violations } from "./support.tsx";
 
@@ -47,7 +47,7 @@ function Form({ onClose = nothing }: { onClose?: () => void }) {
   return (
     <Dialog title="Add entry" onClose={onClose}>
       <input aria-label="Note" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
-      <IconSelect label="Method" options={options} value={method} onChange={setMethod} />
+      <Select label="Method" options={options} value={method} onChange={setMethod} />
       <DateField label="Date" value={date} onChange={setDate} />
     </Dialog>
   );

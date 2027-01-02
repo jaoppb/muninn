@@ -22,8 +22,7 @@
     a,
     button,
     label,
-    input,
-    select {
+    input {
       transition:
         color var(--motion-time) ease-out,
         background-color var(--motion-time) ease-out,

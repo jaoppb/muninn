@@ -35,7 +35,8 @@ function useModal(onClose: () => void) {
     };
     element.addEventListener("click", outside);
     element.showModal();
-    element.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
+    // A long list would otherwise scroll the title of the sheet out of sight.
+    element.querySelector<HTMLElement>("[data-initial-focus]")?.focus({ preventScroll: true });
     return (): void => {
       element.removeEventListener("click", outside);
       element.close();
