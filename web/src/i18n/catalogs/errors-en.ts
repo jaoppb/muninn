@@ -88,6 +88,12 @@ const errorsEn = {
   "error.no_rhythm_to_keep":
     "Weekly and monthly rules have no rhythm to keep. Restart it from the new day.",
   "error.no_recurrence_date": "This rule gives no date.",
+  "error.occurrence_confirmed":
+    "This occurrence is confirmed already. Void its entry to change it.",
+  "error.occurrence_skipped": "This occurrence is skipped. Undo the skip to change it.",
+  "error.occurrence_not_skipped": "This occurrence is not skipped.",
+  "error.overdue_choice_required":
+    "This recurrence has overdue occurrences. Choose whether to skip or keep them.",
 } as const;
 
 export { errorsEn };

@@ -181,6 +181,14 @@ pub enum ErrorCode {
     NoRhythmToKeep,
     /// The rule gives no date.
     NoRecurrenceDate,
+    /// The occurrence is confirmed by an entry and takes no change until that entry is voided.
+    OccurrenceConfirmed,
+    /// The occurrence is skipped and takes no change until the skip is undone.
+    OccurrenceSkipped,
+    /// The occurrence is not skipped.
+    OccurrenceNotSkipped,
+    /// Pausing or ending a recurrence with overdue occurrences says whether they are skipped.
+    OverdueChoiceRequired,
 }
 
 /// The body of every failed request.
