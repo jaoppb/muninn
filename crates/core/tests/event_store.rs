@@ -5,7 +5,7 @@ use std::pin::pin;
 use std::task::{Context, Poll, Waker};
 
 use muninn_core::event_store::{
-    Aggregate, AppendError, EventStream, LoadError, LoadedStream, NonEmpty, StreamRef,
+    Aggregate, AppendError, EventStream, LoadError, LoadedStream, NonEmpty, Part, StreamRef,
     StreamVersion, StreamWrite,
 };
 use muninn_core::ids::{IdGenerator, UserId};
@@ -67,6 +67,14 @@ impl EventStream<Counter> for EmptyStore {
                 .and_then(|more| StreamVersion::FIRST.advanced_by(more))
                 .ok_or(AppendError::NotFound),
         )
+    }
+
+    fn stage(
+        &self,
+        _stream: StreamRef<Counter>,
+        write: StreamWrite<Counter>,
+    ) -> Result<Part, AppendError> {
+        Ok(Part::new(write.into_events()))
     }
 }
 

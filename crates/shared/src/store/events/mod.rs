@@ -1,8 +1,10 @@
 //! The adapters of the event store: the SQLite one, the in-memory one and the record-level log.
 
 mod append;
+mod atomic;
 mod batch;
 mod codec;
+mod head;
 mod load;
 mod log;
 mod memory;
@@ -16,7 +18,7 @@ use muninn_core::event_store::{AppendError, ExpectedVersion, NonEmpty, StreamVer
 pub use codec::{EncodedEvent, EventCodec, RecordedEvent};
 pub use log::{EventLog, LogError};
 pub(in crate::store) use log::{Range, read};
-pub use memory::MemoryEventStream;
+pub use memory::{MemoryEventStream, MemoryStore};
 pub use names::NameError;
 pub use record::{Envelope, EventHeader, EventKind, StoredEvent, StoredPayload, StreamPosition};
 pub use sqlite::{Accompanied, SqliteEventStream};

@@ -34,6 +34,20 @@ impl Target {
     pub(super) const fn owner(&self) -> UserId {
         self.owner
     }
+
+    pub(super) const fn key(&self) -> StreamKey {
+        StreamKey {
+            stream_type: self.stream_type,
+            stream_id: self.stream_id,
+        }
+    }
+}
+
+/// A stream whoever owns it: two writes of one append may not share it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) struct StreamKey {
+    stream_type: &'static str,
+    stream_id: Uuid,
 }
 
 /// The encoded events of one append.
