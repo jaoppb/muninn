@@ -29,3 +29,7 @@ proptest.workspace = true
 [[test]]
 name = "isolation"
 required-features = ["testing"]
+
+[[test]]
+name = "occurrence"
+required-features = ["testing"]
