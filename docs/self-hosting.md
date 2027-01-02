@@ -149,6 +149,8 @@ To use your own proxy instead of Caddy, it must:
 - append the client address to `X-Forwarded-For`;
 - connect from an address listed in `MUNINN_TRUSTED_PROXIES`, and be the only thing that can reach port 8080.
 
+It need not compress anything: Muninn already sends pages, assets and API answers with brotli or gzip to a browser that accepts them. Pass `Accept-Encoding` to it unchanged.
+
 A proxy that is not listed still works, but every visitor then counts as one address for the sign-in limits.
 
 ## Back up the database
