@@ -39,6 +39,14 @@ fn signed_out(server: &Server, cookie: &str) -> Outcome<(Answer, Answer)> {
     Ok((out, after))
 }
 
+/// Asking who is signed in names the same person, with the token under a new mask.
+fn assert_current(server: &Server, signed: &Answer) {
+    let current = server.with_cookie("GET /sessions/current", &signed.cookie());
+    let current = current.map_or_default(|answer| answer.body);
+    assert_eq!(current.get("user"), Some(&ana()));
+    assert_ne!(current.get("csrfToken"), signed.body.get("csrfToken"));
+}
+
 #[test]
 fn a_person_registers_signs_in_reads_who_they_are_and_signs_out() {
     let server = server(Registration::Closed).unwrap();
@@ -52,10 +60,9 @@ fn a_person_registers_signs_in_reads_who_they_are_and_signs_out() {
     let location = header_of(&signed, header::LOCATION);
     assert_eq!(location, Some("/api/v1/sessions/current"));
     let token = signed.body["csrfToken"].as_str().unwrap_or_default();
-    assert_eq!(token.len(), 64);
+    assert_eq!(token.len(), 128);
     assert_eq!(signed.body, json!({"user": ana(), "csrfToken": token}));
-    let current = server.with_cookie("GET /sessions/current", &signed.cookie());
-    assert_eq!(current.unwrap().body, signed.body);
+    assert_current(&server, &signed);
     let (out, after) = signed_out(&server, &signed.cookie()).unwrap();
     assert_eq!(out.status, StatusCode::OK);
     assert_eq!(out.cookie(), "__Host-muninn_session=");

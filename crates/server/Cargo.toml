@@ -38,7 +38,14 @@ tracing.workspace = true
 utoipa.workspace = true
 utoipa-axum.workspace = true
 
+# `build.rs` compresses the embedded web app with both.
+[build-dependencies]
+brotli.workspace = true
+flate2.workspace = true
+
 [dev-dependencies]
+brotli.workspace = true
+flate2.workspace = true
 rusqlite.workspace = true
 tokio = { workspace = true, features = ["io-util"] }
 tower.workspace = true

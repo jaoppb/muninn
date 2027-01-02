@@ -46,7 +46,9 @@ pub(super) async fn sign_in(
         (header::LOCATION, format!("{API_BASE}/sessions/current")),
         (header::SET_COOKIE, cookie::holding(signed_in.token())),
     ]);
-    let session = SessionResource::new(signed_in.user(), signed_in.csrf());
+    let csrf = service.masked(signed_in.csrf());
+    let csrf = csrf.map_err(|error| refusal(&error))?;
+    let session = SessionResource::new(signed_in.user(), csrf);
     Ok((StatusCode::CREATED, headers, Json(session)))
 }
 
@@ -60,8 +62,13 @@ pub(super) async fn sign_in(
         (status = 503, description = "`unavailable`", body = ErrorBody),
     )
 )]
-pub(super) async fn current(Extension(live): Extension<Live>) -> Json<SessionResource> {
-    Json(SessionResource::new(live.user(), live.session().csrf()))
+pub(super) async fn current(
+    State(service): State<Arc<Service>>,
+    Extension(live): Extension<Live>,
+) -> Result<Json<SessionResource>, Failure> {
+    let csrf = service.masked(live.session().csrf());
+    let csrf = csrf.map_err(|error| refusal(&error))?;
+    Ok(Json(SessionResource::new(live.user(), csrf)))
 }
 
 /// An answer that also makes the browser drop its cookie.
@@ -91,11 +98,12 @@ pub(super) async fn sign_out(
     let Some(token) = cookie::token(&headers) else {
         return dropping_cookie(ErrorCode::Unauthenticated);
     };
+    let csrf = match service.masked(live.session().csrf()) {
+        Ok(csrf) => csrf,
+        Err(error) => return refusal(&error).into_response(),
+    };
     match service.sign_out(&token).await {
-        Ok(user) => {
-            let ended = SessionResource::new(&user, live.session().csrf());
-            dropping_cookie(Json(ended))
-        }
+        Ok(user) => dropping_cookie(Json(SessionResource::new(&user, csrf))),
         Err(error @ IdentityError::Unauthenticated) => dropping_cookie(refusal(&error)),
         Err(error) => refusal(&error).into_response(),
     }

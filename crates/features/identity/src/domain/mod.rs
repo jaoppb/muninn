@@ -8,7 +8,7 @@ mod session;
 mod throttle;
 mod user;
 
-pub use csrf::CsrfToken;
+pub use csrf::{CsrfMask, CsrfToken};
 pub use email::{Email, InvalidEmail};
 pub use locale::Locale;
 pub use password::{Password, PasswordHash, Proposal, WeakPassword};

@@ -8,6 +8,7 @@ use muninn_shared::telemetry::trace_request;
 use tower_http::catch_panic::CatchPanicLayer;
 
 use crate::app::AppState;
+use crate::compression;
 use crate::edge::Edge;
 use crate::gate::{self, Gate};
 use crate::interest;
@@ -34,15 +35,17 @@ fn guard(routes: Router, gate: Gate) -> Router {
         .route_layer(from_fn_with_state(gate, gate::check))
 }
 
-/// Adds what every response gets: the wrong-method answer, the time limit, panic recovery, the
-/// security headers and the request log. The log is outermost, so it sees the answer a panic
-/// turned into.
+/// Adds what every response gets.
+///
+/// That is the wrong-method answer, the time limit, panic recovery, compression, the security
+/// headers and the request log. The log is outermost, so it sees the answer a panic turned into.
 pub fn wrap(routes: Router, request_ids: RequestIdPolicy, edge: Edge) -> Router {
     routes
         .method_not_allowed_fallback(error::method_not_allowed)
         .layer(from_fn_with_state(edge.clone(), layers::client_address))
         .layer(from_fn_with_state(REQUEST_TIMEOUT, layers::time_limit))
         .layer(CatchPanicLayer::custom(error::panicked))
+        .layer(compression::layer())
         .layer(from_fn_with_state(edge, layers::security_headers))
         .layer(from_fn_with_state(request_ids, trace_request))
 }

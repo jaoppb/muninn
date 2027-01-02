@@ -6,6 +6,7 @@ use std::error::Error;
 use axum::http::{Method, StatusCode};
 use muninn::gate::PUBLIC;
 use muninn::openapi::document;
+use muninn_identity::domain::{CsrfMask, CsrfToken};
 use muninn_shared::config::Registration;
 use muninn_shared::http::API_BASE;
 use serde_json::Value;
@@ -119,6 +120,21 @@ fn a_state_changing_request_needs_the_sessions_csrf_token() {
         assert_eq!(answered.code(), "invalid_csrf_token");
     }
     let accepted = answer(&server.app, sign_out(&cookie, &csrf)).unwrap();
+    assert_eq!(accepted.status, StatusCode::OK);
+}
+
+#[test]
+fn every_csrf_token_answered_for_a_session_is_masked_anew_and_accepted() {
+    let (server, cookie, first) = session().unwrap();
+    let second = server.csrf(&cookie).unwrap();
+    assert_ne!(first, second);
+    let unmasked = CsrfToken::unmasked(&first).unwrap();
+    assert_eq!(CsrfToken::unmasked(&second), Some(unmasked));
+    let bare = unmasked.masked(CsrfMask::new([0; 32]));
+    let (_, token) = bare.split_at(64);
+    let refused = answer(&server.app, sign_out(&cookie, token)).unwrap();
+    assert_eq!(refused.code(), "invalid_csrf_token");
+    let accepted = answer(&server.app, sign_out(&cookie, &first)).unwrap();
     assert_eq!(accepted.status, StatusCode::OK);
 }
 

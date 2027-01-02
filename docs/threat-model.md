@@ -79,6 +79,7 @@ Muninn throttles and never locks an account: a hard lock would let anyone who kn
 ## 6. CSRF and CORS
 
 - Each session has a random CSRF token. It is returned in the body of the sign-in response and of the "who am I" endpoint, kept by the web app in memory only (never in `localStorage`), and sent in an `X-CSRF-Token` header on every `POST`, `PUT`, `PATCH` and `DELETE`. The server compares it in constant time.
+- The server compresses its answers, and over TLS the length of a compressed answer can leak a secret that sits next to text an attacker controls (BREACH). The session CSRF token is the only such secret, so every answer that carries it masks it anew: 32 fresh random bytes, then those bytes XOR the token, as 128 hexadecimal characters. The server accepts only this form, so a tab left open across the upgrade has to reload once. The session token travels in a header, which is not part of the compressed body.
 - Every state-changing request, sign-in and registration included (they have no session yet), must also carry an `Origin` header equal to the configured public URL, or `Sec-Fetch-Site: same-origin` when `Origin` is absent, and a JSON content type. Anything else is refused. This covers sign-in CSRF.
 - `GET` and `HEAD` never change state.
 - No CORS headers are ever sent. The app and the API share one origin (#24); cross-origin use of the API is unsupported.
@@ -187,6 +188,7 @@ The issue column names the issue that implements the mitigation.
 | T36 | Personal data in a plaintext envelope column, which can never be removed | Types are compile-time constants, a shape test, review of every new event | #7 and every slice |
 | T37 | Someone with write access to the file alters history | Non-goal (trusted operator, host compromise out of scope); triggers stop bugs only; hash chain evaluated in the Backlog spike | #7, #74 |
 | T38 | A payload moved or replayed onto another event row | Associated data binds each ciphertext to its envelope (ADR 0009) | #7 |
+| T39 | The CSRF token guessed from the size of compressed answers (BREACH) | Token masked anew in every answer that carries it, section 6 | #276 |
 
 ## Accepted risks
 
