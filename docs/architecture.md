@@ -76,12 +76,15 @@ An expense says what paid it, an account or a card. `entries` asks its `CardStan
 
 A recurrence is one stream of `recurrences`, `recurrences.recurrence`, and holds what was declared, never its dates: they are derived from its versions, pauses and end on each read, each identified by its month or ISO week (ADR [0021](adr/0021-recurrences-give-dates-from-versioned-rules.md)). The records it names are checked through a port `crates/server` answers. Its read model, `recurrences.index`, lists each person's recurrences.
 
+An occurrence is settled in the stream of its recurrence: confirmed, adjusted, skipped, or pending again after its entry was voided. Its rules are in `muninn_core::occurrence`, shared with what else comes due. Confirming stages the entry through a port `crates/server` answers with `entries`, and appends it with `OccurrenceConfirmed` in one atomic append; voiding the entry asks, through a port of `entries`, for the recurrence's part. Overdue is not stored: an occurrence is overdue when it is pending and its date, the adjusted one when there is one, is before the [day of the person](#days-and-time-zones). No read model holds occurrences.
+
 ## Event sourcing
 
 Events are the source of truth for every aggregate (ADR 0002). [`event-store.md`](event-store.md) is the store's full contract.
 
 - **Event store.** One append-only table in SQLite: a global sequence, the stream (aggregate type and id), the version within the stream, the event type and schema version, the JSON payload encrypted with a key of the stream's owner (ADR 0009), and metadata (the acting user, when it happened, when it was recorded, the request that caused it). `UNIQUE(stream, version)` gives optimistic concurrency. Triggers reject `UPDATE` and `DELETE`.
 - **Port.** Use cases load and append streams through `EventStream`, which lives in `muninn-core` because a slice's `application` may not import `muninn-shared`. The adapters are in `muninn-shared`.
+- **Several streams.** A change that spans streams, also of different slices, is one atomic append: every stream is written or none, and the streams it only relies on are guarded at the version it saw (ADR [0022](adr/0022-one-append-over-several-streams.md)). The slice that writes gets the other slice's part or guard through a port `crates/server` answers.
 - **Aggregates.** A command loads a stream, folds its events into the aggregate, decides, and appends new events at the expected version. Aggregates are small: a bank account, a credit card, one entry, one recurrence, one user.
 - **Corrections.** Nothing is edited. Amending or voiding an entry appends `ExpenseAmended` or `ExpenseVoided`; the history view reads the stream.
 - **Read models.** Tables derived from events, updated in the same SQLite transaction as the append, so a read after a write is always consistent. Each read model records the last sequence it applied and can be dropped and rebuilt by replaying the store.

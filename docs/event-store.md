@@ -38,6 +38,9 @@ A slice's `application` may not import `muninn-shared`, so the port that use cas
   - `load(stream)` returns the stream's domain events in order and its current `StreamVersion`. `stream` carries the owner (the acting user) and the aggregate id.
   - `append(stream, write)` returns the new `StreamVersion`. `write` carries the `ExpectedVersion`, which is `NoStream` or `Exact(version)` (there is no "any"), one or more events, and an `EventContext`: actor, occurred instant, correlation id, optional causation id.
 - One append writes to **one stream**, atomically, with consecutive versions.
+- **`AtomicAppend`** writes **several streams** in one transaction (ADR [0022](adr/0022-one-append-over-several-streams.md)). `EventStream::stage(stream, write)` turns the write of one stream into a `Part`, writing and checking nothing; `AtomicAppend::append(AtomicWrite)` then checks and writes every part, or changes nothing. A stream may be in one part only.
+- **Guards.** An `AtomicWrite` also carries `Guard`s: streams it does not write, each with the `ExpectedVersion` it must have when the append commits. `Part` and `Guard` are plain values, so a slice can hand them through a port to the slice that writes.
+- **Atomic errors:** `AtomicError::{Part { index, error }, Guard { guard, error }, Storage}`. `Part` names the refused part and its `AppendError`; `Guard` the stream that moved, or that is not the owner's, which reads as not found. Nothing was written in either case.
 - **Concurrency conflict:** `AppendError::VersionConflict { expected, actual }`. The store never retries. The use case surfaces the error, and the slice's handler answers HTTP 409.
 - **Type names:** both adapters refuse, at append, a stream type that is not `<slice>.<aggregate>` in snake case, and the SQLite adapter an event type that is not `<slice>.<EventName>` with the same slice. The append fails with `Storage` and writes nothing.
 - **Ownership:** the adapter compares the stream's `owner_id` with the owner passed in. A stream owned by someone else is reported as **not found**, exactly like an absent one, on both `load` and `append`, and this is checked before the version. The application layer satisfies ADR 0006 by always passing the acting user as the owner.
@@ -83,6 +86,8 @@ The SQLite adapter does each append in one `BEGIN IMMEDIATE` transaction on the 
 6. Commit.
 
 A slice may hand the adapter one more write, which runs after step 5 in the same transaction, for ordinary tables that must change with the events (a password hash with a registration or a reset).
+
+An atomic append is one such transaction: it checks every guard's head, then runs steps 1 to 5 for each part in the order given, and commits once.
 
 Any error rolls all of it back. A conflict is detected by reading the head inside the transaction, not by parsing a constraint error: the contiguity trigger fires before the `UNIQUE` constraint.
 
