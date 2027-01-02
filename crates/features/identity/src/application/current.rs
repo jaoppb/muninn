@@ -3,7 +3,7 @@
 use super::error::IdentityError;
 use super::ports::{Sessions, Users};
 use super::service::Identity;
-use crate::domain::{Session, SessionToken, UserProfile};
+use crate::domain::{CsrfToken, Session, SessionToken, UserProfile};
 
 /// A live session and whose it is.
 #[derive(Debug, Clone)]
@@ -27,11 +27,22 @@ impl Live {
 }
 
 impl<R: Users + Sessions, H: Send + Sync> Identity<R, H> {
-    /// Whether `presented` is the CSRF token of the session.
+    /// Whether `presented` is the CSRF token of the session, masked.
     #[must_use]
     pub fn csrf_matches(&self, live: &Live, presented: &str) -> bool {
-        let expected = live.session.csrf().expose();
-        self.tools().secrets().same(&expected, presented)
+        let expected = live.session.csrf();
+        let secrets = self.tools().secrets();
+        let presented = CsrfToken::unmasked(presented);
+        presented.is_some_and(|presented| secrets.same(expected.bytes(), presented.bytes()))
+    }
+
+    /// The text of a CSRF token for one answer, under a mask of its own.
+    ///
+    /// # Errors
+    ///
+    /// [`IdentityError::Port`] when the system has no randomness.
+    pub fn masked(&self, csrf: CsrfToken) -> Result<String, IdentityError> {
+        Ok(csrf.masked(self.tools().secrets().csrf_mask()?))
     }
 
     /// The live session of a token, which counts as a use of it.
