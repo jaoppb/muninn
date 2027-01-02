@@ -112,6 +112,14 @@ Grouped on the Components page in one section per Atomic Design layer: Atoms `13
 | Projection row | `150:82450` |
 | Source row | `150:82460` |
 | Method icon 16 | `150:55002` |
+| Help button | `269:3867` |
+| Help popover | `269:3872` |
+| Tooltip | `269:3874` |
+| Required note | `269:3876` |
+| Stepper field | `270:32343` |
+| Option list | `270:32511` |
+| Month panel | `271:2818` |
+| Card short limit | `272:2777` |
 
 For the Organize section (#71), `Sidebar` gained the Organize item and a `Current=Organize` variant (`144:16803`), `Bottom bar` a variant with nothing current (`144:16836`), `User menu` an optional Organize row (`144:16859`, `Show organize`), `Action menu` an optional Change icon item (`144:16919`, `Show change icon`), and `Icon/tag` (`144:16781`) is the navigation icon.
 
@@ -130,6 +138,16 @@ For list options (#222), `Payment option` `131:627` gained a `State` property (`
 For the Itaú faces (#224), `Credit card` `67:1222` (Itaú, Personnalité) and its `Card thumbnail` `69:1591` gained a thin orange line under the mark (`218:7677`, 2px; `218:7678`, 1px), with clipping off on the frames around it (`67:1223`, `69:1423`, `69:1424`, `69:1635`). The white back of the Itaú mark (`69:1416`, `69:1645`) was widened past every letter. The web draws the line 1px under the mark, not 3px: its mark sits 2px lower on the card, and so the line also shows on a card behind another.
 
 For v0.3.0 to v0.5.0, `Sidebar` gained the current item Reports, and a Reports item that is hidden on the other variants until v0.4.0; `User menu` has the same hidden item for the narrow screens. The charts of Reports and Projection are drawn in their frames and are not components.
+
+For the shared form and amount changes (#256: #225, #226, #227, #229):
+
+- `Field` `7:197`, `Money input` `7:228`, `Select` `7:264` and `Date picker field` `7:300` have the boolean properties `Required` (an asterisk in `color/danger/solid` after the label) and `Help` (a `Help button` beside it). `Required note` is the line "* Required field" (`form/required/note`) under a form or dialog title. A field is marked when the current choices demand it, including on forms where every field is required. No label says "(optional)".
+- `Help button` opens `Help popover` on press, hover or focus. Its target is 44px. It is on payment method, closing day, due day, last 4 digits, installments, opening balance and refunds on installments (`help/*` strings).
+- `Stepper field` (`Required`, `Help`, `Label`, `State`) is the installment count: a 44px minus button, the typed number centred (`3×`) with the numeric keyboard, and a 44px plus button. Minus is disabled at 1 and plus at 24 (`entry/installments/range`). The preview stays below. Closing and due days remain typed number fields.
+- `Option list` is the open list of a select or a multiple choice, as `Layout=Popover` or `Layout=Sheet`, single, multiple or empty (`list/empty`). A list of more than 10 options has a search field pinned on top, inside the open list; the closed control looks like any select. A currency row reads its code and name, and the chosen row ends with a check.
+- `Month switcher` `271:2866` replaces the period `Select` of the Entries list, with `Arrows=Enabled` `7:578` and `Arrows=Disabled` `271:2857` (properties `Month` and `Opens panel`). The label opens `Month panel`: year arrows, a grid of the 12 months and All time, as `Layout=Popover` `271:2731` or `Layout=Sheet` `271:2772`. The arrows are disabled while all time or a date range shows, and the label still opens the panel. The arrows are drawn 32px; below 768px their touch area is 44px.
+- `Card short limit` `272:2777` is the limit on a card face, and only there; statement headers keep full amounts. From 100,000 it has at most one decimal, rounded down (`R$100K`, `R$ 150 mil`; `cards/limit/short`). The full limit (`cards/limit/full`) shows in a `Tooltip` on hover and keyboard focus, and by touch in the statement header of the selected card. A screen reader always hears the full amount.
+- Icons added: minus `269:2677` and help `269:2682`.
 
 ## States per screen
 
@@ -186,11 +204,12 @@ Every dialog at 390 is a bottom sheet over the dimmed page (#189). The frame is 
 
 ## Phone sheets
 
-Below 768px the calendar, the row menu, and the open list of the icon select and of the multiple choice are bottom sheets over the dimmed page or dialog (#212). Every sheet has the header of a dialog sheet: a title (the row's name, or the field's label) and a 44px close button. Its targets are at least 44px high.
+Below 768px the calendar, the month panel, the row menu, and the open list of a select and of a multiple choice are bottom sheets over the dimmed page or dialog (#212). Every sheet has the header of a dialog sheet: a title (the row's name, or the field's label) and a 44px close button. Its targets are at least 44px high.
 
 - `Action menu` `22:127` is a set (`215:2631`) with `Layout=Menu` and `Layout=Sheet` (`215:2614`). The 390 row menu frames use the sheet.
 - `Calendar` `80:445` has `Layout=Popover` and `Layout=Sheet` (`215:2798`), with 44px days.
-- The lists have no component: see `212:123607` (icon select), `215:122981` (payment method) and `51:2609` (multiple choice).
+- `Month panel` `271:2818` has `Layout=Popover` and `Layout=Sheet`.
+- `Option list` `270:32511` has `Layout=Popover` and `Layout=Sheet`. The icon select and the payment method lists with icons are still drawn in their frames: see `212:123607` and `215:122981`.
 
 ## Screen frames
 
@@ -380,7 +399,7 @@ The optional due date a boleto shows in Add entry and Amend entry, and the Trans
 
 #### Entries list frames (section `33:2`)
 
-At 1440 the filters are one line, in the Entries list and Transfers frames: the search is 190 wide and the filters share the rest (#168). A long value is cut off. The period reads the short month (`entries/period/current`), and an unused account, tag or method filter reads "All".
+At 1440 the filters are one line, in the Entries list and Transfers frames: the search is 190 wide and the filters share the rest (#168). A long value is cut off. The period is a `Month switcher` that reads the month in full, and on a narrower bar it takes a row of its own; an unused account, tag or method filter reads "All".
 
 | State | 1440 | 390 |
 |-------|------|-----|
