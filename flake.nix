@@ -8,7 +8,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     tools = {
-      url = "github:jaoppb/tools/v0.8.0";
+      url = "github:jaoppb/tools/v0.8.2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

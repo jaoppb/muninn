@@ -14,7 +14,11 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Changed
 
-- `jaoppb/tools` is `v0.8.0`, and CI audits the repository with its shared `audit-repo.yml` workflow: merge settings and rulesets are read only on pushes to `main`, with a GitHub App token from the `repo-audit` environment (#68, #272)
+- `jaoppb/tools` is `v0.8.2`, and CI audits the repository with its shared `audit-repo.yml` workflow: merge settings and rulesets are read only on pushes to `main`, with a GitHub App token from the `repo-audit` environment (#68, #272)
+
+### Fixed
+
+- The repository audit on pushes to `main` no longer fails with empty App secrets: `ci.yml` passes `AUDIT_APP_CLIENT_ID` and `AUDIT_APP_PRIVATE_KEY` by name to the shared workflow of `jaoppb/tools` `v0.8.2` (#281, #288)
 
 ## [0.2.0] - 2026-12-26
 
