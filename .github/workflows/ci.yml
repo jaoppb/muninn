@@ -101,40 +101,13 @@ jobs:
       - name: Audit the open issues
         run: nix develop --command just issues-check
 
-  # Merge settings and rulesets are returned only to a caller with administration read, which the
-  # workflow token never has: REPO_AUDIT_TOKEN is a fine-grained token limited to this repository
-  # (Administration: read, Metadata: read). A pull request from a fork has no secrets, so the audit
-  # is skipped there with a notice instead of passing on settings it could not read.
+  # The shared audit of jaoppb/tools. A push to main reads merge settings and rulesets with a
+  # short-lived GitHub App token from the `repo-audit` environment (AUDIT_APP_CLIENT_ID and
+  # AUDIT_APP_PRIVATE_KEY). Any other event, pull requests included, audits the rest with the
+  # workflow token and skips those two with a notice. Environment secrets need no `secrets:`.
   repo:
     name: Audit Repository Configuration
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    uses: jaoppb/tools/.github/workflows/audit-repo.yml@b6392004c949658aab58e25fb231efc98c77eb6b # v0.8.0
     permissions:
       contents: read
-      actions: write
-    env:
-      GH_TOKEN: ${{ secrets.REPO_AUDIT_TOKEN }}
-    steps:
-      - name: Skip without the audit token
-        id: token
-        run: |
-          if [[ -z "${GH_TOKEN}" ]]; then
-            echo "::notice::REPO_AUDIT_TOKEN is not available (pull request from a fork): the repository audit is skipped."
-            echo "present=false" >> "${GITHUB_OUTPUT}"
-          else
-            echo "present=true" >> "${GITHUB_OUTPUT}"
-          fi
-
-      - name: Checkout repository
-        if: steps.token.outputs.present == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up the flake devShell
-        if: steps.token.outputs.present == 'true'
-        uses: ./.github/actions/nix-devshell
-
-      - name: Audit the repository against tools.toml
-        if: steps.token.outputs.present == 'true'
-        run: nix develop --command just repo-check
+      issues: read
