@@ -6,6 +6,10 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ## [Unreleased]
 
+### Changed
+
+- `jaoppb/tools` is `v0.8.0`, and CI audits the repository with its shared `audit-repo.yml` workflow: merge settings and rulesets are read only on pushes to `main`, with a GitHub App token from the `repo-audit` environment (#68, #272)
+
 ## [0.2.0] - 2026-12-26
 
 ### Added
