@@ -26,7 +26,7 @@ Dependencies point one way: `core <- shared <- features/* <- server`.
 | Slice | Owns |
 |-------|------|
 | `identity` | Users, credentials, sessions |
-| `preferences` | The time zone each person chose, and the server's default |
+| `preferences` | The language, theme and time zone each person chose, and the server's default time zone |
 | `accounts` | Bank accounts, opening balances, transfers |
 | `banks` | Banks and the catalogue of the known ones, with their card products |
 | `cards` | Credit cards, statements, installments |
@@ -133,16 +133,17 @@ ADR [0017](adr/0017-every-change-has-its-own-address.md) is the full set of conv
 - The app renders in the browser and is embedded in the server, which serves it beside the API on one origin, with a strict content security policy (ADR [0014](adr/0014-client-rendered-app-served-by-the-server.md)).
 - API types are generated from the OpenAPI document into `web/src/api/v1.d.ts`; the app never hand-writes a wire type. The generator is `openapi-typescript`, in its own pnpm project (`web/tools/api-types`), and it types the error codes as a union. The same run writes the API base of the `servers` entry to `web/src/api/server.ts`. The client (`web/src/api/client.ts`) wraps `openapi-fetch` and returns every failure as a value.
 - Figma is the design source of truth (ADR 0008). The Figma variables and text styles are exported to `web/design/figma-tokens.json`, which generates the Tailwind theme; a check fails when the export, the generated CSS and `DESIGN.md` disagree. CI cannot read Figma, so the export is refreshed by hand (`web/README.md`).
-- The components of the Figma component page live in `web/src/components/`, one folder per Atomic Design layer. They take data, links and callbacks as props and call no API; screens compose them. Behaviour is the platform's where it exists (`<select>`, `<dialog>`), with no component library.
-- The theme follows the system; a choice in the user menu is saved behind the preferences port and sets `data-theme` on `<html>`, which overrides it. Routing is `preact-iso`, inside an error boundary. Inter is served by the app, not by a third party.
+- The components of the Figma component page live in `web/src/components/`, one folder per Atomic Design layer. They take data, links and callbacks as props and call no API; screens compose them. Behaviour is the platform's where it exists (`<dialog>`, form controls), with no component library.
+- The theme follows the system until the person chooses one; a choice in the user menu sets `data-theme` on `<html>`, which overrides it. Routing is `preact-iso`, inside an error boundary. Inter is served by the app, not by a third party.
 
 ## Localization
 
 English (`en`) and Brazilian Portuguese (`pt-BR`) are both complete at every release (ADR 0007).
 
 - Messages live in typed catalogs in the web app (`web/src/i18n/catalogs/`). `just web-i18n-check` fails when a key is missing in one language or a documented API error code has no message.
-- Numbers, currency and dates are formatted with the browser's `Intl` API from the person's locale. A choice saved on the device wins, then the locale stored on their user, then the browser's.
-- A language switch is saved in the browser behind a preferences port, until the API can store preferences.
+- Numbers, currency and dates are formatted with the browser's `Intl` API from the person's locale. The choice kept on the device wins (signed in, it is the account's), then the browser's.
+- The language and theme belong to the account (`preferences.LocaleChosen` and `preferences.ThemeChosen`) and are kept on the device too, which is what a signed-out screen uses. Signing in, the account's choice wins. A choice made on the device fills only one the account never made, and never one copied from another account.
+- The sign-in and current-session answers carry the preferences, as `GET /preferences` does. A switch applies at once and is saved with `If-Match`. Every other answer to a signed-in person names the state of their preferences in a `preferences-version` header, and the web app reads them again only when it changes.
 - Typed money is parsed strictly per locale into exact minor units (ISO 4217 digits); ambiguous text is refused.
 - The terms listed in `docs/glossary.md` are never translated, and the same check fails when a message alters one.
 - The API returns codes, not prose, so it has nothing to translate.

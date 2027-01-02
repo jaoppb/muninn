@@ -1,7 +1,9 @@
 //! The HTTP adapter: `/users`, `/sessions` and `/registration` (ADR 0017, 0012 and 0015).
 
+mod answer;
 mod cookie;
 mod guard;
+mod preferences;
 mod refusal;
 mod registration;
 mod sessions;
@@ -22,12 +24,14 @@ use crate::application::Identity;
 pub type Service = Identity<SqliteIdentity, Argon2Hasher>;
 
 pub use guard::{admit_registration, authenticate, clearing_cookie};
+pub use preferences::{PreferencesAnswer, SessionPreferences, SharedPreferences};
 
 /// The routes, relative to the API root.
 pub fn routes<S>() -> OpenApiRouter<S>
 where
     S: Clone + Send + Sync + 'static,
     Arc<Service>: FromRef<S>,
+    SharedPreferences: FromRef<S>,
 {
     OpenApiRouter::new()
         .routes(routes!(registration::status))

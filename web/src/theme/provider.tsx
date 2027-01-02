@@ -1,6 +1,7 @@
 import type { ComponentChildren, VNode } from "preact";
-import { useLayoutEffect, useMemo, useState } from "preact/hooks";
-import type { PreferencesStore } from "../preferences/store.ts";
+import { useLayoutEffect, useMemo } from "preact/hooks";
+import { choosing, type PreferencesStore } from "../preferences/store.ts";
+import { useStored } from "../preferences/use-stored.ts";
 import { type ThemeChoice, ThemeContext } from "./context.ts";
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
 }
 
 function ThemeProvider({ store, children }: Props): VNode {
-  const [theme, setChosen] = useState(() => store.load().theme ?? "system");
+  const theme = useStored(store).theme ?? "system";
   useLayoutEffect(() => {
     const root = document.documentElement;
     if (theme === "system") {
@@ -22,8 +23,7 @@ function ThemeProvider({ store, children }: Props): VNode {
     () => ({
       theme,
       setTheme(next): void {
-        store.save({ ...store.load(), theme: next });
-        setChosen(next);
+        store.save(choosing(store.load(), { name: "theme", value: next }, false));
       },
     }),
     [theme, store],

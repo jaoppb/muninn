@@ -39,6 +39,13 @@ fn signed_out(server: &Server, cookie: &str) -> Outcome<(Answer, Answer)> {
     Ok((out, after))
 }
 
+/// Until chosen, the language is the registration's and the theme the system's.
+fn assert_defaults(signed: &Answer) {
+    let effective = |path| signed.body.pointer(path).and_then(|value| value.as_str());
+    assert_eq!(effective("/preferences/locale/effective"), Some("pt-BR"));
+    assert_eq!(effective("/preferences/theme/effective"), Some("system"));
+}
+
 /// Asking who is signed in names the same person, with the token under a new mask.
 fn assert_current(server: &Server, signed: &Answer) {
     let current = server.with_cookie("GET /sessions/current", &signed.cookie());
@@ -61,7 +68,8 @@ fn a_person_registers_signs_in_reads_who_they_are_and_signs_out() {
     assert_eq!(location, Some("/api/v1/sessions/current"));
     let token = signed.body["csrfToken"].as_str().unwrap_or_default();
     assert_eq!(token.len(), 128);
-    assert_eq!(signed.body, json!({"user": ana(), "csrfToken": token}));
+    assert_eq!(signed.body["user"], ana());
+    assert_defaults(&signed);
     assert_current(&server, &signed);
     let (out, after) = signed_out(&server, &signed.cookie()).unwrap();
     assert_eq!(out.status, StatusCode::OK);

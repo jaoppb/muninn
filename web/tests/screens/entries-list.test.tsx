@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { violations } from "../components/support.tsx";
 import { expense, income, listed, main, queryOf, show } from "./entries-support.tsx";
 import { bakery, market, page } from "./entry-support.tsx";
-import { user } from "./support.tsx";
+import { choose } from "./select-support.ts";
+import { portugueseSession, user } from "./support.tsx";
 
 beforeEach(() => {
   localStorage.clear();
@@ -12,7 +13,9 @@ beforeEach(() => {
   return () => vi.useRealTimers();
 });
 
-const select = (label: string) => screen.getByLabelText<HTMLSelectElement>(label);
+const select = (label: string) => screen.getByLabelText<HTMLButtonElement>(label);
+const period = (reads: string, label = "Period") =>
+  screen.getByRole("button", { name: `${label}: ${reads}` });
 
 const lastQuery = (sent: (key: string) => Request[]) => queryOf(sent("GET /entries").at(-1));
 
@@ -32,7 +35,7 @@ describe("the entries list", () => {
     expect(rows()[0]).toContain("mercado");
     expect(rows()[0]).toContain("Conta corrente");
     expect(rows()[1]).toContain("Empresa Ltda");
-    expect(select("Period").value).toBe("2026-12");
+    expect(period("December 2026")).toBeTruthy();
     expect(await violations(container)).toEqual([]);
   });
 
@@ -55,7 +58,7 @@ describe("the entries list", () => {
     expect(query.get("kind")).toBe("expense");
     expect(query.getAll("accountId")).toEqual(["a", "z"]);
     expect(query.getAll("tagId")).toEqual(["t"]);
-    expect(select("Period").value).toBe("2026-11");
+    expect(period("November 2026")).toBeTruthy();
     expect(select("Kind").value).toBe("expense");
     expect(screen.getByRole("button", { name: "Account: 2 accounts" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tag: mercado" })).toBeTruthy();
@@ -65,7 +68,8 @@ describe("the entries list", () => {
     const { sent } = show();
     await screen.findByText("Padaria Central");
 
-    fireEvent.change(select("Period"), { target: { value: "all" } });
+    fireEvent.click(period("December 2026"));
+    fireEvent.click(screen.getByRole("button", { name: "All time" }));
 
     await waitFor(() => expect(location.search).toBe("?period=all"));
     await waitFor(() => expect(lastQuery(sent).has("from")).toBe(false));
@@ -104,9 +108,10 @@ describe("the filter row at rest", () => {
     show({}, "/entries?period=all");
     await screen.findByText("Padaria Central");
 
-    const period = select("Period");
-    expect(period.selectedOptions[0]?.textContent).toBe("All time");
-    expect([...period.options].map((option) => option.textContent)).toContain("Dec 2026");
+    expect(period("All time")).toBeTruthy();
+    for (const name of ["Previous month", "Next month"]) {
+      expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+    }
     for (const name of ["Account", "Tag", "Method"]) {
       expect(screen.getByRole("button", { name: `${name}: All` })).toBeTruthy();
     }
@@ -127,7 +132,7 @@ describe("filtering the entries", () => {
     const { sent } = show();
     await screen.findByText("Padaria Central");
 
-    fireEvent.change(select("Kind"), { target: { value: "income" } });
+    choose(select("Kind"), "Income");
     fireEvent.click(screen.getByRole("button", { name: "Account: All" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Antiga" }));
     fireEvent.click(screen.getByRole("button", { name: "Tag: All" }));
@@ -156,7 +161,7 @@ describe("filtering the entries", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     const sheet = within(screen.getByRole("dialog", { name: "Filters" }));
-    fireEvent.change(sheet.getByLabelText("Kind"), { target: { value: "expense" } });
+    choose(sheet.getByLabelText("Kind"), "Expense");
     expect(location.search).toBe("");
     fireEvent.click(sheet.getByRole("button", { name: "Apply" }));
 
@@ -228,13 +233,12 @@ describe("the entries list with nothing to show", () => {
 
 describe("the entries list and the person", () => {
   it("speaks Portuguese", async () => {
-    const portuguese = { user: { ...user, locale: "pt-BR" }, csrfToken: "c" };
-    show({ "GET /sessions/current": { status: 200, body: portuguese } });
+    show({ "GET /sessions/current": { status: 200, body: portugueseSession } });
 
     await screen.findByText("Padaria Central");
 
     expect(screen.getByRole("button", { name: "Conta: Todas" })).toBeTruthy();
-    expect(select("Período").selectedOptions[0]?.textContent).toBe("Dez. de 2026");
+    expect(period("Dezembro de 2026", "Período")).toBeTruthy();
   });
 
   it("comes back to the filtered list after signing in", async () => {

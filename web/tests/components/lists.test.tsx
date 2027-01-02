@@ -1,8 +1,8 @@
 import { fireEvent, screen } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EntityPicker } from "../../src/components/organisms/entity-picker.tsx";
-import { IconSelect } from "../../src/components/organisms/icon-select.tsx";
 import { MultiChoice } from "../../src/components/organisms/multi-choice.tsx";
+import { Select } from "../../src/components/organisms/select.tsx";
 import { TagPicker } from "../../src/components/organisms/tag-picker.tsx";
 import { show, violations } from "./support.tsx";
 
@@ -114,7 +114,7 @@ describe("an option under the pointer or the arrows", () => {
   });
 
   it("marks the chosen option of an icon select, apart from hover and arrows", async () => {
-    show(<IconSelect label="Method" options={methods} value="ted" onChange={vi.fn()} />);
+    show(<Select label="Method" options={methods} value="ted" onChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("combobox", { name: "Method" }));
     await vi.waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2));
     const marked = (name: string): boolean =>

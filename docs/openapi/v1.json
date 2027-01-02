@@ -6158,6 +6158,282 @@
         }
       }
     },
+    "/preferences": {
+      "get": {
+        "summary": "Your language, theme and time zone.",
+        "operationId": "read_preferences",
+        "responses": {
+          "200": {
+            "description": "The preferences as they are now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/preferences/locale": {
+      "put": {
+        "summary": "Choose your language.",
+        "operationId": "choose_locale",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseLocaleBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The language as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalePreferenceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/preferences/theme": {
+      "put": {
+        "summary": "Choose your theme.",
+        "operationId": "choose_theme",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version seen, quoted",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseThemeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The theme as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemePreferenceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/preferences/time-zone": {
       "get": {
         "summary": "Your time zone, and the server's default.",
@@ -11408,6 +11684,34 @@
         },
         "additionalProperties": false
       },
+      "ChooseLocaleBody": {
+        "type": "object",
+        "description": "The language to use.",
+        "required": [
+          "chosen"
+        ],
+        "properties": {
+          "chosen": {
+            "$ref": "#/components/schemas/LocaleTag",
+            "description": "The language."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChooseThemeBody": {
+        "type": "object",
+        "description": "The theme to use.",
+        "required": [
+          "chosen"
+        ],
+        "properties": {
+          "chosen": {
+            "$ref": "#/components/schemas/ThemeTag",
+            "description": "The theme."
+          }
+        },
+        "additionalProperties": false
+      },
       "ChooseTimeZoneBody": {
         "type": "object",
         "description": "The zone to follow.",
@@ -12474,6 +12778,38 @@
           "until": {
             "type": "string",
             "description": "`YYYY-MM-DD`."
+          }
+        }
+      },
+      "LocalePreferenceResource": {
+        "type": "object",
+        "description": "A person's language.",
+        "required": [
+          "chosen",
+          "effective",
+          "version"
+        ],
+        "properties": {
+          "chosen": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocaleTag",
+                "description": "What the person chose, `null` before the first choice."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective": {
+            "$ref": "#/components/schemas/LocaleTag",
+            "description": "The language they are shown: the chosen one, or the one they registered with."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 before the first choice.",
+            "minimum": 0
           }
         }
       },
@@ -13734,6 +14070,26 @@
           }
         }
       },
+      "PreferencesResource": {
+        "type": "object",
+        "description": "Everything a person keeps about how the app behaves for them.",
+        "required": [
+          "locale",
+          "theme",
+          "timeZone"
+        ],
+        "properties": {
+          "locale": {
+            "$ref": "#/components/schemas/LocalePreferenceResource"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/ThemePreferenceResource"
+          },
+          "timeZone": {
+            "$ref": "#/components/schemas/TimeZonePreferenceResource"
+          }
+        }
+      },
       "PurchaseResource": {
         "type": "object",
         "description": "The installment of a purchase that is on a statement.",
@@ -14658,12 +15014,16 @@
         "description": "The session of the request.",
         "required": [
           "user",
-          "csrfToken"
+          "csrfToken",
+          "preferences"
         ],
         "properties": {
           "csrfToken": {
             "type": "string",
             "description": "Sent back in the `X-CSRF-Token` header of every `POST`, `PUT`, `PATCH` and `DELETE`."
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/PreferencesResource"
           },
           "user": {
             "$ref": "#/components/schemas/UserResource"
@@ -15273,6 +15633,47 @@
             "additionalProperties": false
           }
         }
+      },
+      "ThemePreferenceResource": {
+        "type": "object",
+        "description": "A person's theme.",
+        "required": [
+          "chosen",
+          "effective",
+          "version"
+        ],
+        "properties": {
+          "chosen": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ThemeTag",
+                "description": "What the person chose, `null` before the first choice."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective": {
+            "$ref": "#/components/schemas/ThemeTag",
+            "description": "The theme they are shown: the chosen one, or `system`."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 before the first choice.",
+            "minimum": 0
+          }
+        }
+      },
+      "ThemeTag": {
+        "type": "string",
+        "description": "The colors the app is shown in.",
+        "enum": [
+          "light",
+          "dark",
+          "system"
+        ]
       },
       "TimeZoneList": {
         "type": "object",

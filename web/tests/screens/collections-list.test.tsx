@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
 import { home, kinds, visitor, works } from "./collections-support.tsx";
-import { answer, open, refusal, session, signedIn, user } from "./support.tsx";
+import { answer, open, portugueseSession, refusal, signedIn } from "./support.tsx";
 import { names, page, press, tag } from "./tags-support.tsx";
 
 beforeEach(() => {
@@ -43,7 +43,7 @@ describe.each(kinds)("the $many tab", (kind) => {
   it("speaks the signed-in person's language", async () => {
     const [heading, archived] = portuguese;
     open(path, {
-      "GET /sessions/current": answer({ ...session, user: { ...user, locale: "pt-BR" } }),
+      "GET /sessions/current": answer(portugueseSession),
       [listKey]: page([home, works]),
     });
 

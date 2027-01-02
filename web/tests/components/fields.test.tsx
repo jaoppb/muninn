@@ -4,7 +4,8 @@ import { DateField } from "../../src/components/molecules/date-field.tsx";
 import { Field } from "../../src/components/molecules/field.tsx";
 import { MoneyInput } from "../../src/components/molecules/money-input.tsx";
 import { SegmentedToggle } from "../../src/components/molecules/segmented-toggle.tsx";
-import { Select } from "../../src/components/molecules/select.tsx";
+import { Select } from "../../src/components/organisms/select.tsx";
+import { choose } from "../screens/select-support.ts";
 import { show, store } from "./support.tsx";
 
 const nothing = (): undefined => undefined;
@@ -162,10 +163,10 @@ describe("the choices", () => {
     const onChange = vi.fn();
     const options = [{ value: "1", label: "Nubank" }];
     show(<Select label="Account" options={options} value="" onChange={onChange} />);
-    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Account" });
-    expect(select.options[0]?.textContent).toBe("Choose…");
+    const select = screen.getByRole("combobox", { name: "Account" });
+    expect(select.textContent).toBe("Choose…");
 
-    fireEvent.change(select, { target: { value: "1" } });
+    choose(select, "Nubank");
 
     expect(onChange).toHaveBeenCalledWith("1");
   });

@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 #[cfg(test)]
 pub mod support;
 
-use support::http::{Sent, send};
+use support::http::{Sent, send, send_if_match};
 use support::server::{HER, PASSWORD, Server, body_of, server};
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -39,4 +39,20 @@ fn tags_in(server: &Server, locale: &str) -> Outcome<Vec<Value>> {
 fn the_tag_is_named_in_the_language_of_the_person() {
     let server = server(Registration::Open).unwrap();
     assert_eq!(tags_in(&server, "en").unwrap(), [json!("Interest")]);
+}
+
+#[test]
+fn the_tag_is_named_in_the_language_the_person_chose_over_the_registration_one() {
+    let server = server(Registration::Open).unwrap();
+    server.register(HER).unwrap();
+    let cookie = server.sign_in(HER.email, PASSWORD).unwrap().cookie();
+    let chosen = Sent {
+        line: "PUT /preferences/locale",
+        body: json!({"chosen": "en"}),
+        csrf: server.csrf(&cookie).unwrap(),
+        cookie: cookie.clone(),
+    };
+    send_if_match(&server.app, chosen, Some(0)).unwrap();
+    let listed = server.with_cookie("GET /tags", &cookie).unwrap().body;
+    assert_eq!(listed["items"][0]["name"], "Interest");
 }

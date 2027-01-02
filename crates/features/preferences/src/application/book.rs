@@ -73,6 +73,14 @@ impl<R: Preferences> PreferenceBook<R> {
         Self { preferences, clock }
     }
 
+    pub(super) const fn preferences(&self) -> &R {
+        &self.preferences
+    }
+
+    pub(super) fn clock(&self) -> &dyn Clock {
+        self.clock.as_ref()
+    }
+
     /// The person's zone settings.
     ///
     /// # Errors

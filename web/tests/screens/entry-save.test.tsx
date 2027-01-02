@@ -17,7 +17,7 @@ import {
   savings,
   type,
 } from "./entry-support.tsx";
-import { answer, open, refusal, status, user } from "./support.tsx";
+import { answer, open, portugueseSession, refusal, status } from "./support.tsx";
 import { pick } from "./transfers-support.tsx";
 
 const unavailable = 503;
@@ -247,8 +247,7 @@ describe("lists that cannot load", () => {
 
 describe("in Portuguese", () => {
   it("speaks the person's language", async () => {
-    const session = { user: { ...user, locale: "pt-BR" }, csrfToken: "x" };
-    open("/entries", { ...books(), "GET /sessions/current": answer(session) });
+    open("/entries", { ...books(), "GET /sessions/current": answer(portugueseSession) });
     const [button] = await screen.findAllByRole("button", { name: "Adicionar" });
     button?.click();
 

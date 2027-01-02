@@ -15,7 +15,7 @@ import {
   totals,
   visit,
 } from "./month-support.tsx";
-import { answer, refusal, session, status, user } from "./support.tsx";
+import { answer, portugueseSession, refusal, status } from "./support.tsx";
 
 const serverError = 500;
 const november = "2026-11";
@@ -103,7 +103,7 @@ describe("an empty month", () => {
 
   it("writes the month in lower case in a Portuguese sentence", async () => {
     visit({
-      "GET /sessions/current": answer({ ...session, user: { ...user, locale: "pt-BR" } }),
+      "GET /sessions/current": answer(portugueseSession),
       [monthKey(december)]: report(december),
       "GET /accounts": accountsPage(main),
     });

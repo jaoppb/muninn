@@ -27,7 +27,18 @@ const refusal = (code: number, error: string, headers: Record<string, string> = 
 });
 
 const user = { id: "1", email: "ana@example.com", locale: "en", version: 1 };
-const session = { user, csrfToken: "csrf-secret" };
+const timeZone = { chosen: null, effective: "UTC", version: 0 };
+
+// What an account that never chose anything answers with.
+const preferences = {
+  locale: { chosen: null, effective: "en", version: 0 },
+  theme: { chosen: null, effective: "system", version: 0 },
+  timeZone: { ...timeZone, default: "UTC" },
+};
+const session = { user, csrfToken: "csrf-secret", preferences };
+
+const chosenPortuguese = { chosen: "pt-BR", effective: "pt-BR", version: 1 };
+const portugueseSession = { ...session, preferences: { ...preferences, locale: chosenPortuguese } };
 
 const signedOut = (registration: "setup" | "open" | "closed" = "open"): Routes => ({
   "GET /sessions/current": refusal(status.unauthorized, "unauthenticated"),
@@ -73,6 +84,8 @@ function open(path: string, routes: Routes) {
 export {
   answer,
   open,
+  portugueseSession,
+  preferences,
   type Reply,
   type Routes,
   refusal,

@@ -1,7 +1,8 @@
-import { fireEvent, screen } from "@testing-library/preact";
+import { screen } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fill, form, submit } from "./accounts-open-support.tsx";
 import { account, openKey, type } from "./accounts-support.tsx";
+import { choose } from "./select-support.ts";
 import { answer, status } from "./support.tsx";
 
 const yen = /¥1,500(?!\.)/u;
@@ -20,7 +21,7 @@ describe("an account in a currency without 2 decimals", () => {
     const saved = account("n", "Poupança", { balance, opening: { balance, date: "2026-12-22" } });
     const { sent } = await form({ [openKey]: answer(saved, status.created) });
     await fill();
-    fireEvent.change(screen.getByLabelText("Currency"), { target: { value: currency } });
+    choose(screen.getByLabelText("Currency"), new RegExp(`^${currency} `, "u"));
     type("Opening balance", typed);
 
     submit();

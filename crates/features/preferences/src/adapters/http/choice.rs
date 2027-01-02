@@ -7,12 +7,12 @@ use axum::extract::State;
 use axum::extract::rejection::JsonRejection;
 use axum::response::IntoResponse;
 use muninn_core::calendar::TimeZone;
-use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure};
+use muninn_shared::http::{Actor, ErrorBody, ErrorCode, Failure, TimeZonePreferenceResource};
 
 use super::PreferenceService;
 use super::extract::Writer;
 use super::refusal::{port, refusal};
-use super::wire::{ChooseTimeZoneBody, TimeZonePreferenceResource, answer};
+use super::wire::{ChooseTimeZoneBody, answer};
 use crate::application::Choosing;
 
 /// Stores the choice and answers what it left.

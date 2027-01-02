@@ -1,6 +1,6 @@
 // In how many installments a purchase on a card is, and what that does.
 import type { VNode } from "preact";
-import { Select } from "../../components/molecules/select.tsx";
+import { Select } from "../../components/organisms/select.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
 import { formatMoney, type Money } from "../../i18n/money.ts";

@@ -4,14 +4,14 @@ import { useMemo } from "preact/hooks";
 import { CardFace } from "../../components/molecules/card-face.tsx";
 import { Field } from "../../components/molecules/field.tsx";
 import { MoneyInput } from "../../components/molecules/money-input.tsx";
-import { Select } from "../../components/molecules/select.tsx";
 import { CardOptions } from "../../components/organisms/card-options.tsx";
 import { IconField } from "../../components/organisms/icon-field.tsx";
+import { Select } from "../../components/organisms/select.tsx";
 import type { FilledCard } from "../../components/types.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { minorDigits } from "../../i18n/currency.ts";
 import { BankField } from "../accounts/bank-field.tsx";
-import { currencies } from "../accounts/currencies.ts";
+import { currencyOptions } from "../accounts/currencies.ts";
 import { RuleField } from "../refunds/rule-field.tsx";
 import type { CardForm } from "./card-form.ts";
 import { dayOf } from "./card-values.ts";
@@ -102,13 +102,10 @@ function IconAndName({ state }: { state: CardForm }): VNode {
 }
 
 function Limit({ state }: { state: CardForm }): VNode {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { values, errors, change, changeCurrency, editing, form } = state;
   const { currency, limit } = values;
-  const options = useMemo(
-    () => currencies(currency).map((code) => ({ value: code, label: code })),
-    [currency],
-  );
+  const options = useMemo(() => currencyOptions(currency, locale), [currency, locale]);
   return (
     <div class="grid grid-cols-2 items-start gap-3">
       <Select

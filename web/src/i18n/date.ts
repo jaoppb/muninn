@@ -69,9 +69,9 @@ function formatMonth(month: string, locale: Locale): string {
   return monthAndYear(month, locale, "long");
 }
 
-// `Dec 2026`, `Dez. de 2026`: for a control too narrow for the long form.
-function formatShortMonth(month: string, locale: Locale): string {
-  return monthAndYear(month, locale, "short");
+// `Dec` or `dez`: a month of a grid, under its year.
+function formatMonthName(month: string, locale: Locale): string {
+  return format(`${month}-01`, locale, { month: "short" }).replace(".", "");
 }
 
 // `12/22` or `22/12`.
@@ -104,7 +104,7 @@ export {
   format as formatCalendarDate,
   formatDayMonth,
   formatMonth,
-  formatShortMonth,
+  formatMonthName,
   formatTypedDate,
   monthOf,
   monthWeeks,

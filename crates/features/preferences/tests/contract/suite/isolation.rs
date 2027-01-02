@@ -1,10 +1,12 @@
-//! Nobody but its owner reads or changes a person's time zone. The use cases name no record but
+//! Nobody but its owner reads or changes a person's preferences. The use cases name no record but
 //! the actor's own, so another's choice can only be reached by mistake.
 
+use muninn_core::ids::UserId;
+use muninn_core::locale::Locale;
 use muninn_preferences::application::{PreferenceRefusal, Preferences, WriteError};
-use muninn_preferences::domain::{Choice, ZoneSettings};
+use muninn_preferences::domain::{Choice, Display, DisplayEvent, Theme, ZoneSettings};
 
-use super::support::{Outcome, World, asking, memory, run, sqlite, user};
+use super::support::{Outcome, World, asking, memory, pick, picking, run, sqlite, user};
 
 /// A stranger sees no choice, and cannot act on the version of the owner's.
 async fn sees_nothing<R: Preferences>(world: &World<R>, seen: ZoneSettings) -> Outcome<()> {
@@ -28,6 +30,24 @@ async fn keep_to_themselves<R: Preferences>(world: World<R>) -> Outcome<()> {
     Ok(())
 }
 
+async fn sees_no_display<R: Preferences>(world: &World<R>, stranger: UserId) -> Outcome<()> {
+    assert_eq!(world.book.display(stranger).await?, Display::default());
+    Ok(())
+}
+
+async fn keep_their_display<R: Preferences>(world: World<R>) -> Outcome<()> {
+    let owner = user();
+    let dark = DisplayEvent::ThemeChosen(Theme::Dark);
+    let own = pick(&world, owner, dark).await?;
+    let stranger = user();
+    sees_no_display(&world, stranger).await?;
+    let stolen = picking(stranger, dark).having_seen(own.version_of(dark));
+    assert!(world.book.pick(stolen).await.is_err());
+    pick(&world, stranger, DisplayEvent::LocaleChosen(Locale::PtBr)).await?;
+    assert_eq!(world.book.display(owner).await?, own);
+    Ok(())
+}
+
 #[test]
 fn preferences_in_memory_keep_to_themselves() {
     run(keep_to_themselves(memory())).unwrap();
@@ -36,4 +56,14 @@ fn preferences_in_memory_keep_to_themselves() {
 #[test]
 fn preferences_on_sqlite_keep_to_themselves() {
     run(keep_to_themselves(sqlite().unwrap())).unwrap();
+}
+
+#[test]
+fn language_and_theme_in_memory_keep_to_themselves() {
+    run(keep_their_display(memory())).unwrap();
+}
+
+#[test]
+fn language_and_theme_on_sqlite_keep_to_themselves() {
+    run(keep_their_display(sqlite().unwrap())).unwrap();
 }
