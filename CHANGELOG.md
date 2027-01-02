@@ -19,7 +19,11 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 - In the web app, the number of installments is typed on a numeric keyboard or stepped with minus and plus buttons and the arrow keys, in place of a list, and a number outside 1 to 24 is explained and not saved (#226, #292)
 - A card limit of 100,000 or more is shortened on the card face (`R$150K`, `R$ 150 mil`); the whole amount is read by screen readers, shown on hover or keyboard focus, and stays on the statement (#227, #292)
 - One select everywhere in the web app, in place of the browser's own: a list of more than ten options is searched by name or code, ignoring case and accents, the filters for several choices too, and typing on a closed select opens it. A month, on the Month page and in the Entries filters, is also reached from a panel of years and months that its name opens (#225, #290)
-- `jaoppb/tools` is `v0.8.0`, and CI audits the repository with its shared `audit-repo.yml` workflow: merge settings and rulesets are read only on pushes to `main`, with a GitHub App token from the `repo-audit` environment (#68, #272)
+- `jaoppb/tools` is `v0.8.2`, and CI audits the repository with its shared `audit-repo.yml` workflow: merge settings and rulesets are read only on pushes to `main`, with a GitHub App token from the `repo-audit` environment (#68, #272)
+
+### Fixed
+
+- The repository audit on pushes to `main` no longer fails with empty App secrets: `ci.yml` passes `AUDIT_APP_CLIENT_ID` and `AUDIT_APP_PRIVATE_KEY` by name to the shared workflow of `jaoppb/tools` `v0.8.2` (#281, #289)
 
 ## [0.2.0] - 2026-12-26
 
