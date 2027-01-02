@@ -6,6 +6,7 @@ pub mod card_banks;
 pub mod cards;
 pub mod charges;
 pub mod cli;
+pub mod compression;
 pub mod days;
 pub mod edge;
 pub mod entries;
