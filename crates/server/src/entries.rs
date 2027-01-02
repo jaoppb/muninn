@@ -12,7 +12,7 @@ use muninn_entries::adapters::sqlite::{
     SqliteExpenses, SqliteIncomes, SqliteInterest, SqliteListing, SqlitePlaces, SqliteSources,
     SqliteTags,
 };
-use muninn_entries::adapters::{AnyDays, AnyStandings};
+use muninn_entries::adapters::{AnyDays, AnyStandings, AnyTies};
 use muninn_entries::application::{
     EntryBook, EntryList, InterestBook, ItemBook, References, RefundBook, RefundCalendar,
 };
@@ -20,6 +20,7 @@ use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::Store;
 
 use crate::app::AppState;
+use crate::confirming::LateRecurrences;
 use crate::days::Calendar;
 use crate::interest::InterestService;
 use crate::movements::BookStandings;
@@ -49,12 +50,29 @@ pub struct Entries {
     interest: Arc<InterestService>,
 }
 
+/// The other slices, as the entries reach them.
+#[derive(Debug, Clone)]
+pub(crate) struct Around {
+    standings: AnyStandings,
+    ties: AnyTies,
+}
+
+impl Around {
+    /// `payers` for bank accounts and cards, `recurrences` for the occurrence an entry confirms.
+    pub(crate) fn new(payers: BookStandings, recurrences: LateRecurrences) -> Self {
+        Self {
+            standings: AnyStandings::new(payers),
+            ties: AnyTies::new(recurrences),
+        }
+    }
+}
+
 impl Entries {
-    /// The slice over `store`, asking `payers` about bank accounts and cards.
+    /// The slice over `store`, asking `around` about bank accounts, cards and recurrences.
     #[must_use]
-    pub fn new(store: &Store, calendar: &Calendar, payers: BookStandings) -> Self {
+    pub(crate) fn new(store: &Store, calendar: &Calendar, around: Around) -> Self {
         let clock = calendar.clock();
-        let standings = AnyStandings::new(payers);
+        let standings = around.standings.clone();
         let items = items(store, &clock);
         let interest = InterestBook::new(
             SqliteInterest::new(store.clone()),
@@ -65,10 +83,10 @@ impl Entries {
             interest: Arc::new(interest),
             items,
             books: Books {
-                expenses: expenses(store, Arc::clone(&clock), standings.clone()),
+                expenses: expenses(store, Arc::clone(&clock), around.clone()),
                 refunds: refunds(store, calendar, standings.clone()),
-                list: list(store, standings.clone()),
-                incomes: incomes(store, clock, standings),
+                list: list(store, standings),
+                incomes: incomes(store, clock, around),
             },
         }
     }
@@ -93,7 +111,7 @@ impl Entries {
         Arc::clone(&self.books.list)
     }
 
-    fn expenses(&self) -> Arc<ExpenseService> {
+    pub(crate) fn expenses(&self) -> Arc<ExpenseService> {
         Arc::clone(&self.books.expenses)
     }
 
@@ -101,7 +119,7 @@ impl Entries {
         Arc::clone(&self.books.refunds)
     }
 
-    fn incomes(&self) -> Arc<IncomeService> {
+    pub(crate) fn incomes(&self) -> Arc<IncomeService> {
         Arc::clone(&self.books.incomes)
     }
 }
@@ -117,11 +135,11 @@ fn items(store: &Store, clock: &Arc<dyn Clock>) -> Items {
     }
 }
 
-fn expenses(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Arc<ExpenseService> {
+fn expenses(store: &Store, clock: Arc<dyn Clock>, around: Around) -> Arc<ExpenseService> {
     let places = SqlitePlaces::new(store.clone());
-    let references = References::new(places, SqliteTags::new(store.clone()), standings);
+    let references = References::new(places, SqliteTags::new(store.clone()), around.standings);
     let expenses = SqliteExpenses::new(store.clone());
-    Arc::new(EntryBook::new(expenses, references, clock))
+    Arc::new(EntryBook::new(expenses, references, clock).tied_to(around.ties))
 }
 
 fn refunds(store: &Store, calendar: &Calendar, standings: AnyStandings) -> Arc<RefundService> {
@@ -131,11 +149,11 @@ fn refunds(store: &Store, calendar: &Calendar, standings: AnyStandings) -> Arc<R
     Arc::new(RefundBook::new(expenses, standings, calendar))
 }
 
-fn incomes(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Arc<IncomeService> {
+fn incomes(store: &Store, clock: Arc<dyn Clock>, around: Around) -> Arc<IncomeService> {
     let sources = SqliteSources::new(store.clone());
-    let references = References::new(sources, SqliteTags::new(store.clone()), standings);
+    let references = References::new(sources, SqliteTags::new(store.clone()), around.standings);
     let incomes = SqliteIncomes::new(store.clone());
-    Arc::new(EntryBook::new(incomes, references, clock))
+    Arc::new(EntryBook::new(incomes, references, clock).tied_to(around.ties))
 }
 
 fn list(store: &Store, standings: AnyStandings) -> Arc<EntryListService> {

@@ -7,6 +7,7 @@ pub mod cards;
 pub mod charges;
 pub mod cli;
 pub mod compression;
+pub mod confirming;
 pub mod days;
 pub mod edge;
 pub mod entries;
