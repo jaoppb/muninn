@@ -33,7 +33,7 @@ fn status_of(path: &str) -> Outcome<StatusCode> {
 }
 
 /// Every path of the API, relative to the base the `servers` entry states.
-const PATHS: [&str; 68] = [
+const PATHS: [&str; 73] = [
     "/accounts",
     "/accounts/{id}",
     "/accounts/{id}/archived",
@@ -79,6 +79,11 @@ const PATHS: [&str; 68] = [
     "/places/{id}/icon",
     "/places/{id}/name",
     "/preferences/time-zone",
+    "/recurrences",
+    "/recurrences/{id}",
+    "/recurrences/{id}/dates",
+    "/recurrences/{id}/ended",
+    "/recurrences/{id}/paused",
     "/refunds",
     "/refunds/{id}",
     "/refunds/{id}/voided",
@@ -196,7 +201,9 @@ const CODES: &str = "not_found method_not_allowed internal_error unavailable inv
     due_date_before_closing
     unknown_bank archived_bank unknown_card_product invalid_last_four \
     unknown_expense expense_voided not_a_card_purchase expense_refunded refund_before_purchase \
-    refund_exceeds_purchase refund_voided";
+    refund_exceeds_purchase refund_voided recurrence_already_paused recurrence_not_paused
+    recurrence_ended starts_before_recurrence recurrence_kind_fixed no_rhythm_to_keep
+    no_recurrence_date";
 
 #[test]
 fn error_codes_are_an_open_list_so_a_new_one_breaks_no_client() {

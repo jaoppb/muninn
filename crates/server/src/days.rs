@@ -9,6 +9,9 @@ use muninn_entries::application::{PortError as EntriesPortError, Today as Entrie
 use muninn_preferences::adapters::http::PreferenceService;
 use muninn_preferences::adapters::sqlite::SqlitePreferences;
 use muninn_preferences::application::{PortError, PreferenceBook};
+use muninn_recurrences::application::{
+    PortError as RecurrencesPortError, Today as RecurrencesToday,
+};
 use muninn_reports::application::{PortError as ReportsPortError, Today as ReportsToday};
 use muninn_shared::store::Store;
 
@@ -42,6 +45,12 @@ impl ReportsToday for PersonDays {
     }
 }
 
+impl RecurrencesToday for PersonDays {
+    async fn today(&self, owner: UserId) -> Result<CalendarDate, RecurrencesPortError> {
+        self.0.today(owner).await.map_err(recurrences_error)
+    }
+}
+
 fn cards_error(error: PortError) -> CardsPortError {
     match error {
         PortError::Busy(cause) => CardsPortError::Busy(cause),
@@ -60,6 +69,13 @@ fn reports_error(error: PortError) -> ReportsPortError {
     match error {
         PortError::Busy(cause) => ReportsPortError::Busy(cause),
         PortError::Failed(cause) => ReportsPortError::Failed(cause),
+    }
+}
+
+fn recurrences_error(error: PortError) -> RecurrencesPortError {
+    match error {
+        PortError::Busy(cause) => RecurrencesPortError::Busy(cause),
+        PortError::Failed(cause) => RecurrencesPortError::Failed(cause),
     }
 }
 

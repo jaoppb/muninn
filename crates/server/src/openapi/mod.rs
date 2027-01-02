@@ -15,6 +15,7 @@ use muninn_core::money::Currency;
 use muninn_entries::adapters::http as entries;
 use muninn_identity::adapters::http as identity;
 use muninn_preferences::adapters::http as preferences;
+use muninn_recurrences::adapters::http as recurrences;
 use muninn_reports::adapters::http as reports;
 use muninn_shared::http::API_BASE;
 use utoipa::OpenApi;
@@ -69,7 +70,8 @@ pub fn api() -> OpenApiRouter<AppState> {
         .merge(banks::routes())
         .merge(cards::routes())
         .merge(cards::statement_routes())
-        .merge(reports::routes());
+        .merge(reports::routes())
+        .merge(recurrences::routes());
     OpenApiRouter::with_openapi(Document::openapi()).merge(routes)
 }
 

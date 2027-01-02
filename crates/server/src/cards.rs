@@ -12,6 +12,7 @@ use muninn_cards::adapters::sqlite::SqliteCards;
 use muninn_cards::adapters::{AnyCardBanks, AnyDays, AnyPayingAccounts, AnySpending};
 use muninn_cards::application::{CardBook, Neighbours, StatementBook};
 use muninn_entries::adapters::sqlite::SqliteCardCharges;
+use muninn_recurrences::adapters::http::RecurrenceService;
 use muninn_shared::store::Store;
 
 use crate::app::AppState;
@@ -20,14 +21,22 @@ use crate::charges::EntrySpending;
 use crate::days::Calendar;
 use crate::entries::Entries;
 use crate::movements::{BookPayers, BookStandings};
+use crate::recurrences::recurrences;
 
-/// The use cases over what a person records: their entries, cards and banks.
+/// The cards and their statements.
+#[derive(Debug, Clone)]
+struct CardBooks {
+    cards: Arc<CardService>,
+    statements: Arc<StatementService>,
+}
+
+/// The use cases over what a person records: their entries, cards, banks and recurrences.
 #[derive(Debug, Clone)]
 pub struct Records {
     entries: Entries,
-    cards: Arc<CardService>,
-    statements: Arc<StatementService>,
+    cards: CardBooks,
     banks: Arc<BankService>,
+    recurrences: Arc<RecurrenceService>,
 }
 
 impl Records {
@@ -46,10 +55,11 @@ impl Records {
         let payers = BookStandings::new(Arc::clone(accounts), Arc::clone(&cards));
         let paying = AnyPayingAccounts::new(BookPayers::new(Arc::clone(accounts)));
         let statements = StatementBook::new(Arc::clone(&cards), paying);
+        let statements = Arc::new(statements);
         Self {
+            recurrences: recurrences(store, calendar, payers.clone()),
             entries: Entries::new(store, calendar, payers),
-            statements: Arc::new(statements),
-            cards,
+            cards: CardBooks { cards, statements },
             banks: Arc::new(banks),
         }
     }
@@ -59,17 +69,22 @@ impl Records {
     pub const fn entries(&self) -> &Entries {
         &self.entries
     }
+
+    /// The recurrence use cases.
+    pub(crate) fn recurrences(&self) -> Arc<RecurrenceService> {
+        Arc::clone(&self.recurrences)
+    }
 }
 
 impl FromRef<AppState> for Arc<CardService> {
     fn from_ref(state: &AppState) -> Self {
-        Self::clone(&state.records().cards)
+        Self::clone(&state.records().cards.cards)
     }
 }
 
 impl FromRef<AppState> for Arc<StatementService> {
     fn from_ref(state: &AppState) -> Self {
-        Self::clone(&state.records().statements)
+        Self::clone(&state.records().cards.statements)
     }
 }
 

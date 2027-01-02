@@ -80,6 +80,14 @@ const errorsEn = {
   "error.refund_before_purchase": "A refund cannot be dated before the purchase.",
   "error.refund_exceeds_purchase": "The refunds cannot be more than the purchase.",
   "error.refund_voided": "This refund is voided and can no longer change.",
+  "error.recurrence_already_paused": "This recurrence is paused already.",
+  "error.recurrence_not_paused": "This recurrence is not paused.",
+  "error.recurrence_ended": "This recurrence has ended and can no longer change.",
+  "error.starts_before_recurrence": "A change cannot apply from before the recurrence starts.",
+  "error.recurrence_kind_fixed": "A recurrence cannot change between expense and income.",
+  "error.no_rhythm_to_keep":
+    "Weekly and monthly rules have no rhythm to keep. Restart it from the new day.",
+  "error.no_recurrence_date": "This rule gives no date.",
 } as const;
 
 export { errorsEn };
