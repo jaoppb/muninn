@@ -7,6 +7,7 @@ members = [
     "crates/features/cards",
     "crates/features/entries",
     "crates/features/identity",
+    "crates/features/preferences",
     "crates/features/reports",
     "crates/server",
     "crates/shared",
@@ -39,6 +40,7 @@ muninn-cards = { path = "crates/features/cards" }
 muninn-core = { path = "crates/core" }
 muninn-entries = { path = "crates/features/entries" }
 muninn-identity = { path = "crates/features/identity" }
+muninn-preferences = { path = "crates/features/preferences" }
 muninn-reports = { path = "crates/features/reports" }
 muninn-shared = { path = "crates/shared" }
 proptest = { version = "=1.12.0", default-features = false, features = ["std"] }

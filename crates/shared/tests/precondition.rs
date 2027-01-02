@@ -49,3 +49,15 @@ fn an_etag_is_the_quoted_version() {
     let version = seen.ok().map(|seen| etag(seen.version()));
     assert_eq!(version.as_deref(), Some("\"7\""));
 }
+
+#[test]
+fn version_zero_says_nothing_was_there_yet() {
+    let never = Precondition::since_unchanged(&headers(&["\"0\""]).unwrap());
+    assert_eq!(never.ok(), Some(None));
+    let seen = Precondition::since_unchanged(&headers(&["\"2\""]).unwrap());
+    let seen = seen.ok().flatten().map(|version| version.get().get());
+    assert_eq!(seen, Some(2));
+    let missing = Precondition::since_unchanged(&headers(&[]).unwrap());
+    let refused = missing.err().map(status);
+    assert_eq!(refused, Some(StatusCode::PRECONDITION_REQUIRED));
+}

@@ -14,7 +14,10 @@ fn an_instant_falls_on_another_day_west_of_utc() {
     let west = zone("America/Sao_Paulo").date_at(EARLY_MARCH_10);
 
     assert_eq!(west, "2026-03-09".parse::<CalendarDate>().expect("a date"));
-    assert_eq!(TimeZone::utc().date_at(EARLY_MARCH_10), EARLY_MARCH_10.utc_date());
+    assert_eq!(
+        TimeZone::utc().date_at(EARLY_MARCH_10),
+        EARLY_MARCH_10.utc_date()
+    );
 }
 
 #[test]
@@ -36,7 +39,13 @@ fn a_name_is_kept_as_the_database_spells_it() {
 
 #[test]
 fn an_unknown_name_is_refused() {
-    for name in ["", "Mars/Olympus", "Etc/Unknown", "+03:00", "America/Sao Paulo"] {
+    for name in [
+        "",
+        "Mars/Olympus",
+        "Etc/Unknown",
+        "+03:00",
+        "America/Sao Paulo",
+    ] {
         assert_eq!(name.parse::<TimeZone>(), Err(UnknownTimeZone), "{name}");
     }
 }

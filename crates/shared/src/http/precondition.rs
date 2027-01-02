@@ -16,8 +16,12 @@ fn version(number: u64) -> Option<StreamVersion> {
     number.try_into().ok().map(StreamVersion::new)
 }
 
-/// The version of the one `If-Match: "<version>"` header, `None` without the header.
-fn if_match(headers: &HeaderMap) -> Result<Option<StreamVersion>, Failure> {
+fn unreadable() -> Failure {
+    ErrorCode::InvalidRequest.naming("If-Match")
+}
+
+/// The number of the one `If-Match: "<number>"` header, `None` without the header.
+fn if_match(headers: &HeaderMap) -> Result<Option<u64>, Failure> {
     let mut values = headers.get_all(IF_MATCH).iter();
     let Some(first) = values.next() else {
         return Ok(None);
@@ -27,9 +31,8 @@ fn if_match(headers: &HeaderMap) -> Result<Option<StreamVersion>, Failure> {
     let number = quoted.and_then(|text| text.strip_prefix('"')?.strip_suffix('"'));
     number
         .and_then(|text| text.parse().ok())
-        .and_then(version)
         .map(Some)
-        .ok_or_else(|| ErrorCode::InvalidRequest.naming("If-Match"))
+        .ok_or_else(unreadable)
 }
 
 impl Precondition {
@@ -39,8 +42,20 @@ impl Precondition {
     ///
     /// `precondition_required` without it, and `invalid_request` when it cannot be read.
     pub fn required(headers: &HeaderMap) -> Result<Self, Failure> {
-        let version = if_match(headers)?.ok_or(ErrorCode::PreconditionRequired)?;
+        let number = if_match(headers)?.ok_or(ErrorCode::PreconditionRequired)?;
+        let version = version(number).ok_or_else(unreadable)?;
         Ok(Self { version })
+    }
+
+    /// Reads `If-Match` for a record that can be read before its first change, where `"0"` says
+    /// it was never changed and gives `None`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Precondition::required`].
+    pub fn since_unchanged(headers: &HeaderMap) -> Result<Option<StreamVersion>, Failure> {
+        let number = if_match(headers)?.ok_or(ErrorCode::PreconditionRequired)?;
+        Ok(version(number))
     }
 
     /// The version the caller saw.
