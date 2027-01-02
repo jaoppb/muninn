@@ -78,14 +78,15 @@ function useProblems() {
       setErrors({ [field]: failureMessage(failure, t) });
     }
   };
-  const forget = (catalog: Catalog): void => {
-    setErrors((before) => ({ ...before, [fields[catalog]]: undefined }));
+  const mark = (field: FieldName, message: string | undefined): void => {
+    setErrors((before) => ({ ...before, [field]: message }));
   };
+  const forget = (catalog: Catalog): void => mark(fields[catalog], undefined);
   const clear = (): void => {
     setErrors({});
     setAlert(undefined);
   };
-  return { errors, alert, warn: setAlert, check, refuse, forget, clear };
+  return { errors, alert, warn: setAlert, check, refuse, mark, forget, clear };
 }
 
 function useSend() {

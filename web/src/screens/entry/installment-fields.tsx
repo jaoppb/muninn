@@ -1,17 +1,15 @@
 // In how many installments a purchase on a card is, and what that does.
 import type { VNode } from "preact";
-import { Select } from "../../components/organisms/select.tsx";
+import { StepperField } from "../../components/molecules/stepper-field.tsx";
 import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
 import { formatMoney, type Money } from "../../i18n/money.ts";
 import type { Card } from "../cards/requests.ts";
 import { monthName } from "../cards/statement-names.ts";
+import { installmentRange, mistyped } from "./installments.ts";
 import { statementDates } from "./statement-days.ts";
 import type { EntryForm } from "./use-entry-form.ts";
 import { billed, fixed } from "./waiting.ts";
-
-const most = 24;
-const counts = Array.from({ length: most }, (_, index) => index + 1);
 
 // What the limit has left once the purchase, or its new amount, is on the card.
 function leftOf({ amending }: EntryForm, card: Card, value: number): Money {
@@ -53,26 +51,45 @@ function Split({ state, card, value }: { state: EntryForm; card: Card; value: nu
   );
 }
 
-function Installments({ state }: { state: EntryForm }): VNode {
+// A wrong number is explained once the field is left or saved, and no longer once it is right.
+function Count({ state }: { state: EntryForm }): VNode {
   const { t } = useI18n();
+  const { draft, problems } = state;
+  const { installments, installmentsText } = draft.draft;
+  return (
+    <StepperField
+      label={t("entry.installments")}
+      last={installments}
+      typed={installmentsText}
+      range={installmentRange}
+      unit="×"
+      names={{ less: t("entry.fewer_installments"), more: t("entry.more_installments") }}
+      onChange={(last, typed): void => {
+        draft.change(() => ({ installments: last, installmentsText: typed }));
+        if (!mistyped(typed)) {
+          problems.mark("installments", undefined);
+        }
+      }}
+      onLeave={(): void => {
+        if (mistyped(draft.latest.current.installmentsText)) {
+          problems.mark("installments", t("entry.installments_range"));
+        }
+      }}
+      error={problems.errors.installments}
+      disabled={fixed(state)}
+    />
+  );
+}
+
+function Installments({ state }: { state: EntryForm }): VNode {
   const { draft, card } = state;
-  const { installments, date, minorUnits = 0 } = draft.draft;
-  const options = counts.map((count) => ({
-    value: String(count),
-    label: count === 1 ? t("entry.one_payment") : t("entry.installment_count", { count }),
-  }));
+  const { installments, installmentsText, date, minorUnits = 0 } = draft.draft;
   // Nothing changes once a statement of it has closed: there is nothing to preview.
   const open = card !== undefined && date !== undefined && !billed(state);
-  const previewed = open && minorUnits >= installments;
+  const previewed = open && !mistyped(installmentsText) && minorUnits >= installments;
   return (
     <>
-      <Select
-        label={t("entry.installments")}
-        options={options}
-        value={String(installments)}
-        onChange={(value): void => draft.change(() => ({ installments: Number(value) }))}
-        disabled={fixed(state)}
-      />
+      <Count state={state} />
       {previewed ? (
         <div aria-live="polite" class="flex flex-col gap-1 text-body text-text-secondary">
           <Split state={state} card={card} value={minorUnits} />

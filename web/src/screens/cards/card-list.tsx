@@ -2,7 +2,9 @@
 import type { VNode } from "preact";
 import { Button } from "../../components/atoms/button.tsx";
 import { CardFace, CardThumbnail } from "../../components/molecules/card-face.tsx";
+import { Tooltip } from "../../components/molecules/tooltip.tsx";
 import { focusRing, card as frame } from "../../components/shared/classes.ts";
+import { useFullLimit } from "../../components/shared/use-full-limit.ts";
 import { useI18n } from "../../i18n/context.ts";
 import { formatDayMonth } from "../../i18n/date.ts";
 import type { Bank } from "../accounts/requests.ts";
@@ -16,6 +18,24 @@ interface Props {
   onChoose: (card: Card) => void;
 }
 
+// Only the chosen card shows its limit, so only it says the whole amount.
+function Choice({ card, banks, chosen, onChoose }: Omit<Props, "cards"> & { card: Card }) {
+  const hint = useFullLimit(card.limit);
+  const pressed = card.id === chosen;
+  return (
+    <Tooltip text={pressed ? hint : undefined}>
+      <button
+        type="button"
+        aria-pressed={pressed}
+        class={`block w-full cursor-pointer rounded-lg ${focusRing}`}
+        onClick={(): void => onChoose(card)}
+      >
+        <CardFace {...faceOf(card, banks)} />
+      </button>
+    </Tooltip>
+  );
+}
+
 // Of a card behind, only the top shows. The chosen one is drawn last and over them without
 // moving in the document, so the focus stays on it.
 function Stack({ cards, banks, chosen, onChoose }: Props): VNode {
@@ -24,14 +44,7 @@ function Stack({ cards, banks, chosen, onChoose }: Props): VNode {
     <ul aria-label={t("cards.list")} class="flex flex-col">
       {cards.map((card) => (
         <li key={card.id} class={card.id === chosen ? "relative z-10 order-last" : "-mb-37.5"}>
-          <button
-            type="button"
-            aria-pressed={card.id === chosen}
-            class={`block w-full cursor-pointer rounded-lg ${focusRing}`}
-            onClick={(): void => onChoose(card)}
-          >
-            <CardFace {...faceOf(card, banks)} />
-          </button>
+          <Choice card={card} banks={banks} chosen={chosen} onChoose={onChoose} />
         </li>
       ))}
     </ul>

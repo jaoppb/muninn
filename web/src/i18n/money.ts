@@ -40,6 +40,26 @@ function formatMoney(money: Money, locale: Locale): string {
   return formatter(locale, money.currency).format(decimalText(money));
 }
 
+// From 100,000 on, in any currency, a limit on a card face is shortened.
+const shortFrom = 100_000;
+
+const shortened = (money: Money): boolean => Math.abs(Number(decimalText(money))) >= shortFrom;
+
+// At most one decimal, rounded toward zero, so it never reads as more than it is.
+function formatShortMoney(money: Money, locale: Locale): string {
+  if (!shortened(money)) {
+    return formatMoney(money, locale);
+  }
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: money.currency,
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+    roundingMode: "trunc",
+  }).format(decimalText(money));
+}
+
 // The amount as typed in a field: no symbol and no grouping surprises.
 function formatAmount(money: Money, locale: Locale): string {
   return formatter(locale, money.currency)
@@ -93,4 +113,12 @@ function parseMoney(text: string, locale: Locale, currency: string): Money | und
   return minorUnits === undefined ? undefined : { minorUnits, currency };
 }
 
-export { currencySymbol, formatAmount, formatMoney, type Money, parseMoney };
+export {
+  currencySymbol,
+  formatAmount,
+  formatMoney,
+  formatShortMoney,
+  type Money,
+  parseMoney,
+  shortened,
+};

@@ -5,6 +5,7 @@ import type { Methods } from "../../preferences/store.ts";
 import type { Account } from "../accounts/requests.ts";
 import type { Card } from "../cards/requests.ts";
 import { accountIdOf, type Item } from "../entries/requests.ts";
+import { mistyped } from "./installments.ts";
 import { type Method, methodsFor } from "./method.ts";
 
 type Kind = Item["type"];
@@ -19,6 +20,8 @@ interface Draft {
   // Of an expense on a card: the card, and in how many installments.
   cardId: string | undefined;
   installments: number;
+  // What was typed as that number; `installments` is the last valid one.
+  installmentsText: string | undefined;
   // Where a transfer goes.
   toId: string | undefined;
   // The person's own choice; without one a new expense preselects the last one, and an income
@@ -38,6 +41,7 @@ type FieldName =
   | "date"
   | "account"
   | "card"
+  | "installments"
   | "to"
   | "method"
   | "due"
@@ -53,6 +57,7 @@ type Problem =
   | "account.date_invalid"
   | "entry.account_required"
   | "entry.card_required"
+  | "entry.installments_range"
   | "entry.method_required"
   | "entry.place_required"
   | "entry.source_required";
@@ -80,6 +85,7 @@ const cleared = {
   dueDate: undefined,
   dueText: "",
   installments: 1,
+  installmentsText: undefined,
   placeId: undefined,
   sourceId: undefined,
   tagIds: [],
@@ -182,6 +188,9 @@ function problemsOf(draft: Draft, chosen: Chosen): Problems {
   if (chosen.method === "credit_card") {
     if (chosen.card === undefined) {
       found.card = "entry.card_required";
+    }
+    if (mistyped(draft.installmentsText)) {
+      found.installments = "entry.installments_range";
     }
   } else if (chosen.account === undefined) {
     found.account = "entry.account_required";
