@@ -15,7 +15,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Changed
 
-- One select everywhere in the web app, in place of the browser's own: a list of more than ten options is searched by name or code, ignoring case and accents, the filters for several choices too, and typing on a closed select opens it. A month, on the Month page and in the Entries filters, is also reached from a panel of years and months that its name opens (#225)
+- One select everywhere in the web app, in place of the browser's own: a list of more than ten options is searched by name or code, ignoring case and accents, the filters for several choices too, and typing on a closed select opens it. A month, on the Month page and in the Entries filters, is also reached from a panel of years and months that its name opens (#225, #290)
 - `jaoppb/tools` is `v0.8.0`, and CI audits the repository with its shared `audit-repo.yml` workflow: merge settings and rulesets are read only on pushes to `main`, with a GitHub App token from the `repo-audit` environment (#68, #272)
 
 ## [0.2.0] - 2026-12-26
