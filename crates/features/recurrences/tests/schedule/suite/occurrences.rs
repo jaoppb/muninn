@@ -79,6 +79,18 @@ fn an_adjusted_date_replaces_the_scheduled_one_and_the_occurrence_keeps_its_peri
 }
 
 #[test]
+fn an_occurrence_adjusted_to_an_earlier_date_is_overdue_from_that_date() {
+    let rent = late(Reach::FromStart);
+    let event = rent.adjust(period("2027-03"), moved("2027-02-20"));
+    let rent = after(rent, event);
+
+    let found = rent.occurrence(period("2027-03")).unwrap();
+
+    assert!(!found.is_overdue(day("2027-02-20")));
+    assert!(found.is_overdue(day("2027-02-21")));
+}
+
+#[test]
 fn an_adjustment_can_be_removed_and_removing_none_changes_nothing() {
     let rent = late(Reach::FromStart);
     assert_eq!(rent.unadjust(period("2027-02")), Ok(None));

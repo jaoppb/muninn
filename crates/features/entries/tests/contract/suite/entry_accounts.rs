@@ -23,12 +23,20 @@ pub(super) struct Accounts(
     Arc<Mutex<HashMap<Owned, AccountStanding>>>,
     Arc<Mutex<HashMap<(UserId, CardId), CardStanding>>>,
     Arc<Mutex<HashMap<(UserId, CardId), InstallmentRefund>>>,
+    Arc<Mutex<HashMap<Owned, AccountStanding>>>,
 );
 
 impl Accounts {
     pub(super) fn set(&self, person: Person, standing: AccountStanding) {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         all.insert((person.owner, person.account), standing);
+    }
+
+    /// What the account of `person` becomes right after it is next read: a change that happens
+    /// between the check and the write.
+    pub(super) fn turning(&self, person: Person, then: AccountStanding) {
+        let mut all = self.3.lock().unwrap_or_else(PoisonError::into_inner);
+        all.insert((person.owner, person.account), then);
     }
 
     /// The card `key` names, whose purchases before [`OPEN_FROM`] are on a closed statement.
@@ -55,8 +63,17 @@ impl AccountStandings for Accounts {
         owner: UserId,
         account: AccountId,
     ) -> impl Future<Output = Result<Option<AccountStanding>, PortError>> + Send {
-        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        ready(Ok(all.get(&(owner, account)).copied()))
+        let key = (owner, account);
+        let then = self
+            .3
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&key);
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let seen = all.get(&key).copied();
+        all.extend(then.map(|then| (key, then)));
+        drop(all);
+        ready(Ok(seen))
     }
 }
 
