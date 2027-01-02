@@ -1,6 +1,7 @@
 // The path data of the Figma `Icon/*` components; only the colour follows the text.
 const paths = {
   plus: "M10 4V16M4 10H16",
+  minus: "M4 10H16",
   "chevron-left": "M12.5 5L7.5 10L12.5 15",
   "chevron-right": "M7.5 5L12.5 10L7.5 15",
   "chevron-down": "M5 7.5L10 12.5L15 7.5",

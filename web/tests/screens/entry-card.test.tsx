@@ -1,14 +1,12 @@
-import { fireEvent, screen, waitFor } from "@testing-library/preact";
+import { fireEvent, screen } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
-import { card, page } from "./cards-support.tsx";
+import { page } from "./cards-support.tsx";
 import { choose, expense, listed, show } from "./entries-support.tsx";
-import { choose as chooseOption } from "./select-support.ts";
-import { answer, status } from "./support.tsx";
-import { inDialog, pick } from "./transfers-support.tsx";
+import { add, ana, closed, control, fill, press, ready, sentBody } from "./entry-card-support.tsx";
+import { answer } from "./support.tsx";
+import { inDialog } from "./transfers-support.tsx";
 
-const threeTimes = /^3/u;
-const ana = card("c1", "Nubank da Ana", { closingDay: 23, dueDay: 30 });
 const firstOfThree = /First of R\$333\.34, then 2 of R\$333\.33/u;
 const spread = "One on each statement, from December to February.";
 const uses = "Uses R$1,000.00 of the limit now. R$3,300.10 left.";
@@ -16,41 +14,6 @@ const uses = "Uses R$1,000.00 of the limit now. R$3,300.10 left.";
 beforeEach(() => {
   localStorage.clear();
 });
-
-const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-const press = (name: string): void => {
-  fireEvent.click(inDialog().getByRole("button", { name }));
-};
-const control = (label: string) => inDialog().getByLabelText<HTMLInputElement>(label);
-const sentBody = async (requests: Request[]) =>
-  (await requests.at(-1)?.clone().json()) as Record<string, unknown>;
-
-async function ready(): Promise<void> {
-  await waitFor(() =>
-    expect(inDialog().getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(
-      false,
-    ),
-  );
-}
-
-async function add(cards: unknown[] = [ana]) {
-  const app = show({ "GET /cards": page(cards), "POST /expenses": answer({}, status.created) });
-  const [button] = await screen.findAllByRole("button", { name: "Add" });
-  fireEvent.click(button as HTMLElement);
-  await screen.findByRole("dialog", { name: "Add entry" });
-  await ready();
-  pick("Payment method", "Credit card");
-  return app;
-}
-
-async function fill(amount: string, date = "12/22/2026"): Promise<void> {
-  fireEvent.input(control("Amount"), { target: { value: amount } });
-  fireEvent.input(control("Date"), { target: { value: date } });
-  const place = inDialog().getByRole("combobox", { name: "Place" });
-  fireEvent.input(place, { target: { value: "padaria central" } });
-  await inDialog().findAllByRole("option");
-  fireEvent.keyDown(place, { key: "Enter" });
-}
 
 describe("an expense on a card", () => {
   it("offers the cards to pay with, the only one chosen", async () => {
@@ -82,7 +45,7 @@ describe("an expense on a card", () => {
     await add();
     await fill("1000.00");
 
-    chooseOption(control("Installments"), threeTimes);
+    fireEvent.input(control("Installments"), { target: { value: "3" } });
 
     expect(inDialog().getByText(firstOfThree)).toBeTruthy();
     expect(inDialog().getByText(spread)).toBeTruthy();
@@ -93,7 +56,7 @@ describe("an expense on a card", () => {
   it("is sent on the card, in installments and with no method", async () => {
     const { sent } = await add();
     await fill("1000.00");
-    chooseOption(control("Installments"), threeTimes);
+    fireEvent.input(control("Installments"), { target: { value: "3" } });
 
     press("Save");
 
