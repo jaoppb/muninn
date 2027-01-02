@@ -19,6 +19,7 @@ pub mod money_views;
 pub mod movements;
 pub mod openapi;
 pub mod operator;
+pub mod preferences;
 pub mod read_models;
 pub mod recurrences;
 pub mod router;

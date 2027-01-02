@@ -37,12 +37,14 @@ describe("the language", () => {
 
     expect(await screen.findByText("Entre para continuar.")).toBeTruthy();
     expect(document.documentElement.lang).toBe("pt-BR");
-    expect(store.load()).toEqual({ locale: "pt-BR" });
+    expect(store.load()).toEqual({ locale: "pt-BR", owned: [] });
   });
 
-  it("is the user's when nothing was chosen on this device", () => {
+  it("is the browser's until one is kept on this device", () => {
+    vi.spyOn(navigator, "language", "get").mockReturnValue("pt-PT");
+
     render(
-      <LocaleProvider store={store} userLocale="pt-BR">
+      <LocaleProvider store={store}>
         <Screen />
       </LocaleProvider>,
     );
@@ -50,16 +52,16 @@ describe("the language", () => {
     expect(screen.getByText("Entre para continuar.")).toBeTruthy();
   });
 
-  it("is the one chosen on this device over the user's", () => {
-    store.save({ locale: "en" });
+  it("is the one kept on this device over the browser's", () => {
+    store.save({ locale: "pt-BR" });
 
     render(
-      <LocaleProvider store={store} userLocale="pt-BR">
+      <LocaleProvider store={store}>
         <Screen />
       </LocaleProvider>,
     );
 
-    expect(screen.getByText("Sign in to continue.")).toBeTruthy();
+    expect(screen.getByText("Entre para continuar.")).toBeTruthy();
   });
 });
 
@@ -70,7 +72,7 @@ describe("the preferences store", () => {
     expect(store.load()).toEqual({});
   });
 
-  it("keeps the app working when the browser refuses storage", () => {
+  it("keeps the choice for the page when the browser refuses storage", () => {
     const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const refused = browserStore(() => {
       throw new Error("blocked");
@@ -78,7 +80,7 @@ describe("the preferences store", () => {
 
     refused.save({ locale: "en" });
 
-    expect(refused.load()).toEqual({});
+    expect(refused.load()).toEqual({ locale: "en" });
     expect(report).toHaveBeenCalled();
   });
 });

@@ -40,6 +40,11 @@ interface Api {
   setCsrfToken: (token: string | null) => void;
   /** Calls `listener` whenever an answer says there is no live session. */
   onSessionLost: (listener: () => void) => void;
+  /**
+   * Calls `listener` with the state of the person's preferences that an answer names, of the
+   * requests that are not about them or the session. Returns what stops it.
+   */
+  onPreferencesRevision: (listener: (revision: string) => void) => () => void;
 }
 
 interface ApiOptions {
@@ -106,10 +111,20 @@ function isSessionLost(failure: Failure): boolean {
   return failure.kind === "api" && failure.code === "unauthenticated";
 }
 
+// These answers already carry the preferences they name.
+const carriesPreferences = /^\/(?:preferences|sessions)(?:\/|$)/u;
+
 function createApi({ origin = location.origin, fetch }: ApiOptions = {}): Api {
   let csrfToken: string | null = null;
   let sessionLost = (): void => undefined;
+  let revised = (_revision: string): void => undefined;
   const guard: Middleware = {
+    onResponse({ response, schemaPath }): void {
+      const revision = response.headers.get("preferences-version");
+      if (revision !== null && !carriesPreferences.test(schemaPath)) {
+        revised(revision);
+      }
+    },
     onRequest({ request }): void {
       if (!unsafeMethods.has(request.method)) {
         return;
@@ -137,6 +152,12 @@ function createApi({ origin = location.origin, fetch }: ApiOptions = {}): Api {
     },
     onSessionLost: (listener): void => {
       sessionLost = listener;
+    },
+    onPreferencesRevision: (listener): (() => void) => {
+      revised = listener;
+      return () => {
+        revised = (): void => undefined;
+      };
     },
     setCsrfToken: (token): void => {
       csrfToken = token;

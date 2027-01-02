@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { violations } from "../components/support.tsx";
 import { expense, income, listed, main, queryOf, show } from "./entries-support.tsx";
 import { bakery, market, page } from "./entry-support.tsx";
-import { user } from "./support.tsx";
+import { portugueseSession, user } from "./support.tsx";
 
 beforeEach(() => {
   localStorage.clear();
@@ -228,8 +228,7 @@ describe("the entries list with nothing to show", () => {
 
 describe("the entries list and the person", () => {
   it("speaks Portuguese", async () => {
-    const portuguese = { user: { ...user, locale: "pt-BR" }, csrfToken: "c" };
-    show({ "GET /sessions/current": { status: 200, body: portuguese } });
+    show({ "GET /sessions/current": { status: 200, body: portugueseSession } });
 
     await screen.findByText("Padaria Central");
 

@@ -6,6 +6,7 @@ pub mod color;
 pub mod event_store;
 pub mod icon;
 pub mod ids;
+pub mod locale;
 pub mod look;
 pub mod money;
 pub mod ownership;

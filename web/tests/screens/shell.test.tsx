@@ -1,7 +1,17 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it } from "vitest";
 import { violations } from "../components/support.tsx";
-import { answer, open, refusal, session, signedIn, signedOut, status, user } from "./support.tsx";
+import {
+  answer,
+  open,
+  portugueseSession,
+  refusal,
+  session,
+  signedIn,
+  signedOut,
+  status,
+  user,
+} from "./support.tsx";
 
 const serverError = 500;
 const signOutKey = "DELETE /sessions/current";
@@ -29,7 +39,7 @@ describe("the signed-in shell", () => {
   });
 
   it("speaks the signed-in person's language", async () => {
-    const portuguese = answer({ ...session, user: { ...user, locale: "pt-BR" } });
+    const portuguese = answer(portugueseSession);
     open("/", { "GET /sessions/current": portuguese });
 
     expect(await screen.findByRole("heading", { name: "Mês" })).toBeTruthy();

@@ -8,7 +8,7 @@ use muninn_entries::adapters::sqlite::{
     TagsReadModel,
 };
 use muninn_identity::adapters::sqlite::UsersReadModel;
-use muninn_preferences::adapters::sqlite::PreferencesReadModel;
+use muninn_preferences::adapters::sqlite::{DisplayReadModel, PreferencesReadModel};
 use muninn_recurrences::adapters::sqlite::RecurrencesReadModel;
 use muninn_reports::adapters::sqlite::MonthsReadModel;
 use muninn_shared::store::read_models::{DuplicateName, ReadModels};
@@ -22,6 +22,7 @@ pub fn registry() -> Result<ReadModels, DuplicateName> {
     ReadModels::default()
         .with(UsersReadModel)?
         .with(PreferencesReadModel)?
+        .with(DisplayReadModel)?
         .with(TagsReadModel)?
         .with(AccountsReadModel)?
         .with(TransfersReadModel)?

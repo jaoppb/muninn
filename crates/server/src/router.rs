@@ -11,18 +11,20 @@ use crate::app::AppState;
 use crate::compression;
 use crate::edge::Edge;
 use crate::gate::{self, Gate};
-use crate::interest;
+use crate::interest::{self, Interest};
 use crate::layers::{self, REQUEST_TIMEOUT};
 use crate::web::{self, WebApp};
-use crate::{error, openapi};
+use crate::{error, openapi, preferences};
 
 /// The server's HTTP surface: the API, and the web app beside it.
 pub fn router(request_ids: RequestIdPolicy, edge: Edge, state: AppState) -> Router {
     let (routes, _document) = openapi::api().split_for_parts();
     let gate = Gate::new(state.shared_identity(), edge.clone());
-    let interest = state.entries().interest();
+    let interest = Interest::new(state.entries().interest(), state.shared_preferences());
+    let preferences = state.shared_preferences();
     let api = Router::new().nest(API_BASE, routes.with_state(state));
     let api = api.route_layer(from_fn_with_state(interest, interest::ensure));
+    let api = api.route_layer(from_fn_with_state(preferences, preferences::stamp));
     let routes = guard(api, gate);
     wrap(web::beside(routes, WebApp::embedded()), request_ids, edge)
 }
