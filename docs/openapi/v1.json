@@ -6410,6 +6410,821 @@
         }
       }
     },
+    "/recurrences": {
+      "get": {
+        "operationId": "list_recurrences",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 100, 50 when absent.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The `next` of the page before.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrenceList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "declare_recurrence",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclareBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Declared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrenceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already_exists`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A value, record or rule that is refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recurrences/{id}": {
+      "get": {
+        "operationId": "get_recurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The recurrence",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrenceResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "edit_recurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The recurrence",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` last seen",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrenceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`version_conflict` or `recurrence_ended`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A value, record or rule that is refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recurrences/{id}/dates": {
+      "get": {
+        "operationId": "list_recurrence_dates",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The recurrence",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "`YYYY-MM-DD`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "`YYYY-MM-DD`, less than 1830 days after `from`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DateList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recurrences/{id}/ended": {
+      "put": {
+        "operationId": "end_recurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The recurrence",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` last seen",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrenceResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`recurrence_ended`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recurrences/{id}/paused": {
+      "put": {
+        "operationId": "pause_recurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The recurrence",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` last seen",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrenceResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`recurrence_already_paused` or `recurrence_ended`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "resume_recurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The recurrence",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` last seen",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrenceResource"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`origin_refused` or `invalid_csrf_token`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`recurrence_not_paused` or `recurrence_ended`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`version_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/refunds": {
       "post": {
         "summary": "Refund a card purchase, wholly or in part. It lands on the statement open on its date, or on\nthe one open today when that has closed, and frees the card's limit at once.",
@@ -10198,6 +11013,14 @@
           }
         }
       },
+      "BoundaryName": {
+        "type": "string",
+        "description": "Which date a week or month keeps when the old and the new one are on opposite sides of the\nchosen day.",
+        "enum": [
+          "old_date",
+          "new_date"
+        ]
+      },
       "CardIssuer": {
         "type": "object",
         "description": "Where the card is from.",
@@ -10788,6 +11611,76 @@
           }
         }
       },
+      "DateBody": {
+        "type": "object",
+        "description": "One date a recurrence gives.",
+        "required": [
+          "date",
+          "period"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "period": {
+            "type": "string",
+            "description": "The month (`2027-03`) or ISO week (`2027-W10`) it is the date of."
+          }
+        }
+      },
+      "DateList": {
+        "type": "object",
+        "description": "The dates a recurrence gives in the days asked for, oldest first.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DateBody"
+            }
+          }
+        }
+      },
+      "DeclareBody": {
+        "type": "object",
+        "description": "A new recurrence.",
+        "required": [
+          "terms",
+          "rule",
+          "id",
+          "start"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A UUID v7 the client chose."
+          },
+          "limit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LimitBody",
+                "description": "Absent to go on until ended."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleBody"
+          },
+          "start": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`: the first date is the first one the rule gives on or after it."
+          },
+          "terms": {
+            "$ref": "#/components/schemas/TermsInput"
+          }
+        }
+      },
       "DueDateBody": {
         "type": "object",
         "description": "The due date one statement should have.",
@@ -10801,6 +11694,60 @@
           }
         },
         "additionalProperties": false
+      },
+      "EditBody": {
+        "type": "object",
+        "description": "The values and rule of a recurrence from a day on. They replace the old ones.",
+        "required": [
+          "terms",
+          "rule",
+          "from"
+        ],
+        "properties": {
+          "boundary": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoundaryName",
+                "description": "`old_date` when absent."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "from": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`, not before the start."
+          },
+          "limit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LimitBody",
+                "description": "Absent to go on until ended."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rhythm": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RhythmName",
+                "description": "By default it is kept when every N stays the same, and restarts otherwise."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleBody"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/TermsInput"
+          }
+        }
       },
       "EditCardBody": {
         "type": "object",
@@ -11121,7 +12068,14 @@
           "expense_refunded",
           "refund_before_purchase",
           "refund_exceeds_purchase",
-          "refund_voided"
+          "refund_voided",
+          "recurrence_already_paused",
+          "recurrence_not_paused",
+          "recurrence_ended",
+          "starts_before_recurrence",
+          "recurrence_kind_fixed",
+          "no_rhythm_to_keep",
+          "no_recurrence_date"
         ]
       },
       "ExpenseResource": {
@@ -11463,6 +12417,65 @@
           }
         },
         "additionalProperties": false
+      },
+      "LimitBody": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/LimitBodyUntil"
+          },
+          {
+            "$ref": "#/components/schemas/LimitBodyTimes"
+          }
+        ],
+        "description": "When it stops by itself: after a date, which it may still fall on, or after a number of\ndates.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "times": "#/components/schemas/LimitBodyTimes",
+            "until": "#/components/schemas/LimitBodyUntil"
+          }
+        }
+      },
+      "LimitBodyTimes": {
+        "type": "object",
+        "required": [
+          "times",
+          "type"
+        ],
+        "properties": {
+          "times": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 999.",
+            "maximum": 999,
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "times"
+            ]
+          }
+        }
+      },
+      "LimitBodyUntil": {
+        "type": "object",
+        "required": [
+          "until",
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "until"
+            ]
+          },
+          "until": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          }
+        }
       },
       "LocaleTag": {
         "type": "string",
@@ -12804,6 +13817,262 @@
           }
         }
       },
+      "RecurrenceList": {
+        "type": "object",
+        "description": "One page of recurrences, newest first.",
+        "required": [
+          "items",
+          "next"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurrenceResource"
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `cursor` of the next page, `null` on the last."
+          }
+        }
+      },
+      "RecurrenceResource": {
+        "type": "object",
+        "description": "A recurrence.",
+        "required": [
+          "terms",
+          "rule",
+          "limit",
+          "status",
+          "nextDate",
+          "version",
+          "id",
+          "start"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "limit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LimitBody",
+                "description": "`null` when it goes on until ended."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nextDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The first date from the person's day on, `null` when none is to come."
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleBody"
+          },
+          "start": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusName"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ShownTerms"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "RecurringMethod": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/RecurringMethodPix"
+          },
+          {
+            "$ref": "#/components/schemas/RecurringMethodBoleto"
+          },
+          {
+            "$ref": "#/components/schemas/RecurringMethodDebit"
+          },
+          {
+            "$ref": "#/components/schemas/RecurringMethodCash"
+          },
+          {
+            "$ref": "#/components/schemas/RecurringMethodTed"
+          },
+          {
+            "$ref": "#/components/schemas/RecurringMethodPayroll"
+          }
+        ],
+        "description": "How an account pays or receives.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "boleto": "#/components/schemas/RecurringMethodBoleto",
+            "cash": "#/components/schemas/RecurringMethodCash",
+            "debit": "#/components/schemas/RecurringMethodDebit",
+            "payroll": "#/components/schemas/RecurringMethodPayroll",
+            "pix": "#/components/schemas/RecurringMethodPix",
+            "ted": "#/components/schemas/RecurringMethodTed"
+          }
+        }
+      },
+      "RecurringMethodBoleto": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "boleto"
+            ]
+          }
+        }
+      },
+      "RecurringMethodCash": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "cash"
+            ]
+          }
+        }
+      },
+      "RecurringMethodDebit": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "debit"
+            ]
+          }
+        }
+      },
+      "RecurringMethodPayroll": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "payroll"
+            ]
+          }
+        }
+      },
+      "RecurringMethodPix": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "pix"
+            ]
+          }
+        }
+      },
+      "RecurringMethodTed": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ted"
+            ]
+          }
+        }
+      },
+      "RecurringPaidFrom": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/RecurringPaidFromAccount"
+          },
+          {
+            "$ref": "#/components/schemas/RecurringPaidFromCreditCard"
+          }
+        ],
+        "description": "What pays an expense.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "account": "#/components/schemas/RecurringPaidFromAccount",
+            "credit_card": "#/components/schemas/RecurringPaidFromCreditCard"
+          }
+        }
+      },
+      "RecurringPaidFromAccount": {
+        "type": "object",
+        "description": "A bank account.",
+        "required": [
+          "accountId",
+          "method",
+          "type"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/RecurringMethod"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "account"
+            ]
+          }
+        }
+      },
+      "RecurringPaidFromCreditCard": {
+        "type": "object",
+        "description": "A credit card, always in one installment.",
+        "required": [
+          "cardId",
+          "type"
+        ],
+        "properties": {
+          "cardId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "credit_card"
+            ]
+          }
+        }
+      },
       "RefundBalanceResource": {
         "type": "object",
         "description": "What was refunded of a card purchase, always of the whole purchase.",
@@ -13302,6 +14571,88 @@
         },
         "additionalProperties": false
       },
+      "RhythmName": {
+        "type": "string",
+        "description": "Whether an edit counts every N from where it did or from the chosen day.",
+        "enum": [
+          "keep",
+          "restart"
+        ]
+      },
+      "RuleBody": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/RuleBodyWeek"
+          },
+          {
+            "$ref": "#/components/schemas/RuleBodyMonth"
+          }
+        ],
+        "description": "Every N weeks on a weekday, or every N months on a day. A day a month lacks falls on its\nlast one.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "month": "#/components/schemas/RuleBodyMonth",
+            "week": "#/components/schemas/RuleBodyWeek"
+          }
+        }
+      },
+      "RuleBodyMonth": {
+        "type": "object",
+        "required": [
+          "every",
+          "day",
+          "type"
+        ],
+        "properties": {
+          "day": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 31.",
+            "maximum": 31,
+            "minimum": 1
+          },
+          "every": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 99.",
+            "maximum": 99,
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "month"
+            ]
+          }
+        }
+      },
+      "RuleBodyWeek": {
+        "type": "object",
+        "required": [
+          "every",
+          "weekday",
+          "type"
+        ],
+        "properties": {
+          "every": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 99.",
+            "maximum": 99,
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "week"
+            ]
+          },
+          "weekday": {
+            "$ref": "#/components/schemas/WeekdayName"
+          }
+        }
+      },
       "SessionResource": {
         "type": "object",
         "description": "The session of the request.",
@@ -13316,6 +14667,153 @@
           },
           "user": {
             "$ref": "#/components/schemas/UserResource"
+          }
+        }
+      },
+      "ShownTerms": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ShownTermsExpense"
+          },
+          {
+            "$ref": "#/components/schemas/ShownTermsIncome"
+          }
+        ],
+        "description": "The entry each date registers, every field of it.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "expense": "#/components/schemas/ShownTermsExpense",
+            "income": "#/components/schemas/ShownTermsIncome"
+          }
+        }
+      },
+      "ShownTermsExpense": {
+        "type": "object",
+        "required": [
+          "value",
+          "placeId",
+          "paidFrom",
+          "note",
+          "tagIds",
+          "type"
+        ],
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` for none."
+          },
+          "paidFrom": {
+            "$ref": "#/components/schemas/RecurringPaidFrom"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense"
+            ]
+          },
+          "value": {
+            "type": "object",
+            "description": "An exact amount.",
+            "required": [
+              "minorUnits",
+              "currency"
+            ],
+            "properties": {
+              "currency": {
+                "type": "string",
+                "description": "An ISO 4217 code."
+              },
+              "minorUnits": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Centavos, or the minor unit of the currency. May be negative."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "ShownTermsIncome": {
+        "type": "object",
+        "required": [
+          "value",
+          "accountId",
+          "sourceId",
+          "method",
+          "note",
+          "tagIds",
+          "type"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "The bank account that receives it."
+          },
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RecurringMethod",
+                "description": "`null` when not said."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` for none."
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "income"
+            ]
+          },
+          "value": {
+            "type": "object",
+            "description": "An exact amount.",
+            "required": [
+              "minorUnits",
+              "currency"
+            ],
+            "properties": {
+              "currency": {
+                "type": "string",
+                "description": "An ISO 4217 code."
+              },
+              "minorUnits": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Centavos, or the minor unit of the currency. May be negative."
+              }
+            },
+            "additionalProperties": false
           }
         }
       },
@@ -13554,6 +15052,15 @@
           "paid"
         ]
       },
+      "StatusName": {
+        "type": "string",
+        "description": "Where a recurrence stands.",
+        "enum": [
+          "active",
+          "paused",
+          "ended"
+        ]
+      },
       "TagList": {
         "type": "object",
         "description": "A page of tags, newest first.",
@@ -13612,6 +15119,158 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0
+          }
+        }
+      },
+      "TermsInput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TermsInputExpense"
+          },
+          {
+            "$ref": "#/components/schemas/TermsInputIncome"
+          }
+        ],
+        "description": "The entry each date registers.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "expense": "#/components/schemas/TermsInputExpense",
+            "income": "#/components/schemas/TermsInputIncome"
+          }
+        }
+      },
+      "TermsInputExpense": {
+        "type": "object",
+        "required": [
+          "value",
+          "placeId",
+          "paidFrom",
+          "type"
+        ],
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Up to 500 characters; absent for none."
+          },
+          "paidFrom": {
+            "$ref": "#/components/schemas/RecurringPaidFrom"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 20 tags; absent for none."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense"
+            ]
+          },
+          "value": {
+            "type": "object",
+            "description": "An amount whose currency may be left out, which means BRL.",
+            "required": [
+              "minorUnits"
+            ],
+            "properties": {
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "An ISO 4217 code; `BRL` when absent."
+              },
+              "minorUnits": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Centavos, or the minor unit of the currency. May be negative."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "TermsInputIncome": {
+        "type": "object",
+        "required": [
+          "value",
+          "accountId",
+          "sourceId",
+          "type"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "The bank account that receives it."
+          },
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RecurringMethod",
+                "description": "How it is received, when said."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "tagIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "income"
+            ]
+          },
+          "value": {
+            "type": "object",
+            "description": "An amount whose currency may be left out, which means BRL.",
+            "required": [
+              "minorUnits"
+            ],
+            "properties": {
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "An ISO 4217 code; `BRL` when absent."
+              },
+              "minorUnits": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Centavos, or the minor unit of the currency. May be negative."
+              }
+            },
+            "additionalProperties": false
           }
         }
       },
@@ -13785,6 +15444,19 @@
             "minimum": 0
           }
         }
+      },
+      "WeekdayName": {
+        "type": "string",
+        "description": "A day of the week.",
+        "enum": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ]
       }
     }
   },

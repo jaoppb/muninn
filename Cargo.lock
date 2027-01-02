@@ -1135,6 +1135,7 @@ dependencies = [
  "muninn-entries",
  "muninn-identity",
  "muninn-preferences",
+ "muninn-recurrences",
  "muninn-reports",
  "muninn-shared",
  "rusqlite",
@@ -1264,6 +1265,23 @@ version = "0.2.0"
 dependencies = [
  "axum",
  "jiff",
+ "muninn-core",
+ "muninn-shared",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "utoipa-axum",
+]
+
+[[package]]
+name = "muninn-recurrences"
+version = "0.2.0"
+dependencies = [
+ "axum",
  "muninn-core",
  "muninn-shared",
  "rusqlite",

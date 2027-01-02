@@ -799,6 +799,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_recurrences"];
+        put?: never;
+        post: operations["declare_recurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_recurrence"];
+        put: operations["edit_recurrence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_recurrence_dates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}/ended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["end_recurrence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurrences/{id}/paused": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["pause_recurrence"];
+        post?: never;
+        delete: operations["resume_recurrence"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/refunds": {
         parameters: {
             query?: never;
@@ -1316,6 +1396,12 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /**
+         * @description Which date a week or month keeps when the old and the new one are on opposite sides of the
+         *     chosen day.
+         * @enum {string}
+         */
+        BoundaryName: "old_date" | "new_date";
         /** @description Where the card is from. */
         CardIssuer: {
             /** @description As it is now. */
@@ -1479,10 +1565,41 @@ export interface components {
             /** Format: int32 */
             dueDay: number;
         };
+        /** @description One date a recurrence gives. */
+        DateBody: {
+            /** @description `YYYY-MM-DD`. */
+            date: string;
+            /** @description The month (`2027-03`) or ISO week (`2027-W10`) it is the date of. */
+            period: string;
+        };
+        /** @description The dates a recurrence gives in the days asked for, oldest first. */
+        DateList: {
+            items: components["schemas"]["DateBody"][];
+        };
+        /** @description A new recurrence. */
+        DeclareBody: {
+            /** @description A UUID v7 the client chose. */
+            id: string;
+            limit?: components["schemas"]["LimitBody"] | null;
+            rule: components["schemas"]["RuleBody"];
+            /** @description `YYYY-MM-DD`: the first date is the first one the rule gives on or after it. */
+            start: string;
+            terms: components["schemas"]["TermsInput"];
+        };
         /** @description The due date one statement should have. */
         DueDateBody: {
             /** @description `YYYY-MM-DD`, not before the closing date. Used as sent. */
             dueDate: string;
+        };
+        /** @description The values and rule of a recurrence from a day on. They replace the old ones. */
+        EditBody: {
+            boundary?: components["schemas"]["BoundaryName"] | null;
+            /** @description `YYYY-MM-DD`, not before the start. */
+            from: string;
+            limit?: components["schemas"]["LimitBody"] | null;
+            rhythm?: components["schemas"]["RhythmName"] | null;
+            rule: components["schemas"]["RuleBody"];
+            terms: components["schemas"]["TermsInput"];
         };
         /** @description Every editable value of a card. */
         EditCardBody: {
@@ -1550,7 +1667,7 @@ export interface components {
             };
         };
         /** @description The machine-readable reason of a failed request. */
-        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "field_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "unknown_time_zone" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_date_outside_statement" | "carry_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four" | "unknown_expense" | "expense_voided" | "not_a_card_purchase" | "expense_refunded" | "refund_before_purchase" | "refund_exceeds_purchase" | "refund_voided";
+        ErrorCode: "not_found" | "method_not_allowed" | "internal_error" | "unavailable" | "invalid_request" | "invalid_credentials" | "unauthenticated" | "registration_closed" | "invalid_setup_token" | "email_taken" | "already_exists" | "invalid_email" | "password_too_short" | "password_too_long" | "password_is_email" | "origin_refused" | "invalid_csrf_token" | "unsupported_media_type" | "too_many_requests" | "payload_too_large" | "version_conflict" | "precondition_failed" | "precondition_required" | "invalid_name" | "name_taken" | "tag_already_archived" | "tag_not_archived" | "account_archived" | "card_archived" | "invalid_day" | "unknown_currency" | "currency_mismatch" | "place_already_archived" | "place_not_archived" | "source_already_archived" | "source_not_archived" | "unknown_account" | "unknown_card" | "statement_closed" | "unknown_place" | "unknown_source" | "unknown_tag" | "place_archived" | "source_archived" | "tag_archived" | "entry_voided" | "invalid_amount" | "invalid_note" | "too_many_tags" | "method_not_accepted" | "field_not_accepted" | "same_account" | "transfer_voided" | "unknown_icon" | "unknown_color" | "unknown_time_zone" | "bank_already_archived" | "bank_not_archived" | "statement_open" | "payment_date_outside_statement" | "carry_before_closing" | "payment_exceeds_outstanding" | "carry_below_remainder" | "payment_voided" | "next_statement_paid" | "due_date_before_closing" | "unknown_bank" | "archived_bank" | "unknown_card_product" | "invalid_last_four" | "unknown_expense" | "expense_voided" | "not_a_card_purchase" | "expense_refunded" | "refund_before_purchase" | "refund_exceeds_purchase" | "refund_voided" | "recurrence_already_paused" | "recurrence_not_paused" | "recurrence_ended" | "starts_before_recurrence" | "recurrence_kind_fixed" | "no_rhythm_to_keep" | "no_recurrence_date";
         /** @description An expense. */
         ExpenseResource: {
             /** @description `YYYY-MM-DD`. */
@@ -1637,6 +1754,32 @@ export interface components {
             lastFour?: string | null;
             /** @description The key of a card product of that bank. */
             product?: string | null;
+        };
+        /**
+         * @description When it stops by itself: after a date, which it may still fall on, or after a number of
+         *     dates.
+         */
+        LimitBody: components["schemas"]["LimitBodyUntil"] | components["schemas"]["LimitBodyTimes"];
+        LimitBodyTimes: {
+            /**
+             * Format: int32
+             * @description 1 to 999.
+             */
+            times: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "times";
+        };
+        LimitBodyUntil: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "until";
+            /** @description `YYYY-MM-DD`. */
+            until: string;
         };
         /**
          * @description The person's language.
@@ -2067,6 +2210,91 @@ export interface components {
             /** @description Its current name. */
             name: string;
         };
+        /** @description One page of recurrences, newest first. */
+        RecurrenceList: {
+            items: components["schemas"]["RecurrenceResource"][];
+            /** @description The `cursor` of the next page, `null` on the last. */
+            next: string | null;
+        };
+        /** @description A recurrence. */
+        RecurrenceResource: {
+            id: string;
+            limit: components["schemas"]["LimitBody"] | null;
+            /** @description The first date from the person's day on, `null` when none is to come. */
+            nextDate: string | null;
+            rule: components["schemas"]["RuleBody"];
+            /** @description `YYYY-MM-DD`. */
+            start: string;
+            status: components["schemas"]["StatusName"];
+            terms: components["schemas"]["ShownTerms"];
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description How an account pays or receives. */
+        RecurringMethod: components["schemas"]["RecurringMethodPix"] | components["schemas"]["RecurringMethodBoleto"] | components["schemas"]["RecurringMethodDebit"] | components["schemas"]["RecurringMethodCash"] | components["schemas"]["RecurringMethodTed"] | components["schemas"]["RecurringMethodPayroll"];
+        RecurringMethodBoleto: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "boleto";
+        };
+        RecurringMethodCash: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cash";
+        };
+        RecurringMethodDebit: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "debit";
+        };
+        RecurringMethodPayroll: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "payroll";
+        };
+        RecurringMethodPix: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pix";
+        };
+        RecurringMethodTed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ted";
+        };
+        /** @description What pays an expense. */
+        RecurringPaidFrom: components["schemas"]["RecurringPaidFromAccount"] | components["schemas"]["RecurringPaidFromCreditCard"];
+        /** @description A bank account. */
+        RecurringPaidFromAccount: {
+            accountId: string;
+            method: components["schemas"]["RecurringMethod"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "account";
+        };
+        /** @description A credit card, always in one installment. */
+        RecurringPaidFromCreditCard: {
+            cardId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "credit_card";
+        };
         /** @description What was refunded of a card purchase, always of the whole purchase. */
         RefundBalanceResource: {
             /** @description What a refund of it would be accepted for now: its value less `refunded`, zero once voided. */
@@ -2230,11 +2458,99 @@ export interface components {
             /** @description 1 to 50 characters, unique ignoring case, accents and extra spaces. */
             name: string;
         };
+        /**
+         * @description Whether an edit counts every N from where it did or from the chosen day.
+         * @enum {string}
+         */
+        RhythmName: "keep" | "restart";
+        /**
+         * @description Every N weeks on a weekday, or every N months on a day. A day a month lacks falls on its
+         *     last one.
+         */
+        RuleBody: components["schemas"]["RuleBodyWeek"] | components["schemas"]["RuleBodyMonth"];
+        RuleBodyMonth: {
+            /**
+             * Format: int32
+             * @description 1 to 31.
+             */
+            day: number;
+            /**
+             * Format: int32
+             * @description 1 to 99.
+             */
+            every: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "month";
+        };
+        RuleBodyWeek: {
+            /**
+             * Format: int32
+             * @description 1 to 99.
+             */
+            every: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "week";
+            weekday: components["schemas"]["WeekdayName"];
+        };
         /** @description The session of the request. */
         SessionResource: {
             /** @description Sent back in the `X-CSRF-Token` header of every `POST`, `PUT`, `PATCH` and `DELETE`. */
             csrfToken: string;
             user: components["schemas"]["UserResource"];
+        };
+        /** @description The entry each date registers, every field of it. */
+        ShownTerms: components["schemas"]["ShownTermsExpense"] | components["schemas"]["ShownTermsIncome"];
+        ShownTermsExpense: {
+            /** @description `null` for none. */
+            note: string | null;
+            paidFrom: components["schemas"]["RecurringPaidFrom"];
+            placeId: string;
+            tagIds: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "expense";
+            /** @description An exact amount. */
+            value: {
+                /** @description An ISO 4217 code. */
+                currency: string;
+                /**
+                 * Format: int64
+                 * @description Centavos, or the minor unit of the currency. May be negative.
+                 */
+                minorUnits: number;
+            };
+        };
+        ShownTermsIncome: {
+            /** @description The bank account that receives it. */
+            accountId: string;
+            method: components["schemas"]["RecurringMethod"] | null;
+            /** @description `null` for none. */
+            note: string | null;
+            sourceId: string;
+            tagIds: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "income";
+            /** @description An exact amount. */
+            value: {
+                /** @description An ISO 4217 code. */
+                currency: string;
+                /**
+                 * Format: int64
+                 * @description Centavos, or the minor unit of the currency. May be negative.
+                 */
+                minorUnits: number;
+            };
         };
         /** @description Who is signing in. */
         SignInBody: {
@@ -2306,6 +2622,11 @@ export interface components {
          * @enum {string}
          */
         Status: "open" | "closed" | "partly_paid" | "paid";
+        /**
+         * @description Where a recurrence stands.
+         * @enum {string}
+         */
+        StatusName: "active" | "paused" | "ended";
         /** @description A page of tags, newest first. */
         TagList: {
             items: components["schemas"]["TagResource"][];
@@ -2320,6 +2641,54 @@ export interface components {
             name: string;
             /** Format: int64 */
             version: number;
+        };
+        /** @description The entry each date registers. */
+        TermsInput: components["schemas"]["TermsInputExpense"] | components["schemas"]["TermsInputIncome"];
+        TermsInputExpense: {
+            /** @description Up to 500 characters; absent for none. */
+            note?: string | null;
+            paidFrom: components["schemas"]["RecurringPaidFrom"];
+            placeId: string;
+            /** @description Up to 20 tags; absent for none. */
+            tagIds?: string[] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "expense";
+            /** @description An amount whose currency may be left out, which means BRL. */
+            value: {
+                /** @description An ISO 4217 code; `BRL` when absent. */
+                currency?: string | null;
+                /**
+                 * Format: int64
+                 * @description Centavos, or the minor unit of the currency. May be negative.
+                 */
+                minorUnits: number;
+            };
+        };
+        TermsInputIncome: {
+            /** @description The bank account that receives it. */
+            accountId: string;
+            method?: components["schemas"]["RecurringMethod"] | null;
+            note?: string | null;
+            sourceId: string;
+            tagIds?: string[] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "income";
+            /** @description An amount whose currency may be left out, which means BRL. */
+            value: {
+                /** @description An ISO 4217 code; `BRL` when absent. */
+                currency?: string | null;
+                /**
+                 * Format: int64
+                 * @description Centavos, or the minor unit of the currency. May be negative.
+                 */
+                minorUnits: number;
+            };
         };
         /** @description A page of time zone names, A to Z. */
         TimeZoneList: {
@@ -2374,6 +2743,11 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /**
+         * @description A day of the week.
+         * @enum {string}
+         */
+        WeekdayName: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
     };
     responses: never;
     parameters: never;
@@ -7428,6 +7802,684 @@ export interface operations {
             };
             /** @description `precondition_failed` */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_recurrences: {
+        parameters: {
+            query?: {
+                /** @description 1 to 100, 50 when absent. */
+                limit?: number;
+                /** @description The `next` of the page before. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrenceList"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    declare_recurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclareBody"];
+            };
+        };
+        responses: {
+            /** @description Declared */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrenceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `already_exists` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A value, record or rule that is refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_recurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The recurrence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrenceResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    edit_recurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrenceResource"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` or `recurrence_ended` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `payload_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A value, record or rule that is refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_recurrence_dates: {
+        parameters: {
+            query: {
+                /** @description `YYYY-MM-DD`. */
+                from: string;
+                /** @description `YYYY-MM-DD`, less than 1830 days after `from`. */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description The recurrence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateList"];
+                };
+            };
+            /** @description `invalid_request` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    end_recurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrenceResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `recurrence_ended` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pause_recurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrenceResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `recurrence_already_paused` or `recurrence_ended` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `precondition_required` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    resume_recurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `ETag` last seen */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The recurrence */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrenceResource"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `origin_refused` or `invalid_csrf_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `recurrence_not_paused` or `recurrence_ended` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `version_conflict` */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `unsupported_media_type` */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

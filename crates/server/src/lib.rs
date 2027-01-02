@@ -20,6 +20,7 @@ pub mod movements;
 pub mod openapi;
 pub mod operator;
 pub mod read_models;
+pub mod recurrences;
 pub mod router;
 pub mod serve;
 pub mod startup;

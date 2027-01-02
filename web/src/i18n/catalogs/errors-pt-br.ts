@@ -81,6 +81,14 @@ const errorsPtBr = {
   "error.refund_before_purchase": "Um estorno não pode ter data anterior à compra.",
   "error.refund_exceeds_purchase": "Os estornos não podem passar do valor da compra.",
   "error.refund_voided": "Este estorno foi anulado e não pode mais mudar.",
+  "error.recurrence_already_paused": "Esta recorrência já está pausada.",
+  "error.recurrence_not_paused": "Esta recorrência não está pausada.",
+  "error.recurrence_ended": "Esta recorrência foi encerrada e não pode mais mudar.",
+  "error.starts_before_recurrence": "Uma mudança não pode valer antes do início da recorrência.",
+  "error.recurrence_kind_fixed": "Uma recorrência não pode mudar entre despesa e receita.",
+  "error.no_rhythm_to_keep":
+    "Regras semanais e mensais não têm ritmo em comum para manter. Recomece a partir do novo dia.",
+  "error.no_recurrence_date": "Esta regra não gera nenhuma data.",
 } as const;
 
 export { errorsPtBr };

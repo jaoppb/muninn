@@ -1,0 +1,1 @@
+{"from":"2027-03-01","anchor":"2027-03-01","boundary":"new_date","rule":{"unit":"week","every":2,"weekday":"friday"},"until":"2027-12-31","terms":{"value":{"minor_units":900,"currency":"BRL"},"payment":{"type":"income","source_id":"019a0000-0000-7000-8000-000000000001","account_id":"019a0000-0000-7000-8000-000000000002"},"tag_ids":[]}}

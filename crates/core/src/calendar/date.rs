@@ -68,6 +68,20 @@ impl CalendarDate {
         matches!(self.0.weekday(), Weekday::Saturday | Weekday::Sunday)
     }
 
+    /// Its day of the week.
+    #[must_use]
+    pub fn weekday(self) -> super::Weekday {
+        let found = usize::try_from(self.0.weekday().to_monday_zero_offset());
+        let named = found.ok().and_then(|from| super::Weekday::ALL.get(from));
+        named.copied().unwrap_or(super::Weekday::Monday)
+    }
+
+    /// Writes the year and number of its ISO week, as `2027-W09`.
+    pub(super) fn write_iso_week(self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let week = self.0.iso_week_date();
+        write!(formatter, "{:04}-W{:02}", week.year(), week.week())
+    }
+
     /// The year.
     #[must_use]
     pub fn year(self) -> u16 {

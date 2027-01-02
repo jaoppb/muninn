@@ -1,10 +1,10 @@
 //! The uniform error body: a stable `code` plus parameters, never prose.
 
 mod response;
+mod status;
 
 use std::collections::BTreeMap;
 
-use axum::http::StatusCode;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -167,59 +167,20 @@ pub enum ErrorCode {
     RefundExceedsPurchase,
     /// The refund is voided and takes no change.
     RefundVoided,
-}
-
-impl ErrorCode {
-    const fn status(self) -> StatusCode {
-        match self {
-            Self::NotFound => StatusCode::NOT_FOUND,
-            Self::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
-            Self::InternalError => StatusCode::INTERNAL_SERVER_ERROR,
-            Self::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
-            Self::InvalidRequest | Self::FieldNotAccepted => StatusCode::BAD_REQUEST,
-            Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
-            Self::RegistrationClosed
-            | Self::InvalidSetupToken
-            | Self::OriginRefused
-            | Self::InvalidCsrfToken => StatusCode::FORBIDDEN,
-            Self::UnsupportedMediaType => StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            Self::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
-            Self::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::PreconditionFailed => StatusCode::PRECONDITION_FAILED,
-            Self::PreconditionRequired => StatusCode::PRECONDITION_REQUIRED,
-            Self::EntryVoided
-            | Self::TransferVoided
-            | Self::PaymentVoided
-            | Self::RefundVoided
-            | Self::NextStatementPaid => StatusCode::CONFLICT,
-            other => other.refused_record_status(),
-        }
-    }
-
-    /// A conflict with what is stored, or else a rule of the domain.
-    const fn refused_record_status(self) -> StatusCode {
-        use ErrorCode::{AlreadyExists, EmailTaken, NameTaken, VersionConflict};
-        match self {
-            EmailTaken | AlreadyExists | VersionConflict | NameTaken => StatusCode::CONFLICT,
-            _ => StatusCode::UNPROCESSABLE_ENTITY,
-        }
-    }
-
-    /// This code, naming the request field at fault.
-    #[must_use]
-    pub fn naming(self, field: &str) -> Failure {
-        let mut failure = Failure::from(self);
-        failure.params.insert("field", field.to_owned());
-        failure
-    }
-
-    /// This code, telling the client to wait `seconds` before trying again.
-    #[must_use]
-    pub fn retry_after(self, seconds: u64) -> Failure {
-        let mut failure = Failure::from(self);
-        failure.wait = Some(seconds);
-        failure
-    }
+    /// The recurrence is paused already.
+    RecurrenceAlreadyPaused,
+    /// The recurrence is not paused.
+    RecurrenceNotPaused,
+    /// The recurrence has ended and takes no change.
+    RecurrenceEnded,
+    /// An edit does not apply from a day before the recurrence started.
+    StartsBeforeRecurrence,
+    /// A recurrence stays an expense or an income.
+    RecurrenceKindFixed,
+    /// Weeks and months have no rhythm in common to keep.
+    NoRhythmToKeep,
+    /// The rule gives no date.
+    NoRecurrenceDate,
 }
 
 /// The body of every failed request.
@@ -236,6 +197,24 @@ pub struct ErrorBody {
 
 /// A refused request, ready to be answered.
 pub type Failure = ErrorBody;
+
+impl ErrorCode {
+    /// This code, naming the request field at fault.
+    #[must_use]
+    pub fn naming(self, field: &str) -> Failure {
+        let mut failure = Failure::from(self);
+        failure.params.insert("field", field.to_owned());
+        failure
+    }
+
+    /// This code, telling the client to wait `seconds` before trying again.
+    #[must_use]
+    pub fn retry_after(self, seconds: u64) -> Failure {
+        let mut failure = Failure::from(self);
+        failure.wait = Some(seconds);
+        failure
+    }
+}
 
 impl From<ErrorCode> for ErrorBody {
     fn from(code: ErrorCode) -> Self {

@@ -22,8 +22,9 @@ The words below are Muninn's domain language. Code, documentation, the API and b
 | Early payment | Antecipação | A payment of the open statement, dated before its closing date. It lowers what is due and frees the limit, and is not an expense |
 | Refund | Estorno | Money returned on a purchase of a credit card, wholly or in part: a dated credit on a statement, not an income. In Portuguese **estorno** only ever means this; voiding is **anular** |
 | Installment | Parcela | One part of an expense split over consecutive statements |
-| Recurrence | Recorrência | A rule that produces an expected entry every week or month |
-| Occurrence | Ocorrência | One expected entry of a recurrence, pending until confirmed |
+| Recurrence | Recorrência | A rule that produces an expected entry every N weeks or every N months |
+| Occurrence | Ocorrência | One expected entry of a recurrence, pending until confirmed. It is identified by its recurrence and its period |
+| Period | Período | The month or ISO week an occurrence belongs to |
 | Projection | Projeção | The expected income, expenses and balances of future months |
 | Shared account | Conta compartilhada | An account several people record on |
 | Time zone | Fuso horário | The IANA zone a person's days are counted in: their own choice, or the server's default |
