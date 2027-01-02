@@ -18,7 +18,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Fixed
 
-- The repository audit on pushes to `main` no longer fails with empty App secrets: `ci.yml` passes `AUDIT_APP_CLIENT_ID` and `AUDIT_APP_PRIVATE_KEY` by name to the shared workflow of `jaoppb/tools` `v0.8.2` (#281, #288)
+- The repository audit on pushes to `main` no longer fails with empty App secrets: `ci.yml` passes `AUDIT_APP_CLIENT_ID` and `AUDIT_APP_PRIVATE_KEY` by name to the shared workflow of `jaoppb/tools` `v0.8.2` (#281, #289)
 
 ## [0.2.0] - 2026-12-26
 
