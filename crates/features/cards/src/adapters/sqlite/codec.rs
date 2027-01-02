@@ -12,7 +12,7 @@ use super::color_codec::{decode_tinted, read_color, tinted};
 use super::refund_codec::{decode_ruled, read_rule, ruled, stored_rule};
 use crate::domain::{
     BankId, CardBank, CardDetails, CardEvent, CardLabels, CardName, CreditLimit, Cycle, DayOfMonth,
-    LastFour, ProductKey, Registration,
+    LastFour, ProductKey, Registration, Revision,
 };
 
 pub(super) const REGISTERED: &str = "cards.CreditCardRegistered";
@@ -60,6 +60,14 @@ struct CreditCardV1 {
     days: DaysV1,
     #[serde(flatten)]
     unknown: Map<String, Value>,
+}
+
+/// An edit since version 2, which states the day it was made.
+#[derive(Serialize, Deserialize)]
+struct EditedV2 {
+    set_on: String,
+    #[serde(flatten)]
+    card: CreditCardV1,
 }
 
 /// A registration is the values of a card and what was picked for it, if anything.
@@ -174,6 +182,28 @@ fn decode_registered(json: &[u8]) -> Result<CardEvent, Cause> {
     Ok(CardEvent::Registered(registration))
 }
 
+/// An edit without a stated day keeps the first version of the record.
+fn edited(revision: &Revision) -> Result<EncodedEvent, serde_json::Error> {
+    let card = stored(revision.details());
+    let Some(day) = revision.stated_day() else {
+        return Ok(EncodedEvent::new(EDITED, 1, serde_json::to_vec(&card)?));
+    };
+    let set_on = day.to_string();
+    let json = serde_json::to_vec(&EditedV2 { set_on, card })?;
+    Ok(EncodedEvent::new(EDITED, 2, json))
+}
+
+fn decode_edited(json: &[u8]) -> Result<CardEvent, Cause> {
+    let record = serde_json::from_slice(json)?;
+    Ok(CardEvent::Edited(Revision::new(details(record)?)))
+}
+
+fn decode_edited_on(json: &[u8]) -> Result<CardEvent, Cause> {
+    let record: EditedV2 = serde_json::from_slice(json)?;
+    let revision = Revision::new(details(record.card)?);
+    Ok(CardEvent::Edited(revision.dated(record.set_on.parse()?)))
+}
+
 fn decode_redrawn(json: &[u8]) -> Result<CardEvent, Cause> {
     let record: IconChangedV1 = serde_json::from_slice(json)?;
     read(record.icon).map(CardEvent::IconChanged)
@@ -193,7 +223,7 @@ impl EventCodec<CardEvent> for CardCodec {
     fn encode(&self, event: &CardEvent) -> Result<EncodedEvent, Cause> {
         let (event_type, json) = match event {
             CardEvent::Registered(registration) => (REGISTERED, registered(registration)?),
-            CardEvent::Edited(details) => (EDITED, serde_json::to_vec(&stored(details))?),
+            CardEvent::Edited(revision) => return Ok(edited(revision)?),
             CardEvent::IconChanged(icon) => (REDRAWN, redrawn(*icon)?),
             CardEvent::ColorChanged(color) => (TINTED, tinted(*color)?),
             CardEvent::Archived => (ARCHIVED, serde_json::to_vec(&Map::new())?),
@@ -206,7 +236,8 @@ impl EventCodec<CardEvent> for CardCodec {
         let json = record.json();
         match (record.event_type(), record.schema_version()) {
             (REGISTERED, 1) => decode_registered(json),
-            (EDITED, 1) => Ok(CardEvent::Edited(details(serde_json::from_slice(json)?)?)),
+            (EDITED, 1) => decode_edited(json),
+            (EDITED, 2) => decode_edited_on(json),
             (REDRAWN, 1) => decode_redrawn(json),
             (TINTED, 1) => decode_tinted(json),
             (ARCHIVED, 1) => decode_archived(json),

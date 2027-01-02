@@ -18,11 +18,11 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use utoipa_axum::router::OpenApiRouter;
 
-use crate::adapters::AnyStandings;
 use crate::adapters::sqlite::{
     SqliteExpenses, SqliteIncomes, SqliteKind, SqliteListing, SqlitePlaces, SqliteSources,
     SqliteTags,
 };
+use crate::adapters::{AnyDays, AnyStandings};
 use crate::application::{EntryBook, EntryList, ItemBook, RefundBook};
 use crate::domain::{PlaceKind, SourceKind, TagKind};
 use muninn_shared::http::ErrorCode;
@@ -39,7 +39,7 @@ pub type ExpenseService = EntryBook<SqliteExpenses, SqlitePlaces, SqliteTags, An
 pub type IncomeService = EntryBook<SqliteIncomes, SqliteSources, SqliteTags, AnyStandings>;
 
 /// The refund use cases as the server runs them.
-pub type RefundService = RefundBook<SqliteExpenses, AnyStandings>;
+pub type RefundService = RefundBook<SqliteExpenses, AnyStandings, AnyDays>;
 
 /// The list of both kinds as the server runs it.
 pub type EntryListService = EntryList<SqliteListing, AnyStandings>;

@@ -6,6 +6,7 @@ use muninn_core::event_store::EventContext;
 use muninn_core::money::Money;
 
 use super::{StatementBook, StatementDetail, StatementTarget};
+use crate::application::Today;
 use crate::application::sheet::Sheet;
 use crate::application::{
     AccountProblem, CardRefusal, Cards, LedgerChange, PayingAccounts, PortError, Spending,
@@ -30,7 +31,17 @@ fn in_card_currency(sheet: &Sheet, proposal: &Proposal) -> Result<(), CardRefusa
     Ok(())
 }
 
-impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
+fn owed(sheet: &Sheet, closing: CalendarDate, today: CalendarDate) -> Result<Owed, CardRefusal> {
+    let view = sheet.as_of(today)?.statement(closing)?;
+    let outstanding = view.summary().balance().outstanding();
+    let opened = sheet.history().opening_of(closing);
+    let current = sheet.history().closing_after(today);
+    let days = opened.zip(current);
+    let (opened, current) = days.ok_or_else(|| PortError::Failed("no statement".into()))?;
+    Ok(Owed::new(outstanding, Period::new(opened, today, current)))
+}
+
+impl<R: Cards, S: Spending + Today, A: PayingAccounts> StatementBook<R, S, A> {
     /// The account can pay a card in the sheet's currency.
     async fn payable(&self, sheet: &Sheet, proposal: &Proposal) -> Result<(), CardRefusal> {
         let owner = sheet.card().key().owner();
@@ -42,17 +53,6 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         let same = found.currency() == sheet.currency();
         same.then_some(()).ok_or(AccountProblem::Currency)?;
         in_card_currency(sheet, proposal)
-    }
-
-    fn owed(&self, sheet: &Sheet, closing: CalendarDate) -> Result<Owed, CardRefusal> {
-        let today = self.today();
-        let view = sheet.as_of(today)?.statement(closing)?;
-        let outstanding = view.summary().balance().outstanding();
-        let opened = sheet.history().opening_of(closing);
-        let current = sheet.history().closing_after(today);
-        let days = opened.zip(current);
-        let (opened, current) = days.ok_or_else(|| PortError::Failed("no statement".into()))?;
-        Ok(Owed::new(outstanding, Period::new(opened, today, current)))
     }
 
     fn change(&self, target: StatementTarget, event: LedgerEvent) -> LedgerChange {
@@ -84,7 +84,11 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         proposal: Proposal,
     ) -> Result<StatementDetail, CardRefusal> {
         let sheet = self.sheet(target.edit.request().key()).await?;
-        let owed = self.owed(&sheet, target.closing)?;
+        let today = self
+            .cards
+            .today(target.edit.request().key().owner())
+            .await?;
+        let owed = owed(&sheet, target.closing, today)?;
         let ledger = sheet.stream().ledger();
         let new = !ledger.holds(proposal.payment_id());
         new.then_some(()).ok_or(LedgerError::DuplicatePayment)?;
@@ -129,7 +133,11 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         due: CalendarDate,
     ) -> Result<StatementDetail, CardRefusal> {
         let sheet = self.sheet(target.edit.request().key()).await?;
-        sheet.as_of(self.today())?.statement(target.closing)?;
+        let today = self
+            .cards
+            .today(target.edit.request().key().owner())
+            .await?;
+        sheet.as_of(today)?.statement(target.closing)?;
         unchanged(&sheet, target)?;
         let wanted = DueDate::new(target.closing, due);
         let event = sheet.stream().ledger().change_due(wanted)?;

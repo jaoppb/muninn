@@ -3,6 +3,7 @@
 mod banks;
 mod behaviours;
 mod colors;
+mod days;
 mod icons;
 mod installment_refunds;
 mod isolation;

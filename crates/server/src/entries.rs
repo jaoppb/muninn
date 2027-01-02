@@ -4,7 +4,6 @@ use std::sync::Arc;
 
 use axum::extract::FromRef;
 use muninn_core::calendar::Clock;
-use muninn_entries::adapters::AnyStandings;
 use muninn_entries::adapters::http::{
     EntryListService, ExpenseService, IncomeService, PlaceService, RefundService, SourceService,
     TagService,
@@ -13,13 +12,15 @@ use muninn_entries::adapters::sqlite::{
     SqliteExpenses, SqliteIncomes, SqliteInterest, SqliteListing, SqlitePlaces, SqliteSources,
     SqliteTags,
 };
+use muninn_entries::adapters::{AnyDays, AnyStandings};
 use muninn_entries::application::{
-    EntryBook, EntryList, InterestBook, ItemBook, References, RefundBook,
+    EntryBook, EntryList, InterestBook, ItemBook, References, RefundBook, RefundCalendar,
 };
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::Store;
 
 use crate::app::AppState;
+use crate::days::Calendar;
 use crate::interest::InterestService;
 use crate::movements::BookStandings;
 
@@ -50,7 +51,9 @@ pub struct Entries {
 
 impl Entries {
     /// The slice over `store`, asking `payers` about bank accounts and cards.
-    pub fn new(store: &Store, clock: Arc<dyn Clock>, payers: BookStandings) -> Self {
+    #[must_use]
+    pub fn new(store: &Store, calendar: &Calendar, payers: BookStandings) -> Self {
+        let clock = calendar.clock();
         let standings = AnyStandings::new(payers);
         let items = items(store, &clock);
         let interest = InterestBook::new(
@@ -63,7 +66,7 @@ impl Entries {
             items,
             books: Books {
                 expenses: expenses(store, Arc::clone(&clock), standings.clone()),
-                refunds: refunds(store, Arc::clone(&clock), standings.clone()),
+                refunds: refunds(store, calendar, standings.clone()),
                 list: list(store, standings.clone()),
                 incomes: incomes(store, clock, standings),
             },
@@ -121,9 +124,11 @@ fn expenses(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Ar
     Arc::new(EntryBook::new(expenses, references, clock))
 }
 
-fn refunds(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Arc<RefundService> {
+fn refunds(store: &Store, calendar: &Calendar, standings: AnyStandings) -> Arc<RefundService> {
     let expenses = SqliteExpenses::new(store.clone());
-    Arc::new(RefundBook::new(expenses, standings, clock))
+    let days = AnyDays::new(calendar.days());
+    let calendar = RefundCalendar::new(calendar.clock(), days);
+    Arc::new(RefundBook::new(expenses, standings, calendar))
 }
 
 fn incomes(store: &Store, clock: Arc<dyn Clock>, standings: AnyStandings) -> Arc<IncomeService> {

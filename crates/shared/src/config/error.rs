@@ -35,6 +35,9 @@ pub enum InvalidValue {
     /// Unknown registration mode.
     #[error("must be `closed` or `open`")]
     Registration,
+    /// Not a name of the IANA time zone database.
+    #[error("must be a time zone of the IANA database, such as `America/Sao_Paulo`")]
+    TimeZone,
     /// Not a list of addresses.
     #[error("must be a comma-separated list of IP addresses or CIDR ranges")]
     TrustedProxies,

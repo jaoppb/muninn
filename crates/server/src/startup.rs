@@ -8,6 +8,7 @@ use muninn_banks::adapters::sqlite::MIGRATIONS as BANKS;
 use muninn_cards::adapters::sqlite::MIGRATIONS as CARDS;
 use muninn_entries::adapters::sqlite::MIGRATIONS as ENTRIES;
 use muninn_identity::adapters::sqlite::MIGRATIONS as IDENTITY;
+use muninn_preferences::adapters::sqlite::MIGRATIONS as PREFERENCES;
 use muninn_reports::adapters::sqlite::MIGRATIONS as REPORTS;
 use muninn_shared::config::ServerConfig;
 use muninn_shared::store::read_models::{
@@ -53,6 +54,7 @@ async fn open(server: &ServerConfig, read_models: ReadModels) -> Result<Store, O
         .with_migrations(CARDS)
         .with_migrations(BANKS)
         .with_migrations(REPORTS)
+        .with_migrations(PREFERENCES)
         .with_read_models(read_models);
     let opened = Store::open(settings, Sources::default()).await?;
     for warning in opened.warnings() {

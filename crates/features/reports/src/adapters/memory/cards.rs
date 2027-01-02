@@ -167,9 +167,13 @@ fn opened(stream: Stream<CreditCardId>, details: &CardDetails, bank: Bank) -> He
 
 /// Registers or edits the card, whose bank was told before it.
 fn take_values(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) {
+    let mut day = dated.day;
     let details = match dated.event {
         CardEvent::Registered(registration) => registration.details(),
-        CardEvent::Edited(details) => details,
+        CardEvent::Edited(revision) => {
+            day = revision.stated_day().unwrap_or(day);
+            revision.details()
+        }
         CardEvent::Archived
         | CardEvent::IconChanged(_)
         | CardEvent::ColorChanged(_)
@@ -181,7 +185,7 @@ fn take_values(held: &mut Held, stream: Stream<CreditCardId>, dated: Dated<'_>) 
     };
     let found = held.moves.cards.held.entry(stream.id_in_slice);
     let card = found.or_insert_with(|| opened(stream, details, bank.clone()));
-    card.take(details, dated.day);
+    card.take(details, day);
     card.moved(bank.clone());
 }
 

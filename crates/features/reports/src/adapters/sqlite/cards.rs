@@ -1,7 +1,7 @@
 //! The label, currency, closing and due days of each card.
 
 use muninn_cards::events::{CardDetails, CardEvent};
-use muninn_core::calendar::Instant;
+use muninn_core::calendar::{CalendarDate, Instant};
 use muninn_core::color::Color;
 use muninn_core::event_store::Cause;
 use muninn_core::icon::Icon;
@@ -70,14 +70,44 @@ fn retint(
     Ok(())
 }
 
+/// The values of a card and the day it took them.
+#[derive(Clone, Copy)]
+struct Set<'event> {
+    details: &'event CardDetails,
+    day: CalendarDate,
+}
+
+/// Records the closing and due days `details` have from `changed_on` on.
+fn cycle(
+    transaction: &Transaction<'_>,
+    stream: &StreamPosition,
+    set: Set<'_>,
+) -> Result<(), Cause> {
+    let Set { details, day } = set;
+    let row = params![
+        stream.stream_id().to_string(),
+        i64::try_from(stream.version().get().get())?,
+        stream.owner().to_string(),
+        day.to_string(),
+        details.cycle().closing().get(),
+        details.cycle().due().get(),
+    ];
+    transaction.execute(PUT, row)?;
+    Ok(())
+}
+
 pub(super) fn apply(
     transaction: &Transaction<'_>,
     stream: &StreamPosition,
     dated: &Dated<CardEvent>,
 ) -> Result<(), Cause> {
+    let mut changed_on = dated.happened().utc_date();
     let details = match dated.event() {
         CardEvent::Registered(registration) => registration.details(),
-        CardEvent::Edited(details) => details,
+        CardEvent::Edited(revision) => {
+            changed_on = revision.day(dated.happened());
+            revision.details()
+        }
         CardEvent::Archived => return archive(transaction, stream, dated.happened()),
         CardEvent::IconChanged(icon) => return redraw(transaction, stream, *icon),
         CardEvent::ColorChanged(color) => return retint(transaction, stream, *color),
@@ -88,14 +118,9 @@ pub(super) fn apply(
         redraw(transaction, stream, registration.icon())?;
         retint(transaction, stream, registration.color())?;
     }
-    let row = params![
-        stream.stream_id().to_string(),
-        i64::try_from(stream.version().get().get())?,
-        stream.owner().to_string(),
-        dated.happened().utc_date().to_string(),
-        details.cycle().closing().get(),
-        details.cycle().due().get(),
-    ];
-    transaction.execute(PUT, row)?;
-    Ok(())
+    let set = Set {
+        details,
+        day: changed_on,
+    };
+    cycle(transaction, stream, set)
 }

@@ -3,9 +3,8 @@
 use std::future::Future;
 
 use std::fmt;
-use std::sync::Arc;
 
-use muninn_core::calendar::{CalendarDate, Clock};
+use muninn_core::calendar::CalendarDate;
 use muninn_core::event_store::Cause;
 use muninn_core::ids::UserId;
 use muninn_core::money::MoneyError;
@@ -93,24 +92,30 @@ pub trait MonthViews: Send + Sync + 'static {
     ) -> impl Future<Output = Result<MonthFacts, PortError>> + Send;
 }
 
-/// The report use cases.
-#[derive(Clone)]
-pub struct Reports<V> {
-    views: V,
-    clock: Arc<dyn Clock>,
+/// The day it is for a person, which their time zone decides.
+pub trait Today: Send + Sync + 'static {
+    /// The person's today.
+    fn today(&self, owner: UserId) -> impl Future<Output = Result<CalendarDate, PortError>> + Send;
 }
 
-impl<V> fmt::Debug for Reports<V> {
+/// The report use cases.
+#[derive(Clone)]
+pub struct Reports<V, D> {
+    views: V,
+    days: D,
+}
+
+impl<V, D> fmt::Debug for Reports<V, D> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.debug_struct("Reports").finish_non_exhaustive()
     }
 }
 
-impl<V: MonthViews> Reports<V> {
-    /// Over `views`, reading the day from `clock`.
+impl<V: MonthViews, D: Today> Reports<V, D> {
+    /// Over `views`, asking `days` for a person's today.
     #[must_use]
-    pub fn new(views: V, clock: Arc<dyn Clock>) -> Self {
-        Self { views, clock }
+    pub const fn new(views: V, days: D) -> Self {
+        Self { views, days }
     }
 
     /// The month view.
@@ -119,7 +124,7 @@ impl<V: MonthViews> Reports<V> {
     ///
     /// [`ReportError`].
     pub async fn month(&self, query: MonthQuery) -> Result<MonthReport, ReportError> {
-        let query = query.asked_on(self.clock.now().utc_date());
+        let query = query.asked_on(self.days.today(query.owner()).await?);
         let facts = self.views.facts(query).await?;
         Ok(MonthReport::summed(query.month(), &facts)?)
     }

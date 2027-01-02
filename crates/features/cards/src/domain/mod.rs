@@ -22,7 +22,7 @@ pub use bank::{
 pub use billable::{Billable, Billed};
 pub use billing::{Credited, RefundRef, Refunding};
 pub use card::{CardState, CreditCard};
-pub use card_event::{CardError, CardEvent};
+pub use card_event::{CardError, CardEvent, Revision};
 pub use credit::CreditSpan;
 pub use muninn_core::color::{Color, UnknownColor};
 pub use muninn_core::icon::Icon;

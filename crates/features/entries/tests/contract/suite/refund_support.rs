@@ -3,22 +3,39 @@
 use super::entry_accounts::Accounts;
 use super::entry_cards_desk::{Carded, Desk};
 use super::support::Outcome;
-use muninn_core::calendar::Instant;
+use muninn_core::calendar::{CalendarDate, Clock as _, Instant};
 use muninn_core::ids::{IdGenerator as _, UserId};
 use muninn_core::money::{Currency, InstallmentRefund, Money};
 use muninn_entries::application::{
-    Amendment, CardCharges, EntryRepository, ItemRepository, RefundBook, RefundDraft, RefundKey,
-    RefundProfile, RefundRefusal, RefundRepository, RefundRequest, RefundValues, WriteError,
+    Amendment, CardCharges, EntryRepository, ItemRepository, PortError, RefundBook, RefundCalendar,
+    RefundDraft, RefundKey, RefundProfile, RefundRefusal, RefundRepository, RefundRequest,
+    RefundValues, Today, WriteError,
 };
 use muninn_entries::domain::{Amount, EntryProfile, ExpenseKind, PlaceKind, RefundId, TagKind};
 use muninn_shared::clock::ManualClock;
 use muninn_shared::ids::UuidV7Ids;
 use std::sync::Arc;
 
+/// Everyone's today, as the day in UTC of the desk's clock.
+pub(super) struct Days(ManualClock);
+
+impl Today for Days {
+    fn today(
+        &self,
+        _owner: UserId,
+    ) -> impl Future<Output = Result<CalendarDate, PortError>> + Send {
+        std::future::ready(Ok(self.0.now().utc_date()))
+    }
+}
+
+fn calendar(clock: &ManualClock) -> RefundCalendar<Days> {
+    RefundCalendar::new(Arc::new(clock.clone()), Days(clock.clone()))
+}
+
 /// A desk, and the refunds over the same expenses.
 pub(super) struct Refunding<R, P, T, F, C> {
     pub(super) desk: Desk<R, P, T, F, C>,
-    pub(super) refunds: RefundBook<R, Accounts>,
+    pub(super) refunds: RefundBook<R, Accounts, Days>,
     pub(super) clock: ManualClock,
 }
 
@@ -33,7 +50,7 @@ where
     pub(super) fn new(desk: Desk<R, P, T, F, C>, expenses: R) -> Self {
         let clock = ManualClock::new(Instant::from_unix_millis(1_000));
         let cards = desk.world.accounts.clone();
-        let refunds = RefundBook::new(expenses, cards, Arc::new(clock.clone()));
+        let refunds = RefundBook::new(expenses, cards, calendar(&clock));
         Self {
             desk,
             refunds,

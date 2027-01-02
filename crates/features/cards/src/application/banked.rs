@@ -2,9 +2,10 @@
 
 use muninn_core::event_store::StreamVersion;
 
+use super::book::Current;
 use super::{
     Asking, BankProblem, CardBanks, CardBook, CardRefusal, Cards, Edit, LinkedBank, PortError,
-    Request, Spending, WriteError,
+    Request, Spending, Today, WriteError,
 };
 use crate::domain::{
     BankId, BankState, CardBank, CardDetails, CardEvent, CardProfile, CreditCard, Registration,
@@ -56,7 +57,10 @@ impl<R: Cards, S: Spending + CardBanks> CardBook<R, S> {
     ///
     /// When there is no such card, it changed meanwhile, is archived, the currency differs or
     /// the bank or its product is refused.
-    pub async fn edit(&self, edit: Edit, details: CardDetails) -> Result<CardProfile, CardRefusal> {
+    pub async fn edit(&self, edit: Edit, details: CardDetails) -> Result<CardProfile, CardRefusal>
+    where
+        S: Today,
+    {
         let current = self.current(edit).await?;
         let event = current.profile().card().edit(details.clone())?;
         // Unchanged values always pass: the bank is kept and it still offers the product.
@@ -66,9 +70,22 @@ impl<R: Cards, S: Spending + CardBanks> CardBook<R, S> {
         };
         self.accepted(current.request(), choice).await?;
         match event {
-            Some(event) => self.appended(current, event).await,
+            Some(event) => self.appended_today(current, event).await,
             None => Ok(current.profile().clone()),
         }
+    }
+
+    /// Records `event` as made on the person's today.
+    async fn appended_today(
+        &self,
+        current: Current,
+        event: CardEvent,
+    ) -> Result<CardProfile, CardRefusal>
+    where
+        S: Today,
+    {
+        let today = self.today(current.request().key().owner()).await?;
+        self.appended(current, event.dated(today)).await
     }
 
     /// Refuses a bank that is not the person's, an archived one the card did not have, and a

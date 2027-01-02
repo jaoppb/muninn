@@ -2,7 +2,7 @@
 
 use muninn_banks::events::{BankEvent, BankName};
 use muninn_cards::events::{
-    BankId, CardBank, CardDetails, CardEvent, CardLabels, CardName, Registration,
+    BankId, CardBank, CardDetails, CardEvent, CardLabels, CardName, Registration, Revision,
 };
 use muninn_core::icon::Icon;
 use muninn_reports::domain::{Card, CardAmount, DueCard, Falling, Section, Standing};
@@ -58,7 +58,7 @@ async fn redraw(scene: &Scene, key: Option<&str>) -> Outcome<()> {
 /// Changes the icon and then edits, which keeps it.
 async fn redrawn_and_renamed(scene: &Scene) -> Outcome<()> {
     redraw(scene, Some("star")).await?;
-    let edited = CardEvent::Edited(renamed("Black", scene.bank)?);
+    let edited = CardEvent::Edited(Revision::new(renamed("Black", scene.bank)?));
     tell(&scene.person, scene.card, edited).await
 }
 
@@ -155,7 +155,7 @@ async fn card_rows_follow_a_change_of_bank(world: World) -> Outcome<()> {
     let scene = scene(world).await?;
     bought_and_paid(&scene).await?;
     let other = banks_at(&scene.person, "Inter").await?;
-    let edited = CardEvent::Edited(renamed("Nu", other)?);
+    let edited = CardEvent::Edited(Revision::new(renamed("Nu", other)?));
     tell(&scene.person, scene.card, edited).await?;
     assert_banks(&scene, "Inter", (None, Standing::Active)).await
 }

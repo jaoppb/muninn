@@ -69,7 +69,7 @@ fn profile(
 const fn stated(event: &CardEvent) -> Option<&CardDetails> {
     match event {
         CardEvent::Registered(registration) => Some(registration.details()),
-        CardEvent::Edited(details) => Some(details),
+        CardEvent::Edited(revision) => Some(revision.details()),
         CardEvent::Archived
         | CardEvent::IconChanged(_)
         | CardEvent::ColorChanged(_)
@@ -80,7 +80,11 @@ const fn stated(event: &CardEvent) -> Option<&CardDetails> {
 /// The days `change` gives its card, none for an archival.
 fn recorded(change: &CardChange) -> Option<Recorded> {
     let details = stated(change.event())?;
-    let set_on = change.context().occurred_at().utc_date();
+    let happened = change.context().occurred_at();
+    let set_on = match change.event() {
+        CardEvent::Edited(revision) => revision.day(happened),
+        _ => happened.utc_date(),
+    };
     let card_id = change.key().card_id();
     let change = CycleChange::new(set_on, details.cycle());
     Some(Recorded { card_id, change })

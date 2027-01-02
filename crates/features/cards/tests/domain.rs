@@ -2,7 +2,7 @@
 
 use muninn_cards::domain::{
     BankId, CardBank, CardDetails, CardError, CardEvent, CardLabels, CardName, CardState,
-    CreditCard, CreditLimit, Cycle, DayOfMonth, Icon, LastFour, ProductKey, Registration,
+    CreditCard, CreditLimit, Cycle, DayOfMonth, Icon, LastFour, ProductKey, Registration, Revision,
 };
 use muninn_core::Uuid;
 use muninn_core::event_store::Aggregate as _;
@@ -98,7 +98,7 @@ fn a_limit_is_above_zero() {
 fn a_history_folds_into_the_edited_and_archived_card() {
     let events = [
         CardEvent::Registered(details("Nubank", Currency::BRL).unwrap().into()),
-        CardEvent::Edited(details("Outro", Currency::BRL).unwrap()),
+        CardEvent::Edited(Revision::new(details("Outro", Currency::BRL).unwrap())),
         CardEvent::Archived,
     ];
     let folded = CreditCard::fold(&events).unwrap().unwrap();
@@ -132,7 +132,7 @@ fn an_edit_keeps_the_icon() {
     let registration = Registration::from(details("Nubank", Currency::BRL).unwrap());
     let events = [
         CardEvent::Registered(registration.drawn(Icon::parse("wallet").ok())),
-        CardEvent::Edited(details("Outro", Currency::BRL).unwrap()),
+        CardEvent::Edited(Revision::new(details("Outro", Currency::BRL).unwrap())),
     ];
     let folded = CreditCard::fold(&events).unwrap().unwrap();
     assert_eq!(folded.icon(), Icon::parse("wallet").ok());

@@ -1,10 +1,10 @@
 //! A history as the other slices record it, told to the fake and to SQLite.
 
+use super::days::Days;
 use std::error::Error;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
-use std::sync::Arc;
 
 use super::entries::{Act, Spec, event};
 use muninn_accounts::events::{
@@ -136,7 +136,7 @@ async fn to_income(store: &Store, told: Told<Entry<IncomeKind>>) -> Outcome<()> 
 async fn summed<V: MonthViews>(views: V, query: MonthQuery) -> Outcome<MonthReport> {
     // 2026-06-15, the day the month is asked.
     let clock = ManualClock::new(Instant::from_unix_millis(1_781_481_600_000));
-    Ok(Reports::new(views, Arc::new(clock)).month(query).await?)
+    Ok(Reports::new(views, Days(clock)).month(query).await?)
 }
 impl Person {
     pub(super) async fn account(&self, account: Uuid, event: AccountEvent) -> Outcome<()> {

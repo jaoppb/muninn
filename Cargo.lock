@@ -1032,6 +1032,7 @@ dependencies = [
  "muninn-core",
  "muninn-entries",
  "muninn-identity",
+ "muninn-preferences",
  "muninn-reports",
  "muninn-shared",
  "rusqlite",
