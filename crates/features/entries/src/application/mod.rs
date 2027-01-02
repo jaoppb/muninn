@@ -15,7 +15,7 @@ pub use entry::{
     AccountFlows, AccountStanding, AccountStandings, CardCharge, CardCharges, CardPurchase,
     CardQuery, CardStanding, CardStandings, CardStatement, EntryBook, EntryChange, EntryEdit,
     EntryRefusal, EntryRepository, EntryRequest, FlowQuery, Reference, ReferenceRefusal,
-    References,
+    References, Tied, Ties, Together, Untied,
 };
 pub use error::{Busy, ItemRefusal, PortError, WriteError};
 pub use interest::{

@@ -11,7 +11,7 @@ use muninn_core::event_store::{
     NonEmpty, StreamRef, StreamWrite,
 };
 use muninn_core::ids::UserId;
-use muninn_shared::store::events::MemoryEventStream;
+use muninn_shared::store::events::{MemoryEventStream, MemoryStore};
 
 use crate::application::{ItemChange, ItemRepository, PageQuery, PortError, WriteError};
 use crate::domain::{
@@ -39,8 +39,17 @@ pub type MemorySources = MemoryItems<SourceKind>;
 
 impl<K: ItemKind> Default for MemoryItems<K> {
     fn default() -> Self {
+        Self::within(&MemoryStore::default())
+    }
+}
+
+impl<K: ItemKind> MemoryItems<K> {
+    /// Items whose events are in `store`, so that what is written elsewhere in it can rely on
+    /// them.
+    #[must_use]
+    pub fn within(store: &MemoryStore) -> Self {
         Self {
-            events: MemoryEventStream::default(),
+            events: store.events(),
             created: Arc::default(),
             writer: Arc::default(),
             archived: Arc::default(),

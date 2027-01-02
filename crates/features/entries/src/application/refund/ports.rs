@@ -9,6 +9,7 @@ use muninn_core::calendar::{CalendarDate, Clock, Instant};
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
 use muninn_core::ids::UserId;
 
+use crate::application::entry::Together;
 use crate::application::{PortError, WriteError};
 use crate::domain::{EntryKey, RefundEvent, RefundId, Refunds};
 
@@ -187,8 +188,13 @@ pub trait RefundRepository: Send + Sync + 'static {
         refund_id: RefundId,
     ) -> impl Future<Output = Result<Option<EntryKey>, PortError>> + Send;
 
-    /// Appends the event, unless the stream moved.
-    fn record(&self, change: RefundChange) -> impl Future<Output = Result<(), WriteError>> + Send;
+    /// Appends the event and what goes `with` it in one transaction, unless the stream or one
+    /// `with` relies on moved.
+    fn record(
+        &self,
+        change: RefundChange,
+        with: Together,
+    ) -> impl Future<Output = Result<(), WriteError>> + Send;
 }
 
 /// The day it is for a person, which their time zone decides.

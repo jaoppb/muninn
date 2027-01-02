@@ -13,6 +13,7 @@ mod places;
 mod sources;
 mod tags;
 
+pub use entry::{expense_refusal, income_refusal};
 use std::sync::Arc;
 
 use axum::extract::FromRef;
@@ -22,7 +23,7 @@ use crate::adapters::sqlite::{
     SqliteExpenses, SqliteIncomes, SqliteKind, SqliteListing, SqlitePlaces, SqliteSources,
     SqliteTags,
 };
-use crate::adapters::{AnyDays, AnyStandings};
+use crate::adapters::{AnyDays, AnyStandings, AnyTies};
 use crate::application::{EntryBook, EntryList, ItemBook, RefundBook};
 use crate::domain::{PlaceKind, SourceKind, TagKind};
 use muninn_shared::http::ErrorCode;
@@ -34,9 +35,10 @@ pub type PlaceService = ItemBook<SqlitePlaces>;
 /// The source use cases as the server runs them.
 pub type SourceService = ItemBook<SqliteSources>;
 /// The expense use cases as the server runs them.
-pub type ExpenseService = EntryBook<SqliteExpenses, SqlitePlaces, SqliteTags, AnyStandings>;
+pub type ExpenseService =
+    EntryBook<SqliteExpenses, SqlitePlaces, SqliteTags, AnyStandings, AnyTies>;
 /// The income use cases as the server runs them.
-pub type IncomeService = EntryBook<SqliteIncomes, SqliteSources, SqliteTags, AnyStandings>;
+pub type IncomeService = EntryBook<SqliteIncomes, SqliteSources, SqliteTags, AnyStandings, AnyTies>;
 
 /// The refund use cases as the server runs them.
 pub type RefundService = RefundBook<SqliteExpenses, AnyStandings, AnyDays>;

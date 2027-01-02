@@ -3,6 +3,7 @@
 use std::future::Future;
 
 use muninn_core::calendar::{CalendarDate, Month};
+use muninn_core::event_store::Guard;
 use muninn_core::ids::UserId;
 use muninn_core::money::{Currency, InstallmentRefund, Money};
 
@@ -53,6 +54,7 @@ pub struct CardStatement {
     closing: CalendarDate,
     month: Month,
     state: CardStatementState,
+    guard: Option<Guard>,
 }
 
 /// Whether a statement still takes changes.
@@ -70,7 +72,21 @@ impl CardStatement {
             closing,
             month,
             state: CardStatementState::Open,
+            guard: None,
         }
+    }
+
+    /// The same, read from the card's stream as `guard` saw it.
+    #[must_use]
+    pub const fn seen_at(mut self, guard: Guard) -> Self {
+        self.guard = Some(guard);
+        self
+    }
+
+    /// The card's stream as it was when this was read, when the reader says.
+    #[must_use]
+    pub const fn guard(self) -> Option<Guard> {
+        self.guard
     }
 
     /// The same, closed.

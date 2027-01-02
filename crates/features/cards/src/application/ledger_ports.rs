@@ -3,7 +3,7 @@
 use std::future::Future;
 
 use muninn_core::calendar::CalendarDate;
-use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
+use muninn_core::event_store::{EventContext, ExpectedVersion, Guard, StreamVersion};
 use muninn_core::ids::UserId;
 use muninn_core::money::{Currency, Money};
 
@@ -106,8 +106,13 @@ pub trait Ledgers: Send + Sync + 'static {
     /// The ledger of the person's card, empty when nothing happened on it.
     fn ledger(&self, key: CardKey) -> impl Future<Output = Result<LedgerStream, PortError>> + Send;
 
-    /// Appends the event, unless the stream moved.
-    fn record(&self, change: LedgerChange) -> impl Future<Output = Result<(), WriteError>> + Send;
+    /// Appends the event, unless the stream moved or the stream `relied` on, when there is
+    /// one, is no longer where it was seen. Both are checked in one transaction.
+    fn record(
+        &self,
+        change: LedgerChange,
+        relied: Option<Guard>,
+    ) -> impl Future<Output = Result<(), WriteError>> + Send;
 }
 
 /// Whether an account can pay, and in which currency.
@@ -115,6 +120,7 @@ pub trait Ledgers: Send + Sync + 'static {
 pub struct PayingStanding {
     currency: Currency,
     availability: Availability,
+    guard: Option<Guard>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,7 +136,21 @@ impl PayingStanding {
         Self {
             currency,
             availability: Availability::Open,
+            guard: None,
         }
+    }
+
+    /// The same, read from the account's stream as `guard` saw it.
+    #[must_use]
+    pub const fn seen_at(mut self, guard: Guard) -> Self {
+        self.guard = Some(guard);
+        self
+    }
+
+    /// The account's stream as it was when this was read, when the reader says.
+    #[must_use]
+    pub const fn guard(self) -> Option<Guard> {
+        self.guard
     }
 
     /// The same, archived.

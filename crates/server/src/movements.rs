@@ -107,7 +107,7 @@ impl PayingAccounts for BookPayers {
 }
 
 const fn paying(found: Standing) -> PayingStanding {
-    let standing = PayingStanding::open(found.currency());
+    let standing = PayingStanding::open(found.currency()).seen_at(found.guard());
     match found.state() {
         AccountState::Open => standing,
         AccountState::Archived => standing.archived(),
@@ -143,7 +143,7 @@ fn to_entries(error: PortError) -> EntriesPortError {
 }
 
 const fn translated(found: Standing) -> AccountStanding {
-    let standing = AccountStanding::open(found.currency());
+    let standing = AccountStanding::open(found.currency()).seen_at(found.guard());
     match found.state() {
         AccountState::Open => standing,
         AccountState::Archived => standing.archived(),

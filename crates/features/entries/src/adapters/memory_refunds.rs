@@ -4,17 +4,19 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use muninn_core::event_store::{
-    Aggregate as _, AppendError, EventStream as _, LoadError, NonEmpty, StreamRef, StreamWrite,
+    Aggregate as _, AppendError, AtomicAppend as _, AtomicError, EventStream as _, LoadError,
+    NonEmpty, StreamRef, StreamWrite,
 };
-use muninn_shared::store::events::MemoryEventStream;
+use muninn_shared::store::events::{MemoryEventStream, MemoryStore};
 
-use crate::application::{PortError, RefundChange, RefundStream, VoidTimes, WriteError};
+use super::atomic::{Unwritten, unwritten};
+use crate::application::{PortError, RefundChange, RefundStream, Together, VoidTimes, WriteError};
 use crate::domain::{EntryKey, RefundEvent, RefundId, Refunds};
 
 type Purchases = Arc<Mutex<HashMap<RefundId, EntryKey>>>;
 
 /// Refunds in memory. Clones share them.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(super) struct MemoryRefunds {
     events: MemoryEventStream<Refunds>,
     purchases: Purchases,
@@ -25,6 +27,14 @@ fn failed(error: impl Into<muninn_core::event_store::Cause>) -> PortError {
     PortError::Failed(error.into())
 }
 
+fn unwritten_as(error: AtomicError) -> WriteError {
+    match unwritten(error) {
+        Unwritten::Own(error) => refused(error),
+        Unwritten::Moved => WriteError::Moved,
+        Unwritten::Store(cause) => PortError::Failed(cause).into(),
+    }
+}
+
 fn refused(error: AppendError) -> WriteError {
     match error {
         AppendError::VersionConflict { .. } => WriteError::Stale,
@@ -33,6 +43,14 @@ fn refused(error: AppendError) -> WriteError {
 }
 
 impl MemoryRefunds {
+    pub(super) fn within(store: &MemoryStore) -> Self {
+        Self {
+            events: store.events(),
+            purchases: Arc::default(),
+            voided: Arc::default(),
+        }
+    }
+
     fn purchases(&self) -> MutexGuard<'_, HashMap<RefundId, EntryKey>> {
         self.purchases
             .lock()
@@ -59,13 +77,18 @@ impl MemoryRefunds {
         Ok(found.voided_at(self.voided().clone()))
     }
 
-    pub(super) async fn record(&self, change: RefundChange) -> Result<(), WriteError> {
+    pub(super) async fn record(
+        &self,
+        change: RefundChange,
+        with: Together,
+    ) -> Result<(), WriteError> {
         let purchase = change.purchase();
         let events = NonEmpty::new(change.event().clone());
         let write = StreamWrite::new(change.expected(), events, change.context());
         let stream = StreamRef::new(purchase.owner(), purchase.entry_id());
-        let appended = self.events.append(stream, write).await;
-        appended.map_err(refused)?;
+        let staged = self.events.stage(stream, write).map_err(refused)?;
+        let appended = self.events.store().append(with.after(staged)).await;
+        appended.map_err(unwritten_as)?;
         self.voided().observe(change.event(), change.context());
         let registered = registered(change.event()).map(|refund| (refund, purchase));
         self.purchases().extend(registered);

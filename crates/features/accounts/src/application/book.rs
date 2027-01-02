@@ -4,7 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use muninn_core::calendar::Clock;
-use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
+use muninn_core::event_store::{EventContext, ExpectedVersion, Guard, StreamRef, StreamVersion};
 use muninn_core::ownership::owned_by;
 
 use super::balance::all_answered;
@@ -227,8 +227,11 @@ impl<R: Accounts, M: Movements, B: BankDirectory> AccountBook<R, M, B> {
     }
 }
 
-const fn standing_of(profile: &AccountProfile) -> Standing {
+fn standing_of(profile: &AccountProfile) -> Standing {
     let account = profile.account();
     let currency = account.details().opening().balance().currency();
-    Standing::new(account.state(), currency)
+    let key = profile.key();
+    let stream = StreamRef::<BankAccount>::new(key.owner(), key.account_id());
+    let guard = Guard::held_at(stream, profile.version());
+    Standing::new(account.state(), currency, guard)
 }

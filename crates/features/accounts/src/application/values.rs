@@ -1,6 +1,6 @@
 //! What a use case is asked with and answers.
 
-use muninn_core::event_store::StreamVersion;
+use muninn_core::event_store::{Guard, StreamVersion};
 use muninn_core::ids::{CorrelationId, UserId};
 use muninn_core::money::{Currency, Money};
 
@@ -135,13 +135,25 @@ impl AccountBalance {
 pub struct Standing {
     state: AccountState,
     currency: Currency,
+    guard: Guard,
 }
 
 impl Standing {
-    /// An account in `state`, holding `currency`.
+    /// An account in `state`, holding `currency`, read from its stream as `guard` saw it.
     #[must_use]
-    pub const fn new(state: AccountState, currency: Currency) -> Self {
-        Self { state, currency }
+    pub const fn new(state: AccountState, currency: Currency, guard: Guard) -> Self {
+        Self {
+            state,
+            currency,
+            guard,
+        }
+    }
+
+    /// The account's stream as it was when this was read: what relies on this standing is
+    /// written only while the stream is still there.
+    #[must_use]
+    pub const fn guard(&self) -> Guard {
+        self.guard
     }
 
     /// Whether it is open.

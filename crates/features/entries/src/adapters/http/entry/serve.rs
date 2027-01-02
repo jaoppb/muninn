@@ -9,8 +9,8 @@ use serde::Serialize;
 use super::extract::{Creation, Seen};
 use super::refusal::{Counterparty, refusal, refused};
 use super::wire::CardFacts;
-use crate::adapters::AnyStandings;
 use crate::adapters::sqlite::{SqliteEntries, SqliteEntryKind, SqliteTags};
+use crate::adapters::{AnyStandings, AnyTies};
 use crate::application::{EntryBook, ItemRepository};
 use crate::domain::{EntryDetails, EntryId, EntryKey, EntryProfile};
 
@@ -28,7 +28,7 @@ pub(super) trait HttpEntry: SqliteEntryKind {
 }
 
 /// The use cases of a kind, over the items `P` of its counterparties.
-type Service<K, P> = EntryBook<SqliteEntries<K>, P, SqliteTags, AnyStandings>;
+type Service<K, P> = EntryBook<SqliteEntries<K>, P, SqliteTags, AnyStandings, AnyTies>;
 
 /// What the card and the refunds of `found` say of it.
 async fn facts<K, P>(service: &Service<K, P>, found: &EntryProfile<K>) -> Result<CardFacts, Failure>
