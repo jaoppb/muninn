@@ -50,3 +50,25 @@ fn an_instant_is_written_as_rfc_3339_in_utc_with_milliseconds() {
     assert_eq!(written(1_773_145_805_007), "2026-03-10T12:30:05.007Z");
     assert_eq!(written(-1), "1969-12-31T23:59:59.999Z");
 }
+
+#[test]
+fn a_week_reads_back_from_its_text() {
+    for text in ["2027-W01", "2026-W53", "2027-W52", "2024-W01"] {
+        let week: muninn_core::calendar::Week = text.parse().unwrap();
+        assert_eq!(week.to_string(), text);
+    }
+    let first: muninn_core::calendar::Week = "2027-W01".parse().unwrap();
+    assert_eq!(first.monday().to_string(), "2027-01-04");
+}
+
+#[test]
+fn a_text_that_is_not_a_week_is_refused() {
+    for text in [
+        "2027-W53", "2027-W00", "2027-W1", "2027-01", "2027-W", "W01", "",
+    ] {
+        assert!(
+            text.parse::<muninn_core::calendar::Week>().is_err(),
+            "{text}"
+        );
+    }
+}
