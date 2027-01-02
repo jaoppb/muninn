@@ -26,3 +26,4 @@ Copy `TEMPLATE.md` to `NNNN-slug.md` with the next number.
 | [0018](0018-shapes-of-the-api-payloads.md) | Shapes of the HTTP API payloads |
 | [0019](0019-server-rendered-pages.md) | Pages rendered on the server by a Node child of Muninn |
 | [0020](0020-a-day-for-each-person.md) | A day for each person, derived from their time zones |
+| [0021](0021-recurrences-give-dates-from-versioned-rules.md) | Recurrences give dates from versioned rules, and an occurrence is a week or a month |

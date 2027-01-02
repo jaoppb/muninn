@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
+- Recurrences, through `/api/v1/recurrences`: declare, edit, pause, resume, end and list expenses and incomes that come back every N weeks on a weekday or every N months on a day, optionally until a date or a number of times, and list the dates one gives. Confirming them and screens come later. After the upgrade, run `muninn read-models rebuild --all`: the server refuses to start until the new read model is built (#44, #PR)
 - A time zone for each person, through `GET`, `PUT` and `DELETE /api/v1/preferences/time-zone` and `GET /api/v1/time-zones`, and a server default, `MUNINN_TIME_ZONE` (`UTC` when unset; an unknown name stops the start). Card statements now close at midnight of the person's day, not of the UTC day, and a change of zone reopens no closed statement ([self-hosting](docs/self-hosting.md#time-zone)). The `time` crate is replaced by `jiff`. After the upgrade, run `muninn read-models rebuild --all`: the server refuses to start until the new read model is built (#257, #274)
 
 ### Changed

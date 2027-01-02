@@ -74,6 +74,8 @@ What was paid on a card's statements is one stream per card, `cards.statements`:
 
 An expense says what paid it, an account or a card. `entries` asks its `CardStandings` port, which `crates/server` answers from `cards`, whether the card takes it and which statement it is on. A statement is named by its closing date and covers the closing date before it up to the day before; it is closed from that day on, by the [day of the person](#days-and-time-zones) whose card it is, and then nothing that moves money changes on it. The statement is derived from the card's history, not stored on the expense: a new closing day applies to the closing dates after the day it was set, which the change stores (a change stored before it did counts the UTC day of its instant).
 
+A recurrence is one stream of `recurrences`, `recurrences.recurrence`, and holds what was declared, never its dates: they are derived from its versions, pauses and end on each read, each identified by its month or ISO week (ADR [0021](adr/0021-recurrences-give-dates-from-versioned-rules.md)). The records it names are checked through a port `crates/server` answers. Its read model, `recurrences.index`, lists each person's recurrences.
+
 ## Event sourcing
 
 Events are the source of truth for every aggregate (ADR 0002). [`event-store.md`](event-store.md) is the store's full contract.
@@ -99,7 +101,7 @@ ADR [0020](adr/0020-a-day-for-each-person.md) records why.
 - Time is `jiff`, with the IANA database built into the binary.
 - `preferences` keeps the zone each person chose (`preferences.TimeZoneChosen` and `preferences.TimeZoneCleared`) and every default the server has had, read from `MUNINN_TIME_ZONE` at start.
 - A person's **today** is the latest day they have reached under any zone that has applied to them, so it never goes back. After a move west it stands still until the new zone catches up; after a move east it advances at once.
-- `cards`, `entries` and `reports` each declare their own port for it, which `crates/server` answers from `preferences`.
+- `cards`, `entries`, `recurrences` and `reports` each declare their own port for it, which `crates/server` answers from `preferences`.
 - Whether a statement is closed is derived from the history on each read. There is no scheduler and no closing event. Changing a zone changes no stored date.
 
 ## HTTP API
