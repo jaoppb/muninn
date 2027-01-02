@@ -4,7 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use muninn_core::calendar::Clock;
-use muninn_core::event_store::{Aggregate as _, EventContext, StreamVersion};
+use muninn_core::event_store::{Aggregate as _, EventContext, NonEmpty, StreamVersion};
 use muninn_core::ids::UserId;
 
 use super::references::Asked;
@@ -68,7 +68,8 @@ impl<P: RecurrenceBookPorts> RecurrenceBook<P> {
         let today = self.outside.today().today(owner).await?;
         let event = declaration.declared_on(today)?;
         let recurrence = Recurrence::apply(None, &event)?;
-        self.store.write(self.change(request, event)).await?;
+        let events = NonEmpty::new(event);
+        self.store.write(self.change(request, events)).await?;
         let profile = RecurrenceProfile::new(request.key(), recurrence, StreamVersion::FIRST);
         Ok(RecurrenceView::seen_on(profile, today))
     }
@@ -122,10 +123,10 @@ impl<P: RecurrenceBookPorts> RecurrenceBook<P> {
     pub(super) fn change(
         &self,
         request: RecurrenceRequest,
-        event: RecurrenceEvent,
+        events: NonEmpty<RecurrenceEvent>,
     ) -> RecurrenceWrite {
         let actor = request.key().owner();
         let context = EventContext::new(actor, self.clock.now(), request.correlation());
-        RecurrenceWrite::new(request.key(), event, context)
+        RecurrenceWrite::new(request.key(), events, context)
     }
 }

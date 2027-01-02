@@ -93,6 +93,13 @@ impl Terms {
         }
     }
 
+    /// The same with `value` instead of its own.
+    #[must_use]
+    pub const fn valued(mut self, value: Amount) -> Self {
+        self.value = value;
+        self
+    }
+
     /// The same with `note`.
     #[must_use]
     pub fn noted(mut self, note: Option<Note>) -> Self {

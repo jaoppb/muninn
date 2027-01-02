@@ -1,20 +1,24 @@
 //! A recurrence as folded from its events, and what it accepts.
 
 use muninn_core::calendar::CalendarDate;
-use muninn_core::event_store::Aggregate;
+use muninn_core::event_store::NonEmpty;
 
 use super::schedule::{self, Dated};
-use super::{Occurrence, Plan, RecurrenceEvent, RecurrenceId, Span, Version};
+use super::{Occurrence, Overdue, Plan, Reach, RecurrenceEvent, Span, Version};
 
 mod anchor;
 mod breaks;
 mod error;
+mod fold;
+mod ledger;
+mod occurrences;
 mod request;
 
 use anchor::{PERIOD, anchored, kept_before, later};
 use breaks::Breaks;
 pub use error::RecurrenceError;
-pub use request::{Declaration, EditRequest, Rhythm};
+use ledger::Ledger;
+pub use request::{Declaration, EditRequest, Rhythm, Stop};
 
 /// How far past a day the next date can be: the largest interval in months, and some.
 const REACH: i32 = 99 * 31 + 62;
@@ -34,20 +38,44 @@ pub enum RecurrenceStatus {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Versions(Vec<Version>);
 
-/// A recurrence: every version of its plan and when it stood still.
+/// The day a recurrence was declared on, and whether the dates before it are occurrences.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Origin {
+    day: CalendarDate,
+    reach: Reach,
+}
+
+impl Origin {
+    const fn new(day: CalendarDate, reach: Reach) -> Self {
+        Self { day, reach }
+    }
+
+    const fn day(self) -> CalendarDate {
+        self.day
+    }
+
+    const fn reach(self) -> Reach {
+        self.reach
+    }
+}
+
+/// A recurrence: every version of its plan, when it stood still and what happened to its
+/// occurrences.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Recurrence {
     versions: Versions,
-    declared_on: CalendarDate,
+    origin: Origin,
     breaks: Breaks,
+    ledger: Ledger,
 }
 
 impl Recurrence {
-    fn declared(version: Version, declared_on: CalendarDate) -> Self {
+    fn declared(version: Version, origin: Origin) -> Self {
         Self {
             versions: Versions(vec![version]),
-            declared_on,
+            origin,
             breaks: Breaks::default(),
+            ledger: Ledger::default(),
         }
     }
 
@@ -55,13 +83,19 @@ impl Recurrence {
     #[must_use]
     pub fn start(&self) -> CalendarDate {
         let first = self.versions.0.first();
-        first.map_or(self.declared_on, |version| version.span().from())
+        first.map_or_else(|| self.origin.day(), |version| version.span().from())
     }
 
     /// The person's day when it was declared.
     #[must_use]
     pub const fn declared_day(&self) -> CalendarDate {
-        self.declared_on
+        self.origin.day()
+    }
+
+    /// Whether the dates before that day are occurrences.
+    #[must_use]
+    pub const fn reach(&self) -> Reach {
+        self.origin.reach()
     }
 
     /// The last thing declared about it, `None` only for a history without versions.
@@ -135,16 +169,32 @@ impl Recurrence {
         }
     }
 
-    /// The event that pauses it from `today` on.
+    /// The events that pause it from the day of `stop` on: its overdue occurrences skipped,
+    /// when `stop` says so, and the pause.
     ///
     /// # Errors
     ///
-    /// [`RecurrenceError::Ended`] or [`RecurrenceError::AlreadyPaused`].
-    pub fn pause(&self, today: CalendarDate) -> Result<RecurrenceEvent, RecurrenceError> {
+    /// [`RecurrenceError::Ended`], [`RecurrenceError::AlreadyPaused`] or
+    /// [`RecurrenceError::OverdueChoiceRequired`].
+    pub fn pause(&self, stop: Stop) -> Result<NonEmpty<RecurrenceEvent>, RecurrenceError> {
         self.open()?;
         let free = !self.breaks.is_paused();
-        free.then_some(RecurrenceEvent::Paused(today))
-            .ok_or(RecurrenceError::AlreadyPaused)
+        free.then_some(()).ok_or(RecurrenceError::AlreadyPaused)?;
+        self.stopped(stop, RecurrenceEvent::Paused(stop.today()))
+    }
+
+    /// `last` after what `stop` says about the overdue occurrences.
+    fn stopped(
+        &self,
+        stop: Stop,
+        last: RecurrenceEvent,
+    ) -> Result<NonEmpty<RecurrenceEvent>, RecurrenceError> {
+        let skipped = self.skip_overdue(stop.today());
+        Ok(match (skipped, stop.overdue()) {
+            (None, _) | (Some(_), Some(Overdue::Keep)) => NonEmpty::new(last),
+            (Some(skipped), Some(Overdue::Skip)) => both(skipped, last),
+            (Some(_), None) => return Err(RecurrenceError::OverdueChoiceRequired),
+        })
     }
 
     /// The event that resumes it from `today` on.
@@ -160,40 +210,23 @@ impl Recurrence {
             .ok_or(RecurrenceError::NotPaused)
     }
 
-    /// The event that ends it from `today` on, paused or not.
+    /// The events that end it from the day of `stop` on, paused or not: its overdue
+    /// occurrences skipped, when `stop` says so, and the end.
     ///
     /// # Errors
     ///
-    /// [`RecurrenceError::Ended`].
-    pub fn end(&self, today: CalendarDate) -> Result<RecurrenceEvent, RecurrenceError> {
+    /// [`RecurrenceError::Ended`] or [`RecurrenceError::OverdueChoiceRequired`].
+    pub fn end(&self, stop: Stop) -> Result<NonEmpty<RecurrenceEvent>, RecurrenceError> {
         self.open()?;
-        Ok(RecurrenceEvent::Ended(today))
+        self.stopped(stop, RecurrenceEvent::Ended(stop.today()))
     }
+}
 
-    fn changed(mut self, event: &RecurrenceEvent) -> Result<Self, RecurrenceError> {
-        match event {
-            RecurrenceEvent::Declared { .. } => return Err(RecurrenceError::DeclaredTwice),
-            RecurrenceEvent::Edited(version) => self.replace(version),
-            RecurrenceEvent::Paused(day) => self.breaks.pause(*day),
-            RecurrenceEvent::Resumed(day) => self.breaks.resume(*day),
-            RecurrenceEvent::Ended(day) => self.breaks.end(*day),
-        }
-        Ok(self)
-    }
-
-    fn replace(&mut self, version: &Version) {
-        let kept = kept_before(&self.versions.0, version.span().from()).len();
-        self.versions.0.truncate(kept);
-        self.versions.0.push(version.clone());
-    }
-
-    /// The recurrence a history starts with.
-    fn first(event: &RecurrenceEvent) -> Result<Self, RecurrenceError> {
-        match event {
-            RecurrenceEvent::Declared { version, day } => Ok(Self::declared(version.clone(), *day)),
-            _ => Err(RecurrenceError::Undeclared),
-        }
-    }
+/// `first`, then `last`.
+fn both(first: RecurrenceEvent, last: RecurrenceEvent) -> NonEmpty<RecurrenceEvent> {
+    let mut events = NonEmpty::new(first);
+    events.extend([last]);
+    events
 }
 
 /// `given` with the date found, unless its limit is reached.
@@ -202,19 +235,4 @@ fn counted(mut given: Vec<Occurrence>, found: Dated) -> Vec<Occurrence> {
     let allowed = found.limit().allows(date, given.len());
     given.extend(allowed.then_some(found.occurrence()));
     given
-}
-
-impl Aggregate for Recurrence {
-    type Identity = RecurrenceId;
-    type Event = RecurrenceEvent;
-    type Error = RecurrenceError;
-
-    const STREAM_TYPE: &str = "recurrences.recurrence";
-
-    fn apply(state: Option<Self>, event: &Self::Event) -> Result<Self, Self::Error> {
-        match (state, event) {
-            (None, event) => Self::first(event),
-            (Some(recurrence), event) => recurrence.changed(event),
-        }
-    }
 }

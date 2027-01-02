@@ -3,7 +3,7 @@
 use muninn_core::calendar::CalendarDate;
 
 use super::RecurrenceError;
-use crate::domain::{Boundary, Plan, RecurrenceEvent, Span};
+use crate::domain::{Boundary, Overdue, Plan, Reach, RecurrenceEvent, Span};
 
 /// Whether an edit counts its interval from where the rule before it did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,13 +19,25 @@ pub enum Rhythm {
 pub struct Declaration {
     plan: Plan,
     start: CalendarDate,
+    reach: Reach,
 }
 
 impl Declaration {
     /// `plan` from `start` on.
     #[must_use]
     pub const fn new(plan: Plan, start: CalendarDate) -> Self {
-        Self { plan, start }
+        Self {
+            plan,
+            start,
+            reach: Reach::FromToday,
+        }
+    }
+
+    /// The same with the dates `reach` says are occurrences.
+    #[must_use]
+    pub const fn reaching(mut self, reach: Reach) -> Self {
+        self.reach = reach;
+        self
     }
 
     /// What is declared.
@@ -44,7 +56,8 @@ impl Declaration {
         let anchor = self.plan.rule().first_from(self.start);
         let anchor = anchor.ok_or(RecurrenceError::NoDate)?;
         let span = Span::new(self.start, anchor, Boundary::OldDate);
-        Ok(RecurrenceEvent::declared(span, self.plan, today))
+        let declared = RecurrenceEvent::declared(span, self.plan, today);
+        Ok(declared.reaching(self.reach))
     }
 }
 
@@ -104,5 +117,38 @@ impl EditRequest {
 
     pub(super) fn into_plan(self) -> Plan {
         self.plan
+    }
+}
+
+/// Pausing or ending a recurrence on a person's day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stop {
+    today: CalendarDate,
+    overdue: Option<Overdue>,
+}
+
+impl Stop {
+    /// On `today`, saying nothing about overdue occurrences.
+    #[must_use]
+    pub const fn from_day(today: CalendarDate) -> Self {
+        Self {
+            today,
+            overdue: None,
+        }
+    }
+
+    /// The same with what happens to the overdue occurrences.
+    #[must_use]
+    pub const fn with(mut self, overdue: Option<Overdue>) -> Self {
+        self.overdue = overdue;
+        self
+    }
+
+    pub(super) const fn today(self) -> CalendarDate {
+        self.today
+    }
+
+    pub(super) const fn overdue(self) -> Option<Overdue> {
+        self.overdue
     }
 }

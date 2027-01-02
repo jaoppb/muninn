@@ -3,65 +3,12 @@
 use std::future::Future;
 
 use muninn_core::calendar::CalendarDate;
-use muninn_core::event_store::{EventContext, ExpectedVersion};
+use muninn_core::event_store::Part;
 use muninn_core::ids::UserId;
 use muninn_core::money::Currency;
 
-use super::{PageQuery, PortError, WriteError};
-use crate::domain::{RecurrenceEvent, RecurrenceKey, RecurrenceProfile, Reference};
-
-/// One event to append to a recurrence.
-#[derive(Debug, Clone)]
-pub struct RecurrenceWrite {
-    key: RecurrenceKey,
-    expected: ExpectedVersion,
-    event: RecurrenceEvent,
-    context: EventContext,
-}
-
-impl RecurrenceWrite {
-    /// `event` as the declaration of the recurrence `key`.
-    #[must_use]
-    pub const fn new(key: RecurrenceKey, event: RecurrenceEvent, context: EventContext) -> Self {
-        Self {
-            key,
-            expected: ExpectedVersion::NoStream,
-            event,
-            context,
-        }
-    }
-
-    /// The same for a recurrence at the version `expected`.
-    #[must_use]
-    pub const fn expecting(mut self, expected: ExpectedVersion) -> Self {
-        self.expected = expected;
-        self
-    }
-
-    /// Which recurrence.
-    #[must_use]
-    pub const fn key(&self) -> RecurrenceKey {
-        self.key
-    }
-
-    /// The version it has to be at.
-    #[must_use]
-    pub const fn expected(&self) -> ExpectedVersion {
-        self.expected
-    }
-
-    /// The event.
-    #[must_use]
-    pub const fn event(&self) -> &RecurrenceEvent {
-        &self.event
-    }
-
-    /// Who, when and why.
-    #[must_use]
-    pub const fn context(&self) -> EventContext {
-        self.context
-    }
-}
+use super::{Entries, PageQuery, PortError, RecurrenceWrite, WriteError};
+use crate::domain::{RecurrenceKey, RecurrenceProfile, Reference};
 
 /// The recurrences of every person.
 pub trait Recurrences: Send + Sync {
@@ -78,9 +25,23 @@ pub trait Recurrences: Send + Sync {
         query: PageQuery,
     ) -> impl Future<Output = Result<Vec<RecurrenceProfile>, PortError>> + Send;
 
-    /// Appends the event, refused when the recurrence is no longer at the expected version.
+    /// Every recurrence of `owner`, in no order.
+    fn all(
+        &self,
+        owner: UserId,
+    ) -> impl Future<Output = Result<Vec<RecurrenceProfile>, PortError>> + Send;
+
+    /// Appends the events, refused when the recurrence is no longer at the expected version.
     fn write(&self, change: RecurrenceWrite)
     -> impl Future<Output = Result<(), WriteError>> + Send;
+
+    /// The same write, staged to be appended with those of other streams in one transaction.
+    /// Nothing is written and the version is only checked when that append runs.
+    ///
+    /// # Errors
+    ///
+    /// When the events cannot be prepared.
+    fn stage(&self, change: RecurrenceWrite) -> Result<Part, WriteError>;
 }
 
 /// Whether a record takes new references.
@@ -153,4 +114,6 @@ pub trait RecurrenceBookPorts: Send + Sync + 'static {
     type Catalog: Catalog;
     /// The person's day.
     type Today: Today;
+    /// The entries occurrences register.
+    type Entries: Entries;
 }

@@ -8,8 +8,10 @@ use muninn_core::Uuid;
 use muninn_core::ids::CorrelationId;
 use muninn_shared::http::{Actor, ErrorCode, Failure, Precondition};
 
-use crate::application::{RecurrenceChange, RecurrenceRequest};
-use crate::domain::{RecurrenceId, RecurrenceKey};
+use serde::Deserialize;
+
+use crate::application::{OccurrenceChange, RecurrenceChange, RecurrenceRequest};
+use crate::domain::{Period, RecurrenceId, RecurrenceKey};
 
 /// The signed-in person and the request they make.
 pub(super) struct Caller {
@@ -105,5 +107,59 @@ impl<S: Send + Sync> FromRequestParts<S> for Named {
         let actor = Actor::from_request_parts(parts, state).await?;
         let path = Path::<String>::from_request_parts(parts, state).await;
         key(actor, path).map(Self)
+    }
+}
+
+/// The two names in the path of an occurrence.
+#[derive(Deserialize)]
+struct Segments {
+    #[serde(rename = "id")]
+    recurrence: String,
+    period: String,
+}
+
+/// The occurrence the path names, and the headers that state the version it was seen at.
+pub(super) struct Spot {
+    request: RecurrenceRequest,
+    period: Period,
+    headers: HeaderMap,
+}
+
+impl Spot {
+    pub(super) const fn key(&self) -> RecurrenceKey {
+        self.request.key()
+    }
+
+    pub(super) const fn period(&self) -> Period {
+        self.period
+    }
+
+    /// The version of the recurrence `If-Match` states, with how to answer a stale one.
+    pub(super) fn seen(&self) -> Result<Precondition, Failure> {
+        Precondition::required(&self.headers)
+    }
+
+    /// The change at the version `seen`.
+    pub(super) const fn change(&self, seen: Precondition) -> OccurrenceChange {
+        let change = RecurrenceChange::new(self.request, seen.version());
+        OccurrenceChange::new(change, self.period)
+    }
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for Spot {
+    type Rejection = Failure;
+
+    /// None has a recurrence that is not a UUID v7 or a period that is not a month or a week.
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Failure> {
+        let caller = Caller::from_request_parts(parts, state).await?;
+        let path = Path::<Segments>::from_request_parts(parts, state).await;
+        let Path(segments) = path.map_err(|_| ErrorCode::NotFound)?;
+        let recurrence = uuid(&segments.recurrence).ok_or(ErrorCode::NotFound)?;
+        let period = segments.period.parse::<Period>();
+        Ok(Self {
+            request: caller.about(recurrence.into()),
+            period: period.map_err(|_| ErrorCode::NotFound)?,
+            headers: parts.headers.clone(),
+        })
     }
 }

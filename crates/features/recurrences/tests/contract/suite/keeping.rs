@@ -24,7 +24,7 @@ async fn a_declared_recurrence_is_read_back<R: Recurrences>(world: World<R>) -> 
 
 async fn every_change_is_kept<R: Recurrences>(world: World<R>) -> Outcome<()> {
     let declared = world.declare(user()).await?;
-    let paused = world.book.pause(change(&declared)).await?;
+    let paused = world.book.pause(change(&declared), None).await?;
     assert_eq!(paused.next_date(), None);
     world.today_is("2027-02-01");
     let resumed = world.book.resume(change(&paused)).await?;
@@ -35,7 +35,7 @@ async fn every_change_is_kept<R: Recurrences>(world: World<R>) -> Outcome<()> {
 }
 
 async fn ends_for_good<R: Recurrences>(world: &World<R>, edited: &RecurrenceView) -> Outcome<()> {
-    let ended = world.book.end(change(edited)).await?;
+    let ended = world.book.end(change(edited), None).await?;
     let found = world.book.get(ended.profile().key()).await?;
     assert_eq!(found, ended);
     assert_eq!(
@@ -49,7 +49,7 @@ async fn refused_once_ended<R: Recurrences>(
     world: &World<R>,
     ended: &RecurrenceView,
 ) -> Outcome<()> {
-    let refused = world.book.pause(change(ended)).await;
+    let refused = world.book.pause(change(ended), None).await;
     let expected = matches!(
         refused,
         Err(RecurrenceRefusal::State(RecurrenceError::Ended))
@@ -60,8 +60,8 @@ async fn refused_once_ended<R: Recurrences>(
 
 async fn a_change_of_an_old_version_is_stale<R: Recurrences>(world: World<R>) -> Outcome<()> {
     let declared = world.declare(user()).await?;
-    world.book.pause(change(&declared)).await?;
-    let late = world.book.end(change(&declared)).await;
+    world.book.pause(change(&declared), None).await?;
+    let late = world.book.end(change(&declared), None).await;
     let stale = matches!(late, Err(RecurrenceRefusal::Write(WriteError::Stale)));
     assert!(stale);
     Ok(())

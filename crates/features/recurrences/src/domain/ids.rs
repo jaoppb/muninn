@@ -16,6 +16,8 @@ typed_id! {
     SourceId
     /// The id of a tag.
     TagId
+    /// The id of the entry that confirms an occurrence.
+    EntryId
 }
 
 /// Which recurrence of which person.

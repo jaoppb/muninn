@@ -12,6 +12,12 @@ pub struct Occurrence {
 }
 
 impl Occurrence {
+    /// The occurrence of `period` on `date`.
+    #[must_use]
+    pub const fn new(period: Period, date: CalendarDate) -> Self {
+        Self { period, date }
+    }
+
     /// The week or month.
     #[must_use]
     pub const fn period(self) -> Period {

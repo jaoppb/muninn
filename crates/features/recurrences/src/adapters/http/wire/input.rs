@@ -12,7 +12,9 @@ use super::rule::{LimitBody, RuleBody, day_of, limit_of};
 use super::terms::TermsInput;
 use super::union::{LIMIT, PAID_FROM, RULE, TERMS};
 use crate::application::{DateRange, PageQuery, PageSize};
-use crate::domain::{Boundary, Declaration, EditRequest, Limit, Plan, RecurrenceId, Rhythm, Terms};
+use crate::domain::{
+    Boundary, Declaration, EditRequest, Limit, Plan, Reach, RecurrenceId, Rhythm, Terms,
+};
 
 /// What a recurrence registers and when.
 #[derive(Deserialize, ToSchema)]
@@ -41,13 +43,41 @@ pub(in crate::adapters::http) struct DeclareBody {
     /// A UUID v7 the client chose.
     #[serde(rename = "id")]
     identifier: String,
-    /// `YYYY-MM-DD`: the first date is the first one the rule gives on or after it.
-    start: String,
+    #[serde(flatten)]
+    opening: Opening,
     #[serde(flatten)]
     plan: PlanInput,
     #[serde(flatten)]
     #[schema(ignore)]
     unknown: Unknown,
+}
+
+/// Where a new recurrence starts and how far back its occurrences reach.
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(in crate::adapters::http) struct Opening {
+    /// `YYYY-MM-DD`: the first date is the first one the rule gives on or after it.
+    start: String,
+    /// `today` when absent: the dates before the person's day are not occurrences. `start`
+    /// keeps them all, so that those already past are overdue.
+    occurrences_from: Option<ReachName>,
+}
+
+/// From which day on the dates of a recurrence are occurrences.
+#[derive(Clone, Copy, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub(in crate::adapters::http) enum ReachName {
+    Start,
+    Today,
+}
+
+impl From<ReachName> for Reach {
+    fn from(name: ReachName) -> Self {
+        match name {
+            ReachName::Start => Self::FromStart,
+            ReachName::Today => Self::FromToday,
+        }
+    }
 }
 
 /// Whether an edit counts every N from where it did or from the chosen day.
@@ -139,8 +169,10 @@ impl DeclareBody {
 
     pub(in crate::adapters::http) fn declaration(&self) -> Result<Declaration, Failure> {
         self.unknown.refuse()?;
-        let start: CalendarDate = day_of(&self.start, "start")?;
-        Ok(Declaration::new(self.plan.plan()?, start))
+        let start: CalendarDate = day_of(&self.opening.start, "start")?;
+        let reach = self.opening.occurrences_from.map(Reach::from);
+        let declaration = Declaration::new(self.plan.plan()?, start);
+        Ok(declaration.reaching(reach.unwrap_or_default()))
     }
 }
 

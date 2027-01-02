@@ -1,11 +1,12 @@
 //! Rules, plans and recurrences to test with.
 
 use muninn_core::calendar::{CalendarDate, Weekday};
-use muninn_core::event_store::Aggregate;
+use muninn_core::event_store::{Aggregate, NonEmpty};
 use muninn_core::money::{Currency, Money};
 use muninn_recurrences::domain::{
     AccountId, Amount, DayOfMonth, Declaration, EditRequest, FallsOn, Interval, Limit, Method,
-    Payment, Plan, Recurrence, RecurrenceError, RecurrenceEvent, Rule, SourceId, Terms,
+    Overdue, Payment, Period, Plan, Reach, Recurrence, RecurrenceError, RecurrenceEvent, Rule,
+    SourceId, Stop, Terms,
 };
 
 #[cfg(test)]
@@ -48,6 +49,45 @@ pub(super) fn after(
     event: Result<RecurrenceEvent, RecurrenceError>,
 ) -> Recurrence {
     Recurrence::apply(Some(recurrence), &event.unwrap()).unwrap()
+}
+
+/// The recurrence after every event of a pause or an end.
+#[cfg(test)]
+pub(super) fn stopped(
+    recurrence: Recurrence,
+    events: Result<NonEmpty<RecurrenceEvent>, RecurrenceError>,
+) -> Recurrence {
+    let events = events.unwrap();
+    let folded = events.iter().try_fold(Some(recurrence), |state, event| {
+        Recurrence::apply(state, event).map(Some)
+    });
+    folded.unwrap().unwrap()
+}
+
+/// A stop on `today` that keeps what is overdue.
+#[cfg(test)]
+pub(super) fn keeping(today: &str) -> Stop {
+    Stop::from_day(day(today)).with(Some(Overdue::Keep))
+}
+
+/// Monthly on the 10th since January, declared on the first of March.
+#[cfg(test)]
+pub(super) fn late(reach: Reach) -> Recurrence {
+    let declaration = Declaration::new(plan(monthly(1, 10), Limit::Never), day("2027-01-01"));
+    let event = declaration.reaching(reach).declared_on(day("2027-03-01"));
+    Recurrence::apply(None, &event.unwrap()).unwrap()
+}
+
+#[cfg(test)]
+pub(super) fn period(text: &str) -> Period {
+    text.parse().unwrap()
+}
+
+/// The dates of the occurrences from `first` to `last`.
+#[cfg(test)]
+pub(super) fn listed(recurrence: &Recurrence, first: &str, last: &str) -> Vec<String> {
+    let found = recurrence.occurrences(day(first), day(last));
+    found.iter().map(|found| found.date().to_string()).collect()
 }
 
 #[cfg(test)]

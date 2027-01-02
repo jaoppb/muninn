@@ -6,4 +6,4 @@ pub mod memory;
 pub mod sqlite;
 mod stored;
 
-pub use any::{AnyCatalog, AnyToday};
+pub use any::{AnyCatalog, AnyEntries, AnyToday};

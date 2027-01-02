@@ -1,6 +1,6 @@
 //! Every how many weeks or months, and on which day.
 
-use muninn_core::calendar::{CalendarDate, Month, Week, Weekday};
+use muninn_core::calendar::{CalendarDate, InvalidMonth, InvalidWeek, Month, Week, Weekday};
 
 /// A number outside what a rule takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -112,6 +112,21 @@ impl std::fmt::Display for Period {
             Self::Week(week) => week.fmt(formatter),
             Self::Month(month) => month.fmt(formatter),
         }
+    }
+}
+
+/// The text is neither a week written `YYYY-Www` nor a month written `YYYY-MM`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("a period is written YYYY-Www or YYYY-MM")]
+pub struct InvalidPeriod;
+
+impl std::str::FromStr for Period {
+    type Err = InvalidPeriod;
+
+    fn from_str(text: &str) -> Result<Self, InvalidPeriod> {
+        let week = text.parse().map(Self::Week);
+        let found = week.or_else(|_: InvalidWeek| text.parse().map(Self::Month));
+        found.map_err(|_: InvalidMonth| InvalidPeriod)
     }
 }
 

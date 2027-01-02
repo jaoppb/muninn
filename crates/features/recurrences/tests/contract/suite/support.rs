@@ -12,17 +12,20 @@ use muninn_core::money::{Currency, Money};
 use muninn_recurrences::adapters::memory::InMemoryRecurrences;
 use muninn_recurrences::adapters::sqlite::{MIGRATIONS, RecurrencesReadModel, SqliteRecurrences};
 use muninn_recurrences::application::{
-    Availability, Catalog, Outside, PortError, RecurrenceBook, RecurrenceBookPorts,
-    RecurrenceChange, RecurrenceRequest, RecurrenceView, Recurrences, Standing, Today,
+    Availability, Catalog, OccurrenceChange, OccurrenceView, Outside, PortError, RecurrenceBook,
+    RecurrenceBookPorts, RecurrenceChange, RecurrenceRefusal, RecurrenceRequest, RecurrenceView,
+    Recurrences, Standing, Today, WriteError,
 };
 use muninn_recurrences::domain::{
-    Amount, DayOfMonth, Declaration, FallsOn, Interval, Limit, Method, Payment, Plan,
-    RecurrenceKey, Reference, Rule, Spending, Terms,
+    Amount, DayOfMonth, Declaration, EntryId, FallsOn, Interval, Limit, Method, Payment, Plan,
+    RecurrenceError, RecurrenceKey, Reference, Rule, Spending, Terms,
 };
 use muninn_shared::clock::ManualClock;
 use muninn_shared::ids::UuidV7Ids;
 use muninn_shared::store::read_models::ReadModels;
 use muninn_shared::store::{Sources, Store, StoreSettings};
+
+use super::entries::{Appender, Ledger};
 
 pub(super) type Outcome<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -80,23 +83,31 @@ impl<R: Recurrences + 'static> RecurrenceBookPorts for Ports<R> {
     type Store = R;
     type Catalog = Records;
     type Today = Day;
+    type Entries = Ledger;
 }
 
 /// The use cases and what stands in for the rest of the app.
 pub(super) struct World<R: Recurrences + 'static> {
     pub(super) book: RecurrenceBook<Ports<R>>,
     pub(super) records: Records,
+    pub(super) entries: Ledger,
     day: Day,
 }
 
 impl<R: Recurrences + 'static> World<R> {
-    fn new(store: R) -> Self {
+    fn new(store: R, appender: Appender) -> Self {
         let records = Records::default();
         let day = Day(Arc::new(Mutex::new(date("2027-01-02"))));
         let clock = ManualClock::new(Instant::from_unix_millis(0));
-        let outside = Outside::new(records.clone(), day.clone());
+        let entries = Ledger::over(appender);
+        let outside = Outside::new(records.clone(), day.clone(), entries.clone());
         let book = RecurrenceBook::new(store, outside, Arc::new(clock));
-        Self { book, records, day }
+        Self {
+            book,
+            records,
+            entries,
+            day,
+        }
     }
 
     pub(super) fn today_is(&self, text: &str) {
@@ -133,6 +144,34 @@ pub(super) fn seen(key: RecurrenceKey, version: StreamVersion) -> RecurrenceChan
     RecurrenceChange::new(request(key), version)
 }
 
+/// A change of the occurrence of `period`, by who saw the recurrence as `view` has it.
+pub(super) fn first_seen(view: &RecurrenceView, period: &str) -> OccurrenceChange {
+    OccurrenceChange::new(change(view), period.parse().unwrap())
+}
+
+/// A change of the occurrence of `view`, by who saw it as it is there.
+pub(super) fn seeing(view: &OccurrenceView) -> OccurrenceChange {
+    let place = view.place();
+    OccurrenceChange::new(seen(place.key(), place.version()), view.kept().period())
+}
+
+pub(super) fn entry() -> EntryId {
+    UuidV7Ids.generate()
+}
+
+/// Whether the rules of recurrences refused with `expected`.
+pub(super) fn refused_as<T>(
+    result: &Result<T, RecurrenceRefusal>,
+    expected: RecurrenceError,
+) -> bool {
+    matches!(result, Err(RecurrenceRefusal::State(found)) if *found == expected)
+}
+
+/// Whether the change was refused for having seen an older version.
+pub(super) const fn stale<T>(result: &Result<T, RecurrenceRefusal>) -> bool {
+    matches!(result, Err(RecurrenceRefusal::Write(WriteError::Stale)))
+}
+
 pub(super) fn terms() -> Terms {
     let payment = Payment::Spent {
         place: UuidV7Ids.generate(),
@@ -164,13 +203,16 @@ pub(super) fn run<T>(future: impl Future<Output = Outcome<T>>) -> Outcome<T> {
 }
 
 pub(super) fn memory() -> World<InMemoryRecurrences> {
-    World::new(InMemoryRecurrences::default())
+    let store = InMemoryRecurrences::default();
+    let appender = Appender::Memory(store.store().clone());
+    World::new(store, appender)
 }
 
 pub(super) fn sqlite() -> Outcome<World<SqliteRecurrences>> {
     let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(UuidV7Ids.next_uuid().to_string());
     let store = tokio::runtime::Runtime::new()?.block_on(opened(root))?;
-    Ok(World::new(SqliteRecurrences::new(store)))
+    let appender = Appender::Sqlite(store.clone());
+    Ok(World::new(SqliteRecurrences::new(store), appender))
 }
 
 async fn opened(root: PathBuf) -> Outcome<Store> {
