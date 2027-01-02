@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use utoipa::ToSchema;
 
 use crate::application::RegistrationStatus;
-use crate::domain::{CsrfToken, Locale, UserProfile};
+use crate::domain::{Locale, UserProfile};
 
 /// The person's language.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
@@ -130,10 +130,11 @@ pub(super) struct SessionResource {
 }
 
 impl SessionResource {
-    pub(super) fn new(user: &UserProfile, csrf: CsrfToken) -> Self {
+    /// `csrf_token` is the masked text of the token, made for this answer.
+    pub(super) fn new(user: &UserProfile, csrf_token: String) -> Self {
         Self {
             user: user.into(),
-            csrf_token: csrf.expose(),
+            csrf_token,
         }
     }
 }

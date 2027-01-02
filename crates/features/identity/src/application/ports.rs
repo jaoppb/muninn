@@ -8,8 +8,8 @@ use muninn_core::ids::UserId;
 use super::error::{PortError, RegisterError};
 use super::requests::{NewUser, PasswordChange, Rehash, Verified};
 use crate::domain::{
-    CsrfToken, Email, Password, PasswordHash, Session, SessionToken, SetupToken, TokenDigest,
-    UserProfile,
+    CsrfMask, CsrfToken, Email, Password, PasswordHash, Session, SessionToken, SetupToken,
+    TokenDigest, UserProfile,
 };
 
 /// Users and their credentials.
@@ -123,8 +123,15 @@ pub trait Secrets: Send + Sync + 'static {
     /// When the system has no randomness.
     fn csrf_token(&self) -> Result<CsrfToken, PortError>;
 
+    /// A mask for a CSRF token.
+    ///
+    /// # Errors
+    ///
+    /// When the system has no randomness.
+    fn csrf_mask(&self) -> Result<CsrfMask, PortError>;
+
     /// Whether two secrets are equal, in a time that does not depend on where they differ.
-    fn same(&self, one: &str, other: &str) -> bool;
+    fn same(&self, one: &[u8], other: &[u8]) -> bool;
 
     /// A password for the operator to hand over.
     ///

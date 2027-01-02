@@ -7,7 +7,7 @@ use sha2::{Digest as _, Sha256};
 use subtle::ConstantTimeEq as _;
 
 use crate::application::{PortError, Secrets};
-use crate::domain::{CsrfToken, Password, SessionToken, SetupToken, TokenDigest};
+use crate::domain::{CsrfMask, CsrfToken, Password, SessionToken, SetupToken, TokenDigest};
 
 fn random<const N: usize>() -> Result<[u8; N], PortError> {
     let mut bytes = [0; N];
@@ -43,8 +43,12 @@ impl Secrets for OsSecrets {
         random::<32>().map(CsrfToken::new)
     }
 
-    fn same(&self, one: &str, other: &str) -> bool {
-        one.as_bytes().ct_eq(other.as_bytes()).into()
+    fn csrf_mask(&self) -> Result<CsrfMask, PortError> {
+        random::<32>().map(CsrfMask::new)
+    }
+
+    fn same(&self, one: &[u8], other: &[u8]) -> bool {
+        one.ct_eq(other).into()
     }
 
     fn password(&self) -> Result<Password, PortError> {
