@@ -1,4 +1,4 @@
-//! A day on the calendar, without a time zone.
+//! A day on the calendar, without a time zone of its own.
 
 use std::fmt;
 use std::str::FromStr;
@@ -47,11 +47,11 @@ impl CalendarDate {
             .unwrap_or_else(Self::epoch)
     }
 
-    const fn epoch() -> Self {
+    pub(super) const fn epoch() -> Self {
         Self(Date::constant(1970, 1, 1))
     }
 
-    fn within(date: Date) -> Option<Self> {
+    pub(super) fn within(date: Date) -> Option<Self> {
         (0..=9999).contains(&date.year()).then_some(Self(date))
     }
 
