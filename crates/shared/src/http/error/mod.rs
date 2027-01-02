@@ -122,6 +122,8 @@ pub enum ErrorCode {
     UnknownIcon,
     /// Not a key of the color palette.
     UnknownColor,
+    /// Not a name of the IANA time zone database.
+    UnknownTimeZone,
     /// The bank is archived already.
     BankAlreadyArchived,
     /// The bank is not archived.

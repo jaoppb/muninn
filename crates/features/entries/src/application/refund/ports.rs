@@ -1,9 +1,11 @@
 //! What the refund use cases, and the purchases they refund, need from the outside.
 
 use std::collections::HashMap;
+use std::fmt;
 use std::future::Future;
+use std::sync::Arc;
 
-use muninn_core::calendar::Instant;
+use muninn_core::calendar::{CalendarDate, Clock, Instant};
 use muninn_core::event_store::{EventContext, ExpectedVersion, StreamVersion};
 use muninn_core::ids::UserId;
 
@@ -187,4 +189,40 @@ pub trait RefundRepository: Send + Sync + 'static {
 
     /// Appends the event, unless the stream moved.
     fn record(&self, change: RefundChange) -> impl Future<Output = Result<(), WriteError>> + Send;
+}
+
+/// The day it is for a person, which their time zone decides.
+pub trait Today: Send + Sync + 'static {
+    /// The person's today.
+    fn today(&self, owner: UserId) -> impl Future<Output = Result<CalendarDate, PortError>> + Send;
+}
+
+/// When a refund is recorded, and what day that is for the person.
+pub struct RefundCalendar<D> {
+    clock: Arc<dyn Clock>,
+    days: D,
+}
+
+impl<D> RefundCalendar<D> {
+    /// The instants of `clock`, and the days of `days`.
+    #[must_use]
+    pub const fn new(clock: Arc<dyn Clock>, days: D) -> Self {
+        Self { clock, days }
+    }
+
+    pub(super) fn now(&self) -> Instant {
+        self.clock.now()
+    }
+
+    pub(super) const fn days(&self) -> &D {
+        &self.days
+    }
+}
+
+impl<D> fmt::Debug for RefundCalendar<D> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("RefundCalendar")
+            .finish_non_exhaustive()
+    }
 }

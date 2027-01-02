@@ -6,7 +6,7 @@ use muninn_core::icon::Icon;
 use muninn_core::look::Look;
 use muninn_core::money::InstallmentRefund;
 
-use super::{CardDetails, CardError, CardEvent, CreditCardId, Registration};
+use super::{CardDetails, CardError, CardEvent, CreditCardId, Registration, Revision};
 
 /// Whether a card accepts changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,7 +130,7 @@ impl CreditCard {
         self.open()?;
         self.same_currency(&details)?;
         let changed = (self.details != details).then_some(details);
-        Ok(changed.map(CardEvent::Edited))
+        Ok(changed.map(|details| CardEvent::Edited(Revision::new(details))))
     }
 
     /// The event that archives the card.
@@ -194,7 +194,7 @@ impl CreditCard {
         self.accepts(event)?;
         match event {
             CardEvent::Registered(_) => return Err(CardError::RegisteredTwice),
-            CardEvent::Edited(details) => self.replace(details)?,
+            CardEvent::Edited(revision) => self.replace(revision.details())?,
             CardEvent::Archived => self.state = CardState::Archived,
             CardEvent::IconChanged(icon) => self.look = self.look.drawn(*icon),
             CardEvent::ColorChanged(color) => self.look = self.look.tinted(*color),

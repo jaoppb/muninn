@@ -204,3 +204,21 @@ fn a_server_without_users_prints_a_fresh_setup_token_on_standard_error_only() {
     assert_eq!(first.len(), 64);
     assert_ne!(first, second);
 }
+
+#[test]
+fn a_time_zone_that_does_not_exist_stops_the_start_and_says_why() {
+    let directory = support::directory().unwrap();
+    let mut command = muninn();
+    command
+        .env("MUNINN_LISTEN_ADDR", "127.0.0.1:0")
+        .env("MUNINN_DATABASE_PATH", directory.join("muninn.db"))
+        .env("MUNINN_MASTER_KEY_FILE", directory.join("master.key"))
+        .env("MUNINN_PUBLIC_URL", "http://localhost")
+        .env("MUNINN_TIME_ZONE", "Mars/Olympus");
+    let stopped = command.output().unwrap();
+    assert!(!stopped.status.success());
+    let said = [stopped.stdout, stopped.stderr].concat();
+    let said = String::from_utf8_lossy(&said);
+    assert!(said.contains("MUNINN_TIME_ZONE"), "{said}");
+    assert!(said.contains("IANA"), "{said}");
+}

@@ -15,6 +15,7 @@ use muninn_cards::adapters::sqlite::MIGRATIONS as CARDS;
 use muninn_core::calendar::Clock;
 use muninn_entries::adapters::sqlite::MIGRATIONS as ENTRIES;
 use muninn_identity::adapters::sqlite::MIGRATIONS;
+use muninn_preferences::adapters::sqlite::MIGRATIONS as PREFERENCES;
 use muninn_reports::adapters::sqlite::MIGRATIONS as REPORTS;
 use muninn_shared::config::{Config, Registration};
 use muninn_shared::store::{Sources, Store, StoreSettings};
@@ -62,6 +63,7 @@ pub fn store_in(directory: &Path) -> Result<Store, Box<dyn Error>> {
         .with_migrations(CARDS)
         .with_migrations(BANKS)
         .with_migrations(REPORTS)
+        .with_migrations(PREFERENCES)
         .with_read_models(registry()?);
     let runtime = tokio::runtime::Runtime::new()?;
     let opened = runtime.block_on(Store::open(settings, Sources::default()))?;

@@ -1,5 +1,6 @@
 //! Both repositories and use cases over them.
 
+use super::days::Days;
 use std::error::Error;
 use std::future::Future;
 use std::future::ready;
@@ -38,7 +39,7 @@ macro_rules! ensure {
 
 pub(super) use ensure;
 
-pub(super) type Around = Neighbours<Spent, Banks>;
+pub(super) type Around = Neighbours<Spent, Banks, Days>;
 
 pub(super) type Book<R> = CardBook<R, Around>;
 
@@ -167,7 +168,7 @@ pub(super) fn timed<R: Cards>(cards: R) -> Timed<R> {
     let clock = ManualClock::new(Instant::from_unix_millis(1_000));
     let spent = Spent::default();
     let banks = Banks::default();
-    let around = Neighbours::new(spent.clone(), banks.clone());
+    let around = Neighbours::new(spent.clone(), banks.clone(), Days(clock.clone()));
     let book = CardBook::new(cards, around, Arc::new(clock.clone()));
     Timed {
         book,

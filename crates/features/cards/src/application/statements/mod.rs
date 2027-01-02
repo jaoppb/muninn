@@ -10,7 +10,7 @@ use muninn_core::calendar::CalendarDate;
 use super::sheet::Sheet;
 use super::{
     CardBook, CardRefusal, Cards, Edit, PageSize, PayingAccounts, Spending, SpendingQuery,
-    StatementSummary, StatementView,
+    StatementSummary, StatementView, Today,
 };
 use crate::domain::{CardKey, PayingAccountId};
 
@@ -125,15 +125,11 @@ impl<R, S, A> fmt::Debug for StatementBook<R, S, A> {
     }
 }
 
-impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
+impl<R: Cards, S: Spending + Today, A: PayingAccounts> StatementBook<R, S, A> {
     /// The statements of the cards of `cards`, paid from `accounts`.
     #[must_use]
     pub const fn new(cards: Arc<CardBook<R, S>>, accounts: A) -> Self {
         Self { cards, accounts }
-    }
-
-    fn today(&self) -> CalendarDate {
-        self.cards.clock().now().utc_date()
     }
 
     async fn sheet(&self, key: CardKey) -> Result<Sheet, CardRefusal> {
@@ -157,7 +153,7 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         query: StatementQuery,
     ) -> Result<StatementPage, CardRefusal> {
         let sheet = self.sheet(key).await?;
-        let today = self.today();
+        let today = self.cards.today(key.owner()).await?;
         let size = usize::try_from(query.size.get()).unwrap_or(usize::MAX);
         let dated = sheet.as_of(today)?;
         let mut closings = dated.closings();
@@ -183,7 +179,8 @@ impl<R: Cards, S: Spending, A: PayingAccounts> StatementBook<R, S, A> {
         closing: CalendarDate,
     ) -> Result<StatementDetail, CardRefusal> {
         let sheet = self.sheet(key).await?;
-        let view = sheet.as_of(self.today())?.statement(closing)?;
+        let today = self.cards.today(key.owner()).await?;
+        let view = sheet.as_of(today)?.statement(closing)?;
         Ok(StatementDetail {
             view,
             suggested: suggested(&self.accounts, &sheet).await?,

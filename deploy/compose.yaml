@@ -21,6 +21,7 @@ services:
       # Caddy's fixed address below, the only peer whose X-Forwarded-For is believed.
       MUNINN_TRUSTED_PROXIES: "172.30.80.2"
       MUNINN_REGISTRATION: "${MUNINN_REGISTRATION:-closed}"
+      MUNINN_TIME_ZONE: "${MUNINN_TIME_ZONE:-UTC}"
     volumes:
       - data:/var/lib/muninn/data
       - key:/var/lib/muninn/key

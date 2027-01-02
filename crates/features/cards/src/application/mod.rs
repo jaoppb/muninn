@@ -28,7 +28,7 @@ pub use named_statement::NamedStatement;
 pub use neighbouring::Neighbouring;
 pub use neighbours::Neighbours;
 pub use page::{Page, PageQuery, PageSize};
-pub use ports::{CardChange, Cards, Spending, SpendingQuery};
+pub use ports::{CardChange, Cards, Spending, SpendingQuery, Today};
 pub use statement_purchase::{StatementPurchase, StatementRefund};
 pub use statement_view::{StatementDates, StatementLines, StatementSummary, StatementView};
 pub use statements::{

@@ -2,6 +2,7 @@
 
 use std::future::Future;
 
+use muninn_core::calendar::CalendarDate;
 use muninn_core::event_store::{EventContext, ExpectedVersion};
 use muninn_core::ids::UserId;
 use muninn_core::money::{Currency, Money};
@@ -85,6 +86,12 @@ pub trait Cards: Ledgers {
 
     /// Appends the event, unless the id is taken or the stream moved.
     fn write(&self, change: CardChange) -> impl Future<Output = Result<(), WriteError>> + Send;
+}
+
+/// The day it is for a person.
+pub trait Today: Send + Sync + 'static {
+    /// Today for `owner`.
+    fn today(&self, owner: UserId) -> impl Future<Output = Result<CalendarDate, PortError>> + Send;
 }
 
 /// Which purchases a sum is over: those on one card, in its currency.

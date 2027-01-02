@@ -4,22 +4,21 @@ use muninn_core::event_store::Cause;
 use muninn_shared::store::events::StoredEvent;
 use rusqlite::{Connection, Row, Transaction, params};
 
-use crate::domain::{CardDetails, CreditCardId, Cycle, CycleChange, CycleHistory, DayOfMonth};
+use crate::domain::{CreditCardId, Cycle, CycleChange, CycleHistory, DayOfMonth};
 
-/// Notes the days `details` gives the card from the day of `event`.
+/// Notes the days `change` gives the card with `event`.
 pub(super) fn record(
     transaction: &Transaction<'_>,
     event: &StoredEvent,
-    details: &CardDetails,
+    change: CycleChange,
 ) -> Result<(), Cause> {
-    let envelope = event.envelope();
-    let stream = envelope.stream();
+    let stream = event.envelope().stream();
     let row = params![
         stream.stream_id().to_string(),
         i64::try_from(stream.version().get().get())?,
-        envelope.context().occurred_at().utc_date().to_string(),
-        details.cycle().closing().get(),
-        details.cycle().due().get(),
+        change.set_on().to_string(),
+        change.cycle().closing().get(),
+        change.cycle().due().get(),
     ];
     let query = "INSERT INTO cards_cycles (card_id, version, changed_on, closing_day, due_day)
                  VALUES (?1, ?2, ?3, ?4, ?5)";

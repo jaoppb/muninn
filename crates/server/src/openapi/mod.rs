@@ -14,6 +14,7 @@ use muninn_cards::adapters::http as cards;
 use muninn_core::money::Currency;
 use muninn_entries::adapters::http as entries;
 use muninn_identity::adapters::http as identity;
+use muninn_preferences::adapters::http as preferences;
 use muninn_reports::adapters::http as reports;
 use muninn_shared::http::API_BASE;
 use utoipa::OpenApi;
@@ -62,6 +63,7 @@ fn offered_currencies(openapi: &mut utoipa::openapi::OpenApi) {
 pub fn api() -> OpenApiRouter<AppState> {
     let routes = health::routes()
         .merge(identity::routes())
+        .merge(preferences::routes())
         .merge(entries::routes())
         .merge(accounts::routes())
         .merge(banks::routes())

@@ -18,8 +18,8 @@ workspace = true
 testing = []
 
 [dependencies]
+jiff.workspace = true
 thiserror.workspace = true
-time.workspace = true
 unicode-normalization.workspace = true
 uuid = { workspace = true, features = ["v5"] }
 

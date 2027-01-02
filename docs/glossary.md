@@ -26,6 +26,8 @@ The words below are Muninn's domain language. Code, documentation, the API and b
 | Occurrence | Ocorrência | One expected entry of a recurrence, pending until confirmed |
 | Projection | Projeção | The expected income, expenses and balances of future months |
 | Shared account | Conta compartilhada | An account several people record on |
+| Time zone | Fuso horário | The IANA zone a person's days are counted in: their own choice, or the server's default |
+| Today | Hoje | The latest day a person has reached under any zone that has applied to them. It never goes back |
 
 ## The two readings of a month
 

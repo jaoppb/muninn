@@ -13,7 +13,9 @@ use rusqlite::{Transaction, params};
 
 use super::codec::{ARCHIVED, CardCodec, EDITED, REDRAWN, REGISTERED, RULED, TINTED};
 use super::cycles;
-use crate::domain::{CardDetails, CardEvent, LastFour, ProductKey, Registration};
+use crate::domain::{
+    CardDetails, CardEvent, CycleChange, LastFour, ProductKey, Registration, Revision,
+};
 
 /// The read model of credit cards.
 #[derive(Debug, Clone, Copy, Default)]
@@ -150,16 +152,22 @@ fn registered(
     registration: &Registration,
 ) -> Result<(), Cause> {
     insert(transaction, event.envelope().stream(), registration)?;
-    cycles::record(transaction, event, registration.details())
+    let happened = event.envelope().context().occurred_at();
+    let cycle = registration.details().cycle();
+    let change = CycleChange::new(happened.utc_date(), cycle);
+    cycles::record(transaction, event, change)
 }
 
 fn edited(
     transaction: &Transaction<'_>,
     event: &StoredEvent,
-    details: &CardDetails,
+    revision: &Revision,
 ) -> Result<(), Cause> {
+    let details = revision.details();
     replace(transaction, event.envelope().stream(), details)?;
-    cycles::record(transaction, event, details)
+    let day = revision.day(event.envelope().context().occurred_at());
+    let change = CycleChange::new(day, details.cycle());
+    cycles::record(transaction, event, change)
 }
 
 impl ReadModel for CardsReadModel {
@@ -180,7 +188,7 @@ impl ReadModel for CardsReadModel {
         let happened = event.envelope().context().occurred_at();
         match decoded(event)? {
             CardEvent::Registered(registration) => registered(transaction, event, &registration),
-            CardEvent::Edited(details) => edited(transaction, event, &details),
+            CardEvent::Edited(revision) => edited(transaction, event, &revision),
             CardEvent::Archived => archive(transaction, stream, happened),
             CardEvent::IconChanged(icon) => redraw(transaction, stream, icon),
             CardEvent::ColorChanged(color) => retint(transaction, stream, color),

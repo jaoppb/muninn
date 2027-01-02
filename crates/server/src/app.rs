@@ -16,6 +16,8 @@ use muninn_identity::adapters::{Argon2Hasher, OsSecrets};
 use muninn_identity::application::{
     Identity, Pepper, PortError, RegistrationMode, Settings, Tools,
 };
+use muninn_preferences::adapters::http::PreferenceService;
+use muninn_reports::adapters::AnyDays;
 use muninn_reports::adapters::sqlite::SqliteMonths;
 use muninn_reports::application::Reports;
 use muninn_shared::clock::SystemClock;
@@ -25,6 +27,7 @@ use muninn_shared::store::{PASSWORD_PEPPER, Store, Subkey};
 
 use crate::bank_directory::BookBanks;
 use crate::cards::Records;
+use crate::days::Calendar;
 use crate::entries::Entries;
 use crate::money_views::MoneyViews;
 use crate::movements::{CardPayments, EntryMovements};
@@ -39,11 +42,18 @@ impl Pepper for StorePepper {
     }
 }
 
+/// The use cases about the people themselves.
+#[derive(Debug, Clone)]
+struct People {
+    identity: Arc<Service>,
+    preferences: Arc<PreferenceService>,
+}
+
 /// The state of the router.
 #[derive(Debug, Clone)]
 pub struct AppState {
     store: Store,
-    identity: Arc<Service>,
+    people: People,
     money: MoneyViews,
     records: Records,
 }
@@ -52,7 +62,13 @@ impl AppState {
     /// The identity use cases.
     #[must_use]
     pub fn identity(&self) -> &Service {
-        &self.identity
+        &self.people.identity
+    }
+
+    /// The preference use cases.
+    #[must_use]
+    pub fn preferences(&self) -> &PreferenceService {
+        &self.people.preferences
     }
 
     pub(crate) const fn money(&self) -> &MoneyViews {
@@ -68,7 +84,7 @@ impl AppState {
     }
 
     pub(crate) fn shared_identity(&self) -> Arc<Service> {
-        Arc::clone(&self.identity)
+        Arc::clone(&self.people.identity)
     }
 }
 
@@ -80,7 +96,13 @@ impl FromRef<AppState> for Store {
 
 impl FromRef<AppState> for Arc<Service> {
     fn from_ref(state: &AppState) -> Self {
-        Self::clone(&state.identity)
+        Self::clone(&state.people.identity)
+    }
+}
+
+impl FromRef<AppState> for Arc<PreferenceService> {
+    fn from_ref(state: &AppState) -> Self {
+        Self::clone(&state.people.preferences)
     }
 }
 
@@ -132,10 +154,15 @@ pub async fn state_with_clock(
     let accounts = accounts(store.clone(), Arc::clone(&clock));
     let transfers = transfers(&store, Arc::clone(&clock));
     let months = SqliteMonths::new(store.clone());
-    let reports = Arc::new(Reports::new(months, Arc::clone(&clock)));
-    Ok(AppState {
-        records: Records::new(&store, clock, &accounts),
+    let calendar = Calendar::new(&store, clock);
+    let reports = Arc::new(Reports::new(months, AnyDays::new(calendar.days())));
+    let people = People {
+        preferences: calendar.preferences(),
         identity: Arc::new(identity.await?),
+    };
+    Ok(AppState {
+        records: Records::new(&store, &calendar, &accounts),
+        people,
         money: MoneyViews::new(reports, accounts, transfers),
         store,
     })

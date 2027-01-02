@@ -13,6 +13,7 @@ use muninn::router::router;
 use muninn::serve::{DRAIN_LIMIT, Shutdown, serve, termination};
 use muninn::startup::{StartupError, rebuild, store_to_serve};
 use muninn_identity::application::PortError;
+use muninn_preferences::application::PortError as PreferencesPortError;
 use muninn_shared::config::{Config, ConfigErrors};
 use muninn_shared::store::read_models::Selection;
 use muninn_shared::telemetry;
@@ -29,6 +30,8 @@ enum StartError {
     Store(#[from] StartupError),
     #[error("cannot set up identity")]
     Identity(#[from] PortError),
+    #[error("cannot record the default time zone")]
+    TimeZone(#[from] PreferencesPortError),
     #[error(transparent)]
     Operator(#[from] OperatorError),
     #[error("cannot listen on MUNINN_LISTEN_ADDR: {0}")]
@@ -106,10 +109,18 @@ async fn announce_setup_token(app: &AppState) -> Result<(), StartError> {
     Ok(())
 }
 
-async fn listen(config: &Config) -> Result<(), StartError> {
+/// The state the routes serve from, with the server's default time zone on record.
+async fn application(config: &Config) -> Result<AppState, StartError> {
     let read_models = registry().map_err(StartupError::from)?;
     let store = store_to_serve(config.server(), read_models).await?;
     let app = state(store, config.identity().registration()).await?;
+    let zone = config.identity().time_zone().clone();
+    app.preferences().record_default(zone).await?;
+    Ok(app)
+}
+
+async fn listen(config: &Config) -> Result<(), StartError> {
+    let app = application(config).await?;
     let listener = TcpListener::bind(config.server().listen())
         .await
         .map_err(StartError::Listen)?;

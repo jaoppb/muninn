@@ -3,14 +3,18 @@
 use muninn_cards::adapters::sqlite::CardCodec;
 use muninn_cards::domain::{
     BankId, CardBank, CardDetails, CardEvent, CardLabels, CardName, CreditLimit, Cycle, DayOfMonth,
-    LastFour, ProductKey, Registration,
+    LastFour, ProductKey, Registration, Revision,
 };
 use muninn_core::Uuid;
 use muninn_core::money::{Currency, Money};
 use muninn_shared::store::events::{EventCodec as _, RecordedEvent};
 
 fn decoded(event_type: &str, json: &[u8]) -> Option<CardEvent> {
-    let record = RecordedEvent::new(event_type, 1, json);
+    versioned(event_type, 1, json)
+}
+
+fn versioned(event_type: &str, version: u32, json: &[u8]) -> Option<CardEvent> {
+    let record = RecordedEvent::new(event_type, version, json);
     CardCodec.decode(record).ok()
 }
 
@@ -51,7 +55,16 @@ fn credit_card_edited_v1_decodes() {
     let fixture = include_bytes!("fixtures/cards.CreditCardEdited.v1.json");
     let expected = details(("Black", bank().unwrap()), (1_000_000, "USD"), (31, 7)).unwrap();
     let found = decoded("cards.CreditCardEdited", fixture);
-    assert_eq!(found, Some(CardEvent::Edited(expected)));
+    assert_eq!(found, Some(CardEvent::Edited(Revision::new(expected))));
+}
+
+#[test]
+fn credit_card_edited_v2_states_the_day_it_was_made() {
+    let fixture = include_bytes!("fixtures/cards.CreditCardEdited.v2.json");
+    let expected = details(("Black", bank().unwrap()), (1_000_000, "USD"), (31, 7)).unwrap();
+    let revision = Revision::new(expected).dated("2027-03-01".parse().unwrap());
+    let found = versioned("cards.CreditCardEdited", 2, fixture);
+    assert_eq!(found, Some(CardEvent::Edited(revision)));
 }
 
 #[test]
@@ -72,7 +85,7 @@ fn an_edit_with_a_product_and_last_four_digits_decodes() {
     let held = carded(bank(), "the-one", "9999").unwrap();
     let expected = details(("Black", held), (1_000_000, "USD"), (31, 7)).unwrap();
     let found = decoded("cards.CreditCardEdited", fixture);
-    assert_eq!(found, Some(CardEvent::Edited(expected)));
+    assert_eq!(found, Some(CardEvent::Edited(Revision::new(expected))));
 }
 
 #[test]

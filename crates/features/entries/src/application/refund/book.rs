@@ -1,16 +1,16 @@
 //! Register, get, amend and void.
 
 use std::fmt;
-use std::sync::Arc;
 
-use muninn_core::calendar::{CalendarDate, Clock};
+use muninn_core::calendar::CalendarDate;
 use muninn_core::event_store::EventContext;
+use muninn_core::ids::UserId;
 use muninn_core::ownership::owned_by;
 
 use super::bought::{Appending, Bought, Current, Proposed};
 use super::{
-    Amendment, RefundChange, RefundDraft, RefundKey, RefundProfile, RefundRefusal,
-    RefundRepository, RefundRequest, RefundValues,
+    Amendment, RefundCalendar, RefundChange, RefundDraft, RefundKey, RefundProfile, RefundRefusal,
+    RefundRepository, RefundRequest, RefundValues, Today,
 };
 use crate::application::entry::{CardPurchase, CardStandings, CardStatement, EntryRepository};
 use crate::application::{PortError, WriteError};
@@ -19,30 +19,31 @@ use crate::domain::{
 };
 
 /// The refund use cases.
-pub struct RefundBook<R, A> {
+pub struct RefundBook<R, A, D> {
     entries: R,
     cards: A,
-    clock: Arc<dyn Clock>,
+    calendar: RefundCalendar<D>,
 }
 
-impl<R, A> fmt::Debug for RefundBook<R, A> {
+impl<R, A, D> fmt::Debug for RefundBook<R, A, D> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.debug_struct("RefundBook").finish_non_exhaustive()
     }
 }
 
-impl<R, A> RefundBook<R, A>
+impl<R, A, D> RefundBook<R, A, D>
 where
     R: EntryRepository<Kind = ExpenseKind> + RefundRepository,
     A: CardStandings,
+    D: Today,
 {
     /// The refunds of the purchases of `entries`, on the cards of `cards`.
     #[must_use]
-    pub const fn new(entries: R, cards: A, clock: Arc<dyn Clock>) -> Self {
+    pub const fn new(entries: R, cards: A, calendar: RefundCalendar<D>) -> Self {
         Self {
             entries,
             cards,
-            clock,
+            calendar,
         }
     }
 
@@ -92,7 +93,8 @@ where
         let proposed = Proposed::new(values, None);
         bought.takes(&stream, proposed)?;
         let rule = self.cards.refund_rule(owner, bought.card()).await?;
-        let details = values.details(rule).posted_on(self.posted(values.date()));
+        let posted = self.posted(owner, values.date()).await?;
+        let details = values.details(rule).posted_on(posted);
         let registration = Registration::new(request.key().refund_id(), bought.card(), details);
         let appending = Appending::new(request, bought.purchase().key(), stream);
         self.recorded(appending, RefundEvent::Registered(registration))
@@ -116,7 +118,12 @@ where
         let proposed = Proposed::new(&values, except);
         bought.takes(current.stream(), proposed)?;
         let held = current.refund().registration().details();
-        let details = self.restated(held, &values);
+        let owner = edit.request().key().owner();
+        let posted = match kept(held, &values) {
+            Some(day) => day,
+            None => self.posted(owner, values.date()).await?,
+        };
+        let details = values.details(held.terms().rule()).posted_on(posted);
         let changed = (*held != details).then_some(details);
         let refund = edit.request().key().refund_id();
         let event = changed.map(|details| RefundEvent::Amended(refund, details));
@@ -125,13 +132,6 @@ where
             Some(event) => self.recorded(appending, event).await,
             None => self.get(edit.request().key()).await,
         }
-    }
-
-    /// `values` as they replace `held`, which stays posted where it was while its date does.
-    fn restated(&self, held: &RefundDetails, values: &RefundValues) -> RefundDetails {
-        let kept = (held.date() == values.date()).then(|| held.posted());
-        let posted = kept.unwrap_or_else(|| self.posted(values.date()));
-        values.details(held.terms().rule()).posted_on(posted)
     }
 
     /// Stops a refund from counting, for good.
@@ -147,10 +147,10 @@ where
             .await
     }
 
-    /// The day that places a refund dated `date`: that day, or today when it is later, so that a
-    /// closed statement takes nothing.
-    fn posted(&self, date: CalendarDate) -> CalendarDate {
-        date.max(self.clock.now().utc_date())
+    /// The day that places a refund dated `date`: that day, or the person's today when it is
+    /// later, so that a closed statement takes nothing.
+    async fn posted(&self, owner: UserId, date: CalendarDate) -> Result<CalendarDate, PortError> {
+        Ok(date.max(self.calendar.days().today(owner).await?))
     }
 
     async fn current(&self, key: RefundKey) -> Result<Current, RefundRefusal> {
@@ -198,10 +198,15 @@ where
     ) -> Result<RefundProfile, RefundRefusal> {
         let (request, purchase) = (appending.request(), appending.purchase());
         let actor = request.key().owner();
-        let context = EventContext::new(actor, self.clock.now(), request.correlation());
+        let context = EventContext::new(actor, self.calendar.now(), request.correlation());
         let change = RefundChange::new(purchase, event, context);
         let change = change.expecting(appending.stream().expected());
         self.entries.record(change).await?;
         self.get(request.key()).await
     }
+}
+
+/// The day `held` stays posted on as `values` replace it, which it does while its date stands.
+fn kept(held: &RefundDetails, values: &RefundValues) -> Option<CalendarDate> {
+    (held.date() == values.date()).then(|| held.posted())
 }

@@ -1,9 +1,11 @@
-//! Calendar dates, instants and the clock port.
+//! Calendar dates, instants, time zones and the clock port.
 
 mod date;
 mod instant;
 mod month;
+mod time_zone;
 
 pub use date::{CalendarDate, DateError};
 pub use instant::{Clock, Instant};
 pub use month::{InvalidMonth, Month};
+pub use time_zone::{TimeZone, UnknownTimeZone};

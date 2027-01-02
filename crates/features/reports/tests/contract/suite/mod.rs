@@ -3,6 +3,7 @@
 mod balances;
 mod card_rows;
 mod colors;
+mod days;
 mod details;
 mod due;
 mod entries;

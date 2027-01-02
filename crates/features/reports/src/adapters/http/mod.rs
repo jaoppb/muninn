@@ -12,11 +12,12 @@ use axum::extract::FromRef;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+use crate::adapters::AnyDays;
 use crate::adapters::sqlite::SqliteMonths;
 use crate::application::Reports;
 
 /// The report use cases as the server runs them.
-pub type ReportService = Reports<SqliteMonths>;
+pub type ReportService = Reports<SqliteMonths, AnyDays>;
 
 /// The routes, relative to the API root.
 pub fn routes<S>() -> OpenApiRouter<S>
