@@ -50,14 +50,20 @@ impl Interest {
     }
 }
 
+/// Who asks, and the request it is part of.
+struct Asker {
+    live: Live,
+    correlation: CorrelationId,
+}
+
 /// Who asks, when the request shows the tag and has a session.
-fn asker(request: &Request) -> Option<(Live, CorrelationId)> {
+fn asker(request: &Request) -> Option<Asker> {
     if !shows_it(request) {
         return None;
     }
     let live = request.extensions().get::<Live>()?.clone();
     let correlation = *request.extensions().get::<CorrelationId>()?;
-    Some((live, correlation))
+    Some(Asker { live, correlation })
 }
 
 /// The language they chose, or the one they registered with.
@@ -73,16 +79,13 @@ fn unavailable(error: &dyn std::fmt::Display) -> Response {
     ErrorCode::Unavailable.into_response()
 }
 
-async fn choose(
-    interest: &Interest,
-    live: &Live,
-    correlation: CorrelationId,
-) -> Result<(), Response> {
+async fn choose(interest: &Interest, asker: &Asker) -> Result<(), Response> {
+    let live = &asker.live;
     let locale = language(&interest.preferences, live).await?;
     let Ok(name) = Name::parse(tag_name(locale)) else {
         return Ok(());
     };
-    let asking = InterestAsking::new(live.user().user_id(), name, correlation);
+    let asking = InterestAsking::new(live.user().user_id(), name, asker.correlation);
     let chosen = interest.book.ensure(asking).await;
     chosen
         .map(drop)
@@ -91,8 +94,8 @@ async fn choose(
 
 /// Chooses the person's tag, once, before the request that would show it.
 pub async fn ensure(State(interest): State<Interest>, request: Request, next: Next) -> Response {
-    if let Some((live, correlation)) = asker(&request)
-        && let Err(refused) = choose(&interest, &live, correlation).await
+    if let Some(asker) = asker(&request)
+        && let Err(refused) = choose(&interest, &asker).await
     {
         return refused;
     }

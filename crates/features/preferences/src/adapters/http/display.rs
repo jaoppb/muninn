@@ -66,9 +66,9 @@ pub(super) async fn choose_locale(
 ) -> Result<impl IntoResponse, Failure> {
     let Json(body) = body.map_err(|_| ErrorCode::InvalidRequest)?;
     let asked = writer.picking(DisplayEvent::LocaleChosen(body.chosen.into()))?;
-    let found = shown.service.pick(asked).await;
+    let found = shown.service().pick(asked).await;
     let found = found.map_err(|error| refusal(&error))?;
-    let resource = locale_resource(found, shown.registered.locale());
+    let resource = locale_resource(found, shown.registered().locale());
     Ok(tagged(resource.version(), resource))
 }
 

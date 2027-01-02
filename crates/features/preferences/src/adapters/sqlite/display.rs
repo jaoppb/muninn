@@ -20,7 +20,12 @@ fn invalid(column: usize) -> rusqlite::Error {
 }
 
 /// The change a row records, and the version of its stream.
-fn row(row: &Row<'_>) -> rusqlite::Result<(DisplayEvent, StreamVersion)> {
+struct Recorded {
+    event: DisplayEvent,
+    version: StreamVersion,
+}
+
+fn row(row: &Row<'_>) -> rusqlite::Result<Recorded> {
     let setting = row.get::<_, String>(0)?;
     let number = u64::try_from(row.get::<_, i64>(1)?).map_err(|_| invalid(1))?;
     let version = number.try_into().map_err(|_| invalid(1))?;
@@ -29,10 +34,10 @@ fn row(row: &Row<'_>) -> rusqlite::Result<(DisplayEvent, StreamVersion)> {
         "locale" => Locale::from_tag(&value).map(DisplayEvent::LocaleChosen),
         _ => Theme::from_name(&value).map(DisplayEvent::ThemeChosen),
     };
-    Ok((
-        event.ok_or_else(|| invalid(2))?,
-        StreamVersion::new(version),
-    ))
+    Ok(Recorded {
+        event: event.ok_or_else(|| invalid(2))?,
+        version: StreamVersion::new(version),
+    })
 }
 
 pub(super) fn select_display(connection: &Connection, owner: UserId) -> rusqlite::Result<Display> {
@@ -43,8 +48,8 @@ pub(super) fn select_display(connection: &Connection, owner: UserId) -> rusqlite
     found
         .into_iter()
         .try_fold(Display::default(), |display, change| {
-            let (event, version) = change?;
-            Ok(display.with(event, version))
+            let recorded = change?;
+            Ok(display.with(recorded.event, recorded.version))
         })
 }
 

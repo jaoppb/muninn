@@ -38,7 +38,7 @@ pub(super) async fn sign_in(
     let Json(body) = body.map_err(|_| Failure::from(ErrorCode::InvalidRequest))?;
     let key = ClientKey::new(client.network());
     let attempt = Attempt::new(body.email, Proposal::new(body.password), key);
-    let signed_in = session.service.sign_in(attempt).await;
+    let signed_in = session.service().sign_in(attempt).await;
     let signed_in = signed_in.map_err(|error| refused(&error, client))?;
     let headers = AppendHeaders([
         (header::LOCATION, format!("{API_BASE}/sessions/current")),
@@ -98,7 +98,7 @@ pub(super) async fn sign_out(
         Ok(ended) => ended,
         Err(failure) => return failure.into_response(),
     };
-    match session.service.sign_out(&token).await {
+    match session.service().sign_out(&token).await {
         Ok(_) => dropping_cookie(Json(ended)),
         Err(error @ IdentityError::Unauthenticated) => dropping_cookie(refusal(&error)),
         Err(error) => refusal(&error).into_response(),

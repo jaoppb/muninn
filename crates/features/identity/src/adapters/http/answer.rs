@@ -14,11 +14,15 @@ use crate::domain::{CsrfToken, UserProfile};
 
 /// The use cases and the preferences a session answers with.
 pub(super) struct SessionAnswer {
-    pub(super) service: Arc<Service>,
+    service: Arc<Service>,
     preferences: SharedPreferences,
 }
 
 impl SessionAnswer {
+    pub(super) fn service(&self) -> &Service {
+        &self.service
+    }
+
     /// The session of `user`, with the token under a new mask.
     pub(super) async fn answer(
         &self,

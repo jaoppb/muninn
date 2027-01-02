@@ -54,8 +54,18 @@ impl<S: Send + Sync> FromRequestParts<S> for Writer {
 
 /// The use cases, and the language to show until the person chooses one.
 pub(super) struct Localized {
-    pub(super) service: Arc<PreferenceService>,
-    pub(super) registered: RegisteredLocale,
+    service: Arc<PreferenceService>,
+    registered: RegisteredLocale,
+}
+
+impl Localized {
+    pub(super) fn service(&self) -> &PreferenceService {
+        &self.service
+    }
+
+    pub(super) const fn registered(&self) -> RegisteredLocale {
+        self.registered
+    }
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for Localized

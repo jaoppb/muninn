@@ -42,7 +42,7 @@ impl<R: Preferences> PreferenceBook<R> {
     ///
     /// When the store fails.
     pub async fn display(&self, actor: UserId) -> Result<Display, PortError> {
-        self.preferences.display(actor).await
+        self.preferences().display(actor).await
     }
 
     /// Chooses a language or a theme. Choosing what is chosen changes nothing.
@@ -51,12 +51,12 @@ impl<R: Preferences> PreferenceBook<R> {
     ///
     /// [`WriteError::Stale`] when the preference moved on since the person saw it.
     pub async fn pick(&self, asked: Picking) -> Result<Display, PreferenceRefusal> {
-        let current = self.preferences.display(asked.actor).await?;
+        let current = self.preferences().display(asked.actor).await?;
         let unchanged = (current.version_of(asked.event) == asked.seen).then_some(());
         unchanged.ok_or(WriteError::Stale)?;
         let news = (!current.holds(asked.event)).then_some(&asked);
         self.record(news).await?;
-        Ok(self.preferences.display(asked.actor).await?)
+        Ok(self.preferences().display(asked.actor).await?)
     }
 
     /// Records what is asked, `None` when it is chosen already.
@@ -68,11 +68,11 @@ impl<R: Preferences> PreferenceBook<R> {
     }
 
     async fn write_pick(&self, asked: &Picking) -> Result<(), WriteError> {
-        let context = EventContext::new(asked.actor, self.clock.now(), asked.correlation);
+        let context = EventContext::new(asked.actor, self.clock().now(), asked.correlation);
         let expected = asked
             .seen
             .map_or(ExpectedVersion::NoStream, ExpectedVersion::Exact);
         let change = DisplayWrite::new(context, expected, asked.event);
-        self.preferences.pick(change).await
+        self.preferences().pick(change).await
     }
 }

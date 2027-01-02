@@ -37,8 +37,8 @@ fn theme_chosen(json: &[u8]) -> Result<DisplayEvent, Cause> {
     Ok(DisplayEvent::ThemeChosen(theme))
 }
 
-fn encoded(event: DisplayEvent) -> Result<(&'static str, Vec<u8>), Cause> {
-    Ok(match event {
+fn encoded(event: DisplayEvent) -> Result<EncodedEvent, Cause> {
+    let (event_type, json) = match event {
         DisplayEvent::LocaleChosen(locale) => {
             let locale = locale.tag().to_owned();
             (LOCALE, serde_json::to_vec(&LocaleChosenV1 { locale })?)
@@ -47,7 +47,8 @@ fn encoded(event: DisplayEvent) -> Result<(&'static str, Vec<u8>), Cause> {
             let theme = theme.name().to_owned();
             (THEME, serde_json::to_vec(&ThemeChosenV1 { theme })?)
         }
-    })
+    };
+    Ok(EncodedEvent::new(event_type, 1, json))
 }
 
 /// The codec of [`DisplayEvent`].
@@ -56,8 +57,7 @@ pub struct DisplayCodec;
 
 impl EventCodec<DisplayEvent> for DisplayCodec {
     fn encode(&self, event: &DisplayEvent) -> Result<EncodedEvent, Cause> {
-        let (event_type, json) = encoded(*event)?;
-        Ok(EncodedEvent::new(event_type, 1, json))
+        encoded(*event)
     }
 
     fn decode(&self, record: RecordedEvent<'_>) -> Result<DisplayEvent, Cause> {

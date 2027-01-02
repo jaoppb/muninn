@@ -21,12 +21,18 @@ fn decoded(event: &StoredEvent) -> Result<DisplayEvent, Cause> {
     DisplayCodec.decode(record)
 }
 
-/// The `setting` and `value` columns of `event`.
-const fn columns(event: DisplayEvent) -> (&'static str, &'static str) {
-    match event {
+/// The `setting` and `value` columns of an event.
+struct Columns {
+    setting: &'static str,
+    value: &'static str,
+}
+
+const fn columns(event: DisplayEvent) -> Columns {
+    let (setting, value) = match event {
         DisplayEvent::LocaleChosen(locale) => ("locale", locale.tag()),
         DisplayEvent::ThemeChosen(theme) => ("theme", theme.name()),
-    }
+    };
+    Columns { setting, value }
 }
 
 impl ReadModel for DisplayReadModel {
@@ -43,7 +49,7 @@ impl ReadModel for DisplayReadModel {
     }
 
     fn apply(&self, transaction: &Transaction<'_>, event: &StoredEvent) -> Result<(), Cause> {
-        let (setting, value) = columns(decoded(event)?);
+        let Columns { setting, value } = columns(decoded(event)?);
         let stream = event.envelope().stream();
         let row = params![
             stream.owner().to_string(),

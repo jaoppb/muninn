@@ -54,8 +54,8 @@ impl Choosing {
 
 /// The preference use cases. Each is about the acting person only.
 pub struct PreferenceBook<R> {
-    pub(super) preferences: R,
-    pub(super) clock: Arc<dyn Clock>,
+    preferences: R,
+    clock: Arc<dyn Clock>,
 }
 
 impl<R> fmt::Debug for PreferenceBook<R> {
@@ -71,6 +71,14 @@ impl<R: Preferences> PreferenceBook<R> {
     #[must_use]
     pub fn new(preferences: R, clock: Arc<dyn Clock>) -> Self {
         Self { preferences, clock }
+    }
+
+    pub(super) const fn preferences(&self) -> &R {
+        &self.preferences
+    }
+
+    pub(super) fn clock(&self) -> &dyn Clock {
+        self.clock.as_ref()
     }
 
     /// The person's zone settings.
