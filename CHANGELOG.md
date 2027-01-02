@@ -8,6 +8,7 @@ Every pull request that changes behaviour, the HTTP API, the web app or the CI w
 
 ### Added
 
+- The web app loads each page and the entry dialog on first use, so the first load is smaller, with a loading state and a "Try again" when one fails. A new Settings screen chooses, for each device, when pages are fetched ahead, and repeats language and theme (#277, #291)
 - A person's language and theme are kept on the server, through `GET /api/v1/preferences` and `PUT /api/v1/preferences/locale` and `/theme`, and follow them to every device. The sign-in and current-session answers carry them, and a `preferences-version` header on signed-in answers says when to read them again (#89, #288)
 - Recurrences, through `/api/v1/recurrences`: declare, edit, pause, resume, end and list expenses and incomes that come back every N weeks on a weekday or every N months on a day, optionally until a date or a number of times, and list the dates one gives. Confirming them and screens come later. After the upgrade, run `muninn read-models rebuild --all`: the server refuses to start until the new read model is built (#44, #284)
 - The server compresses pages, assets and API answers with brotli or gzip for a browser that accepts it, so a reverse proxy need not. **Breaking for API clients that change anything:** the CSRF token is now answered masked, 128 characters and different in every answer, and only that form is accepted; a tab left open across the upgrade has to reload once (#276, #283)
