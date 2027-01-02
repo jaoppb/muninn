@@ -216,7 +216,8 @@ const en = {
   "settings.prefetch_fast": "Only on a fast network",
   "settings.prefetch_unless_slow": "Unless the network is slow",
   "settings.prefetch_never": "Never",
-  "settings.device": "These choices stay on this device.",
+  "settings.device":
+    "Language and theme follow your account. Loading pages ahead is set for this device.",
   "menu.open": "User menu",
   "menu.language": "Language",
   "menu.english": "English",

@@ -964,7 +964,7 @@ Invitations, data export and account deletion (#58).
 
 #### Settings frames (section `292:51158`)
 
-The choices kept on the device (#277). Language and Theme are also in the user menu.
+The preferences (#277): how pages are loaded ahead is kept on the device; Language and Theme follow the account and are also in the user menu.
 
 | State | 1440 | 390 |
 |-------|------|-----|

@@ -217,7 +217,8 @@ const ptBr = {
   "settings.prefetch_fast": "Só em rede rápida",
   "settings.prefetch_unless_slow": "Exceto em rede lenta",
   "settings.prefetch_never": "Nunca",
-  "settings.device": "Estas escolhas ficam neste dispositivo.",
+  "settings.device":
+    "Idioma e tema acompanham sua conta. O carregamento antecipado vale para este dispositivo.",
   "menu.open": "Menu do usuário",
   "menu.language": "Idioma",
   "menu.english": "English",
